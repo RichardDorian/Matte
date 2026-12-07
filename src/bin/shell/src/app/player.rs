@@ -10,8 +10,40 @@ pub(super) struct NowPlaying {
     /// Its chapters: the Chapters button and panel, the progress bar in
     /// pieces.
     pub(super) chapters: Vec<tvos_ipc::app::Chapter>,
+    /// Its intro, credits...: the Skip button while one plays.
+    pub(super) segments: Vec<PlaySegment>,
     /// Its trickplay pictures, in time order: shown while seeking.
     pub(super) trickplay: Vec<tvos_ipc::app::TrickplayImage>,
+}
+
+/// How long the Skip button shows once a segment starts, unless the
+/// controls are up.
+const SKIP_SHOWN: Duration = Duration::from_secs(8);
+
+/// A segment that ends this close to the end of the title runs to it:
+/// skipping it ends the title.
+const SKIP_TO_END: u64 = 3_000;
+
+/// What the Skip button says; None: no button for that kind.
+pub(super) fn skip_label(kind: SegmentKind) -> Option<&'static str> {
+    Some(match kind {
+        SegmentKind::Intro => "Skip intro",
+        SegmentKind::Recap => "Skip recap",
+        SegmentKind::Preview => "Skip preview",
+        SegmentKind::Outro => "Skip credits",
+        SegmentKind::Commercial => "Skip ad",
+        SegmentKind::Other => return None,
+    })
+}
+
+/// The segment playing at `position_ms`, and its place in `segments`.
+pub(super) fn segment_at(
+    segments: &[PlaySegment],
+    position_ms: u64,
+) -> Option<(usize, PlaySegment)> {
+    segments.iter().copied().enumerate().find(|(_, s)| {
+        s.kind != SegmentKind::Other && s.start_ms <= position_ms && position_ms < s.end_ms
+    })
 }
 
 /// The About panel's poster: 2:3, at its size on the stage.
@@ -49,6 +81,9 @@ pub(super) struct PlayerView {
     pub(super) linger_secs: Option<u32>,
     /// Why it stopped, when it failed: for the app that asked.
     pub(super) error: Option<String>,
+    /// The segment playing (its place in `NowPlaying::segments`) and when
+    /// it was first seen: its Skip button shows for `SKIP_SHOWN`.
+    pub(super) skip_seen: Cell<Option<(usize, Instant)>>,
     /// The id of the title asked for last (`PlayerCommand::Open::title`):
     /// the playback's events for any other are of a title already left.
     pub(super) title: u64,
@@ -126,11 +161,13 @@ impl Shell {
 
     /// Everything that plays goes through here: one player, one screen.
     /// Whether it could start. `headers` go to the server `uri` is on
-    /// (credentials): never logged nor shown.
+    /// (credentials): never logged nor shown. `subtitles`: files offered
+    /// next to the title's own tracks.
     pub(super) fn start_playback(
         &mut self,
         uri: String,
         headers: Vec<(String, String)>,
+        subtitles: Vec<SubtitleSpec>,
         start_ms: u64,
         now: NowPlaying,
     ) -> bool {
@@ -150,13 +187,18 @@ impl Shell {
         self.player.signal = DynamicRange::Sdr;
         self.player.plane_refused = String::new();
         self.player.linger_secs = None;
+        self.player.skip_seen.set(None);
         self.player.seeking.reset();
         // Never 0: events without an id aren't this title's.
         self.player.title = self.player.title.wrapping_add(1).max(1);
         // Frames are made at the screen's size, SDR until an HDR video opens.
         self.send_output();
         self.services.player(PlayerCommand::Open {
-            input: PlayerInput::container(uri, headers),
+            input: PlayerInput::Container {
+                uri,
+                headers,
+                subtitles,
+            },
             start_ms,
             title: self.player.title,
         });
@@ -164,6 +206,77 @@ impl Shell {
         self.nav.open_player();
         self.show_controls();
         true
+    }
+
+    /// The segment at the playhead, and whether its Skip button is in its
+    /// own window: it plays, and the segment began playing less than
+    /// `SKIP_SHOWN` ago (the window starts only once it plays).
+    fn skip_state(&self) -> Option<(PlaySegment, bool)> {
+        let p = &self.player;
+        let found = p
+            .now
+            .as_ref()
+            .filter(|_| self.nav.screen == Screen::Player && p.info.is_some())
+            .and_then(|n| segment_at(&n.segments, p.position_ms));
+        let Some((i, seg)) = found else {
+            p.skip_seen.set(None);
+            return None;
+        };
+        let playing = p.state == Some(PlaybackState::Playing);
+        let since = match p.skip_seen.get() {
+            Some((j, t)) if j == i => Some(t),
+            _ if playing => {
+                let t = Instant::now();
+                p.skip_seen.set(Some((i, t)));
+                Some(t)
+            }
+            _ => {
+                p.skip_seen.set(None);
+                None
+            }
+        };
+        let window = playing && since.is_some_and(|t| Instant::now() < t + SKIP_SHOWN);
+        Some((seg, window))
+    }
+
+    /// The segment whose Skip button shows now: in its own window, or with
+    /// the controls up; never over an open panel.
+    pub(super) fn skip_segment(&self) -> Option<PlaySegment> {
+        let (seg, window) = self.skip_state()?;
+        (!self.nav.player_panel && (window || self.player_controls_shown())).then_some(seg)
+    }
+
+    /// OK on the progress bar presses the Skip button: only in its own
+    /// window. Shown only because the controls are up (paused, a key
+    /// pressed later), it isn't focused and OK plays or pauses.
+    pub(super) fn skip_ready(&self) -> bool {
+        !self.nav.player_panel && self.skip_state().is_some_and(|(_, window)| window)
+    }
+
+    /// When the Skip button goes by itself (the controls down).
+    pub(super) fn skip_hides_at(&self) -> Option<Instant> {
+        self.player.skip_seen.get().map(|(_, t)| t + SKIP_SHOWN)
+    }
+
+    /// OK on the Skip button: to the segment's end; one that runs to the
+    /// end of the title ends it, as if played to the end.
+    pub(super) fn skip(&mut self) {
+        let Some(seg) = self.skip_segment().filter(|_| self.skip_ready()) else {
+            return;
+        };
+        let duration = self.player.info.as_ref().map_or(0, |i| i.duration_ms);
+        log::info!(
+            "player: skipped {:?} {}–{} ms",
+            seg.kind,
+            seg.start_ms,
+            seg.end_ms
+        );
+        if duration > 0 && seg.end_ms + SKIP_TO_END >= duration {
+            self.player.state = Some(PlaybackState::Ended);
+            self.stop_playback();
+        } else {
+            self.seek_to(seg.end_ms);
+        }
     }
 
     /// Decode the About panel's poster on a thread; it shows once ready.
@@ -497,6 +610,7 @@ impl Shell {
         subtitle: &str,
         about: Option<tvos_ipc::app::PlayAbout>,
         chapters: Vec<tvos_ipc::app::Chapter>,
+        segments: Vec<PlaySegment>,
         trickplay: Vec<tvos_ipc::app::TrickplayImage>,
         info: MediaInfo,
         stats: PlaybackStats,
@@ -508,6 +622,7 @@ impl Shell {
             subtitle: subtitle.into(),
             about,
             chapters,
+            segments,
             trickplay: super::trickplay::sorted(trickplay),
         });
         self.player.seeking.reset();
@@ -814,5 +929,37 @@ impl Shell {
             line("PLAYBACK", "Subtitles", subs, false);
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_segment_playing_is_found_by_its_bounds() {
+        let seg = |kind, start_ms, end_ms| PlaySegment {
+            kind,
+            start_ms,
+            end_ms,
+        };
+        let segs = [
+            seg(SegmentKind::Recap, 0, 30_000),
+            seg(SegmentKind::Intro, 30_000, 90_000),
+            seg(SegmentKind::Outro, 1_200_000, 1_300_000),
+        ];
+        assert_eq!(segment_at(&segs, 0).map(|s| s.0), Some(0));
+        assert_eq!(segment_at(&segs, 30_000).map(|s| s.0), Some(1));
+        assert_eq!(segment_at(&segs, 90_000), None, "its end is past it");
+        assert_eq!(
+            segment_at(&segs, 1_250_000).map(|s| s.1.kind),
+            Some(SegmentKind::Outro)
+        );
+        assert_eq!(skip_label(SegmentKind::Outro), Some("Skip credits"));
+        assert_eq!(skip_label(SegmentKind::Commercial), Some("Skip ad"));
+        // A kind this version doesn't know: no button.
+        let other = [seg(SegmentKind::Other, 0, 30_000)];
+        assert_eq!(segment_at(&other, 10_000), None);
+        assert_eq!(skip_label(SegmentKind::Other), None);
     }
 }

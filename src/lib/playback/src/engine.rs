@@ -504,6 +504,7 @@ fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
     let mut export_failed: Option<String> = None;
     *sh.details.lock().unwrap() = Some(media.info());
     let mut details_at = std::time::Instant::now();
+    let mut started = false;
     loop {
         if details_at.elapsed() > Duration::from_millis(900) {
             let info = media.info();
@@ -521,8 +522,11 @@ fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
             return;
         }
         let reqs = std::mem::take(&mut *sh.track_req.lock().unwrap());
-        // Subtitles fetched from servers meanwhile (a custom input's).
-        let fetched = media.poll_subtitles();
+        // Subtitles fetched from servers meanwhile, read in once it plays
+        // (a container's are fetched from the start: their list is never
+        // told before the shell heard it opened).
+        started |= sh.playing.load(Ordering::Relaxed);
+        let fetched = started && media.poll_subtitles();
         if !reqs.is_empty() || fetched {
             let mut rechoose = false;
             for r in reqs {
@@ -532,7 +536,7 @@ fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
                         rechoose = true;
                         media.select_audio(i, opened)
                     }
-                    TrackReq::Subtitle(i) => media.select_subtitle(i),
+                    TrackReq::Subtitle(i) => media.pick_subtitle(i),
                     TrackReq::Subtitles(list) => {
                         media.set_subtitles(&list);
                         Ok(())
@@ -1582,7 +1586,9 @@ impl Session {
         let remote = is_remote(uri);
         let path = uri.strip_prefix("file://").unwrap_or(uri);
         let mut media = match input {
-            PlayerInput::Container { headers, .. } => {
+            PlayerInput::Container {
+                headers, subtitles, ..
+            } => {
                 let media = if remote {
                     let stream = Stream::open(uri, headers.clone(), closed.clone())?;
                     Media::open_source(
@@ -1595,7 +1601,7 @@ impl Session {
                 } else {
                     Media::open(path, true)?
                 };
-                Pipeline::container(media)
+                Pipeline::container(media, subtitles, closed.clone())
             }
             PlayerInput::Custom(c) => Pipeline::custom(c.clone(), closed.clone())?,
         };

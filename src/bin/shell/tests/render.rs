@@ -141,6 +141,29 @@ fn player_buttons_follow_what_the_app_gave() {
 }
 
 #[test]
+fn the_skip_button_shows_in_a_segment_focused_on_the_bar() {
+    // Playing the intro, the controls down: "Skip intro" at the bottom
+    // right where the bar would be, white (OK presses it).
+    let p = render("skip", "skip-demo");
+    assert_eq!(pixel(&p, 1636, 939), FOCUS, "focused Skip button");
+    // On the buttons, it's above the controls, not focused.
+    let p = render("skip-up", "skip-demo up wait:300");
+    assert_ne!(pixel(&p, 1636, 720), FOCUS);
+    assert_ne!(
+        pixel(&p, 1636, 720),
+        pixel(&p, 1500, 720),
+        "a pill, not the video"
+    );
+    // Paused, it shows with the controls but OK resumes: not focused.
+    let p = render("skip-paused", "skip-demo-paused");
+    assert_ne!(pixel(&p, 1636, 720), FOCUS);
+    assert_ne!(pixel(&p, 1636, 720), pixel(&p, 1500, 720), "a pill");
+    // No segment, no button.
+    let p = render("skip-none", "player-demo-bare");
+    assert_eq!(pixel(&p, 1636, 720), pixel(&p, 1500, 720));
+}
+
+#[test]
 fn seeking_shows_the_apps_picture_above_the_playhead() {
     // Right moves the playhead 30 s on: the demo's trickplay picture (cut
     // out of its poster) shows above it, framed in white, kept on screen

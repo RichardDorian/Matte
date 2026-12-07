@@ -51,7 +51,9 @@ Not in it: any screen, controls, panel, About, chapters, or what an app is.
 
 - **`Container`**: a classic container (Matroska, MP4, MPEG-TS...) from
   wherever it comes (a file, an `http(s)` server, HLS). The file says what is
-  in it; the tracks are its own. This is what the player screen uses.
+  in it; the tracks are its own, and the subtitle files the consumer adds
+  (`subtitles`, as a custom input's). This is what the player screen uses:
+  an app's `PlayRequest::subtitles` go there.
 - **`Custom`**: the consumer says where everything comes from. A
   `CustomInput` has an optional **video** source, an ordered list of
   **audio** sources (a track's `index` is its place in the list; the first
@@ -78,7 +80,7 @@ thread, so a slow server holds up neither the picture nor the other
 commands. A switch of audio is a seek like any track switch.
 
 **Subtitles change while it plays.** `SetSubtitles { subtitles }` replaces the
-list: sources no longer in it go, new ones are read, the others stay (same
+list (a custom input's, or the files added to a container): sources no longer in it go, new ones are read, the others stay (same
 id), and nothing seeks. A subtitle lists the audio tracks it goes with
 (`audio`, empty: all): the list on offer is those of the audio in use, so a
 switch of audio swaps the list, and the track shown goes off if it doesn't go
@@ -86,7 +88,12 @@ with the new sound. Every change of the list is told whole
 (`PlayerEvent::Subtitles`). A subtitle marked `default` starts shown. One on
 a server is fetched on its own thread and listed once it is in (another
 `Subtitles`); the picture doesn't wait for it. At open, those on servers are
-fetched before `Opened`, so a `default` one starts shown.
+fetched before `Opened`, so a `default` one starts shown. A container's
+subtitle files (`Container::subtitles`) go the same way, except that those on
+servers don't hold the opening up: they are fetched from the start and listed
+once it plays (so after `Opened`); one marked `default`, else a forced one in
+the language of the sound, is shown when it comes in, unless the viewer chose
+a subtitle meanwhile.
 
 Limits: subtitle sources are text (SRT, ASS, WebVTT, or a container with such
 a stream), read whole when added (16 MiB at most); picture subtitles (`.sup`)

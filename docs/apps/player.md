@@ -17,14 +17,15 @@ app.play(PlayRequest {
     subtitle: "MOVIES · 2024".into(),
     start_ms: 0,        // where the viewer stopped last time
     headers: vec![],    // sent to a server with every request (below)
-    ..Default::default()  // no About, no chapters, no trickplay
+    ..Default::default()  // no About, no chapters, no subtitle files, no segments, no trickplay
 });
 ```
 
 ## About and chapters
 
 The player's buttons are About, Subtitles, Audio, Chapters and Info.
-Subtitles, Audio and Info come from the file itself. About and Chapters
+Subtitles, Audio and Info come from the file itself (Subtitles also lists
+the app's subtitle files, below). About and Chapters
 come from the app: leave them out and their buttons aren't there (and the
 progress bar is one piece).
 
@@ -54,6 +55,52 @@ Every About field is optional: what's missing isn't shown. The poster is
 read by the shell like Home's pictures (PNG, JPEG or WebP, an absolute
 path). Picking a chapter seeks there; the one playing is checked.
 
+## Subtitle files
+
+A subtitle file that isn't in the video file (a `.srt` next to it on a
+server) goes in `subtitles`. The player offers it in Subtitles, after the
+file's own tracks.
+
+```rust
+subtitles: vec![PlaySubtitle {
+    url: format!("{server}/Videos/{id}/{source}/Subtitles/3/Stream.srt"),
+    language: "fre".into(),       // ISO 639; empty: unknown
+    title: "Signs".into(),        // after the language and codec
+    forced: true,                 // "French · Forced"
+    default: false,               // shown from the start
+    format: Some("srt".into()),   // when the URL doesn't say: "srt", "ass", "webvtt"
+}],
+```
+
+Text subtitles only (SRT, ASS, WebVTT, 16 MiB at most), read whole: one
+that can't be read isn't offered. An `http(s)` one on the title's server (same scheme,
+host and port as `url`) is fetched with the request's `headers`, one
+elsewhere without them. Those on a server don't hold the title up: they
+are fetched while it opens and come into the panel a moment after it
+starts. A `default` one is shown (when it comes, unless
+the viewer chose already). A `forced` one in the language of the sound
+is shown too, like a file's own forced track.
+
+## Skipping the intro
+
+`segments` are the parts of the title the viewer may want to skip.
+
+```rust
+segments: vec![
+    PlaySegment { kind: SegmentKind::Intro, start_ms: 62_000, end_ms: 141_000 },
+    PlaySegment { kind: SegmentKind::Outro, start_ms: 2_520_000, end_ms: 2_580_000 },
+],
+```
+
+While one plays, a button at the bottom right says *Skip intro* (`Intro`),
+*Skip recap* (`Recap`), *Skip preview* (`Preview`), *Skip credits*
+(`Outro`) or *Skip ad* (`Commercial`); a kind the player doesn't know
+has none. For its first 8 s of playing it has the focus while the
+progress bar does: OK presses it and playback goes on from `end_ms`.
+Then it goes, and comes back with the controls, not focused (OK plays or
+pauses, as always); paused, it isn't focused either. It goes at the
+segment's end too. A segment that ends at the end of the title (within 3 s) ends
+it: the app gets `finished: true`.
 ## Trickplay
 
 While the viewer moves the playhead (Left and Right on the progress bar;

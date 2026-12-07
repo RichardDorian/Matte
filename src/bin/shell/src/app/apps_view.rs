@@ -8,8 +8,8 @@ use crate::apps::process::{Running, Start};
 use crate::apps::Registry;
 use crate::{HomeCard, HomeRow};
 use tvos_ipc::app::{
-    AppInfo, AppRequest, ChannelKind, PlayRequest, PlaybackProgress, PlaybackResult, Preferences,
-    TextRequest, Tone,
+    AppInfo, AppRequest, ChannelKind, PlayRequest, PlaySubtitle, PlaybackProgress, PlaybackResult,
+    Preferences, TextRequest, Tone,
 };
 
 /// Card pictures on Home: 16:9, at their size on the stage.
@@ -530,6 +530,17 @@ impl Shell {
             },
             p.chapters.len()
         );
+        log::info!(
+            "player: the app gave {} subtitle files, {} segments",
+            p.subtitles.len(),
+            p.segments.len()
+        );
+        // Its subtitle files: the title's credentials go only to its server.
+        let subtitles = p
+            .subtitles
+            .iter()
+            .map(|s| subtitle_spec(s, &p.url, &p.headers))
+            .collect();
         // A file URI is escaped (`%20`); the player opens the path as it is.
         let url = match tvos_app::uri::file_path(&p.url) {
             Some(path) => format!("file://{}", path.display()),
@@ -538,12 +549,14 @@ impl Shell {
         if !self.start_playback(
             url,
             p.headers,
+            subtitles,
             p.start_ms,
             NowPlaying {
                 title: p.title,
                 subtitle: p.subtitle,
                 about: p.about,
                 chapters: p.chapters,
+                segments: p.segments,
                 trickplay: trickplay::sorted(p.trickplay),
             },
         ) {
@@ -795,4 +808,112 @@ pub(super) fn fill_picture(
         cw,
         ch,
     ))
+}
+
+/// The scheme, host and port of an `http(s)` URL (lowercase, the port
+/// filled in).
+fn origin(url: &str) -> Option<(String, String, u16)> {
+    let (scheme, rest) = url.split_once("://")?;
+    let scheme = scheme.to_ascii_lowercase();
+    let default = match scheme.as_str() {
+        "http" => 80,
+        "https" => 443,
+        _ => return None,
+    };
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let host_port = authority.rsplit('@').next()?.to_ascii_lowercase();
+    // "[::1]:8096", "nas:8096", "nas".
+    let (host, port) = match host_port.rsplit_once(':') {
+        Some((h, p)) if !p.contains(']') => (h.to_string(), p.parse().ok()?),
+        _ => (host_port.clone(), default),
+    };
+    (!host.is_empty()).then_some((scheme, host, port))
+}
+
+/// An app's subtitle file, for the playback: an escaped file URI is opened
+/// as a path; the title's `headers` (credentials) go with it only if it is
+/// on the title's server (`title_url`'s scheme, host and port).
+fn subtitle_spec(s: &PlaySubtitle, title_url: &str, headers: &[(String, String)]) -> SubtitleSpec {
+    let uri = match tvos_app::uri::file_path(&s.url) {
+        Some(path) => format!("file://{}", path.display()),
+        None => s.url.clone(),
+    };
+    let same_server = origin(&uri).is_some_and(|o| Some(o) == origin(title_url));
+    let some = |v: &str| (!v.is_empty()).then(|| v.to_string());
+    SubtitleSpec {
+        source: SourceSpec {
+            headers: if same_server {
+                headers.to_vec()
+            } else {
+                vec![]
+            },
+            format: s.format.clone(),
+            ..SourceSpec::new(uri)
+        },
+        language: some(&s.language),
+        title: some(&s.title),
+        default: s.default,
+        forced: s.forced,
+        hearing_impaired: false,
+        audio: vec![],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn subtitle_files_get_the_credentials_of_the_titles_server_only() {
+        let h = vec![("Authorization".to_string(), "t".to_string())];
+        let title = "https://nas/Videos/1/stream?static=true";
+        let web = subtitle_spec(
+            &PlaySubtitle {
+                url: "HTTPS://NAS:443/Videos/1/Subtitles/3/Stream.srt".into(),
+                language: "fre".into(),
+                forced: true,
+                ..Default::default()
+            },
+            title,
+            &h,
+        );
+        assert_eq!(web.source.headers, h);
+        assert_eq!(
+            (web.language.as_deref(), web.title, web.forced),
+            (Some("fre"), None, true)
+        );
+        let file = subtitle_spec(
+            &PlaySubtitle {
+                url: "file:///media/A%20film.srt".into(),
+                ..Default::default()
+            },
+            title,
+            &h,
+        );
+        assert!(file.source.headers.is_empty());
+        assert_eq!(file.source.uri, "file:///media/A film.srt");
+        // Another server, scheme or port: no credentials.
+        for url in [
+            "https://subs.example/a.srt",
+            "http://nas/a.srt",
+            "https://nas:8920/a.srt",
+            "https://nas.evil/a.srt",
+            "https://nas@evil/a.srt",
+        ] {
+            let other = subtitle_spec(
+                &PlaySubtitle {
+                    url: url.into(),
+                    ..Default::default()
+                },
+                title,
+                &h,
+            );
+            assert!(other.source.headers.is_empty(), "{url}");
+        }
+        assert_eq!(
+            origin("http://[::1]:8096/x"),
+            Some(("http".into(), "[::1]".into(), 8096))
+        );
+        assert_eq!(origin("http://[::1]/x").map(|o| o.2), Some(80));
+    }
 }

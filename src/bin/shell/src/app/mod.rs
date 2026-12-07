@@ -17,10 +17,11 @@ use crate::{
     NotificationRow, PanelRow, QuickTileData,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use tvos_display::Mode;
-use tvos_ipc::app::AppEvent;
+use tvos_ipc::app::{AppEvent, PlaySegment, SegmentKind};
 use tvos_ipc::*;
 use tvos_settings::{KeyboardLayout, PowerButton, Store};
 
@@ -487,6 +488,7 @@ impl Shell {
                 Some(b) if self.nav.player_panel => self.panel_lines(b).len(),
                 _ => 0,
             },
+            player_skip: self.skip_ready(),
             keyboard: self.keyboard.rows(),
         }
     }
@@ -707,6 +709,7 @@ impl Shell {
             Effect::ScrubCommit => self.scrub_commit(),
             Effect::ScrubCancel => self.scrub_cancel(),
             Effect::PlayerControls => self.show_controls(),
+            Effect::SkipSegment => self.skip(),
             Effect::PlayerPanel(b) => self.open_panel(b),
             Effect::PlayerPick(b, row) => self.pick(b, row),
             Effect::StopPlayback => self.stop_playback(),
@@ -1025,6 +1028,8 @@ impl Shell {
                 self.nav.screen == Screen::Player,
                 self.player.controls_until,
             ),
+            // The Skip button goes by itself.
+            on(self.nav.screen == Screen::Player, self.skip_hides_at()),
             // The seek, once the viewer stops moving the playhead.
             self.player.seeking.scrub.map(|s| s.at),
             self.hold_due(),
@@ -1250,6 +1255,12 @@ impl Shell {
     fn sync_player_controls(&self, ui: &AppWindow) {
         let shown = self.player_controls_shown();
         ui.set_player_controls(shown);
+        // The Skip button: focused while the progress bar has the focus.
+        let skip = self.skip_segment();
+        ui.set_player_skip(skip.and_then(|s| skip_label(s.kind)).unwrap_or("").into());
+        ui.set_player_skip_focused(
+            skip.is_some() && self.skip_ready() && self.nav.player_button.is_none(),
+        );
         self.sync_player_time(ui, shown);
     }
 

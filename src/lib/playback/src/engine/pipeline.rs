@@ -11,10 +11,13 @@
 //! whichever is behind, and their times are shifted by the consumer's
 //! offsets.
 //!
+//! A container can have subtitle files of the consumer's too, added to its
+//! own tracks the same way as a custom input's.
+//!
 //! Nothing here waits on a server while the decode thread needs it: a
-//! subtitle from a server that `SetSubtitles` adds is fetched on its own
-//! thread and read into the video source once it is in
-//! (`poll_subtitles`), and the source of a chosen audio track can be opened
+//! subtitle from a server that `SetSubtitles` adds (or a container's, from
+//! the start) is fetched on its own thread and read into the video source
+//! once it is in (`poll_subtitles`), and the source of a chosen audio track can be opened
 //! by the caller beforehand (`select_audio`).
 
 use super::*;
@@ -92,17 +95,10 @@ type Fetched = Arc<Mutex<Vec<(u64, Result<Vec<u8>, String>)>>>;
 /// What the consumer said, and what is known of it.
 struct Custom {
     input: CustomInput,
-    closed: Cancel,
     /// Each audio source as a track (what was probed, with what the
     /// consumer said on top).
     audio: Vec<AvTrack>,
     audio_sel: Option<usize>,
-    subs: Vec<SubEntry>,
-    /// The subtitle list as last told: (id, default).
-    told: Vec<(usize, bool)>,
-    /// Subtitles fetched from servers, waiting to be read in.
-    fetched: Fetched,
-    next_token: u64,
 }
 
 pub(super) struct Pipeline {
@@ -110,8 +106,19 @@ pub(super) struct Pipeline {
     video: Option<usize>,
     audio: Option<usize>,
     custom: Option<Custom>,
+    closed: Cancel,
+    /// The consumer's subtitles (a custom input's, or a container's files).
+    subs: Vec<SubEntry>,
+    /// The subtitle list as last told: (id, default).
+    told: Vec<(usize, bool)>,
+    /// Subtitles fetched from servers, waiting to be read in.
+    fetched: Fetched,
+    next_token: u64,
     /// The subtitle list changed since `take_subtitles` was last called.
     subtitles_changed: bool,
+    /// The viewer chose a subtitle (or Off): those that come in later
+    /// don't change it.
+    picked: bool,
 }
 
 /// A source opened as the consumer says. `video` and `audio`: use that
@@ -178,15 +185,28 @@ fn same_subtitle(a: &SubtitleSpec, b: &SubtitleSpec) -> bool {
 }
 
 impl Pipeline {
-    pub(super) fn container(media: Media) -> Self {
+    /// A container, and the consumer's subtitle files to add to its own
+    /// tracks: files are read here, those on a server are fetched on their
+    /// own threads and come in later (`poll_subtitles`), so the opening
+    /// doesn't wait for them.
+    pub(super) fn container(media: Media, subtitles: &[SubtitleSpec], closed: Cancel) -> Self {
         let i = media.info();
-        Self {
+        let mut p = Self {
             parts: vec![Part::new(media, 0)],
             video: i.video.map(|_| 0),
             audio: Some(0),
             custom: None,
+            closed,
+            subs: Vec::new(),
+            told: Vec::new(),
+            fetched: Arc::default(),
+            next_token: 0,
             subtitles_changed: false,
-        }
+            picked: false,
+        };
+        p.apply_subtitles(subtitles, false);
+        p.subtitles_changed = false;
+        p
     }
 
     /// Open what the consumer describes: the video, the first audio track
@@ -257,20 +277,21 @@ impl Pipeline {
         }
         let custom = Custom {
             input: input.clone(),
-            closed,
             audio: tracks,
             audio_sel: first,
-            subs: Vec::new(),
-            told: Vec::new(),
-            fetched: Arc::default(),
-            next_token: 0,
         };
         let mut p = Self {
             parts,
             video,
             audio,
             custom: Some(custom),
+            closed,
+            subs: Vec::new(),
+            told: Vec::new(),
+            fetched: Arc::default(),
+            next_token: 0,
             subtitles_changed: false,
+            picked: false,
         };
         p.apply_subtitles(&input.subtitles, true);
         p.subtitles_changed = false;
@@ -286,14 +307,18 @@ impl Pipeline {
     /// subtitles' are the video source's: two separate sets
     /// (`SelectAudio`, `SelectSubtitle`), which may share numbers.
     pub(super) fn tracks(&self) -> Vec<AvTrack> {
-        let Some(c) = &self.custom else {
-            return self.parts[0].media.tracks();
+        let (mut out, all) = match &self.custom {
+            None => {
+                let all = self.parts[0].media.tracks();
+                (all.iter().filter(|t| t.audio).cloned().collect(), all)
+            }
+            Some(c) => match self.video {
+                Some(v) => (c.audio.clone(), self.parts[v].media.tracks()),
+                None => return c.audio.clone(),
+            },
         };
-        let mut out = c.audio.clone();
-        let Some(v) = self.video else { return out };
-        let all = self.parts[v].media.tracks();
         out.extend(all.iter().filter(|t| !t.audio && !t.external).cloned());
-        for e in c.subs.iter().filter(|e| self.fits(&e.spec)) {
+        for e in self.subs.iter().filter(|e| self.fits(&e.spec)) {
             let Some(id) = e.id() else { continue };
             if let Some(t) = all.iter().find(|t| t.id == id) {
                 out.push(AvTrack {
@@ -314,8 +339,7 @@ impl Pipeline {
     /// The subtitle track the consumer marked `default` and that is on
     /// offer: it starts shown.
     pub(super) fn default_subtitle(&self) -> Option<usize> {
-        let c = self.custom.as_ref()?;
-        c.subs
+        self.subs
             .iter()
             .filter(|e| e.spec.default && self.fits(&e.spec))
             .find_map(|e| e.id())
@@ -352,7 +376,7 @@ impl Pipeline {
         }
         let media = match opened {
             Some(m) => m?,
-            None => open_part(&spec.source, &c.closed, false, true)?,
+            None => open_part(&spec.source, &self.closed, false, true)?,
         };
         let part = Part::new(media, offset_us(&spec.source));
         match self.audio {
@@ -376,8 +400,14 @@ impl Pipeline {
         }
     }
 
-    /// The subtitle tracks are now `list` (a custom input): those no longer
-    /// in it are taken away, the new ones are read, the others stay. One on
+    /// The viewer chose a subtitle track (or Off).
+    pub(super) fn pick_subtitle(&mut self, id: Option<usize>) -> Result<(), String> {
+        self.picked = true;
+        self.select_subtitle(id)
+    }
+
+    /// The consumer's subtitles are now `list` (a custom input's, or a
+    /// container's files): those no longer in it are taken away, the new ones are read, the others stay. One on
     /// a server is fetched on its own thread and listed once it is in
     /// (`poll_subtitles`): the decode thread doesn't wait for it.
     pub(super) fn set_subtitles(&mut self, list: &[SubtitleSpec]) {
@@ -387,18 +417,20 @@ impl Pipeline {
     /// `set_subtitles`; `wait`: fetch those on servers here, before
     /// returning (at open).
     fn apply_subtitles(&mut self, list: &[SubtitleSpec], wait: bool) {
-        let (Some(v), Some(c)) = (self.video, self.custom.as_mut()) else {
+        let Some(v) = self.video else {
             if !list.is_empty() {
-                log::warn!("subtitles: nothing to draw them on, or not a custom input");
+                log::warn!("subtitles: no video to draw them on");
             }
             return;
         };
-        c.input.subtitles = list.to_vec();
+        if let Some(c) = self.custom.as_mut() {
+            c.input.subtitles = list.to_vec();
+        }
         let shift = subtitle_shift(&self.parts[v]);
         let media = &mut self.parts[v].media;
         // Gone: not in the new list as they were read (one still being
         // fetched is dropped when it comes in).
-        c.subs.retain(|old| {
+        self.subs.retain(|old| {
             let kept = list.iter().any(|s| same_subtitle(s, &old.spec));
             if let (false, Some(id)) = (kept, old.id()) {
                 if let Err(e) = media.remove_subtitle(id) {
@@ -411,17 +443,17 @@ impl Pipeline {
         // in the new order; new ones are read.
         let mut now: Vec<SubEntry> = Vec::new();
         for s in list {
-            if let Some(i) = c.subs.iter().position(|e| same_subtitle(s, &e.spec)) {
-                let mut e = c.subs.remove(i);
+            if let Some(i) = self.subs.iter().position(|e| same_subtitle(s, &e.spec)) {
+                let mut e = self.subs.remove(i);
                 e.spec = s.clone();
                 now.push(e);
                 continue;
             }
             if is_remote(&s.source.uri) && !wait {
-                let token = c.next_token;
-                c.next_token += 1;
+                let token = self.next_token;
+                self.next_token += 1;
                 let (source, closed, fetched) =
-                    (s.source.clone(), c.closed.clone(), c.fetched.clone());
+                    (s.source.clone(), self.closed.clone(), self.fetched.clone());
                 let spawned =
                     std::thread::Builder::new()
                         .name("subtitles".into())
@@ -438,7 +470,7 @@ impl Pipeline {
                 }
                 continue;
             }
-            match add_subtitle(media, s, shift, &c.closed) {
+            match add_subtitle(media, s, shift, &self.closed) {
                 Ok(id) => now.push(SubEntry {
                     spec: s.clone(),
                     state: SubState::Ready(id),
@@ -446,63 +478,104 @@ impl Pipeline {
                 Err(e) => log::warn!("subtitles: {}: {e}", s.source.uri),
             }
         }
-        c.subs = now;
+        self.subs = now;
         self.reconcile_subtitles();
     }
 
     /// Read in the subtitles fetched since the last call. Whether any came
     /// in (the list may have changed: see `take_subtitles`). Cheap when
-    /// none did: the decode loop calls it all the time.
+    /// none did: the decode loop calls it all the time. Unless the viewer
+    /// chose already and nothing is shown, one that came in marked
+    /// `default` is shown, else a forced one in the language of the sound.
     pub(super) fn poll_subtitles(&mut self) -> bool {
-        let (Some(v), Some(c)) = (self.video, self.custom.as_mut()) else {
+        let Some(v) = self.video else {
             return false;
         };
-        let done = std::mem::take(&mut *c.fetched.lock().unwrap());
+        let done = std::mem::take(&mut *self.fetched.lock().unwrap());
         if done.is_empty() {
             return false;
         }
         let shift = subtitle_shift(&self.parts[v]);
         let media = &mut self.parts[v].media;
+        let mut came = Vec::new();
         for (token, r) in done {
             // Taken away while it was fetched: nothing to do.
-            let Some(i) = c
+            let Some(i) = self
                 .subs
                 .iter()
                 .position(|e| e.state == SubState::Loading(token))
             else {
                 continue;
             };
-            let spec = &c.subs[i].spec;
+            let spec = &self.subs[i].spec;
             match r.and_then(|bytes| add_subtitle_bytes(media, spec, shift, bytes)) {
-                Ok(id) => c.subs[i].state = SubState::Ready(id),
+                Ok(id) => {
+                    self.subs[i].state = SubState::Ready(id);
+                    came.push(id);
+                }
                 Err(e) => {
                     log::warn!("subtitles: {}: {e}", spec.source.uri);
-                    c.subs.remove(i);
+                    self.subs.remove(i);
                 }
             }
         }
         self.reconcile_subtitles();
+        if !came.is_empty() && !self.picked && self.selected().1.is_none() {
+            if let Some(id) = self.first_shown(&came) {
+                if let Err(e) = self.select_subtitle(Some(id)) {
+                    log::warn!("subtitles: {e}");
+                }
+            }
+        }
         true
+    }
+
+    /// Of the subtitles `ids` (just in), the one to show by itself: the
+    /// consumer's `default`, else a forced one in the language of the sound.
+    fn first_shown(&self, ids: &[usize]) -> Option<usize> {
+        let tracks = self.tracks();
+        let audio_lang = self
+            .selected()
+            .0
+            .and_then(|a| tracks.iter().find(|t| t.audio && t.id == a))
+            .and_then(|t| t.language.clone())
+            .unwrap_or_default();
+        self.subs
+            .iter()
+            .filter(|e| e.spec.default && self.fits(&e.spec))
+            .filter_map(|e| e.id())
+            .find(|id| ids.contains(id))
+            .or_else(|| {
+                tracks
+                    .iter()
+                    .find(|t| {
+                        !t.audio
+                            && ids.contains(&t.id)
+                            && is_forced(t)
+                            && t.language
+                                .as_deref()
+                                .is_some_and(|l| tvos_media::lang::same(l, &audio_lang))
+                    })
+                    .map(|t| t.id)
+            })
     }
 
     /// Subtitles are still being fetched.
     #[cfg(test)]
     fn subtitles_loading(&self) -> bool {
-        self.custom
-            .as_ref()
-            .is_some_and(|c| c.subs.iter().any(|e| e.id().is_none()))
+        self.subs.iter().any(|e| e.id().is_none())
     }
 
     /// The subtitle shown must still be on offer; the list is told again if
     /// it changed.
     fn reconcile_subtitles(&mut self) {
-        let (Some(v), Some(c)) = (self.video, &self.custom) else {
+        let Some(v) = self.video else {
             return;
         };
         let shown = self.parts[v].media.selected().1;
         let gone = shown.is_some_and(|id| {
             id >= tvos_av::EXTERNAL
-                && !c
+                && !self
                     .subs
                     .iter()
                     .any(|e| e.id() == Some(id) && self.fits(&e.spec))
@@ -518,9 +591,8 @@ impl Pipeline {
             .filter(|t| !t.audio)
             .map(|t| (t.id, t.default))
             .collect();
-        let c = self.custom.as_mut().unwrap();
-        if now != c.told {
-            c.told = now;
+        if now != self.told {
+            self.told = now;
             self.subtitles_changed = true;
         }
     }
@@ -1164,6 +1236,107 @@ mod tests {
         let mut p = p;
         p.select_audio(1, None).unwrap();
         assert_eq!(p.default_subtitle(), None);
+    }
+
+    #[test]
+    fn a_container_offers_subtitle_files_next_to_its_own_tracks() {
+        let Some(mkv) = make(
+            "c.mkv",
+            &[
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=320x240:rate=25:duration=2",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=2",
+                "-c:v",
+                "mpeg2video",
+                "-c:a",
+                "ac3",
+            ],
+        ) else {
+            return;
+        };
+        let mut forced = sub(srt("c.en.srt", "SIGNS"), "eng", vec![]);
+        forced.forced = true;
+        let mut fr = sub(srt("c.fr.srt", "FRANCAIS"), "fra", vec![]);
+        fr.default = true;
+        let media = Media::open(&mkv, true).unwrap();
+        let mut p = Pipeline::container(media, &[forced, fr.clone()], Arc::new(|| false));
+        let tracks = p.tracks();
+        assert_eq!(tracks.iter().filter(|t| t.audio).count(), 1);
+        let subs: Vec<_> = tracks.iter().filter(|t| !t.audio).collect();
+        assert_eq!(
+            subs.iter()
+                .map(|t| (t.language.as_deref(), t.forced, t.default))
+                .collect::<Vec<_>>(),
+            [(Some("eng"), true, false), (Some("fra"), false, true)]
+        );
+        let id = p.default_subtitle().expect("the default one starts shown");
+        p.select_subtitle(Some(id)).unwrap();
+        assert_eq!(p.selected().1, Some(id));
+        assert!(p.take_subtitles().is_none());
+        // `SetSubtitles` works on a container too.
+        p.set_subtitles(&[fr]);
+        assert_eq!(p.take_subtitles().map(|t| t.len()), Some(1));
+        assert_eq!(p.selected().1, Some(id));
+    }
+
+    #[test]
+    fn subtitle_files_from_a_server_come_after_the_opening() {
+        let Some(mkv) = make(
+            "late.mkv",
+            &[
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=320x240:rate=25:duration=2",
+                "-c:v",
+                "mpeg2video",
+            ],
+        ) else {
+            return;
+        };
+        let srt = "1\n00:00:00,500 --> 00:00:02,500\nLATE\n\n".to_string();
+        let mut late = sub(serve(srt, Duration::from_millis(500)), "fra", vec![]);
+        late.default = true;
+        let opened = std::time::Instant::now();
+        let media = Media::open(&mkv, true).unwrap();
+        let mut p = Pipeline::container(media, &[late], Arc::new(|| false));
+        assert!(
+            opened.elapsed() < Duration::from_millis(400),
+            "the opening didn't wait"
+        );
+        assert!(p.tracks().iter().all(|t| t.audio), "not there yet");
+        let until = std::time::Instant::now() + Duration::from_secs(10);
+        while !p.poll_subtitles() {
+            assert!(std::time::Instant::now() < until, "never came");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let told = p.take_subtitles().expect("the list is told");
+        assert_eq!(told.len(), 1);
+        assert_eq!(p.selected().1, Some(told[0].id), "the default one shows");
+        assert!(!p.poll_subtitles(), "once");
+        // The viewer's choice stands: one that comes in later isn't shown.
+        p.pick_subtitle(None).unwrap();
+        let mut again = sub(
+            serve(
+                "1\n00:00:00,500 --> 00:00:02,500\nAGAIN\n\n".into(),
+                Duration::ZERO,
+            ),
+            "deu",
+            vec![],
+        );
+        again.default = true;
+        let list = [p.subs[0].spec.clone(), again];
+        p.set_subtitles(&list);
+        while !p.poll_subtitles() {
+            assert!(std::time::Instant::now() < until, "never came");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(p.selected().1, None, "still off");
     }
 
     #[test]
