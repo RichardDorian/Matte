@@ -327,6 +327,7 @@ impl Shell {
         }
         match info.dynamic_range {
             DynamicRange::Hdr10 => out.push("HDR10".into()),
+            DynamicRange::Hdr10Plus => out.push("HDR10+".into()),
             DynamicRange::Hlg => out.push("HLG".into()),
             DynamicRange::Sdr => {}
         }

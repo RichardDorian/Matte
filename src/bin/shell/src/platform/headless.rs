@@ -164,6 +164,10 @@ impl app::Host for FakeTv {
             native: Some(self.offered[0].size()),
             hdr_pq: self.hdr,
             hdr_hlg: self.hdr,
+            // The simulated TV's EDID declares HDR10+; its simulated
+            // driver (below) can't send dynamic metadata, as stock
+            // i915/amdgpu can't yet.
+            hdr10_plus: self.hdr,
             tv_vrr: self.tv_vrr,
             vrr_capable: self.gpu_vrr,
             video_planes: false,
@@ -180,6 +184,7 @@ impl app::Host for FakeTv {
             driver: if self.gpu_vrr { "amdgpu" } else { "i915" }.into(),
             max_bpc: Some((8, 12)),
             hdr_metadata: self.hdr,
+            hdr_dynamic_metadata: false,
         })
     }
     fn set_blank(&self, _: bool) {}

@@ -28,6 +28,7 @@
 #else
 typedef unsigned int VASurfaceID;
 #endif
+#include <libavutil/hdr_dynamic_metadata.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/mastering_display_metadata.h>
 #include <libavutil/opt.h>
@@ -121,6 +122,9 @@ struct tav {
     AVMasteringDisplayMetadata first_md;
     AVContentLightMetadata first_cll;
     int has_first_md, has_first_cll;
+    /* HDR10+ dynamic metadata (ST 2094-40) seen: in the stream's coded
+     * side data, the first frame's SEI, or any frame since. */
+    int has_hdr10_plus;
     char tone_desc[64];
     int out_w, out_h;
     /* Last decoded video frame: on the GPU (VAAPI) or in system memory.
@@ -257,14 +261,63 @@ int tav_next(tav *t, int64_t *pts_us);
 int tav_seek(tav *t, int64_t us);
 static void after_seek(tav *t, int64_t us);
 
+/* The stream's coded side data says HDR10+ dynamic metadata is in the
+ * bitstream (the HEVC parser puts it there from the SEI). */
+static int coded_hdr10_plus(tav *t) {
+    if (t->vi < 0)
+        return 0;
+    const AVCodecParameters *p = t->fmt->streams[t->vi]->codecpar;
+    return av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data,
+                                   AV_PKT_DATA_DYNAMIC_HDR10_PLUS) != NULL;
+}
+
+/* One frame's HDR10+ dynamic metadata as its ITU-T T.35 payload: the
+ * 48-bit header FFmpeg's serialiser leaves out (country code 0xB5,
+ * terminal provider 0x003C, oriented code 0x0001, application 4: ST
+ * 2094-40), then the serialised metadata. Length, 0 if the frame has
+ * none, <0 on error. */
+static int frame_hdr10_plus(const AVFrame *f, uint8_t *buf, int cap) {
+    static const uint8_t header[6] = {0xb5, 0x00, 0x3c, 0x00, 0x01, 0x04};
+    const AVFrameSideData *sd = f ? av_frame_get_side_data(f, AV_FRAME_DATA_DYNAMIC_HDR_PLUS) : NULL;
+    if (!sd)
+        return 0;
+    uint8_t *data = NULL;
+    size_t size = 0;
+    int r = av_dynamic_hdr_plus_to_t35((const AVDynamicHDRPlus *)sd->data, &data, &size);
+    if (r < 0)
+        return r;
+    int len = (int)sizeof header + (int)size;
+    if (len > cap) {
+        av_freep(&data);
+        return AVERROR_BUFFER_TOO_SMALL;
+    }
+    memcpy(buf, header, sizeof header);
+    memcpy(buf + sizeof header, data, size);
+    av_freep(&data);
+    return len;
+}
+
+int tav_hdr10_plus(tav *t, uint8_t *buf, int cap) {
+    return frame_hdr10_plus(t->vlast, buf, cap);
+}
+
 /* HDR video whose container carries no mastering metadata (it is in the
- * HEVC SEI): decode the first frame for it, then go back to the start. */
+ * HEVC SEI), or whose HDR10+ dynamic metadata only the SEI can tell:
+ * decode the first frame for it, then go back to the start. A stream
+ * that can't be rewound (live) is only probed when the container has no
+ * mastering metadata, as before: its HDR10+ then rests on the coded
+ * side data alone. */
 static void probe_hdr_metadata(tav *t) {
     if (t->vi < 0)
         return;
     const AVCodecParameters *p = t->fmt->streams[t->vi]->codecpar;
-    if (p->color_trc != AVCOL_TRC_SMPTE2084 ||
-        av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data, AV_PKT_DATA_MASTERING_DISPLAY_METADATA))
+    if (p->color_trc != AVCOL_TRC_SMPTE2084)
+        return;
+    t->has_hdr10_plus = coded_hdr10_plus(t);
+    int has_mastering =
+        av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data, AV_PKT_DATA_MASTERING_DISPLAY_METADATA) != NULL;
+    int seekable = t->fmt->pb && (t->fmt->pb->seekable & AVIO_SEEKABLE_NORMAL);
+    if (has_mastering && (t->has_hdr10_plus || !seekable))
         return;
     int64_t pts;
     for (int i = 0; i < 1000; i++) {
@@ -283,6 +336,8 @@ static void probe_hdr_metadata(tav *t) {
             t->first_cll = *(const AVContentLightMetadata *)sd->data;
             t->has_first_cll = 1;
         }
+        if (av_frame_get_side_data(t->vlast, AV_FRAME_DATA_DYNAMIC_HDR_PLUS))
+            t->has_hdr10_plus = 1;
         break;
     }
     tav_seek(t, 0); /* the start (times are from it) */
@@ -685,6 +740,7 @@ void tav_info(tav *t, struct tav_info *i) {
         i->fps_den = r.den;
         i->transfer = st->codecpar->color_trc == AVCOL_TRC_SMPTE2084 ? 1
                     : st->codecpar->color_trc == AVCOL_TRC_ARIB_STD_B67 ? 2 : 0;
+        i->hdr10_plus = i->transfer == 1 && (t->has_hdr10_plus || coded_hdr10_plus(t));
         snprintf(i->video_codec, sizeof i->video_codec, "%s", avcodec_get_name(st->codecpar->codec_id));
     }
     if (t->ai >= 0) {
@@ -923,6 +979,8 @@ int tav_next(tav *t, int64_t *pts_us) {
                 t->gpu_frames += t->frame->format == AV_PIX_FMT_VAAPI;
                 /* GPU frames stay on the GPU until shown (tav_video). */
                 av_frame_move_ref(t->vlast, t->frame);
+                if (av_frame_get_side_data(t->vlast, AV_FRAME_DATA_DYNAMIC_HDR_PLUS))
+                    t->has_hdr10_plus = 1;
                 if (t->synth)
                     *pts_us = av_rescale_q(t->synth_n++, av_inv_q(t->synth_fps), AV_TIME_BASE_Q);
                 t->vpts_us = *pts_us;

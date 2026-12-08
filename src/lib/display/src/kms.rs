@@ -95,6 +95,9 @@ pub struct DisplayInfo {
     pub max_bpc: Option<(u64, u64)>,
     /// The driver can send HDR metadata to the TV (`HDR_OUTPUT_METADATA`).
     pub hdr_metadata: bool,
+    /// The driver can send HDR10+ dynamic metadata to the TV with each
+    /// frame (`HDR_DYNAMIC_METADATA`), so it can switch to HDR10+.
+    pub hdr_dynamic_metadata: bool,
     /// Video can go on a display plane under a UI plane (atomic API, a
     /// primary plane that takes YCbCr, an overlay above it).
     pub video_planes: bool,
@@ -165,6 +168,14 @@ pub struct KmsDisplay {
     /// `max bpc` and the `HDR_OUTPUT_METADATA` blob while in HDR.
     sdr_bpc: Option<u64>,
     hdr_blob: Option<u64>,
+    /// HDR10+ dynamic metadata: what the frame on screen should carry
+    /// (`hdr10_want`, its ST 2094-40 T.35 payload), what the TV was
+    /// last sent, and the blobs for each (the pending one is created
+    /// for the next commit and becomes the sent one when it lands).
+    hdr10_want: Option<Vec<u8>>,
+    hdr10_sent: Option<Vec<u8>>,
+    hdr10_blob: Option<u64>,
+    hdr10_pending_blob: Option<u64>,
     /// Video and UI planes, if the driver has them (see `planes`).
     planes: Option<planes::Planes>,
     /// The video plane shows video now (not the UI buffers).
@@ -275,6 +286,8 @@ impl KmsDisplay {
             )
         });
         let hdr_metadata = prop_value(&card, conn.handle(), "HDR_OUTPUT_METADATA").is_some();
+        let hdr_dynamic_metadata =
+            prop_value(&card, conn.handle(), hdr::DYNAMIC_METADATA_PROPERTY).is_some();
         let usable_modes: Vec<drm::control::Mode> =
             conn.modes().iter().filter(|m| usable(m)).copied().collect();
         let offered: Vec<Mode> = usable_modes.iter().map(to_mode).collect();
@@ -396,12 +409,17 @@ impl KmsDisplay {
                 driver,
                 max_bpc,
                 hdr_metadata,
+                hdr_dynamic_metadata,
                 video_planes: planes.is_some(),
             },
             vrr_on: false,
             hdr: None,
             sdr_bpc: None,
             hdr_blob: None,
+            hdr10_want: None,
+            hdr10_sent: None,
+            hdr10_blob: None,
+            hdr10_pending_blob: None,
             planes,
             in_planes: false,
             ui_bufs: None,
@@ -434,6 +452,104 @@ impl KmsDisplay {
 
     pub fn sdr_in_hdr(&self) -> Option<&SdrInHdr> {
         self.hdr.as_ref()
+    }
+
+    /// The HDR10+ dynamic metadata the frame going on screen carries
+    /// (its ST 2094-40 T.35 payload), or None for none. It reaches the
+    /// TV with that frame: in the same atomic commit on the plane
+    /// path, just before the flip on the others. Metadata the TV
+    /// already has is not sent again (it changes by scene, not by
+    /// frame), and a payload that isn't an ST 2094-40 T.35 payload is
+    /// ignored. Without a driver that offers
+    /// `HDR_DYNAMIC_METADATA` this does nothing: HDR10+ plays as HDR10
+    /// (the playback says so before it starts).
+    pub fn set_hdr10_plus(&mut self, payload: Option<&[u8]>) {
+        if !self.info.hdr_dynamic_metadata {
+            return;
+        }
+        let want = match payload {
+            Some(p) if hdr::hdr10_plus_payload_ok(p) => Some(p.to_vec()),
+            Some(p) => {
+                log::warn!(
+                    "display: ignoring {} bytes that aren't HDR10+ dynamic metadata",
+                    p.len()
+                );
+                return;
+            }
+            None => None,
+        };
+        if want != self.hdr10_want {
+            // A pending blob was made for the old payload.
+            if let Some(blob) = self.hdr10_pending_blob.take() {
+                let _ = self.card.destroy_property_blob(blob);
+            }
+            self.hdr10_want = want;
+        }
+    }
+
+    /// The blob for `hdr10_want` (0 for none), created once and kept
+    /// until the commit carrying it lands.
+    fn hdr10_pending(&mut self) -> io::Result<u64> {
+        let Some(want) = &self.hdr10_want else {
+            return Ok(0);
+        };
+        if let Some(blob) = self.hdr10_pending_blob {
+            return Ok(blob);
+        }
+        let blob = match self.card.create_property_blob(want.as_slice())? {
+            drm::control::property::Value::Blob(id) => id,
+            _ => unreachable!("create_property_blob makes blobs"),
+        };
+        self.hdr10_pending_blob = Some(blob);
+        Ok(blob)
+    }
+
+    /// The commit carrying `hdr10_want` landed: it is what the TV has.
+    fn hdr10_committed(&mut self) {
+        self.hdr10_sent = self.hdr10_want.clone();
+        let blob = self.hdr10_pending_blob.take();
+        if let Some(old) = std::mem::replace(&mut self.hdr10_blob, blob) {
+            let _ = self.card.destroy_property_blob(old);
+        }
+    }
+
+    /// Send `hdr10_want` now, outside a plane commit (the flip paths):
+    /// a legacy property set, like `set_hdr`'s. Only when it changed. A
+    /// driver that refuses it is not argued with frame after frame:
+    /// the refusal is logged and this payload is given up (the next
+    /// different one is tried again), so the picture never wedges on
+    /// its metadata.
+    fn apply_hdr10_plus(&mut self) {
+        if !self.info.hdr_dynamic_metadata || self.hdr10_want == self.hdr10_sent {
+            return;
+        }
+        let sent = self
+            .hdr10_pending()
+            .and_then(|blob| self.set_conn_prop(hdr::DYNAMIC_METADATA_PROPERTY, blob));
+        match sent {
+            Ok(()) => self.hdr10_committed(),
+            Err(e) => {
+                log::warn!("display: the driver refused HDR10+ dynamic metadata: {e}");
+                if let Some(blob) = self.hdr10_pending_blob.take() {
+                    let _ = self.card.destroy_property_blob(blob);
+                }
+                self.hdr10_sent = self.hdr10_want.clone();
+            }
+        }
+    }
+
+    /// Forget HDR10+ dynamic metadata (the signal changes): the TV is
+    /// told none with the next commit or property set, and the next
+    /// HDR10+ frame sends its own again.
+    fn clear_hdr10_plus(&mut self) {
+        self.hdr10_want = None;
+        self.hdr10_sent = None;
+        if let Some(blob) = self.hdr10_pending_blob.take() {
+            let _ = self.card.destroy_property_blob(blob);
+        }
+        if let Some(blob) = self.hdr10_blob.take() {
+            let _ = self.card.destroy_property_blob(blob);
+        }
     }
 
     /// Draw into the back buffer (XRGB8888, little endian; XRGB2101010
@@ -523,6 +639,8 @@ impl KmsDisplay {
     /// the rectangles that changed (x, y, w, h); only [`Present::Damage`]
     /// uses it.
     pub fn present(&mut self, damage: &[(i32, i32, u32, u32)]) -> io::Result<()> {
+        // The frame's HDR10+ metadata goes just before its flip.
+        self.apply_hdr10_plus();
         if self.present == Present::Damage {
             let (w, h) = self.size();
             let clips: Vec<ClipRect> = damage
@@ -869,6 +987,14 @@ impl KmsDisplay {
         req.add_raw_property(self.connector.into(), bpc, 10);
         req.add_raw_property(self.connector.into(), colorspace, bt2020);
         req.add_raw_property(self.connector.into(), metadata, hdr_blob);
+        // No HDR10+ metadata from an earlier title may ride along.
+        if self.info.hdr_dynamic_metadata {
+            if let Some(dynamic) =
+                find_prop(&self.card, self.connector, hdr::DYNAMIC_METADATA_PROPERTY)
+            {
+                req.add_raw_property(self.connector.into(), dynamic, 0);
+            }
+        }
         let r = self
             .card
             .atomic_commit(AtomicCommitFlags::ALLOW_MODESET, req);
@@ -896,6 +1022,7 @@ impl KmsDisplay {
         if let Some(old) = self.hdr_blob.replace(hdr_blob) {
             let _ = self.card.destroy_property_blob(old);
         }
+        self.clear_hdr10_plus();
         self.hdr = Some(SdrInHdr::new(eotf));
         log::info!(
             "display: now {} with an HDR signal ({eotf:?}, mastering {:.0}/{:.4} nits, MaxCLL {}, MaxFALL {}), in one modeset",
@@ -923,6 +1050,9 @@ impl KmsDisplay {
             let colorspace =
                 enum_value(&self.card, self.connector, "Colorspace", "Default").unwrap_or(0);
             let mut result = self.set_conn_prop("HDR_OUTPUT_METADATA", 0);
+            if self.info.hdr_dynamic_metadata {
+                result = result.and(self.set_conn_prop(hdr::DYNAMIC_METADATA_PROPERTY, 0));
+            }
             result = result.and(self.set_conn_prop("Colorspace", colorspace));
             if let Some(bpc) = self.sdr_bpc.take() {
                 result = result.and(self.set_conn_prop("max bpc", bpc));
@@ -930,6 +1060,7 @@ impl KmsDisplay {
             if let Some(blob) = self.hdr_blob.take() {
                 let _ = self.card.destroy_property_blob(blob);
             }
+            self.clear_hdr10_plus();
             self.hdr = None;
             let r = self.install_buffers(bufs, self.current);
             log::info!("display: SDR signal");
@@ -983,6 +1114,14 @@ impl KmsDisplay {
         if let Some(old) = self.hdr_blob.replace(blob) {
             let _ = self.card.destroy_property_blob(old);
         }
+        // No HDR10+ metadata from an earlier title may ride along: the
+        // new signal starts without, its first frame sends its own.
+        if self.info.hdr_dynamic_metadata {
+            if let Err(e) = self.set_conn_prop(hdr::DYNAMIC_METADATA_PROPERTY, 0) {
+                log::warn!("display: can't clear HDR10+ dynamic metadata: {e}");
+            }
+        }
+        self.clear_hdr10_plus();
         self.sdr_bpc = sdr_bpc;
         self.hdr = Some(SdrInHdr::new(eotf));
         self.install_buffers(bufs, self.current)?;
@@ -1065,22 +1204,40 @@ impl KmsDisplay {
         use drm::control::AtomicCommitFlags;
         let period = Duration::from_secs_f64(1.0 / self.info.mode.refresh.max(1.0));
         let deadline = Instant::now() + period.min(FLIP_WAIT);
+        // The frame's HDR10+ metadata rides in its own commit, so the
+        // TV gets it with the frame it describes. A driver that refuses
+        // the commit for it gets the frame without it instead (once,
+        // logged): the plane is worth more than the metadata.
+        let mut with_metadata =
+            self.info.hdr_dynamic_metadata && self.hdr10_want != self.hdr10_sent;
         loop {
             // A late event still belongs to the previous flip. Drain it before
             // submitting another one so wait_flip can't mistake it for ours.
             let result = if self.flip_pending && !self.read_flip(Duration::ZERO)? {
                 Err(io::Error::from_raw_os_error(libc::EBUSY))
             } else {
-                let req = self
+                let mut req = self
                     .plane_request(video, ui)
                     .ok_or_else(|| io::Error::other("no video planes"))?;
+                if with_metadata {
+                    let prop =
+                        find_prop(&self.card, self.connector, hdr::DYNAMIC_METADATA_PROPERTY)
+                            .ok_or_else(|| io::Error::other("no HDR_DYNAMIC_METADATA property"))?;
+                    let blob = self.hdr10_pending()?;
+                    req.add_raw_property(self.connector.into(), prop, blob);
+                }
                 self.card.atomic_commit(
                     AtomicCommitFlags::PAGE_FLIP_EVENT | AtomicCommitFlags::NONBLOCK,
                     req,
                 )
             };
             match result {
-                Ok(()) => break,
+                Ok(()) => {
+                    if with_metadata {
+                        self.hdr10_committed();
+                    }
+                    break;
+                }
                 Err(e) if e.raw_os_error() == Some(libc::EBUSY) => {
                     // The driver may still be finishing the previous commit,
                     // even after its flip event. Give it one refresh to finish
@@ -1090,6 +1247,16 @@ impl KmsDisplay {
                         return Err(e);
                     }
                     std::thread::sleep(left.min(Duration::from_millis(1)));
+                }
+                Err(e) if with_metadata => {
+                    log::warn!(
+                        "display: the driver refused HDR10+ dynamic metadata in a plane commit: {e}; the frame goes without it"
+                    );
+                    with_metadata = false;
+                    if let Some(blob) = self.hdr10_pending_blob.take() {
+                        let _ = self.card.destroy_property_blob(blob);
+                    }
+                    self.hdr10_sent = self.hdr10_want.clone();
                 }
                 Err(e) => return Err(e),
             }

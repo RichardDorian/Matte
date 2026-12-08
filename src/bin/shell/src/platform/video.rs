@@ -58,6 +58,10 @@ pub struct VideoLayer {
     pub totals: FrameTotals,
     /// The TV's HDR signal: frames are 10-bit in it, the UI is converted.
     hdr: Option<SdrInHdr>,
+    /// The HDR10+ dynamic metadata last handed to the display (the
+    /// shown frame's, when it changed): frames carry it in the ring,
+    /// the display sends it with the frame it describes.
+    hdr10_sent: Vec<u8>,
     /// In HDR: the UI converted into the signal, premultiplied 10-bit
     /// (XRGB2101010; alpha is the overlay's), kept up to date as Slint
     /// redraws, and the colours converted so far (a UI has few).
@@ -175,6 +179,7 @@ impl VideoLayer {
             ui_hdr,
             colours: ColourCache::new(),
             hdr: hdr.map(SdrInHdr::new),
+            hdr10_sent: Vec::new(),
             pidfd,
             table_gen: u64::MAX,
             imported: Vec::new(),
@@ -200,6 +205,23 @@ impl VideoLayer {
     pub fn display_reset(&mut self) {
         self.fresh = true;
         self.on_plane = false;
+        // The display forgot the HDR10+ metadata with the signal: the
+        // shown frame's goes again with the next present.
+        self.hdr10_sent.clear();
+    }
+
+    /// Hand the display the shown frame's HDR10+ dynamic metadata, if
+    /// it changed: it sends it with that frame. A frame without any
+    /// (not an HDR10+ signal, or a frame the encoder left without)
+    /// changes nothing: the TV keeps the metadata it has.
+    pub fn sync_hdr10_plus(&mut self, disp: &mut KmsDisplay) {
+        let Some(slot) = self.shown else { return };
+        if let Some(payload) = self.ring.hdr10_plus(slot) {
+            if payload != self.hdr10_sent {
+                disp.set_hdr10_plus(Some(&payload));
+                self.hdr10_sent = payload;
+            }
+        }
     }
 
     /// The media clock runs: frames fall due with time (not paused, not
@@ -284,6 +306,7 @@ impl VideoLayer {
         let Some(slot) = self.shown else {
             return PlaneOutcome::Shown;
         };
+        self.sync_hdr10_plus(disp);
         let surface = self.ring.plane_frame(slot).surface as usize;
         let placement = match self.video_fb(disp, surface) {
             Ok(p) => p,

@@ -165,8 +165,9 @@ pub enum PlayerCommand {
     /// The screen's size: video frames are scaled to it (letterboxed). Sent
     /// by the shell before `Play` and whenever the output mode changes.
     /// `signal`: what the TV gets. SDR: HDR video is tone-mapped into 8-bit
-    /// BGRX frames. HDR10 or HLG: video in that transfer is sent as it is,
-    /// in 10-bit frames (XRGB2101010, BT.2020).
+    /// BGRX frames. HDR10, HDR10+ or HLG: video in that transfer is sent
+    /// as it is, in 10-bit frames (XRGB2101010, BT.2020); HDR10+ frames
+    /// also carry their dynamic metadata in the ring.
     Output {
         width: u32,
         height: u32,
@@ -376,6 +377,13 @@ pub struct DisplayCaps {
     /// What the TV takes.
     pub hdr_pq: bool,
     pub hdr_hlg: bool,
+    /// The TV declares HDR10+ (its EDID's HDR10+ vendor block).
+    #[serde(default)]
+    pub hdr10_plus: bool,
+    /// The driver can send HDR10+ dynamic metadata to the TV with each
+    /// frame, so the TV can switch to HDR10+ (not just HDR10).
+    #[serde(default)]
+    pub hdr_dynamic_metadata: bool,
     /// Why the display can't be switched to HDR at all (the GPU, the
     /// driver), if it can't.
     #[serde(default)]
@@ -401,7 +409,7 @@ pub struct DisplayPlan {
     /// Why nothing is switched for the rate ("None", "None (setting Off)").
     #[serde(default)]
     pub rate_note: String,
-    /// Why HDR video is shown in SDR.
+    /// Why HDR video is shown in SDR, or HDR10+ video as HDR10.
     #[serde(default)]
     pub signal_note: String,
     /// Seconds to stay in the playback mode once the video ends, for a queue
@@ -418,9 +426,11 @@ pub struct VrrPlan {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HdrPlan {
-    /// `Hdr10` or `Hlg`: as the video is.
+    /// `Hdr10`, `Hdr10Plus` or `Hlg`: as the video is (HDR10+ video on
+    /// a TV or driver without HDR10+ gets `Hdr10`, and the plan's
+    /// `signal_note` says why).
     pub signal: DynamicRange,
-    /// "HDR10", "HLG".
+    /// "HDR10", "HDR10+", "HLG".
     pub name: String,
     pub mastering: HdrMastering,
 }
@@ -441,6 +451,9 @@ pub enum DynamicRange {
     #[default]
     Sdr,
     Hdr10,
+    /// HDR10 (PQ) with HDR10+ dynamic metadata (SMPTE ST 2094-40).
+    #[serde(rename = "hdr10-plus")]
+    Hdr10Plus,
     Hlg,
 }
 

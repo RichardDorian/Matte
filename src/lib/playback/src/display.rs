@@ -110,12 +110,17 @@ fn rate(
     }
 }
 
-/// HDR10 or HLG as the video is, if HDR is Auto and the TV and the GPU can
-/// take it; else SDR and the video is tone-mapped.
+/// HDR10, HDR10+ or HLG as the video is, if HDR is Auto and the TV and
+/// the GPU can take it; else SDR and the video is tone-mapped. HDR10+
+/// needs more than HDR10: the TV must declare HDR10+ and the driver must
+/// send its dynamic metadata with each frame. Without either, HDR10+
+/// video still gets its HDR10 signal (its PQ picture as it is), and the
+/// note says why the TV stays in HDR10 instead of switching to HDR10+.
 fn hdr(plan: &mut DisplayPlan, info: &MediaInfo, caps: Option<&DisplayCaps>, s: Settings) {
     let (signal, takes, name) = match (info.dynamic_range, caps) {
         (DynamicRange::Sdr, _) => return,
         (DynamicRange::Hdr10, c) => (DynamicRange::Hdr10, c.map(|c| c.hdr_pq), "HDR10"),
+        (DynamicRange::Hdr10Plus, c) => (DynamicRange::Hdr10, c.map(|c| c.hdr_pq), "HDR10"),
         (DynamicRange::Hlg, c) => (DynamicRange::Hlg, c.map(|c| c.hdr_hlg), "HLG"),
     };
     let tone = s.tone_mapping.label();
@@ -136,6 +141,23 @@ fn hdr(plan: &mut DisplayPlan, info: &MediaInfo, caps: Option<&DisplayCaps>, s: 
     if !takes {
         return sdr(format!("the TV doesn't accept {name}"));
     }
+    let (signal, name) = if info.dynamic_range == DynamicRange::Hdr10Plus {
+        if caps.hdr10_plus && caps.hdr_dynamic_metadata {
+            (DynamicRange::Hdr10Plus, "HDR10+")
+        } else {
+            let why = if caps.hdr10_plus {
+                "the GPU driver can't send HDR10+ dynamic metadata on this output"
+            } else {
+                "the TV doesn't declare HDR10+"
+            };
+            log::info!("playback: HDR10+ video shown as HDR10 ({why})");
+            plan.signal_note =
+                format!("HDR10 · 10-bit BT.2020 RGB · HDR10+ dynamic metadata not sent: {why}");
+            (signal, name)
+        }
+    } else {
+        (signal, name)
+    };
     plan.hdr = Some(HdrPlan {
         signal,
         name: name.into(),
@@ -177,6 +199,8 @@ mod tests {
             gpu_vrr: false,
             hdr_pq: true,
             hdr_hlg: false,
+            hdr10_plus: true,
+            hdr_dynamic_metadata: true,
             hdr_unavailable: None,
         }
     }
@@ -301,6 +325,51 @@ mod tests {
             (DynamicRange::Hdr10, "HDR10", 1000.0)
         );
         assert_eq!(p.signal_note, "");
+    }
+
+    #[test]
+    fn hdr10_plus_needs_the_tv_and_the_driver() {
+        let plan_for = |c: &DisplayCaps| {
+            plan(
+                &info((24, 1), DynamicRange::Hdr10Plus),
+                Some(c),
+                Some(&policy()),
+                settings(),
+            )
+        };
+        // TV and driver both do HDR10+: the HDR10+ signal.
+        let p = plan_for(&caps());
+        let h = p.hdr.unwrap();
+        assert_eq!(
+            (h.signal, h.name.as_str()),
+            (DynamicRange::Hdr10Plus, "HDR10+")
+        );
+        assert_eq!(p.signal_note, "");
+        // A driver that can't send dynamic metadata: HDR10, and the note
+        // says why the TV won't switch to HDR10+.
+        let mut c = caps();
+        c.hdr_dynamic_metadata = false;
+        let p = plan_for(&c);
+        let h = p.hdr.unwrap();
+        assert_eq!((h.signal, h.name.as_str()), (DynamicRange::Hdr10, "HDR10"));
+        assert!(
+            p.signal_note
+                .ends_with("the GPU driver can't send HDR10+ dynamic metadata on this output"),
+            "{}",
+            p.signal_note
+        );
+        // A TV that doesn't declare HDR10+: HDR10, likewise.
+        let mut c = caps();
+        c.hdr10_plus = false;
+        let p = plan_for(&c);
+        assert_eq!(p.hdr.unwrap().signal, DynamicRange::Hdr10);
+        assert!(p.signal_note.ends_with("the TV doesn't declare HDR10+"));
+        // No PQ at all: SDR, tone-mapped, as HDR10 video would be.
+        let mut c = caps();
+        c.hdr_pq = false;
+        let p = plan_for(&c);
+        assert_eq!(p.hdr, None);
+        assert!(p.signal_note.ends_with("the TV doesn't accept HDR10"));
     }
 
     #[test]

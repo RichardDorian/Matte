@@ -31,8 +31,12 @@ use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, Ordering};
 
-const MAGIC: u32 = 0x7476_6632; // "tvf2"
+const MAGIC: u32 = 0x7476_6633; // "tvf3"
 pub const MAX_SLOTS: usize = 16;
+/// The most an HDR10+ frame's dynamic metadata (its ST 2094-40 T.35
+/// payload) can be: 48 header bits and at most 7249 bits of metadata,
+/// rounded up.
+pub const HDR10_PLUS_MAX: usize = 920;
 /// Surfaces a plane ring can list (the decoder's pool).
 pub const MAX_SURFACES: usize = 64;
 
@@ -110,6 +114,11 @@ struct Slot {
     sub: u32,
     sub_rows: [u32; 2],
     _pad3: u32,
+    /// The frame's HDR10+ dynamic metadata (its ST 2094-40 T.35
+    /// payload, `hdr10_len` bytes; 0: none), written while WRITING and
+    /// read once READY, like the plane frame above.
+    hdr10_len: u32,
+    hdr10: [u8; HDR10_PLUS_MAX],
 }
 
 #[repr(C)]
@@ -475,6 +484,35 @@ impl Ring {
         self.publish(i, pts_ns, generation);
     }
 
+    /// The HDR10+ dynamic metadata of the frame being filled in slot
+    /// `i` (while the player holds it, WRITING): its ST 2094-40 T.35
+    /// payload, or None for a frame without. A payload over
+    /// [`HDR10_PLUS_MAX`] can't be carried and is dropped.
+    pub fn set_hdr10_plus(&self, i: usize, payload: Option<&[u8]>) {
+        let s = self.slot(i) as *const Slot as *mut Slot;
+        unsafe {
+            match payload.filter(|p| p.len() <= HDR10_PLUS_MAX) {
+                Some(p) => {
+                    std::ptr::copy_nonoverlapping(
+                        p.as_ptr(),
+                        std::ptr::addr_of_mut!((*s).hdr10).cast::<u8>(),
+                        p.len(),
+                    );
+                    (*s).hdr10_len = p.len() as u32;
+                }
+                None => (*s).hdr10_len = 0,
+            }
+        }
+    }
+
+    /// Slot `i`'s HDR10+ dynamic metadata (while the slot is the
+    /// shell's), if the frame carries any.
+    pub fn hdr10_plus(&self, i: usize) -> Option<Vec<u8>> {
+        let s = self.slot(i);
+        let n = (s.hdr10_len as usize).min(HDR10_PLUS_MAX);
+        (n > 0).then(|| s.hdr10[..n].to_vec())
+    }
+
     /// Hand a filled slot to the shell, due at `pts_ns`.
     pub fn publish(&self, i: usize, pts_ns: i64, generation: u64) {
         let s = self.slot(i);
@@ -698,6 +736,33 @@ mod tests {
         // Shown and dropped slots are free again for the player.
         assert_eq!(w.queued(), 1);
         assert!(w.acquire().is_some() && w.acquire().is_some());
+    }
+
+    #[test]
+    fn hdr10_plus_metadata_travels_with_its_frame() {
+        let (w, r) = ring();
+        let payload = [0xb5, 0x00, 0x3c, 0x00, 0x01, 0x04, 0x01, 0x02, 0x03];
+        let i = w.acquire().unwrap();
+        w.set_hdr10_plus(i, Some(&payload));
+        w.publish(i, 0, 0);
+        let j = w.acquire().unwrap();
+        w.set_hdr10_plus(j, None);
+        w.publish(j, 40_000_000, 0);
+        let Pick::Show { slot, .. } = r.pick(0, false) else {
+            panic!()
+        };
+        assert_eq!(slot, i);
+        assert_eq!(r.hdr10_plus(slot).as_deref(), Some(&payload[..]));
+        let Pick::Show { slot, .. } = r.pick(40_000_000, false) else {
+            panic!()
+        };
+        assert_eq!(slot, j);
+        assert_eq!(r.hdr10_plus(slot), None);
+        // A payload too big for a slot is dropped, not truncated.
+        let k = w.acquire().unwrap();
+        w.set_hdr10_plus(k, Some(&vec![0u8; HDR10_PLUS_MAX + 1]));
+        w.publish(k, 80_000_000, 0);
+        assert_eq!(r.hdr10_plus(k), None);
     }
 
     #[test]

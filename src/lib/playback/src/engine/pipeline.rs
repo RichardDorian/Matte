@@ -717,6 +717,12 @@ impl Pipeline {
         self.v().ok_or("no video")?.video(dst, stride)
     }
 
+    /// The last video frame's HDR10+ dynamic metadata (its ST 2094-40
+    /// T.35 payload), if it has any.
+    pub(super) fn hdr10_plus(&mut self) -> Option<Vec<u8>> {
+        self.v().and_then(|m| m.hdr10_plus())
+    }
+
     pub(super) fn video_plane(
         &mut self,
         hold: usize,
