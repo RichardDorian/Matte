@@ -6,8 +6,9 @@ OS through the existing IPTV app. The prototype shares video only.
 
 ## Try it
 
-1. Build the QEMU image with `just image`, or unpack the QEMU release archive.
-   Launch its `run-qemu.sh` script. The default QMP socket is `qmp.sock` next
+1. Build the current QEMU image with `just image` and launch its
+   `run-qemu.sh` script. The screen-sharing test needs an image that includes
+   the IPTV and TV apps. Release 0.1.0 supports the remote-only test. The default QMP socket is `qmp.sock` next
    to that script.
 2. On the host, run the following command from the repo. Adjust the QMP path
    if you unpacked a release elsewhere. The video relay needs FFmpeg with
