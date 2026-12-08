@@ -680,6 +680,9 @@ pub struct DisplayInfo {
     pub native: Option<(u32, u32)>,
     pub hdr_pq: bool,
     pub hdr_hlg: bool,
+    /// The TV declares HDR10+.
+    #[serde(default)]
+    pub hdr10_plus: bool,
     pub tv_vrr: Option<(f64, f64)>,
     pub vrr_capable: bool,
     /// The TV's EDID as read, for the app to parse.
@@ -687,6 +690,9 @@ pub struct DisplayInfo {
     pub driver: String,
     pub max_bpc: Option<(u64, u64)>,
     pub hdr_metadata: bool,
+    /// The driver can send HDR10+ dynamic metadata to the TV.
+    #[serde(default)]
+    pub hdr_dynamic_metadata: bool,
     pub video_planes: bool,
 }
 

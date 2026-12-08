@@ -490,6 +490,7 @@ fn fake_tv(kind: &str) -> DisplayState {
         offered,
         hdr_pq: hdr,
         hdr_hlg: hdr,
+        hdr10_plus: hdr,
         tv_vrr,
         vrr_capable: gpu_vrr,
         video_planes: false,
@@ -504,5 +505,6 @@ fn fake_tv(kind: &str) -> DisplayState {
         driver: if gpu_vrr { "amdgpu" } else { "i915" }.into(),
         max_bpc: Some((8, 12)),
         hdr_metadata: hdr,
+        hdr_dynamic_metadata: false,
     }
 }

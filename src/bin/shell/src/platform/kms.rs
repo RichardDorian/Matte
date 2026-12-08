@@ -195,12 +195,11 @@ impl Platform for Kms {
                         });
                     }
                 } else if new || ui {
-                    // Straight into the scanout buffer, one pass.
-                    if let Err(e) = self
-                        .display
-                        .borrow_mut()
-                        .present_frame(|px, stride| v.compose(px, stride))
-                    {
+                    // Straight into the scanout buffer, one pass. The
+                    // frame's HDR10+ metadata goes just before its flip.
+                    let mut disp = self.display.borrow_mut();
+                    v.sync_hdr10_plus(&mut disp);
+                    if let Err(e) = disp.present_frame(|px, stride| v.compose(px, stride)) {
                         log::error!("present failed: {e}");
                     }
                 }
@@ -370,6 +369,7 @@ impl Host for KmsHost {
             native: d.info.native,
             hdr_pq: edid.is_some_and(|e| e.hdr.pq),
             hdr_hlg: edid.is_some_and(|e| e.hdr.hlg),
+            hdr10_plus: edid.is_some_and(|e| e.hdr.hdr10_plus),
             // HDMI VRRmax 0 means "up to the mode's refresh".
             tv_vrr: edid
                 .and_then(|e| e.vrr)
@@ -379,6 +379,7 @@ impl Host for KmsHost {
             driver: d.info.driver.clone(),
             max_bpc: d.info.max_bpc,
             hdr_metadata: d.info.hdr_metadata,
+            hdr_dynamic_metadata: d.info.hdr_dynamic_metadata,
             video_planes: d.info.video_planes && !self.planes_refused.get(),
         })
     }

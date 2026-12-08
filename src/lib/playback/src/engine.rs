@@ -483,7 +483,9 @@ fn make_ring(
             media.set_video_output(w, h);
             media.set_hdr_output(match signal {
                 DynamicRange::Sdr => Transfer::Sdr,
-                DynamicRange::Hdr10 => Transfer::Pq,
+                // HDR10+ is PQ: its frames go as they are, and each
+                // carries its dynamic metadata in the ring.
+                DynamicRange::Hdr10 | DynamicRange::Hdr10Plus => Transfer::Pq,
                 DynamicRange::Hlg => Transfer::Hlg,
             });
             log::info!("video: {w}x{h}, {slots} frames ahead, {signal:?} signal, {kind:?}");
@@ -834,6 +836,12 @@ fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
                     }
                 }
                 used[slot] = true;
+                // An HDR10+ signal: this frame's dynamic metadata goes
+                // with it, for the shell to send the TV as it shows.
+                let hdr10 = (out_size.map(|o| o.2) == Some(DynamicRange::Hdr10Plus))
+                    .then(|| media.hdr10_plus())
+                    .flatten();
+                ring.set_hdr10_plus(slot, hdr10.as_deref());
                 if ring.kind() == Kind::Planes {
                     match media.video_plane(bank * HOLD_BANK + slot) {
                         Ok(Ok(pf)) => {
@@ -2110,6 +2118,7 @@ impl Session {
             frame_rate_num: fps_num,
             frame_rate_den: fps_den.max(1),
             dynamic_range: match i.transfer {
+                Transfer::Pq if i.hdr10_plus => DynamicRange::Hdr10Plus,
                 Transfer::Pq => DynamicRange::Hdr10,
                 Transfer::Hlg => DynamicRange::Hlg,
                 Transfer::Sdr => DynamicRange::Sdr,

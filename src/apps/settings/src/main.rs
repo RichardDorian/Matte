@@ -64,6 +64,8 @@ pub struct DisplayState {
     pub native: Option<(u32, u32)>,
     pub hdr_pq: bool,
     pub hdr_hlg: bool,
+    /// The TV declares HDR10+.
+    pub hdr10_plus: bool,
     /// VRR range the TV declares in its EDID, (min, max) Hz.
     pub tv_vrr: Option<(f64, f64)>,
     /// Whether the GPU driver can drive this output with VRR.
@@ -72,6 +74,8 @@ pub struct DisplayState {
     pub driver: String,
     pub max_bpc: Option<(u64, u64)>,
     pub hdr_metadata: bool,
+    /// The driver can send HDR10+ dynamic metadata to the TV.
+    pub hdr_dynamic_metadata: bool,
     pub video_planes: bool,
 }
 
@@ -88,12 +92,14 @@ impl DisplayState {
             native: d.native,
             hdr_pq: d.hdr_pq,
             hdr_hlg: d.hdr_hlg,
+            hdr10_plus: d.hdr10_plus,
             tv_vrr: d.tv_vrr,
             vrr_capable: d.vrr_capable,
             edid: d.edid.and_then(|raw| tvos_display::edid::parse(&raw).ok()),
             driver: d.driver,
             max_bpc: d.max_bpc,
             hdr_metadata: d.hdr_metadata,
+            hdr_dynamic_metadata: d.hdr_dynamic_metadata,
             video_planes: d.video_planes,
         }
     }
@@ -109,7 +115,9 @@ impl DisplayState {
             ui_mode: self.ui_mode,
             hdr_pq: self.hdr_pq,
             hdr_hlg: self.hdr_hlg,
+            hdr10_plus: self.hdr10_plus,
             hdr_metadata: self.hdr_metadata,
+            hdr_dynamic_metadata: self.hdr_dynamic_metadata,
             driver: &self.driver,
             max_bpc: self.max_bpc,
             tv_vrr: self.tv_vrr,

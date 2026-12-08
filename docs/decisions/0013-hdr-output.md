@@ -1,13 +1,13 @@
 # 0013: HDR video switches the TV to HDR
 
-**Decision.** With HDR set to Auto, HDR video (HDR10 / PQ, HLG) switches
-the TV to that signal for as long as it plays, and the picture is sent as
-it is: no tone mapping. Menus stay SDR; leaving the video switches back
-at once. The TV must declare the transfer in its EDID, and the GPU driver
-must offer `HDR_OUTPUT_METADATA`, `Colorspace` and a `max bpc` of at
-least 10 on the output; otherwise, or with HDR Off, the video is
-tone-mapped into SDR (decision 0012) and Settings says why Auto can't
-work.
+**Decision.** With HDR set to Auto, HDR video (HDR10 / PQ, HDR10+, HLG)
+switches the TV to that signal for as long as it plays, and the picture
+is sent as it is: no tone mapping. Menus stay SDR; leaving the video
+switches back at once. The TV must declare the transfer in its EDID, and
+the GPU driver must offer `HDR_OUTPUT_METADATA`, `Colorspace` and a
+`max bpc` of at least 10 on the output; otherwise, or with HDR Off, the
+video is tone-mapped into SDR (decision 0012) and Settings says why Auto
+can't work.
 
 **The switch** (`KmsDisplay::set_hdr`, legacy property sets, each one a
 commit the kernel may turn into a mode set):
@@ -51,7 +51,32 @@ little room; a slower CPU can't keep up. Frames already late are then
 skipped before conversion (counted in the information panel), so the
 decode thread keeps reading sound and passthrough never starves.
 
-**Not done.** Dolby Vision (its HDR10 base layer plays, as HDR10) and
-HDR10+ dynamic metadata. HLG video on a TV that accepts only HDR10 is
-tone-mapped rather than converted to PQ. The whole path is on the CPU;
-the plane path (decision 0003) will put frames on a KMS plane instead.
+**HDR10+.** HDR10+ video is PQ video whose frames carry dynamic
+metadata (SMPTE ST 2094-40, in the HEVC SEI): the player detects it at
+open (the stream's coded side data, or the first frame's SEI when the
+container's mastering metadata would otherwise skip the probe) and each
+frame's metadata travels with it in the frame ring, as its ITU-T T.35
+payload. The signal is HDR10+ when the TV declares HDR10+ in its EDID
+(the HDR10+ vendor block) *and* the driver can send dynamic metadata:
+the connector property `HDR_DYNAMIC_METADATA`, a blob holding the
+frame's T.35 payload, which the driver turns into the infoframe the TV
+takes (the HDR10+ VSIF, or CTA-861's Dynamic HDR Extended InfoFrame).
+The static infoframe above still carries the PQ signal itself. The
+shell hands the display each shown frame's payload when it changes
+(metadata changes by scene, not by frame): in the frame's own atomic
+commit on the plane path, just before its flip on the others. A driver
+that refuses a payload is logged and that payload given up, so the
+picture never wedges on its metadata; switching the signal clears it.
+
+Stock i915 and amdgpu offer no `HDR_DYNAMIC_METADATA` (DRM has no
+dynamic-metadata property yet: `HDR_OUTPUT_METADATA` is static type 1
+only), so on them HDR10+ video gets its HDR10 signal — the PQ picture
+as it is, no tone mapping — and the information panel and Settings say
+why the TV stays in HDR10. Sending the metadata needs a kernel driver
+that offers the property; that is kernel work, not TV OS work, and is
+the remaining half of issue #70.
+
+**Not done.** Dolby Vision (its HDR10 base layer plays, as HDR10). HLG
+video on a TV that accepts only HDR10 is tone-mapped rather than
+converted to PQ. The whole path is on the CPU; the plane path (decision
+0003) will put frames on a KMS plane instead.

@@ -312,6 +312,8 @@ impl Shell {
             gpu_vrr: d.vrr_capable,
             hdr_pq: d.hdr_pq,
             hdr_hlg: d.hdr_hlg,
+            hdr10_plus: d.hdr10_plus,
+            hdr_dynamic_metadata: d.hdr_dynamic_metadata,
             hdr_unavailable: self.hdr_unavailable(),
         })
     }
@@ -505,7 +507,7 @@ impl Shell {
                     max_cll: m.max_cll,
                     max_fall: m.max_fall,
                 };
-                (eotf, mastering, h.name)
+                (eotf, mastering, h.name, h.signal)
             });
             let mode = plan
                 .mode
@@ -513,12 +515,15 @@ impl Shell {
             self.display_changed();
             let (m, h) = self
                 .host
-                .switch_output(mode, hdr.as_ref().map(|(e, m, _)| (*e, *m)));
+                .switch_output(mode, hdr.as_ref().map(|(e, m, _, _)| (*e, *m)));
             if let Some(mode) = mode {
                 self.mode_switched(&info, mode, m);
             }
-            self.player.signal =
-                self.hdr_switched(&info, hdr.as_ref().map(|(_, _, name)| name.as_str()), h);
+            self.player.signal = self.hdr_switched(
+                hdr.as_ref()
+                    .map(|(_, _, name, signal)| (name.as_str(), *signal)),
+                h,
+            );
             self.send_output();
         }
     }
@@ -546,21 +551,27 @@ impl Shell {
     }
 
     /// How switching to the HDR signal `name` went (None: none was asked
-    /// for): the signal frames are made for.
+    /// for): the signal frames are made for, which is the plan's, not
+    /// always the video's (HDR10+ video can get an HDR10 signal).
     fn hdr_switched(
         &mut self,
-        info: &MediaInfo,
-        name: Option<&str>,
+        asked: Option<(&str, DynamicRange)>,
         r: Result<(), String>,
     ) -> DynamicRange {
-        let Some(name) = name else {
+        let Some((name, signal)) = asked else {
             return DynamicRange::Sdr;
         };
         match r {
             Ok(()) => {
                 self.hdr_on = true;
-                self.player.signal_note = format!("{name} · 10-bit BT.2020 RGB, as the video is");
-                info.dynamic_range
+                // The plan's own note (HDR10+ shown as HDR10, and why)
+                // already says what the TV gets; only a plain switch
+                // needs the note made here.
+                if self.player.signal_note.is_empty() {
+                    self.player.signal_note =
+                        format!("{name} · 10-bit BT.2020 RGB, as the video is");
+                }
+                signal
             }
             Err(e) => {
                 log::warn!("display: can't switch the TV to {name}: {e}");
@@ -788,11 +799,20 @@ impl Shell {
                 p.signal_note.clone()
             };
             line("DISPLAY", "Signal", signal, false);
-            let tv_hdr = match (d.hdr_pq, d.hdr_hlg) {
-                (true, true) => "HDR10 · HLG",
-                (true, false) => "HDR10",
-                (false, true) => "HLG",
-                _ => "None",
+            let mut tv_hdr: Vec<&str> = Vec::new();
+            if d.hdr_pq {
+                tv_hdr.push("HDR10");
+            }
+            if d.hdr10_plus {
+                tv_hdr.push("HDR10+");
+            }
+            if d.hdr_hlg {
+                tv_hdr.push("HLG");
+            }
+            let tv_hdr = if tv_hdr.is_empty() {
+                "None".to_string()
+            } else {
+                tv_hdr.join(" · ")
             };
             line("DISPLAY", "TV HDR", tv_hdr.into(), false);
         } else {

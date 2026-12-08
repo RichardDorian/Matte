@@ -110,6 +110,8 @@ pub struct DisplayState {
     pub native: Option<(u32, u32)>,
     pub hdr_pq: bool,
     pub hdr_hlg: bool,
+    /// The TV declares HDR10+.
+    pub hdr10_plus: bool,
     /// VRR range the TV declares in its EDID, (min, max) Hz.
     pub tv_vrr: Option<(f64, f64)>,
     /// Whether the GPU driver can drive this output with VRR. Seamless
@@ -123,6 +125,9 @@ pub struct DisplayState {
     pub max_bpc: Option<(u64, u64)>,
     /// The driver can send HDR metadata to the TV.
     pub hdr_metadata: bool,
+    /// The driver can send HDR10+ dynamic metadata to the TV with each
+    /// frame, so it can switch to HDR10+.
+    pub hdr_dynamic_metadata: bool,
     /// Video decoded on the GPU can go on a display plane as it is
     /// (decision 0017), and hasn't been refused for this title.
     pub video_planes: bool,
