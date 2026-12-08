@@ -37,6 +37,7 @@ impl Nav {
                 moved
             }
             (Featured, Action::Ok) => vec![Effect::Watch],
+            (Featured, Action::Info) => vec![Effect::ToggleWatchlist],
             (Top, Action::Ok) => match self.home_top {
                 TOP_SETTINGS => vec![Effect::OpenUri("settings:")],
                 _ => {

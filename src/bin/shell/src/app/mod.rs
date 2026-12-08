@@ -592,6 +592,7 @@ impl Shell {
             Effect::OpenCard { row, card } => self.open_card(row, card),
             Effect::FeaturedStep(d) => self.featured_step(d),
             Effect::Watch => self.featured_watch(),
+            Effect::ToggleWatchlist => self.featured_toggle_watchlist(),
             Effect::WentHome => {
                 self.move_done(false);
                 self.stop_all_apps();

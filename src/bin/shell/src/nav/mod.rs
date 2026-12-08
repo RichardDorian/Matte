@@ -203,6 +203,8 @@ pub enum Effect {
     FeaturedStep(i32),
     /// OK on Watch: open the featured title shown.
     Watch,
+    /// Add or remove the featured title from the local watchlist.
+    ToggleWatchlist,
     /// OK on card `card` of Home's content row `row`.
     OpenCard {
         row: usize,

@@ -105,6 +105,56 @@ impl Shell {
         }
     }
 
+    /// Save or remove the title currently shown on Home.
+    pub(super) fn featured_toggle_watchlist(&mut self) {
+        let Some(uri) = self
+            .featured
+            .uris
+            .get(self.featured.index)
+            .cloned()
+            .flatten()
+        else {
+            self.flash("This title cannot be saved", 1);
+            return;
+        };
+        let Some(row) = self.m_featured.row_data(self.featured.index) else {
+            return;
+        };
+        let title = row.title.to_string();
+        let exists = self
+            .store
+            .get()
+            .watchlist
+            .iter()
+            .any(|item| item.uri == uri);
+        let result = self.store.update(move |settings| {
+            settings.watchlist.retain(|item| item.uri != uri);
+            if !exists {
+                settings.watchlist.push(tvos_settings::WatchlistItem {
+                    title: title.clone(),
+                    uri: uri.clone(),
+                });
+            }
+        });
+        match result {
+            Ok(()) => {
+                self.home_rows_changed();
+                self.flash(
+                    if exists {
+                        "Removed from Watch later"
+                    } else {
+                        "Added to Watch later"
+                    },
+                    0,
+                );
+            }
+            Err(error) => {
+                log::warn!("watchlist: {error}");
+                self.flash("Watch later could not be saved", 1);
+            }
+        }
+    }
+
     /// One more title, after those already shown.
     fn featured_loaded(&mut self, f: Featured) {
         self.featured.uris.push(f.item.uri.clone());
