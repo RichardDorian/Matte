@@ -19,7 +19,7 @@ pub(super) const CATEGORIES: [(&str, &str); CAT_COUNT] = [
     ("Apps", "grid"),
     ("System", "info"),
     ("Diagnostics", "activity"),
-    ("Assistant", "gear"),
+    ("Assistant", "assistant"),
 ];
 
 /// What OK on a settings row does.

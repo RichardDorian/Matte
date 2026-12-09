@@ -282,6 +282,7 @@ pub fn icon(name: &str, ui: &SettingsWindow) -> SharedString {
         "tv" => i.get_tv(),
         "alert" => i.get_alert(),
         "gear" => i.get_gear(),
+        "assistant" => i.get_assistant(),
         "folder" => i.get_folder(),
         "search" => i.get_search(),
         "grid" => i.get_grid(),
