@@ -192,6 +192,15 @@ export component HomeScreen {
         visible: self.opacity > 0;
         focused: root.f-watch;
     }
+    if root.featured.length > 0: Text {
+        x: Theme.margin-x + root.watch-width + 28px;
+        y: root.watch-y + 20px;
+        text: "Info  Watch later";
+        opacity: root.details * 0.8;
+        color: Theme.text;
+        font-family: Theme.ui-font;
+        font-size: 20px;
+    }
 
     // Right of Watch, centred on it.
     if root.featured.length > 1: HorizontalLayout {

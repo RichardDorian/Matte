@@ -55,6 +55,7 @@ fn watch_sits_between_the_top_and_the_apps_and_cycles_the_titles() {
         "Left and Right stay on Watch"
     );
     assert_eq!(n.handle(Action::Ok, &c), vec![Effect::Watch]);
+    assert_eq!(n.handle(Action::Info, &c), vec![Effect::ToggleWatchlist]);
     n.handle(Action::Up, &c);
     assert_eq!(n.home_zone, HomeZone::Top);
     n.handle(Action::Down, &c);

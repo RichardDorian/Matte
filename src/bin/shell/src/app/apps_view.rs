@@ -825,6 +825,29 @@ impl Shell {
                 cards: ModelRc::new(VecModel::from(cards)),
             });
         }
+        let watchlist = self.store.get().watchlist.clone();
+        if !watchlist.is_empty() {
+            let cards: Vec<HomeCard> = watchlist
+                .iter()
+                .map(|item| HomeCard {
+                    title: item.title.as_str().into(),
+                    subtitle: "Watch later".into(),
+                    has_picture: false,
+                    picture: Default::default(),
+                    progress: -1.0,
+                    color: slint::Color::from_rgb_u8(0x3A, 0x40, 0x4A),
+                })
+                .collect();
+            self.apps.rows.push((
+                "watchlist".into(),
+                watchlist.iter().map(|item| item.uri.clone()).collect(),
+            ));
+            model.push(HomeRow {
+                title: "Watch later".into(),
+                app: "TV OS".into(),
+                cards: ModelRc::new(VecModel::from(cards)),
+            });
+        }
         self.m_home_rows.set_vec(model);
         missing.sort();
         missing.dedup();

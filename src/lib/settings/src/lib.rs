@@ -256,6 +256,12 @@ impl PowerButton {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WatchlistItem {
+    pub title: String,
+    pub uri: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -339,6 +345,9 @@ pub struct Settings {
     /// Apps the viewer removed from Home (ids): only in All apps.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub home_hidden: Vec<String>,
+    /// Titles the viewer saved to watch later.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub watchlist: Vec<WatchlistItem>,
     /// Keys this build doesn't know (written by a newer one, before a
     /// rollback): kept as they are and written back, never a reason to
     /// throw the file away.
@@ -375,6 +384,7 @@ impl Default for Settings {
             bt_profiles_off: Default::default(),
             home_order: Vec::new(),
             home_hidden: Vec::new(),
+            watchlist: Vec::new(),
             unknown: toml::Table::new(),
         }
     }
@@ -796,6 +806,22 @@ mod tests {
         })
         .unwrap()
         .contains("power_button = \"power-off\""));
+    }
+
+    #[test]
+    fn watchlist_round_trips_and_old_settings_default_to_empty() {
+        let old: Settings = toml::from_str("screen_saver_minutes = 5").unwrap();
+        assert!(old.watchlist.is_empty());
+
+        let settings = Settings {
+            watchlist: vec![WatchlistItem {
+                title: "Example film".into(),
+                uri: "tvos.tv://example/film".into(),
+            }],
+            ..Settings::default()
+        };
+        let encoded = toml::to_string(&settings).unwrap();
+        assert_eq!(toml::from_str::<Settings>(&encoded).unwrap().watchlist, settings.watchlist);
     }
 
     #[test]

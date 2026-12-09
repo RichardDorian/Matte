@@ -39,6 +39,60 @@ fn render(name: &str, script: &str) -> PathBuf {
     out
 }
 
+#[test]
+fn featured_titles_can_be_saved_shown_and_removed_from_watch_later() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("render/watchlist");
+    let data = dir.join("data");
+    let featured = dir.join("featured");
+    std::fs::create_dir_all(&featured).unwrap();
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    std::fs::copy(repo.join("src/apps/tv/banner.png"), featured.join("backdrop.png")).unwrap();
+    std::fs::write(
+        featured.join("featured.toml"),
+        concat!(
+            "[[item]]\n",
+            "title = \"Watchlist test title\"\n",
+            "kind = \"movie\"\n",
+            "year = 2026\n",
+            "runtime_min = 90\n",
+            "overview = \"A featured title for the headless test.\"\n",
+            "backdrop = \"backdrop.png\"\n",
+            "uri = \"tvos.tv://watchlist-test\"\n",
+        ),
+    )
+    .unwrap();
+
+    let run = |script: &str| {
+        let status = Command::new(env!("CARGO_BIN_EXE_tvos-shell"))
+            .args(["--backend", "headless", "--script", script])
+            .env("TVOS_POLICY_DIR", repo.join("policy"))
+            .env("TVOS_DATA_DIR", &data)
+            .env("TVOS_RUN_DIR", dir.join("run"))
+            .env("TVOS_FEATURED_DIR", &featured)
+            .env("TVOS_APPS_DIRS", repo.join("src/apps"))
+            .status()
+            .expect("run tvos-shell");
+        assert!(status.success());
+    };
+
+    // Info saves the focused title. Moving down twice reaches Home's first
+    // content row, whose first card is the saved title.
+    let shot = dir.join("watchlist.png");
+    run(&format!("boot up info down down shot:{}", shot.display()));
+    let settings = std::fs::read_to_string(data.join("settings.toml")).unwrap();
+    let settings: tvos_settings::Settings = toml::from_str(&settings).unwrap();
+    assert_eq!(settings.watchlist.len(), 1);
+    assert_eq!(settings.watchlist[0].title, "Watchlist test title");
+    assert_eq!(settings.watchlist[0].uri, "tvos.tv://watchlist-test");
+    assert_eq!(pixel(&shot, 196, 636), [0x3A, 0x40, 0x4A]);
+
+    // The setting survives a shell restart; Info on the same title removes it.
+    run("boot up info");
+    let settings = std::fs::read_to_string(data.join("settings.toml")).unwrap();
+    let settings: tvos_settings::Settings = toml::from_str(&settings).unwrap();
+    assert!(settings.watchlist.is_empty());
+}
+
 /// Live TV's colour (app.toml), second on Home after Files: its banner is
 /// that, a little lighter at the top left.
 const LIVE_TV: [u8; 3] = [0xB8, 0x43, 0x2F];
