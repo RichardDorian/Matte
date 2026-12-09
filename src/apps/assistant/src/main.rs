@@ -25,6 +25,7 @@ struct Assistant {
     sending: bool,
     status: String,
     model: String,
+    configured: bool,
     rows: Rc<VecModel<SettingRow>>,
     chat: Rc<VecModel<ChatMessage>>,
     selected: usize,
@@ -71,6 +72,7 @@ fn main() {
         sending: false,
         status,
         model: model.to_string(),
+        configured: !server.is_empty() && !model.is_empty(),
         rows: Rc::new(VecModel::default()),
         chat: Rc::new(VecModel::default()),
         selected: 0,
@@ -116,8 +118,9 @@ impl Assistant {
         let store = Store::open();
         let settings = store.get();
         self.model = settings.assistant_model.clone();
-        self.status = if settings.assistant_server.is_empty() || settings.assistant_model.is_empty()
-        {
+        self.configured =
+            !settings.assistant_server.is_empty() && !settings.assistant_model.is_empty();
+        self.status = if !self.configured {
             "Configure a server and model in Settings › Assistant.".into()
         } else {
             format!("Ready · {}", settings.assistant_server)
@@ -126,9 +129,18 @@ impl Assistant {
 
     fn action(&mut self, action: Action) {
         match action {
-            Action::Up | Action::Down => self.selected = if action == Action::Up { 0 } else { 1 },
+            Action::Up | Action::Down => {
+                self.selected = if action == Action::Up || self.messages.is_empty() {
+                    0
+                } else {
+                    1
+                };
+            }
+            Action::Ok if self.selected == 0 && !self.configured => {
+                self.app.open_uri("settings:assistant");
+            }
             Action::Ok if self.selected == 0 => self.ask_message(),
-            Action::Ok if !self.messages.is_empty() => {
+            Action::Ok if self.selected == 1 && !self.messages.is_empty() => {
                 self.messages.clear();
                 self.status = "Conversation cleared.".into();
             }
@@ -252,20 +264,33 @@ impl Assistant {
             return;
         };
         let mut rows = vec![SettingRow {
-            label: "New message".into(),
+            label: if self.configured {
+                "New message"
+            } else {
+                "Configure Assistant"
+            }
+            .into(),
             value: "".into(),
-            description: "Ask your self-hosted model a question.".into(),
+            description: if self.configured {
+                "Ask your self-hosted model a question."
+            } else {
+                "Set up your server and model in Settings."
+            }
+            .into(),
             kind: 3,
             ..Default::default()
         }];
-        rows.push(SettingRow {
-            label: "Clear conversation".into(),
-            value: "".into(),
-            description: "Remove the messages from this session.".into(),
-            kind: 3,
-            tone: 0,
-            ..Default::default()
-        });
+        if !self.messages.is_empty() {
+            rows.push(SettingRow {
+                label: "Clear conversation".into(),
+                value: "".into(),
+                description: "Remove the messages from this session.".into(),
+                kind: 3,
+                tone: 0,
+                ..Default::default()
+            });
+        }
+        self.selected = self.selected.min(rows.len().saturating_sub(1));
         self.rows.set_vec(rows);
         let messages: Vec<_> = self
             .messages

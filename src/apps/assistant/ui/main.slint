@@ -61,7 +61,7 @@ export component AssistantWindow inherits Window {
         Text { x: 0px; y: 0px; text: "Conversation"; color: Theme.text; font-family: Theme.display-font; font-size: 38px; font-weight: 600; }
         if root.message-count == 0: Text {
             x: 40px; y: 170px; width: parent.width - 80px;
-            text: "Your conversation will appear here. Select New message to get started.";
+            text: root.model == "" ? "Set up your server and model in Settings to get started." : "Your conversation will appear here. Select New message to get started.";
             color: Theme.text-2; font-size: 24px; wrap: word-wrap;
         }
         Rectangle {
