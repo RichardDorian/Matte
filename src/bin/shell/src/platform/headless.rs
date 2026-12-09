@@ -378,6 +378,7 @@ pub fn run(script: &str, connect: bool, gpu: bool) {
     });
     window.set_size(PhysicalSize::new(w, h));
 
+    tvos_app::fonts::load();
     let ui = AppWindow::new().expect("create window");
     ui.show().expect("show");
     let svc = if connect {
@@ -436,6 +437,26 @@ pub fn run(script: &str, connect: bool, gpu: bool) {
             // The poster is decoded on a thread, on the real clock.
             let until = std::time::Instant::now() + Duration::from_secs(20);
             while !with_shell(|s| s.poster_ready()).unwrap_or(true)
+                && std::time::Instant::now() < until
+            {
+                std::thread::sleep(Duration::from_millis(20));
+                advance(16);
+            }
+            advance(400);
+        } else if step == "music-demo" || step == "music-demo-bare" {
+            // An album playing, with its cover or without.
+            let cover = (step == "music-demo").then(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../../assets/demo/poster.jpg")
+                    .to_string_lossy()
+                    .into_owned()
+            });
+            let wait = cover.is_some();
+            with_shell(|s| s.music_demo(cover));
+            // Its pictures are made on a thread, on the real clock.
+            let until = std::time::Instant::now() + Duration::from_secs(20);
+            while wait
+                && !with_shell(|s| s.music_art_ready()).unwrap_or(true)
                 && std::time::Instant::now() < until
             {
                 std::thread::sleep(Duration::from_millis(20));
@@ -916,6 +937,10 @@ fn demo_player(app_details: bool) {
             ),
         ],
         decoder: "hevc (GPU)".into(),
+        tags: Default::default(),
+        cover: None,
+        sample_rate: 0,
+        sample_bits: 0,
     };
     let stats = PlaybackStats {
         container: "Matroska / WebM".into(),
