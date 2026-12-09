@@ -100,8 +100,10 @@ pub(super) enum RowId {
     Zone(Option<String>),
     /// On it: the time server to type.
     TimeServer,
+    AssistantProtocol,
     AssistantServer,
     AssistantModel,
+    AssistantApiKey,
     AssistantTest,
     /// An app in Settings > Apps (its id): opens its page.
     App(String),
@@ -287,10 +289,28 @@ impl Settings {
         };
         let res = match id {
             RowId::Info => Ok(()),
+            RowId::AssistantProtocol => {
+                let protocol = self.store.get().assistant_protocol.next();
+                match self.store.update(move |s| s.assistant_protocol = protocol) {
+                    Ok(()) => {
+                        self.flash(format!("Using {} API", protocol.label()), 0);
+                        Ok(())
+                    }
+                    Err(e) => Err(e),
+                }
+            }
             RowId::AssistantServer => {
+                let subtitle = match self.store.get().assistant_protocol {
+                    tvos_settings::AssistantProtocol::Ollama => {
+                        "Ollama server URL, for example http://192.168.1.20:11434"
+                    }
+                    tvos_settings::AssistantProtocol::OpenAiCompatible => {
+                        "API base URL, for example http://192.168.1.20:8000/v1"
+                    }
+                };
                 let request = TextRequest {
                     title: "AI server address".into(),
-                    subtitle: "Ollama server URL, for example http://192.168.1.20:11434".into(),
+                    subtitle: subtitle.into(),
                     initial: self.store.get().assistant_server.clone(),
                     max_len: 240,
                     done_label: "Save".into(),
@@ -312,6 +332,22 @@ impl Settings {
                     ..Default::default()
                 };
                 self.ask_text(request, TextFor::AssistantModel);
+                Ok(())
+            }
+            RowId::AssistantApiKey => {
+                let request = TextRequest {
+                    title: "API key".into(),
+                    subtitle: "Optional bearer token for this compatible server. Stored locally."
+                        .into(),
+                    initial: tvos_settings::assistant_api_key().unwrap_or_default(),
+                    max_len: 512,
+                    done_label: "Save securely".into(),
+                    empty_hint: "Empty: No API key".into(),
+                    layout: TextLayout::Text,
+                    secret: true,
+                    ..Default::default()
+                };
+                self.ask_text(request, TextFor::AssistantApiKey);
                 Ok(())
             }
             RowId::AssistantTest => {
@@ -705,8 +741,14 @@ impl Settings {
             CAT_ASSISTANT => {
                 let settings = self.store.get();
                 let mut rows = Rows::default();
-                rows.info("Open model server", "Ollama · self-hosted")
+                rows.info("Connect a model server", "Self-hosted · no model included")
                     .header = "CONNECTION".into();
+                let r = rows.push(
+                    RowId::AssistantProtocol,
+                    "API format",
+                    settings.assistant_protocol.label(),
+                );
+                r.description = "Choose Ollama or a common compatible chat API.".into();
                 let r = rows.push(
                     RowId::AssistantServer,
                     "Server address",
@@ -716,7 +758,27 @@ impl Settings {
                         &settings.assistant_server
                     },
                 );
-                r.description = "Requests stay on the server address you choose.".into();
+                r.description = match settings.assistant_protocol {
+                    tvos_settings::AssistantProtocol::Ollama => {
+                        "Requests use the native Ollama API at the address you choose.".into()
+                    }
+                    tvos_settings::AssistantProtocol::OpenAiCompatible => {
+                        "Requests use /v1/models and /v1/chat/completions on your server.".into()
+                    }
+                };
+                if settings.assistant_protocol == tvos_settings::AssistantProtocol::OpenAiCompatible
+                {
+                    let r = rows.push(
+                        RowId::AssistantApiKey,
+                        "API key",
+                        if tvos_settings::assistant_api_key().is_some() {
+                            "Saved"
+                        } else {
+                            "Not set"
+                        },
+                    );
+                    r.description = "Optional bearer token. Kept in a private local file.".into();
+                }
                 let r = rows.push(
                     RowId::AssistantModel,
                     "Model",

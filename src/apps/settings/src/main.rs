@@ -157,6 +157,7 @@ enum TextFor {
     TimeServer,
     AssistantServer,
     AssistantModel,
+    AssistantApiKey,
 }
 
 /// Updates from the services, for the UI thread.
@@ -426,17 +427,18 @@ fn main() {
 
 impl Settings {
     fn test_assistant_server(&mut self) {
-        let server = self
-            .store
-            .get()
-            .assistant_server
-            .trim_end_matches('/')
-            .to_string();
+        let settings = self.store.get().clone();
+        let server = settings.assistant_server.trim_end_matches('/').to_string();
+        let protocol = settings.assistant_protocol;
         if !valid_assistant_server(&server) {
             self.flash("Set a valid AI server address first", 2);
             return;
         }
-        self.flash("Checking the Ollama server…", 0);
+        self.flash(format!("Checking the {} server…", protocol.label()), 0);
+        let headers = tvos_settings::assistant_api_key()
+            .filter(|_| protocol == tvos_settings::AssistantProtocol::OpenAiCompatible)
+            .map(|key| vec![("Authorization".into(), format!("Bearer {key}"))])
+            .unwrap_or_default();
         std::thread::Builder::new()
             .name("assistant-check".into())
             .spawn(move || {
@@ -444,18 +446,25 @@ impl Settings {
                     std::time::Duration::from_secs(3),
                     std::time::Duration::from_secs(8),
                 )
-                .get(&format!("{server}/api/tags"), &vec![], 1024 * 1024)
+                .get(&protocol.models_url(&server), &headers, 1024 * 1024)
                 .map_err(|e| e.to_string())
                 .and_then(|bytes| {
                     serde_json::from_slice::<serde_json::Value>(&bytes)
                         .map_err(|_| "The server returned invalid model data".to_string())
                 })
                 .map(|json| {
-                    json["models"]
+                    let models = match protocol {
+                        tvos_settings::AssistantProtocol::Ollama => &json["models"],
+                        tvos_settings::AssistantProtocol::OpenAiCompatible => &json["data"],
+                    };
+                    models
                         .as_array()
                         .into_iter()
                         .flatten()
-                        .filter_map(|m| m["name"].as_str())
+                        .filter_map(|m| match protocol {
+                            tvos_settings::AssistantProtocol::Ollama => m["name"].as_str(),
+                            tvos_settings::AssistantProtocol::OpenAiCompatible => m["id"].as_str(),
+                        })
                         .take(6)
                         .map(|name| name.chars().take(40).collect::<String>())
                         .collect::<Vec<_>>()
@@ -469,7 +478,7 @@ impl Settings {
                         0,
                     ),
                     Err(_) => (
-                        "Couldn't reach an Ollama server at that address".to_string(),
+                        "Couldn't reach a compatible model server at that address".to_string(),
                         2,
                     ),
                 };
@@ -753,6 +762,12 @@ impl Settings {
                 if !server.is_empty() && !valid_assistant_server(&server) {
                     return self.flash("Enter an http:// or https:// server address", 2);
                 }
+                let changed = self.store.get().assistant_server != server;
+                if changed {
+                    if let Err(e) = tvos_settings::set_assistant_api_key("") {
+                        return self.flash(format!("Couldn't clear the old API key: {e}"), 2);
+                    }
+                }
                 if let Err(e) = self.store.update(move |s| {
                     s.assistant_server = server.clone();
                     if server.is_empty() {
@@ -772,6 +787,20 @@ impl Settings {
                     .update(move |s| s.assistant_model = model.clone())
                 {
                     self.save_failed(e);
+                }
+            }
+            TextFor::AssistantApiKey => {
+                if let Err(e) = tvos_settings::set_assistant_api_key(&text) {
+                    self.flash(format!("Couldn't save API key: {e}"), 2);
+                } else {
+                    self.flash(
+                        if text.trim().is_empty() {
+                            "API key cleared"
+                        } else {
+                            "API key saved securely"
+                        },
+                        0,
+                    );
                 }
             }
             TextFor::AudioName { id, reported } => {

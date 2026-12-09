@@ -1,18 +1,21 @@
 # Assistant
 
-TV OS's Assistant is a chat client for an Ollama server you run and choose. It does not include model weights, an account, or a cloud provider.
+TV OS's Assistant connects to a model server you choose. It does not include model weights or contact a hosted AI service. Configure either Ollama's native API or a server that implements the common OpenAI-compatible chat API.
 
 ## Set it up
 
-1. Install and start [Ollama](https://ollama.com/) on a computer reachable by TV OS, then install a model there (for example, `ollama pull qwen3:8b`).
-2. In TV OS, open **Settings > Assistant** and enter the server address, such as `http://192.168.1.20:11434`.
-3. Select **Check connection**. TV OS lists the model names it finds. Enter the exact name from that list in **Model**.
-4. Open **Assistant** from Home, choose **New message**, and type a prompt with the TV OS keyboard.
+1. Run a self-hosted model server reachable from TV OS.
+2. In **Settings > Assistant**, choose **Ollama** or **OpenAI-compatible**, then enter the server address.
+   - Ollama example: `http://192.168.1.20:11434`
+   - Compatible API example: `http://192.168.1.20:8000/v1`
+3. Optionally enter a bearer API key for the compatible API. TV OS stores it locally in a mode-0600 file, separate from `settings.toml`.
+4. Choose **Check connection** to list models, then enter the exact model ID in **Model**.
+5. Open **Assistant**, choose **New message**, and type a prompt with the TV OS keyboard.
 
-The configured server must accept Ollama's native API: `GET /api/tags` and `POST /api/chat`. The chat request asks for a complete response (`stream: false`); it may take a while for a model to answer. TV OS supports HTTP on a trusted network and HTTPS when the server has a certificate trusted by TV OS.
+Ollama uses `GET /api/tags` and `POST /api/chat`. The compatible format uses `GET /v1/models` and `POST /v1/chat/completions`; the server must return model IDs in `data[].id` and chat text in `choices[0].message.content`. Chat requests use `stream: false`. TV OS supports HTTP on a trusted network and HTTPS when the server certificate is trusted.
 
 ## Privacy and network access
 
-The model runs on your server. TV OS sends the configured model name and up to the latest 12 chat messages to that server for each response. Conversations are kept only in memory while the Assistant app is open. The connection check contacts only the configured server. No account or API key is used.
+TV OS sends the configured model name and up to the latest 12 chat messages only to the configured server. Conversations stay in memory while the Assistant app is open. An optional bearer token is sent only to a compatible API server and is not stored in `settings.toml` or written to application logs. Changing the server address clears the saved token.
 
-Ollama commonly listens only on its own computer. To connect from another device, make it listen on a network interface and use the computer's reachable address. For the QEMU `NET=user` setup, the host is reachable from the guest at `10.0.2.2`; use `http://10.0.2.2:11434` if Ollama is listening on the host. Only expose an unauthenticated Ollama server to a network you trust.
+For QEMU's `NET=user` setup, the host is reachable from the guest at `10.0.2.2`; use the host's listening address and port in Settings.

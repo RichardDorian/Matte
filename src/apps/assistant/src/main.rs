@@ -6,7 +6,7 @@ slint::include_modules!();
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::{cell::RefCell, rc::Rc, time::Duration};
 use tvos_app::{Action, App, Event, TextLayout, TextRequest};
-use tvos_settings::{Settings, Store};
+use tvos_settings::{AssistantProtocol, Settings, Store};
 
 const MAX_HISTORY: usize = 12;
 const MAX_REPLY_BYTES: u64 = 256 * 1024;
@@ -157,7 +157,7 @@ impl Assistant {
         let settings = store.get();
         if !valid_server(&settings.assistant_server) || settings.assistant_model.trim().is_empty() {
             self.app.open_uri("settings:assistant");
-            self.status = "Set the Ollama server and model in Settings.".into();
+            self.status = "Set the server and model in Settings.".into();
             return;
         }
         let id = self.app.text_input(TextRequest {
@@ -186,6 +186,8 @@ impl Assistant {
         let settings: Settings = store.get().clone();
         let server = settings.assistant_server.trim_end_matches('/').to_string();
         let model = settings.assistant_model.clone();
+        let protocol = settings.assistant_protocol;
+        let api_key = tvos_settings::assistant_api_key();
         if !valid_server(&server) {
             self.status = "Invalid server address. Check Settings.".into();
             return;
@@ -213,11 +215,18 @@ impl Assistant {
         std::thread::Builder::new()
             .name("assistant-chat".into())
             .spawn(move || {
+                let headers = if protocol == AssistantProtocol::OpenAiCompatible {
+                    api_key
+                        .map(|key| vec![("Authorization".into(), format!("Bearer {key}"))])
+                        .unwrap_or_default()
+                } else {
+                    Vec::new()
+                };
                 let result =
                     tvos_http::Client::new(Duration::from_secs(5), Duration::from_secs(180))
                         .post(
-                            &format!("{server}/api/chat"),
-                            &vec![],
+                            &protocol.chat_url(&server),
+                            &headers,
                             &body,
                             MAX_REPLY_BYTES,
                         )
@@ -229,10 +238,7 @@ impl Assistant {
                                 .map_err(|_| "The server returned an invalid response.".to_string())
                         })
                         .and_then(|value| {
-                            value["message"]["content"]
-                                .as_str()
-                                .map(str::to_string)
-                                .filter(|s| !s.trim().is_empty())
+                            response_content(&value, protocol)
                                 .ok_or_else(|| "The model returned an empty answer.".to_string())
                         });
                 later(move |s| {
@@ -330,7 +336,7 @@ fn valid_server(value: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::valid_server;
+    use super::{response_content, valid_server, AssistantProtocol};
 
     #[test]
     fn only_explicit_http_servers_without_credentials_are_accepted() {
@@ -346,4 +352,26 @@ mod tests {
             assert!(!valid_server(invalid), "unexpectedly accepted {invalid}");
         }
     }
+
+    #[test]
+    fn response_content_is_read_from_each_supported_protocol() {
+        let ollama = serde_json::json!({"message":{"content":"hello"}});
+        let compatible = serde_json::json!({"choices":[{"message":{"content":"hi"}}]});
+        assert_eq!(
+            response_content(&ollama, AssistantProtocol::Ollama).as_deref(),
+            Some("hello")
+        );
+        assert_eq!(
+            response_content(&compatible, AssistantProtocol::OpenAiCompatible).as_deref(),
+            Some("hi")
+        );
+    }
+}
+
+fn response_content(value: &serde_json::Value, protocol: AssistantProtocol) -> Option<String> {
+    let content = match protocol {
+        AssistantProtocol::Ollama => value["message"]["content"].as_str(),
+        AssistantProtocol::OpenAiCompatible => value["choices"][0]["message"]["content"].as_str(),
+    }?;
+    (!content.trim().is_empty()).then(|| content.to_string())
 }

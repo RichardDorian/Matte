@@ -209,6 +209,57 @@ pub const AUDIO_DELAY_MIN_MS: i32 = -100;
 pub const AUDIO_DELAY_MAX_MS: i32 = 300;
 pub const AUDIO_DELAY_STEP_MS: i32 = 10;
 
+/// Wire format used to talk to a user-configured, self-hosted model server.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AssistantProtocol {
+    /// Ollama's native `/api/tags` and `/api/chat` endpoints.
+    #[default]
+    Ollama,
+    /// The common `/v1/models` and `/v1/chat/completions` format used by
+    /// many self-hosted inference servers.
+    OpenAiCompatible,
+}
+
+impl AssistantProtocol {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Ollama => Self::OpenAiCompatible,
+            Self::OpenAiCompatible => Self::Ollama,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Ollama => "Ollama",
+            Self::OpenAiCompatible => "OpenAI-compatible",
+        }
+    }
+
+    pub fn models_url(self, server: &str) -> String {
+        match self {
+            Self::Ollama => format!("{}/api/tags", server.trim_end_matches('/')),
+            Self::OpenAiCompatible => self.compatible_url(server, "models"),
+        }
+    }
+
+    pub fn chat_url(self, server: &str) -> String {
+        match self {
+            Self::Ollama => format!("{}/api/chat", server.trim_end_matches('/')),
+            Self::OpenAiCompatible => self.compatible_url(server, "chat/completions"),
+        }
+    }
+
+    fn compatible_url(self, server: &str, path: &str) -> String {
+        let server = server.trim_end_matches('/');
+        if server.ends_with("/v1") {
+            format!("{server}/{path}")
+        } else {
+            format!("{server}/v1/{path}")
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum KeyboardLayout {
@@ -333,8 +384,11 @@ pub struct Settings {
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub bt_profiles_off: std::collections::BTreeMap<String, Vec<String>>,
     /// Base URL of an Ollama server chosen by the viewer. Empty disables
-    /// the Assistant app; requests are sent only to this server.
+    /// the Assistant app; requests are sent only to this server, using
+    /// `assistant_protocol`.
     pub assistant_server: String,
+    /// API format spoken by `assistant_server`.
+    pub assistant_protocol: AssistantProtocol,
     /// Model name installed on `assistant_server`.
     pub assistant_model: String,
     /// Home's apps, in this order, first (decision 0023): the viewer
@@ -379,6 +433,7 @@ impl Default for Settings {
             bt_auto_connect_off: Vec::new(),
             bt_profiles_off: Default::default(),
             assistant_server: String::new(),
+            assistant_protocol: AssistantProtocol::default(),
             assistant_model: String::new(),
             home_order: Vec::new(),
             home_hidden: Vec::new(),
@@ -430,6 +485,66 @@ pub fn data_dir() -> PathBuf {
     std::env::var_os("TVOS_DATA_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/data"))
+}
+
+const ASSISTANT_API_KEY_FILE: &str = "assistant-api-key";
+
+/// Read the optional bearer credential for the Assistant's configured
+/// self-hosted server. It is kept in a separate mode-0600 file, not in
+/// `settings.toml`.
+pub fn assistant_api_key() -> Option<String> {
+    std::fs::read_to_string(data_dir().join(ASSISTANT_API_KEY_FILE))
+        .ok()
+        .filter(|key| !key.trim().is_empty())
+}
+
+/// Save or clear the optional Assistant bearer credential.
+pub fn set_assistant_api_key(key: &str) -> std::io::Result<()> {
+    let key = key.trim();
+    if key.len() > 512 || key.chars().any(char::is_control) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "invalid Assistant API key",
+        ));
+    }
+    let path = data_dir().join(ASSISTANT_API_KEY_FILE);
+    if key.is_empty() {
+        return match std::fs::remove_file(path) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e),
+        };
+    }
+    write_secret_atomic(&path, key.as_bytes())
+}
+
+fn write_secret_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&tmp)?;
+    let result = (|| {
+        f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        f.write_all(data)?;
+        f.sync_all()?;
+        std::fs::rename(&tmp, path)?;
+        if let Some(dir) = path.parent() {
+            if let Ok(dir) = std::fs::File::open(dir) {
+                let _ = dir.sync_all();
+            }
+        }
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(tmp);
+    }
+    result
 }
 
 /// A deferred change, applied again on top of whatever is on disk when
@@ -952,14 +1067,47 @@ mod tests {
         let old: Settings = toml::from_str("reduce_motion = true").unwrap();
         assert!(old.assistant_server.is_empty());
         assert!(old.assistant_model.is_empty());
+        assert_eq!(old.assistant_protocol, AssistantProtocol::Ollama);
         let configured = Settings {
             assistant_server: "http://192.168.1.20:11434".into(),
+            assistant_protocol: AssistantProtocol::OpenAiCompatible,
             assistant_model: "qwen3:8b".into(),
             ..old
         };
         let restored: Settings = toml::from_str(&toml::to_string(&configured).unwrap()).unwrap();
         assert_eq!(restored.assistant_server, configured.assistant_server);
         assert_eq!(restored.assistant_model, configured.assistant_model);
+        assert_eq!(restored.assistant_protocol, configured.assistant_protocol);
+    }
+
+    #[test]
+    fn assistant_protocol_builds_native_and_compatible_paths() {
+        assert_eq!(
+            AssistantProtocol::Ollama.models_url("http://host:11434/"),
+            "http://host:11434/api/tags"
+        );
+        assert_eq!(
+            AssistantProtocol::OpenAiCompatible.models_url("http://host:8000"),
+            "http://host:8000/v1/models"
+        );
+        assert_eq!(
+            AssistantProtocol::OpenAiCompatible.chat_url("http://host:8000/v1/"),
+            "http://host:8000/v1/chat/completions"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn assistant_api_key_file_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let path = tmp("assistant-api-key");
+        write_secret_atomic(&path, b"secret").unwrap();
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "secret");
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]
