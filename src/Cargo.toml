@@ -34,6 +34,7 @@ members = [
     "apps/discs",
     "apps/tv",
     "apps/iptv",
+    "apps/assistant",
     "bin/init",
     "bin/shell",
     "bin/player",
@@ -85,6 +86,7 @@ tvos-sdk = { path = "lib/sdk" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+url = "2"
 toml = "0.8"
 libc = "0.2"
 log = "0.4"

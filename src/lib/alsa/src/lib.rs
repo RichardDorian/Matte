@@ -13,7 +13,10 @@ use std::path::{Path, PathBuf};
 use tvos_policy::AudioPolicy;
 use tvos_settings::{AudioDevice, SurroundMode};
 
+mod capture;
 pub mod ctl;
+
+pub use capture::Capture;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SinkCaps {

@@ -1,0 +1,101 @@
+import { Theme, Icons } from "@tvos/theme.slint";
+import { SettingRow } from "@tvos/types.slint";
+import { Icon, ListRow } from "@tvos/components.slint";
+
+export component AssistantWindow inherits Window {
+    preferred-width: 1920px;
+    preferred-height: 1080px;
+    background: Theme.ground;
+    default-font-family: Theme.ui-font;
+
+    in property <bool> reduce-motion;
+    in property <bool> configured;
+    in property <bool> busy;
+    in property <[SettingRow]> actions;
+    in property <int> action-index;
+    in property <string> status;
+    in property <string> model;
+    in property <string> agent-name: "TV";
+    in property <string> wake-phrase-example: "OK TV";
+
+    init => { Theme.reduce-motion = root.reduce-motion; }
+    changed reduce-motion => { Theme.reduce-motion = root.reduce-motion; }
+
+    VerticalLayout {
+        x: Theme.margin-x;
+        y: Theme.margin-y;
+        width: 580px;
+        height: root.height - Theme.margin-y * 2;
+        spacing: 10px;
+
+        HorizontalLayout {
+            spacing: 8px;
+            Icon { y: (parent.height - self.height) / 2; data: Icons.chevron-left; size: 22px; color: Theme.text-2; }
+            Text { text: "Home"; color: Theme.text-2; font-size: 22px; font-weight: 500; }
+        }
+        Text { text: "Assistant"; color: Theme.text; font-family: Theme.display-font; font-size: 56px; font-weight: 600; }
+        Rectangle { height: 24px; }
+        Text { text: "VOICE CONTROL"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text {
+            text: "Press the remote mic button, then say " + root.wake-phrase-example + " and ask to open an installed app.";
+            color: Theme.text-2; font-size: 22px; wrap: word-wrap;
+        }
+        Rectangle { height: 18px; }
+        Text { text: "AGENT NAME"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text { text: root.agent-name; color: Theme.text; font-size: 24px; font-weight: 600; }
+        Rectangle { height: 8px; }
+        Text { text: "MODEL"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text { text: root.model == "" ? "Not configured" : root.model; color: Theme.text; font-size: 24px; font-weight: 600; }
+        Rectangle { height: 8px; }
+        Text { text: "STATUS"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text { text: root.status; color: Theme.text-2; font-size: 21px; wrap: word-wrap; }
+        Rectangle { vertical-stretch: 1; }
+    }
+
+    Rectangle {
+        x: Theme.margin-x + 580px + 72px;
+        y: Theme.margin-y + 34px;
+        width: root.width - self.x - Theme.margin-x;
+        height: root.height - self.y - Theme.margin-y;
+        Text {
+            x: 0px;
+            y: 0px;
+            text: root.configured ? "Assistant ready" : "Set up Assistant";
+            color: Theme.text;
+            font-family: Theme.display-font;
+            font-size: 38px;
+            font-weight: 600;
+        }
+
+        Rectangle {
+            x: 0px; y: 76px;
+            width: parent.width; height: 340px;
+            border-radius: Theme.radius-panel;
+            background: Theme.surface-1;
+            VerticalLayout {
+                alignment: center;
+                spacing: 18px;
+                Icon { x: (parent.width - self.width) / 2; data: Icons.assistant; size: 72px; color: root.busy ? Theme.accent : Theme.text-2; }
+                Text {
+                    text: root.busy ? "Listening…" : (root.configured ? "Press the remote mic button" : "Set up your model first");
+                    horizontal-alignment: center; color: Theme.text; font-size: 30px; font-weight: 600;
+                }
+                Text {
+                    text: root.busy ? "Speak a short command, such as ‘Open Jellyfin’." : "The model can open apps installed on this TV.";
+                    horizontal-alignment: center; color: Theme.text-2; font-size: 22px;
+                }
+            }
+        }
+
+        VerticalLayout {
+            y: parent.height - 184px;
+            height: 174px;
+            spacing: 8px;
+            for row[i] in root.actions: ListRow {
+                label: row.label; value: row.value; description: row.description;
+                icon: row.icon; kind: row.kind; tone: row.tone; busy: root.busy;
+                focused: root.action-index == i;
+            }
+        }
+    }
+}

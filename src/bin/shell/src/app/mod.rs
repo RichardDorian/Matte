@@ -540,6 +540,11 @@ impl Shell {
     }
 
     fn action_inner(&mut self, action: Action) {
+        if action == Action::Assistant {
+            self.open_uri("assistant://listen");
+            self.last_input = Instant::now();
+            return;
+        }
         self.last_input = Instant::now();
         // Whatever was built for the last sync is out of date by now.
         self.cache = None;

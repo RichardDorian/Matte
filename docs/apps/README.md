@@ -17,6 +17,7 @@ this workspace.
 
 | Page | What it covers |
 |---|---|
+| [Assistant](assistant.md) | Connect the system Assistant to a self-hosted Ollama or compatible API server |
 | [Building an app](building.md) | The crate, `build.rs`, installing it, a first app |
 | [The manifest](manifest.md) | `app.toml`: id, name, program, tile, URIs |
 | [The repository](repository.md) | `tvos-repo.toml`: the catalog the App Store installs from |

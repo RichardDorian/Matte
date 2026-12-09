@@ -25,7 +25,8 @@ pub const CAT_ACCESSIBILITY: usize = 4;
 pub const CAT_APPS: usize = 5;
 pub const CAT_SYSTEM: usize = 6;
 pub const CAT_DIAGNOSTICS: usize = 7;
-pub const CAT_COUNT: usize = 8;
+pub const CAT_ASSISTANT: usize = 8;
+pub const CAT_COUNT: usize = 9;
 
 /// Sizes of the lists the focus moves through.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
