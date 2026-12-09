@@ -338,11 +338,7 @@ impl Settings {
             RowId::AssistantModel => {
                 let request = TextRequest {
                     title: "Model name".into(),
-                    subtitle: format!(
-                        "Only the approved audio model {} is supported",
-                        tvos_settings::SUPPORTED_ASSISTANT_MODEL
-                    )
-                    .into(),
+                    subtitle: "Enter a model name available on your server. It must accept audio and follow structured commands.".into(),
                     initial: self.store.get().assistant_model.clone(),
                     max_len: 100,
                     done_label: "Save".into(),
@@ -783,7 +779,7 @@ impl Settings {
                 );
                 r.description = match settings.assistant_protocol {
                     tvos_settings::AssistantProtocol::Ollama => {
-                        "Requests use the native Ollama API at the address you choose.".into()
+                        "Uses the selected server's transcription and chat API.".into()
                     }
                     tvos_settings::AssistantProtocol::OpenAiCompatible => {
                         "Requests use /v1/models and /v1/chat/completions on your server.".into()

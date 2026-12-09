@@ -795,15 +795,6 @@ impl Settings {
                 if model.chars().count() > 100 || model.chars().any(char::is_control) {
                     return self.flash("That model name isn't valid", 2);
                 }
-                if !model.is_empty() && !tvos_settings::supported_assistant_model(&model) {
-                    return self.flash(
-                        format!(
-                            "Voice commands support only {}",
-                            tvos_settings::SUPPORTED_ASSISTANT_MODEL
-                        ),
-                        2,
-                    );
-                }
                 if let Err(e) = self
                     .store
                     .update(move |s| s.assistant_model = model.clone())

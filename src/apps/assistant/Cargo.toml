@@ -1,6 +1,6 @@
 [package]
 name = "tvos-assistant"
-description = "Assistant: chat with a self-hosted Ollama server"
+description = "Assistant: voice commands through a configurable self-hosted model server"
 version.workspace = true
 publish.workspace = true
 edition.workspace = true

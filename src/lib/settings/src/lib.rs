@@ -213,20 +213,12 @@ pub const AUDIO_DELAY_STEP_MS: i32 = 10;
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AssistantProtocol {
-    /// Ollama's native `/api/tags` and `/api/chat` endpoints.
+    /// Ollama model listing, transcription and chat-completions endpoints.
     #[default]
     Ollama,
     /// The common `/v1/models` and `/v1/chat/completions` format used by
     /// many self-hosted inference servers.
     OpenAiCompatible,
-}
-
-/// Single system-approved audio + command model. The voice path only sends
-/// audio to this exact model through an OpenAI-compatible self-hosted API.
-pub const SUPPORTED_ASSISTANT_MODEL: &str = "Qwen/Qwen2.5-Omni-7B";
-
-pub fn supported_assistant_model(model: &str) -> bool {
-    model == SUPPORTED_ASSISTANT_MODEL
 }
 
 impl AssistantProtocol {
@@ -253,7 +245,7 @@ impl AssistantProtocol {
 
     pub fn chat_url(self, server: &str) -> String {
         match self {
-            Self::Ollama => format!("{}/api/chat", server.trim_end_matches('/')),
+            Self::Ollama => format!("{}/v1/chat/completions", server.trim_end_matches('/')),
             Self::OpenAiCompatible => self.compatible_url(server, "chat/completions"),
         }
     }
@@ -391,9 +383,8 @@ pub struct Settings {
     /// connects. Everything the device offers is on otherwise.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub bt_profiles_off: std::collections::BTreeMap<String, Vec<String>>,
-    /// Base URL of an Ollama server chosen by the viewer. Empty disables
-    /// the Assistant app; requests are sent only to this server, using
-    /// `assistant_protocol`.
+    /// Base URL of the selected assistant server. Empty disables the Assistant
+    /// app; requests are sent only to this server, using `assistant_protocol`.
     pub assistant_server: String,
     /// Name the viewer gave their voice agent, independent of the model.
     pub assistant_name: String,
@@ -1084,7 +1075,7 @@ mod tests {
             assistant_server: "http://192.168.1.20:11434".into(),
             assistant_name: "Miguel".into(),
             assistant_protocol: AssistantProtocol::OpenAiCompatible,
-            assistant_model: "qwen3:8b".into(),
+            assistant_model: "voice-agent:test-model".into(),
             ..old
         };
         let restored: Settings = toml::from_str(&toml::to_string(&configured).unwrap()).unwrap();
@@ -1099,6 +1090,10 @@ mod tests {
         assert_eq!(
             AssistantProtocol::Ollama.models_url("http://host:11434/"),
             "http://host:11434/api/tags"
+        );
+        assert_eq!(
+            AssistantProtocol::Ollama.chat_url("http://host:11434/"),
+            "http://host:11434/v1/chat/completions"
         );
         assert_eq!(
             AssistantProtocol::OpenAiCompatible.models_url("http://host:8000"),

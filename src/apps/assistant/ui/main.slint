@@ -16,6 +16,7 @@ export component AssistantWindow inherits Window {
     in property <string> status;
     in property <string> model;
     in property <string> agent-name: "TV";
+    in property <string> wake-phrase-example: "OK TV";
 
     init => { Theme.reduce-motion = root.reduce-motion; }
     changed reduce-motion => { Theme.reduce-motion = root.reduce-motion; }
@@ -36,7 +37,7 @@ export component AssistantWindow inherits Window {
         Rectangle { height: 24px; }
         Text { text: "VOICE CONTROL"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
         Text {
-            text: "Press the remote mic button, then say “OK TV” or “OK " + root.agent-name + "” and ask to open an installed app.";
+            text: "Press the remote mic button, then say " + root.wake-phrase-example + " and ask to open an installed app.";
             color: Theme.text-2; font-size: 22px; wrap: word-wrap;
         }
         Rectangle { height: 18px; }
