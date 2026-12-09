@@ -29,13 +29,13 @@ TVOS_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = \
 
 # appd, storaged: sandboxed apps (decisions 0037 to 0039); appctl is their
 # command line (install, list, launch, logs; no signing on the box).
-TVOS_BINS = init shell player netd btd devd audiod cecd files settings store discs tv iptv appd storaged appctl
+TVOS_BINS = init shell player netd btd devd audiod cecd files settings store discs tv iptv assistant appd storaged appctl
 
 # The system's apps (decision 0022): each app's manifest, in its own
 # folder under /usr/share/tvos/apps; their programs are in /usr/bin. The
 # others (Jellyfin, ...) are installed from the App Store into /data/apps
 # (decision 0028).
-TVOS_APPS = files settings store discs tv iptv
+TVOS_APPS = files settings store discs tv iptv assistant
 # Files of theirs next to the manifest (their banner and icon), from
 # src/apps.
 TVOS_APP_FILES = $(foreach a,$(TVOS_APPS),$(a)/banner.png $(a)/icon.png)

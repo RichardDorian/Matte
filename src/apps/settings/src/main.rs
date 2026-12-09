@@ -142,14 +142,21 @@ pub enum SystemPage {
 #[derive(Debug, Clone, PartialEq)]
 enum TextFor {
     /// The password of Wi-Fi network `ssid`.
-    WifiPassword { ssid: String },
+    WifiPassword {
+        ssid: String,
+    },
     /// A name for audio device `id` (empty: its own name again), shown
     /// instead of `reported`, the one it gives itself.
-    AudioName { id: String, reported: String },
+    AudioName {
+        id: String,
+        reported: String,
+    },
     /// A field of the VPN being typed.
     Vpn(vpn::Field),
     /// The time server (empty: Auto).
     TimeServer,
+    AssistantServer,
+    AssistantModel,
 }
 
 /// Updates from the services, for the UI thread.
@@ -310,8 +317,21 @@ fn category_of(uri: &str) -> usize {
         "apps" => CAT_APPS,
         "system" => CAT_SYSTEM,
         "diagnostics" => CAT_DIAGNOSTICS,
+        "assistant" => CAT_ASSISTANT,
         _ => CAT_DISPLAY,
     }
+}
+
+fn valid_assistant_server(value: &str) -> bool {
+    let Ok(url) = url::Url::parse(value) else {
+        return false;
+    };
+    matches!(url.scheme(), "http" | "https")
+        && url.host_str().is_some()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.query().is_none()
+        && url.fragment().is_none()
 }
 
 fn main() {
@@ -404,6 +424,60 @@ fn main() {
 }
 
 impl Settings {
+    fn test_assistant_server(&mut self) {
+        let server = self
+            .store
+            .get()
+            .assistant_server
+            .trim_end_matches('/')
+            .to_string();
+        if !valid_assistant_server(&server) {
+            self.flash("Set a valid AI server address first", 2);
+            return;
+        }
+        self.flash("Checking the Ollama server…", 0);
+        std::thread::Builder::new()
+            .name("assistant-check".into())
+            .spawn(move || {
+                let result = tvos_http::Client::new(
+                    std::time::Duration::from_secs(3),
+                    std::time::Duration::from_secs(8),
+                )
+                .get(&format!("{server}/api/tags"), &vec![], 1024 * 1024)
+                .map_err(|e| e.to_string())
+                .and_then(|bytes| {
+                    serde_json::from_slice::<serde_json::Value>(&bytes)
+                        .map_err(|_| "The server returned invalid model data".to_string())
+                })
+                .map(|json| {
+                    json["models"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|m| m["name"].as_str())
+                        .take(6)
+                        .map(|name| name.chars().take(40).collect::<String>())
+                        .collect::<Vec<_>>()
+                });
+                let (message, tone) = match result {
+                    Ok(models) if models.is_empty() => {
+                        ("Connected, but no models are installed".to_string(), 2)
+                    }
+                    Ok(models) => (
+                        format!("Models: {} · choose one in this page", models.join(", ")),
+                        0,
+                    ),
+                    Err(_) => (
+                        "Couldn't reach an Ollama server at that address".to_string(),
+                        2,
+                    ),
+                };
+                later(move |s| s.flash(message, tone));
+            })
+            .map_err(|e| log::warn!("assistant connection check could not start: {e}"))
+            .ok();
+    }
+
     fn event(&mut self, e: Event) {
         match e {
             Event::Open(uri) => {
@@ -670,6 +744,32 @@ impl Settings {
                 }
                 let server = (!server.is_empty()).then_some(server);
                 if let Err(e) = self.store.update(move |s| s.time_server = server.clone()) {
+                    self.save_failed(e);
+                }
+            }
+            TextFor::AssistantServer => {
+                let server = text.trim().trim_end_matches('/').to_string();
+                if !server.is_empty() && !valid_assistant_server(&server) {
+                    return self.flash("Enter an http:// or https:// server address", 2);
+                }
+                if let Err(e) = self.store.update(move |s| {
+                    s.assistant_server = server.clone();
+                    if server.is_empty() {
+                        s.assistant_model.clear();
+                    }
+                }) {
+                    self.save_failed(e);
+                }
+            }
+            TextFor::AssistantModel => {
+                let model = text.trim().to_string();
+                if model.chars().count() > 100 || model.chars().any(char::is_control) {
+                    return self.flash("That model name isn't valid", 2);
+                }
+                if let Err(e) = self
+                    .store
+                    .update(move |s| s.assistant_model = model.clone())
+                {
                     self.save_failed(e);
                 }
             }

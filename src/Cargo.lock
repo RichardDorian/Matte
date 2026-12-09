@@ -5621,6 +5621,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tvos-assistant"
+version = "0.2.0"
+dependencies = [
+ "log",
+ "serde_json",
+ "slint",
+ "tvos-app",
+ "tvos-app-build",
+ "tvos-http",
+ "tvos-settings",
+ "url",
+]
+
+[[package]]
 name = "tvos-audiod"
 version = "0.2.0"
 dependencies = [
@@ -5932,11 +5946,13 @@ dependencies = [
  "log",
  "png 0.17.16",
  "serde",
+ "serde_json",
  "slint",
  "tvos-api",
  "tvos-app",
  "tvos-app-build",
  "tvos-display",
+ "tvos-http",
  "tvos-input",
  "tvos-ipc",
  "tvos-picture",
@@ -5945,6 +5961,7 @@ dependencies = [
  "tvos-storage",
  "tvos-watch",
  "tvos-wireguard",
+ "url",
 ]
 
 [[package]]

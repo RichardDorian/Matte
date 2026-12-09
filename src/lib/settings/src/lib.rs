@@ -332,6 +332,11 @@ pub struct Settings {
     /// connects. Everything the device offers is on otherwise.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub bt_profiles_off: std::collections::BTreeMap<String, Vec<String>>,
+    /// Base URL of an Ollama server chosen by the viewer. Empty disables
+    /// the Assistant app; requests are sent only to this server.
+    pub assistant_server: String,
+    /// Model name installed on `assistant_server`.
+    pub assistant_model: String,
     /// Home's apps, in this order, first (decision 0023): the viewer
     /// moved them. Apps not listed follow, in apps.toml's order.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -373,6 +378,8 @@ impl Default for Settings {
             bluetooth_enabled: true,
             bt_auto_connect_off: Vec::new(),
             bt_profiles_off: Default::default(),
+            assistant_server: String::new(),
+            assistant_model: String::new(),
             home_order: Vec::new(),
             home_hidden: Vec::new(),
             unknown: toml::Table::new(),
@@ -938,6 +945,21 @@ mod tests {
         s.update(|s| s.reduce_motion = true).unwrap();
         let s2 = Store::open_at(path);
         assert!(s2.get().reduce_motion);
+    }
+
+    #[test]
+    fn assistant_connection_defaults_off_and_round_trips() {
+        let old: Settings = toml::from_str("reduce_motion = true").unwrap();
+        assert!(old.assistant_server.is_empty());
+        assert!(old.assistant_model.is_empty());
+        let configured = Settings {
+            assistant_server: "http://192.168.1.20:11434".into(),
+            assistant_model: "qwen3:8b".into(),
+            ..old
+        };
+        let restored: Settings = toml::from_str(&toml::to_string(&configured).unwrap()).unwrap();
+        assert_eq!(restored.assistant_server, configured.assistant_server);
+        assert_eq!(restored.assistant_model, configured.assistant_model);
     }
 
     #[test]

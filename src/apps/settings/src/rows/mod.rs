@@ -19,6 +19,7 @@ pub(super) const CATEGORIES: [(&str, &str); CAT_COUNT] = [
     ("Apps", "grid"),
     ("System", "info"),
     ("Diagnostics", "activity"),
+    ("Assistant", "gear"),
 ];
 
 /// What OK on a settings row does.
@@ -99,6 +100,9 @@ pub(super) enum RowId {
     Zone(Option<String>),
     /// On it: the time server to type.
     TimeServer,
+    AssistantServer,
+    AssistantModel,
+    AssistantTest,
     /// An app in Settings > Apps (its id): opens its page.
     App(String),
     /// On an app's page: empties its cache.
@@ -283,6 +287,37 @@ impl Settings {
         };
         let res = match id {
             RowId::Info => Ok(()),
+            RowId::AssistantServer => {
+                let request = TextRequest {
+                    title: "AI server address".into(),
+                    subtitle: "Ollama server URL, for example http://192.168.1.20:11434".into(),
+                    initial: self.store.get().assistant_server.clone(),
+                    max_len: 240,
+                    done_label: "Save".into(),
+                    empty_hint: "Empty: Assistant disabled".into(),
+                    layout: TextLayout::Address,
+                    ..Default::default()
+                };
+                self.ask_text(request, TextFor::AssistantServer);
+                Ok(())
+            }
+            RowId::AssistantModel => {
+                let request = TextRequest {
+                    title: "Model name".into(),
+                    subtitle: "The model name installed on your Ollama server".into(),
+                    initial: self.store.get().assistant_model.clone(),
+                    max_len: 100,
+                    done_label: "Save".into(),
+                    layout: TextLayout::Text,
+                    ..Default::default()
+                };
+                self.ask_text(request, TextFor::AssistantModel);
+                Ok(())
+            }
+            RowId::AssistantTest => {
+                self.test_assistant_server();
+                Ok(())
+            }
             RowId::Choice(kind) => {
                 self.open_choice(kind);
                 Ok(())
@@ -665,6 +700,36 @@ impl Settings {
                     r.tone = l.tone;
                 }
                 self.service_rows(&mut rows);
+                rows.finish()
+            }
+            CAT_ASSISTANT => {
+                let settings = self.store.get();
+                let mut rows = Rows::default();
+                rows.info("Open model server", "Ollama · self-hosted")
+                    .header = "CONNECTION".into();
+                let r = rows.push(
+                    RowId::AssistantServer,
+                    "Server address",
+                    if settings.assistant_server.is_empty() {
+                        "Not set"
+                    } else {
+                        &settings.assistant_server
+                    },
+                );
+                r.description = "Requests stay on the server address you choose.".into();
+                let r = rows.push(
+                    RowId::AssistantModel,
+                    "Model",
+                    if settings.assistant_model.is_empty() {
+                        "Not set"
+                    } else {
+                        &settings.assistant_model
+                    },
+                );
+                r.description = "Use a model already installed on that server.".into();
+                let r = rows.push(RowId::AssistantTest, "Check connection", "");
+                r.kind = kind::ACTION;
+                r.description = "List the models available on the server.".into();
                 rows.finish()
             }
             CAT_SYSTEM => match self.system_page() {

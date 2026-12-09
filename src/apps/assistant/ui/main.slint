@@ -1,0 +1,105 @@
+import { Theme, Icons } from "@tvos/theme.slint";
+import { SettingRow } from "@tvos/types.slint";
+import { Icon, ListRow } from "@tvos/components.slint";
+
+export struct ChatMessage {
+    role: string,
+    content: string,
+    height: length,
+}
+
+export component AssistantWindow inherits Window {
+    preferred-width: 1920px;
+    preferred-height: 1080px;
+    background: Theme.ground;
+    default-font-family: Theme.ui-font;
+
+    in property <bool> reduce-motion;
+    in property <[ChatMessage]> messages;
+    in property <int> message-count;
+    in property <[SettingRow]> actions;
+    in property <int> action-index;
+    in property <string> status;
+    in property <string> model;
+
+    init => { Theme.reduce-motion = root.reduce-motion; }
+    changed reduce-motion => { Theme.reduce-motion = root.reduce-motion; }
+
+    VerticalLayout {
+        x: Theme.margin-x;
+        y: Theme.margin-y;
+        width: 470px;
+        height: root.height - Theme.margin-y;
+        padding-bottom: Theme.margin-y;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            Icon { y: (parent.height - self.height) / 2; data: Icons.chevron-left; size: 22px; color: Theme.text-2; }
+            Text { text: "Home"; color: Theme.text-2; font-family: Theme.ui-font; font-size: 22px; font-weight: 500; }
+        }
+        Text { text: "Assistant"; color: Theme.text; font-family: Theme.display-font; font-size: 56px; font-weight: 600; letter-spacing: -0.5px; }
+        Rectangle { height: 12px; }
+        Text { text: "SELF-HOSTED AI"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text {
+            text: "TV OS connects to your Ollama server. Prompts are sent only to the server address configured in Settings.";
+            color: Theme.text-2; font-size: 22px; wrap: word-wrap;
+        }
+        Rectangle { height: 12px; }
+        Text { text: "MODEL"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text { text: root.model == "" ? "Not configured" : root.model; color: Theme.text; font-size: 24px; font-weight: 600; }
+        Rectangle { height: 8px; }
+        Text { text: "STATUS"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text { text: root.status; color: Theme.text-2; font-size: 21px; wrap: word-wrap; }
+        Rectangle { vertical-stretch: 1; }
+    }
+
+    Rectangle {
+        x: Theme.margin-x + 470px + 72px;
+        y: Theme.margin-y + 34px;
+        width: root.width - self.x - Theme.margin-x;
+        height: root.height - self.y - Theme.margin-y;
+        Text { text: "Conversation"; color: Theme.text; font-family: Theme.display-font; font-size: 38px; font-weight: 600; }
+        if root.message-count == 0: Text {
+            x: 40px; y: 170px; width: parent.width - 80px;
+            text: "Your conversation will appear here. Select New message to get started.";
+            color: Theme.text-2; font-size: 24px; wrap: word-wrap;
+        }
+        Rectangle {
+            y: 64px;
+            width: parent.width;
+            height: parent.height - 160px;
+            clip: true;
+            Rectangle {
+                y: parent.height - self.height;
+                width: parent.width;
+                height: messages-layout.preferred-height;
+                messages-layout := VerticalLayout {
+                    alignment: end;
+                    spacing: 12px;
+                    for message[i] in root.messages: Rectangle {
+                        width: parent.width;
+                        height: message.height;
+                        border-radius: 16px;
+                        background: message.role == "You" ? Theme.surface-2 : Theme.surface-1;
+                        VerticalLayout {
+                            x: 24px; y: 14px; width: parent.width - 48px; height: parent.height - 28px;
+                            spacing: 5px;
+                            Text { text: message.role; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+                            Text { text: message.content; color: Theme.text; font-size: 20px; wrap: word-wrap; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            y: parent.height - 86px;
+            height: 78px;
+            spacing: 8px;
+            for row[i] in root.actions: ListRow {
+                label: row.label; value: row.value; description: row.description;
+                icon: row.icon; kind: row.kind; tone: row.tone; busy: row.busy;
+                focused: root.action-index == i;
+            }
+        }
+    }
+}

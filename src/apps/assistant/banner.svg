@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#161a26"/><stop offset="1" stop-color="#273052"/></linearGradient><linearGradient id="bubble" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8294ff"/><stop offset="1" stop-color="#4e5eae"/></linearGradient></defs>
+<rect width="1280" height="720" fill="url(#bg)"/><circle cx="1020" cy="155" r="220" fill="#7588ed" opacity=".08"/><circle cx="1100" cy="600" r="300" fill="#7588ed" opacity=".06"/>
+<rect x="770" y="178" width="350" height="260" rx="80" fill="url(#bubble)"/><path d="m846 412-40 92 126-65" fill="#596aba"/><circle cx="870" cy="306" r="18" fill="white"/><circle cx="945" cy="306" r="18" fill="white"/><circle cx="1020" cy="306" r="18" fill="white"/>
+<text x="104" y="315" fill="#f7f8fc" font-family="sans-serif" font-size="74" font-weight="650">Assistant</text><text x="108" y="390" fill="#b9bfd2" font-family="sans-serif" font-size="30">Your model. Your server. Your conversation.</text>
+</svg>
