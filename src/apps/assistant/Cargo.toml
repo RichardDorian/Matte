@@ -18,6 +18,8 @@ url.workspace = true
 tvos-app.workspace = true
 tvos-http.workspace = true
 tvos-settings.workspace = true
+tvos-alsa.workspace = true
+base64 = "0.22"
 
 [build-dependencies]
 tvos-app-build.workspace = true

@@ -192,6 +192,24 @@ impl Client {
             limit,
         )
     }
+
+    /// POST a byte body with an explicit content type (for example a
+    /// multipart WAV upload to a self-hosted speech endpoint).
+    pub fn post_bytes(
+        &self,
+        url: &str,
+        headers: &Headers,
+        content_type: &str,
+        body: &[u8],
+        limit: u64,
+    ) -> Result<Vec<u8>, Error> {
+        read(
+            with(self.agent.post(url), headers)
+                .set("Content-Type", content_type)
+                .send_bytes(body)?,
+            limit,
+        )
+    }
 }
 
 /// Redirects keep the credentials on the same host only.

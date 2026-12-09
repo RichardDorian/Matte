@@ -6,3 +6,4 @@ color = "#6574B6"
 mono = "AI"
 banner = "banner.png"
 icon = "icon.png"
+handles = ["assistant"]

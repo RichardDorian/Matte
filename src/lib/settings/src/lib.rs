@@ -221,6 +221,14 @@ pub enum AssistantProtocol {
     OpenAiCompatible,
 }
 
+/// Single system-approved audio + command model. The voice path only sends
+/// audio to this exact model through an OpenAI-compatible self-hosted API.
+pub const SUPPORTED_ASSISTANT_MODEL: &str = "Qwen/Qwen2.5-Omni-7B";
+
+pub fn supported_assistant_model(model: &str) -> bool {
+    model == SUPPORTED_ASSISTANT_MODEL
+}
+
 impl AssistantProtocol {
     pub fn next(self) -> Self {
         match self {
@@ -387,6 +395,8 @@ pub struct Settings {
     /// the Assistant app; requests are sent only to this server, using
     /// `assistant_protocol`.
     pub assistant_server: String,
+    /// Name the viewer gave their voice agent, independent of the model.
+    pub assistant_name: String,
     /// API format spoken by `assistant_server`.
     pub assistant_protocol: AssistantProtocol,
     /// Model name installed on `assistant_server`.
@@ -433,6 +443,7 @@ impl Default for Settings {
             bt_auto_connect_off: Vec::new(),
             bt_profiles_off: Default::default(),
             assistant_server: String::new(),
+            assistant_name: "TV".into(),
             assistant_protocol: AssistantProtocol::default(),
             assistant_model: String::new(),
             home_order: Vec::new(),
@@ -1067,15 +1078,18 @@ mod tests {
         let old: Settings = toml::from_str("reduce_motion = true").unwrap();
         assert!(old.assistant_server.is_empty());
         assert!(old.assistant_model.is_empty());
+        assert_eq!(old.assistant_name, "TV");
         assert_eq!(old.assistant_protocol, AssistantProtocol::Ollama);
         let configured = Settings {
             assistant_server: "http://192.168.1.20:11434".into(),
+            assistant_name: "Miguel".into(),
             assistant_protocol: AssistantProtocol::OpenAiCompatible,
             assistant_model: "qwen3:8b".into(),
             ..old
         };
         let restored: Settings = toml::from_str(&toml::to_string(&configured).unwrap()).unwrap();
         assert_eq!(restored.assistant_server, configured.assistant_server);
+        assert_eq!(restored.assistant_name, "Miguel");
         assert_eq!(restored.assistant_model, configured.assistant_model);
         assert_eq!(restored.assistant_protocol, configured.assistant_protocol);
     }

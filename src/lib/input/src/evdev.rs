@@ -113,6 +113,8 @@ const KEY_NAMES: &[(u16, &str)] = &[
     (114, "KEY_VOLUMEDOWN"),
     (115, "KEY_VOLUMEUP"),
     (116, "KEY_POWER"),
+    (582, "KEY_VOICECOMMAND"),
+    (583, "KEY_ASSISTANT"),
     (119, "KEY_PAUSE"),
     (127, "KEY_COMPOSE"),
     (128, "KEY_STOP"),

@@ -2,12 +2,6 @@ import { Theme, Icons } from "@tvos/theme.slint";
 import { SettingRow } from "@tvos/types.slint";
 import { Icon, ListRow } from "@tvos/components.slint";
 
-export struct ChatMessage {
-    role: string,
-    content: string,
-    height: length,
-}
-
 export component AssistantWindow inherits Window {
     preferred-width: 1920px;
     preferred-height: 1080px;
@@ -15,12 +9,13 @@ export component AssistantWindow inherits Window {
     default-font-family: Theme.ui-font;
 
     in property <bool> reduce-motion;
-    in property <[ChatMessage]> messages;
-    in property <int> message-count;
+    in property <bool> configured;
+    in property <bool> busy;
     in property <[SettingRow]> actions;
     in property <int> action-index;
     in property <string> status;
     in property <string> model;
+    in property <string> agent-name: "TV";
 
     init => { Theme.reduce-motion = root.reduce-motion; }
     changed reduce-motion => { Theme.reduce-motion = root.reduce-motion; }
@@ -28,23 +23,26 @@ export component AssistantWindow inherits Window {
     VerticalLayout {
         x: Theme.margin-x;
         y: Theme.margin-y;
-        width: 470px;
-        height: root.height - Theme.margin-y;
-        padding-bottom: Theme.margin-y;
+        width: 580px;
+        height: root.height - Theme.margin-y * 2;
         spacing: 10px;
+
         HorizontalLayout {
             spacing: 8px;
             Icon { y: (parent.height - self.height) / 2; data: Icons.chevron-left; size: 22px; color: Theme.text-2; }
-            Text { text: "Home"; color: Theme.text-2; font-family: Theme.ui-font; font-size: 22px; font-weight: 500; }
+            Text { text: "Home"; color: Theme.text-2; font-size: 22px; font-weight: 500; }
         }
-        Text { text: "Assistant"; color: Theme.text; font-family: Theme.display-font; font-size: 56px; font-weight: 600; letter-spacing: -0.5px; }
-        Rectangle { height: 12px; }
-        Text { text: "SELF-HOSTED AI"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text { text: "Assistant"; color: Theme.text; font-family: Theme.display-font; font-size: 56px; font-weight: 600; }
+        Rectangle { height: 24px; }
+        Text { text: "VOICE CONTROL"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
         Text {
-            text: "TV OS connects to your Ollama server. Prompts are sent only to the server address configured in Settings.";
+            text: "Press the remote mic button, then say “OK TV” or “OK " + root.agent-name + "” and ask to open an installed app.";
             color: Theme.text-2; font-size: 22px; wrap: word-wrap;
         }
-        Rectangle { height: 12px; }
+        Rectangle { height: 18px; }
+        Text { text: "AGENT NAME"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
+        Text { text: root.agent-name; color: Theme.text; font-size: 24px; font-weight: 600; }
+        Rectangle { height: 8px; }
         Text { text: "MODEL"; color: Theme.text-2; font-size: 16px; font-weight: 700; }
         Text { text: root.model == "" ? "Not configured" : root.model; color: Theme.text; font-size: 24px; font-weight: 600; }
         Rectangle { height: 8px; }
@@ -54,50 +52,47 @@ export component AssistantWindow inherits Window {
     }
 
     Rectangle {
-        x: Theme.margin-x + 470px + 72px;
+        x: Theme.margin-x + 580px + 72px;
         y: Theme.margin-y + 34px;
         width: root.width - self.x - Theme.margin-x;
         height: root.height - self.y - Theme.margin-y;
-        Text { x: 0px; y: 0px; text: "Conversation"; color: Theme.text; font-family: Theme.display-font; font-size: 38px; font-weight: 600; }
-        if root.message-count == 0: Text {
-            x: 40px; y: 170px; width: parent.width - 80px;
-            text: root.model == "" ? "Set up your server and model in Settings to get started." : "Your conversation will appear here. Select New message to get started.";
-            color: Theme.text-2; font-size: 24px; wrap: word-wrap;
+        Text {
+            x: 0px;
+            y: 0px;
+            text: root.configured ? "Assistant ready" : "Set up Assistant";
+            color: Theme.text;
+            font-family: Theme.display-font;
+            font-size: 38px;
+            font-weight: 600;
         }
+
         Rectangle {
-            y: 64px;
-            width: parent.width;
-            height: parent.height - 264px;
-            clip: true;
-            Rectangle {
-                y: parent.height - self.height;
-                width: parent.width;
-                height: messages-layout.preferred-height;
-                messages-layout := VerticalLayout {
-                    alignment: end;
-                    spacing: 12px;
-                    for message[i] in root.messages: Rectangle {
-                        width: parent.width;
-                        height: message.height;
-                        border-radius: 16px;
-                        background: message.role == "You" ? Theme.surface-2 : Theme.surface-1;
-                        VerticalLayout {
-                            x: 24px; y: 14px; width: parent.width - 48px; height: parent.height - 28px;
-                            spacing: 5px;
-                            Text { text: message.role; color: Theme.text-2; font-size: 16px; font-weight: 700; }
-                            Text { text: message.content; color: Theme.text; font-size: 20px; wrap: word-wrap; vertical-alignment: center; }
-                        }
-                    }
+            x: 0px; y: 76px;
+            width: parent.width; height: 340px;
+            border-radius: Theme.radius-panel;
+            background: Theme.surface-1;
+            VerticalLayout {
+                alignment: center;
+                spacing: 18px;
+                Icon { x: (parent.width - self.width) / 2; data: Icons.assistant; size: 72px; color: root.busy ? Theme.accent : Theme.text-2; }
+                Text {
+                    text: root.busy ? "Listening…" : (root.configured ? "Press the remote mic button" : "Set up your model first");
+                    horizontal-alignment: center; color: Theme.text; font-size: 30px; font-weight: 600;
+                }
+                Text {
+                    text: root.busy ? "Speak a short command, such as ‘Open Jellyfin’." : "The model can open apps installed on this TV.";
+                    horizontal-alignment: center; color: Theme.text-2; font-size: 22px;
                 }
             }
         }
+
         VerticalLayout {
             y: parent.height - 184px;
             height: 174px;
             spacing: 8px;
             for row[i] in root.actions: ListRow {
                 label: row.label; value: row.value; description: row.description;
-                icon: row.icon; kind: row.kind; tone: row.tone; busy: row.busy;
+                icon: row.icon; kind: row.kind; tone: row.tone; busy: root.busy;
                 focused: root.action-index == i;
             }
         }

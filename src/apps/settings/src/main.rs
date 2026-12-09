@@ -155,6 +155,7 @@ enum TextFor {
     Vpn(vpn::Field),
     /// The time server (empty: Auto).
     TimeServer,
+    AssistantName,
     AssistantServer,
     AssistantModel,
     AssistantApiKey,
@@ -757,6 +758,18 @@ impl Settings {
                     self.save_failed(e);
                 }
             }
+            TextFor::AssistantName => {
+                let name = text.trim().to_string();
+                if name.is_empty()
+                    || name.chars().count() > 32
+                    || name.chars().any(char::is_control)
+                {
+                    return self.flash("Use a name between 1 and 32 characters", 2);
+                }
+                if let Err(e) = self.store.update(move |s| s.assistant_name = name.clone()) {
+                    self.save_failed(e);
+                }
+            }
             TextFor::AssistantServer => {
                 let server = text.trim().trim_end_matches('/').to_string();
                 if !server.is_empty() && !valid_assistant_server(&server) {
@@ -781,6 +794,15 @@ impl Settings {
                 let model = text.trim().to_string();
                 if model.chars().count() > 100 || model.chars().any(char::is_control) {
                     return self.flash("That model name isn't valid", 2);
+                }
+                if !model.is_empty() && !tvos_settings::supported_assistant_model(&model) {
+                    return self.flash(
+                        format!(
+                            "Voice commands support only {}",
+                            tvos_settings::SUPPORTED_ASSISTANT_MODEL
+                        ),
+                        2,
+                    );
                 }
                 if let Err(e) = self
                     .store

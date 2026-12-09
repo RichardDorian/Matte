@@ -5624,9 +5624,11 @@ dependencies = [
 name = "tvos-assistant"
 version = "0.2.0"
 dependencies = [
+ "base64 0.22.1",
  "log",
  "serde_json",
  "slint",
+ "tvos-alsa",
  "tvos-app",
  "tvos-app-build",
  "tvos-http",

@@ -101,6 +101,7 @@ pub(super) enum RowId {
     /// On it: the time server to type.
     TimeServer,
     AssistantProtocol,
+    AssistantName,
     AssistantServer,
     AssistantModel,
     AssistantApiKey,
@@ -321,10 +322,27 @@ impl Settings {
                 self.ask_text(request, TextFor::AssistantServer);
                 Ok(())
             }
+            RowId::AssistantName => {
+                let request = TextRequest {
+                    title: "Assistant name".into(),
+                    subtitle: "Say “OK TV” or “OK [name]” to address your agent.".into(),
+                    initial: self.store.get().assistant_name.clone(),
+                    max_len: 32,
+                    done_label: "Save".into(),
+                    layout: TextLayout::Text,
+                    ..Default::default()
+                };
+                self.ask_text(request, TextFor::AssistantName);
+                Ok(())
+            }
             RowId::AssistantModel => {
                 let request = TextRequest {
                     title: "Model name".into(),
-                    subtitle: "The model name installed on your Ollama server".into(),
+                    subtitle: format!(
+                        "Only the approved audio model {} is supported",
+                        tvos_settings::SUPPORTED_ASSISTANT_MODEL
+                    )
+                    .into(),
                     initial: self.store.get().assistant_model.clone(),
                     max_len: 100,
                     done_label: "Save".into(),
@@ -741,8 +759,13 @@ impl Settings {
             CAT_ASSISTANT => {
                 let settings = self.store.get();
                 let mut rows = Rows::default();
-                rows.info("Connect a model server", "Self-hosted · no model included")
-                    .header = "CONNECTION".into();
+                rows.info(
+                    "Agent name and model are separate",
+                    "Self-hosted · no model included",
+                )
+                .header = "CONNECTION".into();
+                let r = rows.push(RowId::AssistantName, "Agent name", &settings.assistant_name);
+                r.description = "Personalize the wake phrase independently of the AI model.".into();
                 let r = rows.push(
                     RowId::AssistantProtocol,
                     "API format",
