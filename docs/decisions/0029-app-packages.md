@@ -79,6 +79,13 @@ with its `matte-package.toml` as a release. `matte-app` loads fontconfig at
 run time for this: within this workspace the shell had turned that on for
 every app, an app built elsewhere linked it, and the box has none.
 
+**Never as root (issue #82).** An app installed from a package runs as a
+user of its own (a uid from its id, 100000 to 199999, below the ones appd
+gives sandboxes), with no extra privileges ever (`PR_SET_NO_NEW_PRIVS`),
+in the `render` and `video` groups for the GPU. Its data and cache folders
+are made its own before it starts. It is still not sandboxed: it sees the
+rest of the box's files that any user may read, and the network.
+
 **Not yet.** Signatures (decision 0028); a first-boot screen offering the
 official repository's apps; other architectures than x86-64 in practice
 (the format has them); sandboxing installed apps; more than two
