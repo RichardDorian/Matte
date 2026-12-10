@@ -1,0 +1,16 @@
+[package]
+name = "matte-telemetry"
+description = "Usage reports: an anonymous daily count of boxes, and (opted in) what plays and how, never what"
+version.workspace = true
+publish.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+libc.workspace = true
+matte-http.workspace = true
+matte-policy.workspace = true
+matte-settings.workspace = true

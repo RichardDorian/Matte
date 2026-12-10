@@ -3324,6 +3324,7 @@ dependencies = [
  "matte-ipc",
  "matte-policy",
  "matte-settings",
+ "matte-telemetry",
  "matte-wireguard",
  "zbus",
 ]
@@ -3363,6 +3364,7 @@ dependencies = [
  "matte-media",
  "matte-policy",
  "matte-settings",
+ "matte-telemetry",
 ]
 
 [[package]]
@@ -3519,6 +3521,19 @@ dependencies = [
  "slint",
  "tar",
  "toml 0.8.23",
+]
+
+[[package]]
+name = "matte-telemetry"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "log",
+ "matte-http",
+ "matte-policy",
+ "matte-settings",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -113,6 +113,8 @@ pub(super) enum RowId {
     AppRollBack,
     /// Setup's Continue: the next step (decision 0045).
     SetupNext,
+    /// System > Share playback data (decision 0055).
+    SharePlayback,
 }
 
 /// A Bluetooth device's icon, by what it is.
@@ -446,6 +448,9 @@ impl Settings {
             RowId::ReduceMotion => self
                 .store
                 .update(move |s| s.reduce_motion = !s.reduce_motion),
+            RowId::SharePlayback => self
+                .store
+                .update(move |s| s.share_playback_data = !s.share_playback_data),
             RowId::ShowUiFps => self.store.update(|s| s.show_ui_fps = !s.show_ui_fps),
             RowId::ShowSystemStats => self
                 .store

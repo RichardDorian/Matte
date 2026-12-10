@@ -397,6 +397,9 @@ pub struct Settings {
     /// a French keyboard and an American one can both be plugged in.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub keyboard_layouts: std::collections::BTreeMap<String, KeyboardLayout>,
+    /// Usage reports (issue #94): what plays and how is sent, never what.
+    /// Off unless the viewer turns it on.
+    pub share_playback_data: bool,
     /// Refresh rate the box and its menus run at, in Hz (exact: 59.94 is
     /// not 60). `None` = Auto, decided by display-modes.toml. Only saved
     /// after the user confirmed the TV shows it. Video may still switch to
@@ -491,6 +494,7 @@ impl Default for Settings {
             show_system_stats: false,
             keyboard_layout: KeyboardLayout::default(),
             keyboard_layouts: Default::default(),
+            share_playback_data: false,
             ui_refresh_hz: None,
             ui_resolution: None,
             cec_take_over_input: false,

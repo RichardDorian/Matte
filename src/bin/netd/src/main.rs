@@ -449,6 +449,9 @@ fn main() {
             let shared = shared.clone();
             std::thread::spawn(move || sntp::run(shared));
         }
+        // Usage reports (decision 0055): a thread of its own, asleep
+        // between them.
+        std::thread::spawn(matte_telemetry::run);
         let shared = shared.clone();
         std::thread::spawn(move || wifi::run(shared));
     } else {

@@ -1,0 +1,15 @@
+# Usage reports (issue #94, docs/decisions/0055-telemetry.md).
+#
+# Two kinds, both POSTed as JSON to `endpoint`:
+# - A count of boxes, once every `every_hours`: a random id made on the box
+#   (never derived from the hardware), the system's version and the board.
+#   Not a setting: it is how many boxes run the system is known.
+# - Playback reports, only if the viewer turns on Settings > System >
+#   Share playback data (off by default): for each video opened, its
+#   formats and how it was decoded, played or refused. Never a title, a
+#   file name, a URL or a server.
+#
+# Empty endpoint: nothing is sent, and nothing is kept for it.
+endpoint = ""
+every_hours = 24
+max_playback_records = 200
