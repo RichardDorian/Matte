@@ -25,10 +25,7 @@ impl Settings {
         let details = |rows: &mut Rows, iface: &Interface| {
             let Some(c) = &iface.ipv4 else { return };
             rows.info("IP address", format!("{}/{}", c.address, c.prefix_len));
-            rows.info(
-                "Router",
-                c.gateway.clone().unwrap_or_else(|| "None".into()),
-            );
+            rows.info("Router", c.gateway.clone().unwrap_or_else(|| "None".into()));
             self.dns_row(rows, iface);
             rows.info("MAC address", iface.mac.clone());
             if c.lease_secs > 0 {
@@ -227,7 +224,7 @@ impl Settings {
         r.description = if typed.is_empty() {
             "Automatic: the network's own. OK to type others."
         } else {
-            "Typed, used instead of the network's own. Empty them for Automatic."
+            "Instead of the network's. Empty: Automatic."
         }
         .into();
     }
