@@ -1,13 +1,13 @@
 //! WireGuard configuration files (`wg-quick`'s format), as netd applies
 //! them and Settings checks them before adding one (decision 0032).
 //!
-//! What the box can't do is left out and said in `Config::notes`: IPv6 (the
-//! tunnel carries IPv4) and commands (`PostUp`...), which are never run. What
-//! would leave a tunnel that can't work is an error. Errors are for the
-//! viewer and never quote a key.
+//! The tunnel carries IPv4 and IPv6. What the box can't do is left out and
+//! said in `Config::notes`: search domains and commands (`PostUp`...), which
+//! are never run. What would leave a tunnel that can't work is an error.
+//! Errors are for the viewer and never quote a key.
 
 use std::fmt;
-use std::net::{Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 /// The largest file read: a real one is under 1 KiB.
 pub const MAX_BYTES: usize = 64 * 1024;
@@ -70,28 +70,53 @@ impl Key {
     }
 }
 
-/// An IPv4 network, or an address with its network's length.
+/// An IPv4 or IPv6 network, or an address with its network's length.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cidr {
-    pub address: Ipv4Addr,
+    pub address: IpAddr,
     pub prefix: u8,
 }
 
 impl Cidr {
-    pub fn netmask(&self) -> Ipv4Addr {
-        Ipv4Addr::from(u32::MAX.checked_shl(32 - self.prefix as u32).unwrap_or(0))
+    /// `0.0.0.0/0`, or `::/0`: everything of one family.
+    pub fn all(ipv6: bool) -> Self {
+        let address = if ipv6 {
+            Ipv6Addr::UNSPECIFIED.into()
+        } else {
+            Ipv4Addr::UNSPECIFIED.into()
+        };
+        Self { address, prefix: 0 }
+    }
+
+    pub fn is_ipv6(&self) -> bool {
+        self.address.is_ipv6()
     }
 
     /// The network: its address without the host's bits.
     pub fn network(&self) -> Self {
+        let keep = |bits: u32| {
+            u128::MAX
+                .checked_shl(bits - self.prefix as u32)
+                .unwrap_or(0)
+        };
+        let address = match self.address {
+            IpAddr::V4(a) => IpAddr::V4((u32::from(a) & keep(32) as u32).into()),
+            IpAddr::V6(a) => IpAddr::V6((u128::from(a) & keep(128)).into()),
+        };
         Self {
-            address: Ipv4Addr::from(u32::from(self.address) & u32::from(self.netmask())),
+            address,
             prefix: self.prefix,
         }
     }
 
-    pub fn contains(&self, ip: Ipv4Addr) -> bool {
-        u32::from(ip) & u32::from(self.netmask()) == u32::from(self.network().address)
+    pub fn contains(&self, ip: IpAddr) -> bool {
+        ip.is_ipv6() == self.is_ipv6()
+            && Self {
+                address: ip,
+                prefix: self.prefix,
+            }
+            .network()
+                == self.network()
     }
 }
 
@@ -151,14 +176,12 @@ pub struct Peer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
     pub private_key: Key,
-    pub address: Cidr,
-    pub dns: Vec<Ipv4Addr>,
+    /// The box's addresses in the VPN, IPv4 and IPv6.
+    pub addresses: Vec<Cidr>,
+    pub dns: Vec<IpAddr>,
     pub mtu: Option<u16>,
     pub listen_port: Option<u16>,
     pub peers: Vec<Peer>,
-    /// The file sends IPv6 networks through the tunnel (`AllowedIPs`),
-    /// which carries IPv4 only.
-    pub ipv6_networks: bool,
     /// What the file asks for and the box doesn't do, for the viewer.
     pub notes: Vec<String>,
 }
@@ -171,11 +194,11 @@ impl Config {
             .flat_map(|p| p.allowed_ips.iter().copied())
     }
 
-    /// Whether everything goes through it: `0.0.0.0/0`, or its two halves.
+    /// Whether all of IPv4 goes through it: `0.0.0.0/0`, or its two halves.
     pub fn everything(&self) -> bool {
         let has = |a: [u8; 4], prefix| {
             let to = Cidr {
-                address: a.into(),
+                address: Ipv4Addr::from(a).into(),
                 prefix,
             };
             self.routes().any(|r| r == to)
@@ -183,11 +206,23 @@ impl Config {
         has([0; 4], 0) || (has([0; 4], 1) && has([128, 0, 0, 0], 1))
     }
 
-    /// Whether IPv6 traffic should go through it too: it takes everything,
-    /// or names IPv6 networks. The tunnel carries IPv4 only, so while it is
-    /// in use the box has no IPv6 at all (decision 0032).
-    pub fn wants_ipv6(&self) -> bool {
-        self.ipv6_networks || self.everything()
+    /// It takes all of IPv4 and names no IPv6 network: IPv6 would go
+    /// around it, so the box sends it to the tunnel too, which drops it.
+    pub fn blocks_ipv6(&self) -> bool {
+        self.everything() && !self.routes().any(|r| r.is_ipv6())
+    }
+
+    /// Every network the box sends to the tunnel: its own (`routes`), and
+    /// all of IPv6 when it `blocks_ipv6`. The kill switch refuses the same.
+    pub fn captured(&self) -> Vec<Cidr> {
+        let mut out: Vec<Cidr> = Vec::new();
+        let blocked = self.blocks_ipv6().then(|| Cidr::all(true));
+        for n in self.routes().chain(blocked) {
+            if !out.contains(&n) {
+                out.push(n);
+            }
+        }
+        out
     }
 
     /// The server: the first peer that has an address.
@@ -200,42 +235,40 @@ impl Config {
 
 /// The MTUs taken: less breaks IPv4, more is no real link.
 pub const MTU_RANGE: std::ops::RangeInclusive<u16> = 576..=9000;
+/// IPv6's least MTU: below it, the kernel has no IPv6 on the interface.
+pub const IPV6_MIN_MTU: u16 = 1280;
 
-/// What a comma-separated list holds: IPv4 networks, and how many IPv6 ones
-/// were left out.
-pub fn parse_cidrs(s: &str) -> Result<(Vec<Cidr>, usize), String> {
-    let (mut v4, mut v6) = (Vec::new(), 0);
+/// The IPv4 and IPv6 networks of a comma-separated list.
+pub fn parse_cidrs(s: &str) -> Result<Vec<Cidr>, String> {
+    let mut out = Vec::new();
     for item in s.split(',').map(str::trim).filter(|i| !i.is_empty()) {
         let (ip, prefix) = match item.split_once('/') {
             Some((ip, p)) => (ip, Some(p)),
             None => (item, None),
         };
-        if ip.parse::<Ipv6Addr>().is_ok() {
-            v6 += 1;
-            continue;
-        }
-        let wrong = || format!("{item} isn't an IPv4 address or network");
-        let address = ip.parse().map_err(|_| wrong())?;
+        let wrong = || format!("{item} isn't an IP address or network");
+        let address: IpAddr = ip.parse().map_err(|_| wrong())?;
+        let bits = if address.is_ipv6() { 128 } else { 32 };
         let prefix = match prefix {
-            None => 32,
-            Some(p) => p.parse().ok().filter(|p| *p <= 32).ok_or_else(wrong)?,
+            None => bits,
+            Some(p) => p.parse().ok().filter(|p| *p <= bits).ok_or_else(wrong)?,
         };
-        v4.push(Cidr { address, prefix });
+        out.push(Cidr { address, prefix });
     }
-    Ok((v4, v6))
+    Ok(out)
 }
 
-/// DNS servers; what isn't an IPv4 address (IPv6, search domains) is left
-/// out and counted.
-pub fn parse_dns(s: &str) -> (Vec<Ipv4Addr>, usize) {
+/// DNS servers; what isn't an IP address (search domains) is left out and
+/// counted.
+pub fn parse_dns(s: &str) -> (Vec<IpAddr>, usize) {
     let items: Vec<&str> = s
         .split(',')
         .map(str::trim)
         .filter(|i| !i.is_empty())
         .collect();
-    let v4: Vec<Ipv4Addr> = items.iter().filter_map(|i| i.parse().ok()).collect();
-    let left_out = items.len() - v4.len();
-    (v4, left_out)
+    let ips: Vec<IpAddr> = items.iter().filter_map(|i| i.parse().ok()).collect();
+    let left_out = items.len() - ips.len();
+    (ips, left_out)
 }
 
 #[derive(Default)]
@@ -263,8 +296,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
     let mut dns = Vec::new();
     let (mut mtu, mut listen_port) = (None, None);
     let mut peers: Vec<RawPeer> = Vec::new();
-    let (mut ipv6, mut commands, mut other_dns) = (false, false, false);
-    let mut ipv6_networks = false;
+    let (mut commands, mut other_dns) = (false, false);
     let mut unknown: Vec<String> = Vec::new();
 
     for (n, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
@@ -301,13 +333,15 @@ pub fn parse(text: &str) -> Result<Config, String> {
                 private_key = Some(Key::parse(value).map_err(at)?)
             }
             (Section::Interface, "address") => {
-                let (v4, v6) = parse_cidrs(value).map_err(at)?;
-                addresses.extend(v4);
-                ipv6 |= v6 > 0;
+                for a in parse_cidrs(value).map_err(at)? {
+                    if !addresses.contains(&a) {
+                        addresses.push(a);
+                    }
+                }
             }
             (Section::Interface, "dns") => {
-                let (v4, left_out) = parse_dns(value);
-                dns.extend(v4);
+                let (ips, left_out) = parse_dns(value);
+                dns.extend(ips);
                 other_dns |= left_out > 0;
             }
             (Section::Interface, "mtu") => {
@@ -326,10 +360,8 @@ pub fn parse(text: &str) -> Result<Config, String> {
                     "presharedkey" => p.preshared_key = Some(Key::parse(value).map_err(at)?),
                     "endpoint" => p.endpoint = Some(Endpoint::parse(value).map_err(at)?),
                     "allowedips" => {
-                        let (v4, v6) = parse_cidrs(value).map_err(at)?;
-                        p.allowed_ips.extend(v4.iter().map(Cidr::network));
-                        ipv6 |= v6 > 0;
-                        ipv6_networks |= v6 > 0;
+                        let networks = parse_cidrs(value).map_err(at)?;
+                        p.allowed_ips.extend(networks.iter().map(Cidr::network));
                     }
                     "persistentkeepalive" if value.eq_ignore_ascii_case("off") => {
                         p.keepalive = Some(0)
@@ -343,13 +375,9 @@ pub fn parse(text: &str) -> Result<Config, String> {
     }
 
     let private_key = private_key.ok_or("The private key is missing")?;
-    let Some(&address) = addresses.first() else {
-        return Err(if ipv6 {
-            "The box's address in the VPN is only IPv6, which TV OS doesn't support".into()
-        } else {
-            "The box's address in the VPN is missing".into()
-        });
-    };
+    if addresses.is_empty() {
+        return Err("The box's address in the VPN is missing".into());
+    }
     let peers = peers
         .into_iter()
         .map(|p| {
@@ -370,25 +398,41 @@ pub fn parse(text: &str) -> Result<Config, String> {
     }
     let routes: usize = peers.iter().map(|p| p.allowed_ips.len()).sum();
     if routes == 0 {
-        return Err("No IPv4 network goes through this VPN (AllowedIPs)".into());
+        return Err("No network goes through this VPN (AllowedIPs)".into());
     }
     if peers.len() > MAX_PEERS || routes > MAX_ROUTES {
         return Err("This configuration has too many servers or networks".into());
     }
 
-    let mut notes = Vec::new();
-    if ipv6_networks {
-        notes.push(
-            "The VPN carries IPv4 only: while it is in use, the box has no IPv6.".to_string(),
-        );
-    } else if ipv6 {
-        notes.push("Its IPv6 addresses aren't used: the VPN carries IPv4 only.".to_string());
+    let config = Config {
+        private_key,
+        addresses,
+        dns,
+        mtu,
+        listen_port,
+        peers,
+        notes: Vec::new(),
+    };
+    let ipv6 =
+        config.addresses.iter().any(Cidr::is_ipv6) || config.captured().iter().any(Cidr::is_ipv6);
+    if ipv6 && config.mtu.is_some_and(|m| m < IPV6_MIN_MTU) {
+        return Err(format!(
+            "IPv6 goes through this VPN: its MTU is at least {IPV6_MIN_MTU}"
+        ));
     }
-    if addresses.len() > 1 {
-        notes.push(format!("Only its first address is used: {address}."));
+
+    let mut notes = Vec::new();
+    if config.blocks_ipv6() {
+        notes.push(
+            "It takes all IPv4 traffic but no IPv6: the network's IPv6 is blocked while it is in use."
+                .into(),
+        );
+    } else if config.routes().any(|r| r.is_ipv6()) && !config.addresses.iter().any(Cidr::is_ipv6) {
+        notes
+            .push("It has IPv6 networks but no IPv6 address: they likely can't be reached.".into());
     }
     if other_dns {
-        notes.push("Only its IPv4 DNS servers are used.".into());
+        notes.push("Its search domains aren't used.".into());
     }
     if commands {
         notes.push("Its commands (PostUp and the like) are never run.".into());
@@ -396,16 +440,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
     if !unknown.is_empty() {
         notes.push("Some of its settings aren't supported and are ignored.".into());
     }
-    Ok(Config {
-        private_key,
-        address,
-        dns,
-        mtu,
-        listen_port,
-        peers,
-        ipv6_networks,
-        notes,
-    })
+    Ok(Config { notes, ..config })
 }
 
 /// The fields typed in Settings, as the viewer left them.
@@ -562,7 +597,7 @@ mod tests {
     }
 
     fn cidr(s: &str) -> Cidr {
-        parse_cidrs(s).unwrap().0[0]
+        parse_cidrs(s).unwrap()[0]
     }
 
     #[test]
@@ -592,8 +627,8 @@ mod tests {
             &format!("PresharedKey = {PRIVATE}\nEndpoint = vpn.example.org:51820\nAllowedIPs = 10.8.0.7/24, 192.168.1.0/24\nPersistentKeepalive = 15"),
         ))
         .unwrap();
-        assert_eq!(c.address.to_string(), "10.8.0.2/24");
-        assert_eq!(c.dns, [Ipv4Addr::new(10, 8, 0, 1)]);
+        assert_eq!(c.addresses, [cidr("10.8.0.2/24")]);
+        assert_eq!(c.dns, [IpAddr::from([10, 8, 0, 1])]);
         assert_eq!((c.mtu, c.listen_port), (Some(1380), Some(51821)));
         let (p, e) = c.server().unwrap();
         assert_eq!(e.to_string(), "vpn.example.org:51820");
@@ -612,21 +647,39 @@ mod tests {
             "ENDPOINT=1.2.3.4:51820\nallowedips=0.0.0.0/0",
         );
         let c = parse(&format!("\u{feff}{}", t.replace('\n', "\r\n"))).unwrap();
-        assert_eq!(c.address.prefix, 32);
+        assert_eq!(c.addresses[0].prefix, 32);
         assert_eq!(c.routes().next().unwrap().to_string(), "0.0.0.0/0");
     }
 
     #[test]
-    fn ipv6_and_commands_are_left_out_and_said() {
+    fn ipv6_goes_through_and_commands_are_left_out() {
         let c = parse(&conf(
             "Address = 10.0.0.2/32, fd00::2/128\nDNS = 10.0.0.1, fd00::1, lan\nPostUp = rm -rf /",
-            "Endpoint = 1.2.3.4:51820\nAllowedIPs = 0.0.0.0/0, ::/0",
+            "Endpoint = 1.2.3.4:51820\nAllowedIPs = 0.0.0.0/0, ::/0, fd00::7/64",
         ))
         .unwrap();
-        assert_eq!(c.routes().count(), 1);
-        assert_eq!(c.dns.len(), 1);
-        assert_eq!(c.notes.len(), 3, "{:?}", c.notes);
+        assert_eq!(c.addresses, [cidr("10.0.0.2/32"), cidr("fd00::2/128")]);
+        let routes: Vec<String> = c.routes().map(|r| r.to_string()).collect();
+        assert_eq!(routes, ["0.0.0.0/0", "::/0", "fd00::/64"]);
+        assert_eq!(
+            c.dns,
+            [
+                "10.0.0.1".parse::<IpAddr>().unwrap(),
+                "fd00::1".parse().unwrap()
+            ]
+        );
+        assert!(!c.blocks_ipv6());
+        // Search domains and commands.
+        assert_eq!(c.notes.len(), 2, "{:?}", c.notes);
         assert!(!format!("{:?}", c.notes).contains("rm -rf"));
+        // IPv6 only, inside the tunnel.
+        let c = parse(&conf(
+            "Address = fd00::2/128",
+            "Endpoint = 1.2.3.4:51820\nAllowedIPs = fd00::/64",
+        ))
+        .unwrap();
+        assert_eq!(c.captured(), [cidr("fd00::/64")]);
+        assert!(c.notes.is_empty(), "{:?}", c.notes);
     }
 
     #[test]
@@ -637,7 +690,10 @@ mod tests {
             ("hello".into(), "not a WireGuard setting"),
             ("a = b".into(), "isn't a WireGuard"),
             (conf("", peer), "address in the VPN is missing"),
-            (conf("Address = fd00::2/128", peer), "only IPv6"),
+            (
+                conf("Address = fd00::2/128\nMTU = 1000", peer),
+                "at least 1280",
+            ),
             (conf("Address = 10.0.0.2/33", peer), "10.0.0.2/33"),
             (
                 conf("Address = 10.0.0.2", "AllowedIPs = 0.0.0.0/0"),
@@ -648,8 +704,15 @@ mod tests {
                 "IPv6",
             ),
             (
-                conf("Address = 10.0.0.2", "Endpoint = a.b:1\nAllowedIPs = ::/0"),
+                conf("Address = 10.0.0.2", "Endpoint = a.b:1\nAllowedIPs = "),
                 "AllowedIPs",
+            ),
+            (
+                conf(
+                    "Address = 10.0.0.2",
+                    "Endpoint = a.b:1\nAllowedIPs = ::/129",
+                ),
+                "::/129",
             ),
             (
                 format!("[Interface]\nPrivateKey = {PRIVATE}\nAddress = 10.0.0.2"),
@@ -686,29 +749,67 @@ mod tests {
     }
 
     #[test]
-    fn ipv6_is_wanted_with_everything_or_ipv6_networks() {
-        let v6 = |address: &str, ips: &str| {
+    fn ipv6_is_blocked_when_all_of_ipv4_goes_through_without_it() {
+        let parsed = |address: &str, ips: &str| {
             let peer = format!("Endpoint = a.b:1\nAllowedIPs = {ips}");
-            parse(&conf(&format!("Address = {address}"), &peer))
-                .unwrap()
-                .wants_ipv6()
+            parse(&conf(&format!("Address = {address}"), &peer)).unwrap()
         };
-        assert!(v6("10.0.0.2", "0.0.0.0/0"), "everything");
-        assert!(v6("10.0.0.2", "10.0.0.0/8, fd00::/8"), "an IPv6 network");
-        assert!(!v6("10.0.0.2", "10.0.0.0/8"), "IPv4 networks only");
+        let captured = |address: &str, ips: &str| -> Vec<String> {
+            let c = parsed(address, ips);
+            c.captured().iter().map(|r| r.to_string()).collect()
+        };
+        let c = parsed("10.0.0.2", "0.0.0.0/0");
+        assert!(c.blocks_ipv6());
+        assert_eq!(c.notes.len(), 1, "said: {:?}", c.notes);
+        assert_eq!(captured("10.0.0.2", "0.0.0.0/0"), ["0.0.0.0/0", "::/0"]);
+        assert_eq!(
+            captured("10.0.0.2", "0.0.0.0/1, 128.0.0.0/1"),
+            ["0.0.0.0/1", "128.0.0.0/1", "::/0"]
+        );
+        assert_eq!(
+            captured("10.0.0.2, fd00::2", "0.0.0.0/0, fd00::/8"),
+            ["0.0.0.0/0", "fd00::/8"],
+            "it names its IPv6 networks"
+        );
+        assert_eq!(
+            captured("10.0.0.2", "10.0.0.0/8"),
+            ["10.0.0.0/8"],
+            "IPv4 networks only"
+        );
+        // An IPv6 network without an IPv6 address: said.
+        assert_eq!(parsed("10.0.0.2", "10.0.0.0/8, fd00::/8").notes.len(), 1);
+        // The MTU IPv6 needs, only when IPv6 goes through.
+        let mtu = |ips: &str| {
+            parse(&conf(
+                "Address = 10.0.0.2\nMTU = 1000",
+                &format!("Endpoint = a.b:1\nAllowedIPs = {ips}"),
+            ))
+        };
+        assert!(mtu("10.0.0.0/8").is_ok());
         assert!(
-            !v6("10.0.0.2, fd00::2/128", "10.0.0.0/8"),
-            "an IPv6 address alone sends nothing through"
+            mtu("0.0.0.0/0").is_err(),
+            "IPv6 is blocked through the tunnel"
         );
     }
 
     #[test]
     fn networks() {
-        assert!(cidr("192.168.1.0/24").contains(Ipv4Addr::new(192, 168, 1, 9)));
-        assert!(!cidr("192.168.1.0/24").contains(Ipv4Addr::new(192, 168, 2, 9)));
-        assert!(cidr("0.0.0.0/0").contains(Ipv4Addr::new(8, 8, 8, 8)));
-        assert_eq!(cidr("0.0.0.0/0").netmask(), Ipv4Addr::UNSPECIFIED);
-        assert_eq!(cidr("10.0.0.1").netmask(), Ipv4Addr::BROADCAST);
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        assert!(cidr("192.168.1.0/24").contains(ip("192.168.1.9")));
+        assert!(!cidr("192.168.1.0/24").contains(ip("192.168.2.9")));
+        assert!(cidr("0.0.0.0/0").contains(ip("8.8.8.8")));
+        assert!(!cidr("0.0.0.0/0").contains(ip("::1")), "another family");
+        assert!(cidr("::/0").contains(ip("2001:db8::1")));
+        assert!(cidr("2001:db8::/32").contains(ip("2001:db8:ffff::1")));
+        assert!(!cidr("2001:db8::/32").contains(ip("2001:db9::1")));
+        assert_eq!(
+            cidr("2001:db8::7/64").network().to_string(),
+            "2001:db8::/64"
+        );
+        assert_eq!(cidr("10.1.2.3/8").network().to_string(), "10.0.0.0/8");
+        assert_eq!(cidr("fd00::1").prefix, 128);
+        assert_eq!(cidr("10.0.0.1").prefix, 32);
+        assert_eq!(cidr("10.0.0.1/0").network(), Cidr::all(false));
     }
 
     #[test]
@@ -740,6 +841,8 @@ mod tests {
         want.peers[1].endpoint = Some(Endpoint::parse("new.example.org:1234").unwrap());
         want.peers[1].allowed_ips = vec![cidr("0.0.0.0/0")];
         want.peers[1].preshared_key = None;
+        want.notes = parse(&new).unwrap().notes;
+        assert_eq!(want.notes.len(), 1, "now it blocks IPv6");
         assert_eq!(parse(&new).unwrap(), want);
         // What couldn't work is refused, and no line can be slipped in.
         assert!(edit(&text, &[(Setting::Endpoint, String::new())]).is_err());

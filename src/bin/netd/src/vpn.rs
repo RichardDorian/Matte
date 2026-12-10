@@ -16,16 +16,17 @@
 //!   the same one through the tunnel.
 //! - A tunnel that gets no answer is taken down and made again, its
 //!   server's name resolved again (its address may have changed).
-//! - The tunnel carries IPv4 only: while one that should take IPv6 too is in
-//!   use (connected, or behind its kill switch), the links have no IPv6
-//!   (see `set_ipv6`), so that nothing goes around it.
+//! - The tunnel carries IPv4 and IPv6, as its file says. One that takes all
+//!   of IPv4 but names no IPv6 network gets IPv6 too, and drops it, so that
+//!   nothing goes around it (`Config::captured`). The server is reached over
+//!   IPv4.
 //!
 //! The kernel does the rest (handshakes, encryption) and has no event for a
 //! handshake: netd looks when one is due (see `Tunnel::next_look`).
 
 use crate::{wg, Ctl, Shared};
 use std::io::Write;
-use std::net::{Ipv4Addr, SocketAddrV4, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, SocketAddrV4, ToSocketAddrs};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -258,13 +259,19 @@ pub fn stats(shared: &Shared) -> NetResponse {
     }
 }
 
+/// The box's addresses in the VPN, as shown.
+fn addresses(c: &Config) -> String {
+    let all: Vec<String> = c.addresses.iter().map(|a| a.to_string()).collect();
+    all.join(", ")
+}
+
 fn profile(s: &Saved) -> VpnProfile {
     let c = &s.config;
     let server = c.server();
     VpnProfile {
         id: s.id.clone(),
         name: s.name.clone(),
-        address: c.address.to_string(),
+        address: addresses(c),
         endpoint: server.map(|(_, e)| e.to_string()).unwrap_or_default(),
         public_key: server
             .map(|(p, _)| p.public_key.to_base64())
@@ -304,7 +311,7 @@ fn underlay(interfaces: &[Interface]) -> Option<Underlay> {
             Some(Underlay {
                 iface: i.name.clone(),
                 network: Cidr {
-                    address: c.address.parse().ok()?,
+                    address: IpAddr::V4(c.address.parse().ok()?),
                     prefix: c.prefix_len,
                 },
                 gateway: c.gateway.as_ref().and_then(|g| g.parse().ok()),
@@ -320,14 +327,14 @@ fn server_route(server: Ipv4Addr, link: &Underlay, index: u32) -> Option<wg::Rou
     if server.is_loopback() {
         return None;
     }
-    let gateway = if link.network.contains(server) {
+    let gateway = if link.network.contains(server.into()) {
         None
     } else {
         Some(link.gateway?)
     };
     Some(wg::Route {
         to: Cidr {
-            address: server,
+            address: server.into(),
             prefix: 32,
         },
         index,
@@ -338,10 +345,11 @@ fn server_route(server: Ipv4Addr, link: &Underlay, index: u32) -> Option<wg::Rou
 
 // --------------------------------------------------------- kill switch ----
 
-/// The kill switch: routes that refuse the VPN's networks, behind the
-/// tunnel's own and before the links'. They belong to no interface, so they
-/// stay when the tunnel, a link or netd itself goes away. The local network
-/// (its own route wins) and the server (`server_route`) are still reached.
+/// The kill switch: routes that refuse the VPN's networks, IPv4 and IPv6
+/// (`Config::captured`), behind the tunnel's own and before the links'. They
+/// belong to no interface, so they stay when the tunnel, a link or netd
+/// itself goes away. The local network (its own routes win) and the server
+/// (`server_route`) are still reached.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Barrier {
     up: bool,
@@ -352,12 +360,7 @@ struct Barrier {
 impl Barrier {
     /// As this configuration wants it; `None`: no kill switch.
     fn set(c: Option<&Config>) -> Self {
-        let mut networks: Vec<Cidr> = Vec::new();
-        for n in c.into_iter().flat_map(|c| c.routes()) {
-            if !networks.contains(&n) {
-                networks.push(n);
-            }
-        }
+        let networks = c.map(Config::captured).unwrap_or_default();
         match wg::set_barrier(&networks, BARRIER_METRIC) {
             Ok(()) => Self {
                 up: c.is_some(),
@@ -367,60 +370,6 @@ impl Barrier {
                 log::error!("vpn: can't set the kill switch: {e}");
                 Self::default()
             }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- IPv6 ----
-
-/// The kernel's IPv6 settings, one directory per interface.
-const IPV6_CONF: &str = "/proc/sys/net/ipv6/conf";
-
-/// Whether the links have IPv6: none while a VPN that should take it is in
-/// use, since the tunnel and the barrier are IPv4. Turned off, the kernel
-/// drops the links' IPv6 addresses and routes, and their routers' DNS
-/// servers are forgotten; given back, it makes them again from the routers'
-/// advertisements, and their DNS servers are asked for again. `default`
-/// covers the links that appear meanwhile; loopback keeps its own.
-fn set_ipv6(off: bool, shared: &Shared) {
-    // No IPv6 in the kernel: nothing to turn off.
-    let Ok(dir) = std::fs::read_dir(IPV6_CONF) else {
-        return;
-    };
-    let value = if off { "1" } else { "0" };
-    let links = dir
-        .filter_map(|e| e.ok()?.file_name().into_string().ok())
-        .filter(|n| !matches!(n.as_str(), "all" | "default" | "lo"));
-    // `default` first: a link that appears while this runs gets it too.
-    let mut changed = false;
-    for name in std::iter::once("default".to_string()).chain(links) {
-        let path = Path::new(IPV6_CONF).join(&name).join("disable_ipv6");
-        if std::fs::read_to_string(&path).is_ok_and(|v| v.trim() == value) {
-            continue;
-        }
-        match std::fs::write(&path, value) {
-            Ok(()) => changed = true,
-            // Gone meanwhile.
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => log::error!(
-                "vpn: can't turn IPv6 {} on {name}: {e}",
-                if off { "off" } else { "on" }
-            ),
-        }
-    }
-    if !changed {
-        return;
-    }
-    log::info!("vpn: IPv6 {}", if off { "off" } else { "on again" });
-    let names: Vec<String> = {
-        let s = shared.lock().unwrap();
-        s.status.interfaces.iter().map(|i| i.name.clone()).collect()
-    };
-    for name in names {
-        if off {
-            shared.lock().unwrap().forget_announced_dns(&name);
-        } else {
-            crate::ra::rejoined(shared, &name);
         }
     }
 }
@@ -441,7 +390,9 @@ impl<'a> DnsWindow<'a> {
             s.link_dns()
         };
         let index = wg::index(&link.iface);
-        // IPv4's: the barrier is routes, and covers IPv4 only.
+        // IPv4's. IPv6's on the local network are reached anyway, their
+        // routes win over the barrier's; others would need the router's
+        // address, which only the kernel knows (SLAAC).
         let routes = servers
             .into_iter()
             .filter_map(|s| match s.addr {
@@ -500,12 +451,6 @@ pub fn prepare(shared: &Shared) {
     if barrier.up {
         log::info!("vpn: kill switch on");
     }
-    // No tunnel yet: only the kill switch keeps IPv6 off. A netd that was
-    // killed may have left it off; `run` gives it back if it should be.
-    set_ipv6(
-        barrier.up && want.is_some_and(|w| w.config.wants_ipv6()),
-        shared,
-    );
     shared.lock().unwrap().set_vpn_dns(vec![], barrier.all);
     // Left by a netd that was killed: only now that the barrier is there.
     if wg::index(IFACE).is_some() {
@@ -585,19 +530,26 @@ impl Tunnel {
                 }
             }
         }
-        // Only the box's own address: its network, if it is to go through
-        // the tunnel, is in AllowedIPs, and gets its route with the others.
-        let ctl = Ctl::new().map_err(|e| failed("open a socket", e))?;
-        ctl.set_addr(IFACE, s.config.address.address, Ipv4Addr::BROADCAST)
-            .and_then(|()| ctl.set_up(IFACE))
+        // Only the box's own addresses: their networks, if they are to go
+        // through the tunnel, are in AllowedIPs, and get their routes with
+        // the others.
+        let tun = wg::index(IFACE)
+            .ok_or_else(|| failed("find the interface", std::io::ErrorKind::NotFound.into()))?;
+        for a in &s.config.addresses {
+            wg::add_address(tun, a.address)
+                .map_err(|e| failed("give the interface its address", e))?;
+        }
+        Ctl::new()
+            .and_then(|ctl| ctl.set_up(IFACE))
             .map_err(|e| failed("bring the interface up", e))?;
         Ok(t)
     }
 
-    /// The server answers: send traffic through it.
+    /// The server answers: send traffic through it (and IPv6 it drops, see
+    /// `Config::captured`).
     fn use_it(&mut self, c: &Config, shared: &Shared) -> std::io::Result<()> {
         let index = wg::index(IFACE).ok_or(std::io::ErrorKind::NotFound)?;
-        for to in c.routes() {
+        for to in c.captured() {
             wg::add_route(&wg::Route {
                 to,
                 index,
@@ -743,11 +695,6 @@ pub fn run(shared: Shared) {
         {
             log::info!("vpn: kill switch {}", if barrier.up { "on" } else { "off" });
         }
-        // With it, at once; given back only below, once the tunnel is known.
-        let ipv6_kept_in = want.is_some_and(|w| w.config.wants_ipv6());
-        if barrier.up && ipv6_kept_in {
-            set_ipv6(true, &shared);
-        }
         let link = underlay(&shared.lock().unwrap().status.interfaces);
 
         // Not this one any more, or changed, or not over this link.
@@ -839,8 +786,6 @@ pub fn run(shared: Shared) {
                 _ => None,
             };
         }
-        let in_use = barrier.up || tunnel.as_ref().is_some_and(|t| t.in_use);
-        set_ipv6(in_use && ipv6_kept_in, &shared);
         publish(&shared, &saved, want, barrier, state);
         wake.wait(next);
     }
@@ -1029,6 +974,17 @@ mod tests {
                 .success()
         };
         let resolv = || std::fs::read_to_string(crate::RESOLV).unwrap_or_default();
+        // The interface the box sends to `ip` over.
+        let dev = |ip: &str| {
+            let out = std::process::Command::new("ip")
+                .args(["route", "get", ip])
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&out.stdout).into_owned();
+            let mut words = out.split_whitespace();
+            words.find(|w| *w == "dev");
+            words.next().unwrap_or("").to_string()
+        };
         let shared = Shared::default();
         let id = save(&dir(), "Test", &env("VPN_CONF")).unwrap();
         {
@@ -1070,6 +1026,8 @@ mod tests {
             v.profiles.len() == 1 && v.state == VpnState::Off
         });
         assert!(!ping("10.9.0.1"), "nothing goes through before it is on");
+        assert!(!ping("fd09::1"));
+        assert_eq!(dev("2001:db8:ff::9"), "box0", "IPv6 goes out directly");
         set(Some(id.clone()));
         wait("connected", &|v| v.state == VpnState::Connected);
         let read = || match stats(&shared) {
@@ -1087,10 +1045,15 @@ mod tests {
         assert_eq!(after.server, "198.51.100.1:51820");
         assert!(after.handshake_secs < 30 && after.connected_secs < 30);
         assert!(ping("203.0.113.9"), "everything goes through (0.0.0.0/0)");
+        assert!(ping("fd09::1"), "the server over IPv6, through the tunnel");
+        assert!(ping("2001:db8:ff::9"), "all of IPv6 too (::/0)");
+        assert_eq!(dev("2001:db8:ff::9"), IFACE);
         assert!(ping("192.168.50.1"), "the local network, directly");
+        assert!(ping("2001:db8:50::1"), "over IPv6 too");
+        assert_eq!(dev("2001:db8:50::1"), "box0");
         assert_eq!(
             resolv(),
-            "nameserver 10.9.0.1\noptions timeout:2 attempts:2\n"
+            "nameserver 10.9.0.1\nnameserver fd09::1\noptions timeout:2 attempts:2\n"
         );
         // A new name changes nothing to the tunnel; a new server makes it
         // again, and so does going back to the right one.
@@ -1119,11 +1082,32 @@ mod tests {
             v.state == VpnState::Connected
         });
         assert!(ping("10.9.0.1"), "its keys were kept");
+        // All of IPv4 and no IPv6: IPv6 goes to the tunnel too, which drops
+        // it, rather than around it.
+        let routes = |r: &'static str| VpnChanges {
+            allowed_ips: Some(r.into()),
+            ..Default::default()
+        };
+        edit(routes("0.0.0.0/0"));
+        wait("connected, IPv4 only", &|v| {
+            v.state == VpnState::Connected && v.profiles[0].routes.len() == 1
+        });
+        assert!(ping("203.0.113.9"));
+        assert_eq!(dev("2001:db8:ff::9"), IFACE);
+        assert!(!ping("2001:db8:ff::9"), "dropped");
+        assert!(ping("2001:db8:50::1"), "the local network still");
+        edit(routes("0.0.0.0/0, ::/0"));
+        wait("connected, both", &|v| {
+            v.state == VpnState::Connected && v.profiles[0].routes.len() == 2
+        });
+        assert!(ping("2001:db8:ff::9"));
         set(None);
         wait("off", &|v| v.state == VpnState::Off);
         assert!(matches!(stats(&shared), NetResponse::Error { .. }));
         assert!(wg::index(IFACE).is_none());
         assert!(!ping("10.9.0.1"));
+        assert!(!ping("fd09::1"));
+        assert_eq!(dev("2001:db8:ff::9"), "box0", "directly again");
         assert_eq!(
             resolv(),
             "nameserver 192.168.50.1\noptions timeout:2 attempts:2\n"
@@ -1208,10 +1192,12 @@ mod tests {
                 if !sent || !box0 {
                     continue;
                 }
-                // IPv6 beyond the link (not neighbour discovery).
+                // IPv6 beyond the local network (not neighbour discovery).
                 if n >= 54 && b[12..14] == [0x86, 0xdd] {
                     let to = std::net::Ipv6Addr::from(<[u8; 16]>::try_from(&b[38..54]).unwrap());
-                    if !to.is_multicast() && !to.is_unicast_link_local() {
+                    // The local network's prefix (tools/vpn-test.sh).
+                    let local = to.segments()[..4] == [0x2001, 0xdb8, 0x50, 0];
+                    if !local && !to.is_multicast() && !to.is_unicast_link_local() {
                         out.ipv6.fetch_add(1, SeqCst);
                         out.direct.fetch_add(1, SeqCst);
                     }
@@ -1289,7 +1275,7 @@ mod tests {
         };
 
         // The box is off: no address yet. It starts with this VPN.
-        sh("ip route del default; ip addr flush dev box0");
+        sh("ip route del default; ip -6 route del default; ip addr flush dev box0");
         let id = save(&dir(), "Test", &conf).unwrap();
         set(
             |s, id| {
@@ -1308,8 +1294,9 @@ mod tests {
                 std::thread::sleep(Duration::from_millis(2));
             }
         });
-        // IPv6 comes back by itself: addresses, routes and DNS servers.
-        let ipv6_back = |what: &str| {
+        // Not through the VPN: IPv6 gets out directly, and the router's DNS
+        // server is used.
+        let ipv6_direct = |what: &str| {
             let end = Instant::now() + Duration::from_secs(20);
             leaks.take_ipv6();
             while leaks.take_ipv6() == 0 {
@@ -1357,6 +1344,7 @@ mod tests {
         pause();
         assert_eq!(leaks.take(), (0, 0), "connecting");
         sh("ping -c1 -W2 203.0.113.9 >/dev/null");
+        sh("ping -c1 -W2 2001:db8:ff::9 >/dev/null");
 
         // The cable is pulled, and plugged back.
         sh("ip link set box0 down");
@@ -1386,6 +1374,7 @@ mod tests {
         assert!(!lookup());
         assert_eq!(leaks.take(), (0, 0), "server gone");
         sh("ping -c1 -W2 192.168.50.1 >/dev/null");
+        sh("ping -c1 -W2 2001:db8:50::1 >/dev/null");
         server("ip link set wgs up");
         wait("back by itself", 70, &connected);
         wait("unblocked", 1, &|v| v.blocked == VpnBlocked::Nothing);
@@ -1412,7 +1401,7 @@ mod tests {
         pause();
         assert!(leaks.take().0 > 0, "directly, as chosen");
         // Not connected: IPv6 too, which the checks above see as well.
-        ipv6_back("no kill switch");
+        ipv6_direct("no kill switch");
         // Turned off with the kill switch on: nothing is blocked either.
         set(|s, id| s.vpn_kill_switch = vec![id], &id);
         wait("kill switch", 10, &|v| v.kill_switch);
@@ -1424,6 +1413,6 @@ mod tests {
         wait("off", 40, &|v| v.state == VpnState::Off);
         pause();
         assert!(leaks.take().0 > 0, "the VPN is off");
-        ipv6_back("the VPN is off");
+        ipv6_direct("the VPN is off");
     }
 }

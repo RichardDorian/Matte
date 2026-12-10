@@ -30,7 +30,7 @@ pub fn run_vpn() -> ! {
         public_key: key("zA4c6G+bGs1wRecz6h5Vn6plUK+OKb6mCTlrIuReZwU="),
         preshared_key: None,
         endpoint: None,
-        allowed_ips: parse_cidrs("10.99.0.2/32").expect("test network").0,
+        allowed_ips: parse_cidrs("10.99.0.2/32").expect("test network"),
         keepalive: 0,
     };
     let private = key("oA59WyApt7XRLmZtXf+9c2wrRPBJpO0GxmP2Z9Sq82w=");

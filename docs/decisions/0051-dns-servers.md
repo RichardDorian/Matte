@@ -12,9 +12,9 @@ router's IPv6 resolver.
 
 - **The kernel has IPv6** (`CONFIG_IPV6`, in the common fragment). It
   gives the links their addresses and routes from the routers'
-  advertisements (SLAAC) by itself; netd configures nothing of IPv6,
-  only turns it off while a VPN that should carry it is in use (decision
-  0032).
+  advertisements (SLAAC) by itself; netd configures nothing of the links'
+  IPv6. A VPN carries IPv6 too, and blocks it if it takes all of IPv4
+  without it (decision 0032).
 - **netd reads the DNS servers routers announce** (RFC 8106 RDNSS, in
   router advertisements: `src/bin/netd/src/ra.rs`). A raw ICMPv6 socket
   receives advertisements only (filtered on type 134), from a link-local
@@ -53,9 +53,6 @@ router's IPv6 resolver.
 
 - **DHCPv6** (option 23, when an advertisement's O flag asks for it):
   RDNSS covers home routers. Added if a network turns up that needs it.
-- **IPv6 through the VPN.** Its tunnel and kill switch are IPv4: while a
-  VPN that should carry IPv6 is in use, the links have no IPv6, and their
-  routers' DNS servers are forgotten until it is off (decision 0032).
 - **Typed servers per Wi-Fi network**: they belong to the link, not to
   the network joined.
 

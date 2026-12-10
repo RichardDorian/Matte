@@ -81,10 +81,10 @@ impl Field {
         match self {
             Field::Name => "What to call this VPN.",
             Field::PrivateKey => "PrivateKey in the box's configuration: 44 characters, ending with =.",
-            Field::Address => "The box's address in the VPN, like 10.8.0.2/32.",
+            Field::Address => "The box's addresses in the VPN, like 10.8.0.2/32, fd00::2/128.",
             Field::PublicKey => "PublicKey of the server: 44 characters, ending with =.",
             Field::Endpoint => "Endpoint: the server's address and port, like vpn.example.org:51820.",
-            Field::AllowedIps => "AllowedIPs: what goes through the VPN, like 192.168.1.0/24. 0.0.0.0/0 is everything.",
+            Field::AllowedIps => "AllowedIPs: what goes through the VPN, like 192.168.1.0/24. 0.0.0.0/0, ::/0 is everything.",
             Field::Dns => "Used while the VPN is connected. Leave it empty to keep the network's own.",
             Field::PresharedKey => "Only if the server asks for one.",
             Field::Mtu => "Largest packet, in bytes. Auto is 1420; try 1280 if pages or films start, then hang.",
@@ -112,7 +112,7 @@ impl Field {
             return Ok(());
         }
         let networks = |t: &str| match tvos_wireguard::parse_cidrs(t)? {
-            (v4, _) if v4.is_empty() => Err("Needs an IPv4 address".to_string()),
+            n if n.is_empty() => Err("Needs an IP address".to_string()),
             _ => Ok(()),
         };
         let number = |range: std::ops::RangeInclusive<u16>| match text.parse::<u16>() {
@@ -134,7 +134,7 @@ impl Field {
             Field::Endpoint => Endpoint::parse(text).map(drop),
             Field::Dns => match tvos_wireguard::parse_dns(text) {
                 (_, 0) => Ok(()),
-                _ => Err("DNS servers are IPv4 addresses, like 10.8.0.1".into()),
+                _ => Err("DNS servers are IP addresses, like 10.8.0.1".into()),
             },
         }
     }
@@ -407,10 +407,13 @@ fn read_file(path: &Path) -> Result<String, String> {
     String::from_utf8(b).map_err(|_| "This isn't a WireGuard configuration".into())
 }
 
-/// "Everything", or the networks.
+/// "Everything", or the networks. All of IPv4 without IPv6 is everything
+/// too: IPv6 is then blocked (`Config::blocks_ipv6`).
 fn routes_label(routes: &[String]) -> String {
     let has = |n: &str| routes.iter().any(|r| r == n);
-    if has("0.0.0.0/0") || (has("0.0.0.0/1") && has("128.0.0.0/1")) {
+    let ipv4 = has("0.0.0.0/0") || (has("0.0.0.0/1") && has("128.0.0.0/1"));
+    let ipv6 = has("::/0") || (has("::/1") && has("8000::/1"));
+    if ipv4 && (ipv6 || !routes.iter().any(|r| r.contains(':'))) {
         return "Everything".into();
     }
     match routes {
@@ -642,7 +645,12 @@ impl Settings {
                     details(
                         &mut rows,
                         &VpnProfile {
-                            address: c.address.to_string(),
+                            address: c
+                                .addresses
+                                .iter()
+                                .map(|a| a.to_string())
+                                .collect::<Vec<_>>()
+                                .join(", "),
                             endpoint: c.server().map(|s| s.1.to_string()).unwrap_or_default(),
                             public_key: c
                                 .server()
@@ -1173,12 +1181,14 @@ mod tests {
         assert!(Field::PrivateKey.check(key).is_ok());
         assert!(Field::PrivateKey.check(&key[..43]).is_err());
         assert!(Field::Address.check("10.8.0.2/32").is_ok());
-        assert!(Field::Address.check("fd00::2/128").is_err());
+        assert!(Field::Address.check("fd00::2/128").is_ok());
+        assert!(Field::Address.check("fd00::2/129").is_err());
         assert!(Field::AllowedIps
             .check("10.8.0.0/24, 192.168.1.0/24")
             .is_ok());
         assert!(Field::Endpoint.check("vpn.example.org").is_err());
         assert!(Field::Dns.check("lan").is_err());
+        assert!(Field::Dns.check("10.8.0.1, fd00::1").is_ok());
         assert!(Field::Mtu.check("1280").is_ok());
         assert!(Field::Mtu.check("100").is_err());
         assert!(Field::Keepalive.check("0").is_err());
@@ -1255,6 +1265,8 @@ mod tests {
         assert_eq!(r(&["a", "b", "c"]), "a, b, c");
         assert_eq!(r(&["a", "b", "c", "d", "e"]), "a, b, c and 2 more");
         assert_eq!(r(&["10.0.0.0/8", "0.0.0.0/0"]), "Everything");
+        assert_eq!(r(&["0.0.0.0/0", "::/0"]), "Everything");
+        assert_eq!(r(&["0.0.0.0/0", "fd00::/8"]), "0.0.0.0/0, fd00::/8");
     }
 
     #[test]

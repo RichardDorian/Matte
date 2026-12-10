@@ -15,8 +15,7 @@
   with `VpnImport` and never come out: the status has the server's public
   key only, and errors never quote a key.
 - **What the box doesn't do is left out and said** before the VPN is
-  added: IPv6 addresses and networks (the tunnel carries IPv4; the box's
-  IPv6 is turned off while it is in use, below), and commands (`PostUp`...), which are
+  added: search domains in `DNS`, and commands (`PostUp`...), which are
   **never run**: a file from a USB drive must not be able to run anything.
   A file that couldn't work at all is refused with why.
 - **One at a time**, named by the `vpn_active` setting.
@@ -36,19 +35,21 @@
   and Wi-Fi's default routes (100, 600), after the connected networks (0).
   So the local network is always reached directly, also with `0.0.0.0/0`,
   and also if the network behind the VPN has the same addresses.
-- **No IPv6 while a VPN that should carry it is in use.** The tunnel and
-  the kill switch are IPv4, and the kernel has IPv6 (decision 0051): IPv6
-  traffic would go around both. So while the VPN is connected, or its kill
-  switch is on, and it takes everything (`0.0.0.0/0`) or names IPv6
-  networks in `AllowedIPs`, netd turns IPv6 off on the links
-  (`disable_ipv6`, `default` included for links that appear meanwhile;
-  loopback keeps its own). The kernel drops their IPv6 addresses and
-  routes, and netd forgets their routers' DNS servers. Given back, the
-  kernel makes them again from the routers' advertisements and netd asks
-  for the DNS servers again. With the kill switch, it is off from before
-  the first link is configured, as the barrier is. A VPN for a few IPv4
-  networks only leaves IPv6 alone: its networks can't be reached over it.
-  No packet filter is needed for this either.
+- **IPv4 and IPv6 through the tunnel.** The box's addresses in the VPN
+  (`Address`, all of them, each alone in its network: /32, /128), its
+  networks (`AllowedIPs`) and its DNS servers are of either family. IPv6
+  routes over `wg0` have metric 50 too: before the routers' default route
+  (1024, SLAAC, decision 0051), after the local network's own prefix. With
+  IPv6, the MTU is at least 1280, or the kernel has no IPv6 on the tunnel:
+  a file that sets less is refused.
+- **All of IPv4 without IPv6 blocks IPv6.** A file with `0.0.0.0/0` and no
+  IPv6 network is meant to take everything, but IPv6 would go around it,
+  as with `wg-quick`. So netd routes `::/0` to the tunnel as well, which
+  has no peer for it and drops it: apps fall back to IPv4 at once, through
+  the VPN. The local network is still reached over IPv6. This is said
+  before the VPN is added. Like the tunnel's other routes, this one goes
+  with `wg0`.
+- **The server is reached over IPv4**, by its address or its name.
 - **Only while the server answers.** Routes and DNS servers are added after
   the first handshake and removed when the server is gone: without the kill
   switch, a VPN that is down never cuts the box off. netd then tries again every 30 s, with the
@@ -56,17 +57,21 @@
 - **Kill switch**, per VPN, off by default (`vpn_kill_switch`): while the VPN
   is in use but its tunnel isn't there, what should go through it is refused
   instead of going out directly.
-  - It is routes of type *unreachable* for the VPN's networks, with metric 60:
-    behind the tunnel's (50), before every link's. The box needs no packet
-    filter for it. They belong to no interface, so they stay when the tunnel,
-    a cable or netd goes away.
+  - It is routes of type *unreachable* for the VPN's networks, IPv4 and
+    IPv6 (`::/0` too when it blocks IPv6, above), with metric 60: behind
+    the tunnel's (50), before every link's. The box needs no packet filter
+    for it. They belong to no interface, so they stay when the tunnel, a
+    cable or netd goes away.
   - netd sets them before it configures any link, so nothing gets out while
     the box starts. Turning the VPN off removes them.
-  - The local network and the server itself are still reached.
+  - The local network and the server itself are still reached, IPv6's
+    local network too: its prefix's route is narrower than the barrier's.
   - When everything goes through the VPN, there are no DNS servers either
     while it is down: the local router would pass the names on. They come
     back only while the server's own name is resolved; another name asked at
-    that moment gets out too. A server given by its address needs none.
+    that moment gets out too. That reaches the network's IPv4 servers, and
+    IPv6 ones on the local network: others would need the router's address,
+    which only the kernel knows. A server given by its address needs none.
   - Once connected, a VPN without DNS servers of its own uses the network's,
     kill switch or not.
   - Home's top bar says "Internet blocked" with an amber padlock, and a toast
@@ -101,8 +106,10 @@
 ## Testing
 
 `tools/vpn-test.sh` runs netd's tunnel against a real server in network
-namespaces, without root: data through it, `0.0.0.0/0`, the local network
-kept, DNS, a VPN changed while in use, the link lost, a server that doesn't answer. The smoke test adds
+namespaces, without root: data through it, over IPv4 and IPv6, `0.0.0.0/0`
+and `::/0`, IPv6 dropped with `0.0.0.0/0` alone, the local network kept
+(over both), DNS, a VPN changed while in use, the link lost, a server that
+doesn't answer. The smoke test adds
 the VPN on the test stick through the UI and renames it, against a server in the VM
 (`services.d/vpn-testbed.toml`), and checks the handshake, that no log has
 the key and that the next boot connects by itself. Both ends are in one
@@ -114,16 +121,16 @@ at, while the box starts, the cable is pulled, netd restarts and the server
 vanishes. The network has IPv6 too (a router in the server's namespace
 advertises a prefix and a DNS server), and the app sends over it all along:
 none of it gets out either. It ends by turning the kill switch off, then the
-VPN, to see that the same traffic then does get out, and that IPv6 comes
-back (addresses, routes, the router's DNS server).
+VPN, to see that the same traffic then does get out, IPv6's included, with
+the router's DNS server.
 
 ## Not done
 
 - **OpenVPN, Tailscale**: each is a daemon more, with its own accounts and
   files (an `.ovpn` can ask to run scripts, which must stay impossible).
-- **IPv6 through the tunnel** (its addresses, IPv6 routes over `wg0`, an
-  IPv6 kill switch): the box has no IPv6 while such a VPN is in use
-  instead. Several VPNs at once, choosing which apps use it.
+- **A server reached over IPv6**: the tunnel would need the IPv6 router's
+  address for the server's own route, which only the kernel knows (SLAAC).
+  Several VPNs at once, choosing which apps use it.
 - **The clock, behind the kill switch.** A server refuses a handshake dated
   before the last one it saw. The network sets the box's clock (decision
   0035), but with the kill switch on only a time server on the local network

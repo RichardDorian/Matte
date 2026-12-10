@@ -32,8 +32,10 @@ server() { nsenter -t "$SERVER" -n "$@"; }
 ip link set lo up
 ip link add box0 type veth peer name srv0 netns "$SERVER"
 ip addr add 192.168.50.2/24 dev box0
+ip addr add 2001:db8:50::2/64 dev box0 nodad
 ip link set box0 up
 ip route add default via 192.168.50.1 metric 100
+ip -6 route add default via 2001:db8:50::1
 
 umask 077
 wg genkey > "$DATA/server"
@@ -41,13 +43,16 @@ wg genkey > "$DATA/box"
 wg genpsk > "$DATA/psk"
 server ip link set lo up
 server ip addr add 192.168.50.1/24 dev srv0
+server ip addr add 2001:db8:50::1/64 dev srv0 nodad
 server ip link set srv0 up
 server ip addr add 198.51.100.1/32 dev lo      # its public address
 server ip link add wgs type wireguard
 server wg set wgs listen-port 51820 private-key "$DATA/server" \
-    peer "$(wg pubkey < "$DATA/box")" preshared-key "$DATA/psk" allowed-ips 10.9.0.2/32
+    peer "$(wg pubkey < "$DATA/box")" preshared-key "$DATA/psk" allowed-ips 10.9.0.2/32,fd09::2/128
 server ip addr add 10.9.0.1/24 dev wgs
+server ip addr add fd09::1/64 dev wgs
 server ip addr add 203.0.113.9/32 dev wgs      # "the internet", behind it
+server ip addr add 2001:db8:ff::9/128 dev wgs
 server ip link set wgs up
 # Linux answers for all its addresses on every interface: refuse what is
 # behind the tunnel when it comes from outside it.
@@ -55,11 +60,15 @@ server ip rule add pref 100 lookup local
 server ip rule del pref 0
 server ip rule add pref 10 iif srv0 to 10.9.0.0/24 blackhole
 server ip rule add pref 11 iif srv0 to 203.0.113.0/24 blackhole
+server ip -6 rule add pref 100 lookup local
+server ip -6 rule del pref 0
+server ip -6 rule add pref 10 iif srv0 to fd09::/64 blackhole
+server ip -6 rule add pref 11 iif srv0 to 2001:db8:ff::/48 blackhole
 
 VPN_CONF="[Interface]
 PrivateKey = $(cat "$DATA/box")
-Address = 10.9.0.2/24
-DNS = 10.9.0.1
+Address = 10.9.0.2/24, fd09::2/64
+DNS = 10.9.0.1, fd09::1
 [Peer]
 PublicKey = $(wg pubkey < "$DATA/server")
 PresharedKey = $(cat "$DATA/psk")

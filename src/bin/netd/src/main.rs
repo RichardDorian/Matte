@@ -132,7 +132,7 @@ impl State {
 
     /// The VPN's servers, if any; without them, whether the links' are kept
     /// from being used.
-    fn set_vpn_dns(&mut self, servers: Vec<Ipv4Addr>, blocked: bool) {
+    fn set_vpn_dns(&mut self, servers: Vec<std::net::IpAddr>, blocked: bool) {
         if self.dns.set_vpn(servers, blocked) {
             self.write_resolv();
         }

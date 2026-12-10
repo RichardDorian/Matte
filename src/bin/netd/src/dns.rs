@@ -80,7 +80,7 @@ pub struct Resolvers {
     links: Vec<Link>,
     /// Typed in Settings, per link.
     manual: BTreeMap<String, Vec<IpAddr>>,
-    vpn: Vec<Ipv4Addr>,
+    vpn: Vec<IpAddr>,
     /// The kill switch keeps the links' from being used.
     blocked: bool,
 }
@@ -187,7 +187,7 @@ impl Resolvers {
 
     /// The VPN's servers, if any; without them, whether the links' are kept
     /// from being used.
-    pub fn set_vpn(&mut self, servers: Vec<Ipv4Addr>, blocked: bool) -> bool {
+    pub fn set_vpn(&mut self, servers: Vec<IpAddr>, blocked: bool) -> bool {
         let changed = self.vpn != servers || self.blocked != blocked;
         self.vpn = servers;
         self.blocked = blocked;
@@ -264,10 +264,7 @@ impl Resolvers {
             return self
                 .vpn
                 .iter()
-                .map(|&a| Nameserver {
-                    addr: a.into(),
-                    scope: None,
-                })
+                .map(|&addr| Nameserver { addr, scope: None })
                 .collect();
         }
         if self.blocked {
@@ -308,8 +305,8 @@ mod tests {
         assert_eq!(list(&r), ["192.168.1.2", "2a01:cb00::1"], "after DHCP's");
         assert!(r.set_manual(manual("eth0", &["1.1.1.1", "2606:4700:4700::1111"])));
         assert_eq!(list(&r), ["1.1.1.1", "2606:4700:4700::1111"], "instead");
-        r.set_vpn(vec![v4("10.9.0.1")], false);
-        assert_eq!(list(&r), ["10.9.0.1"], "the VPN's first");
+        r.set_vpn(vec![v4("10.9.0.1").into(), v6("fd09::1").into()], false);
+        assert_eq!(list(&r), ["10.9.0.1", "fd09::1"], "the VPN's first");
         r.set_vpn(vec![], true);
         assert!(list(&r).is_empty(), "the kill switch blocks them");
         r.set_vpn(vec![], false);
