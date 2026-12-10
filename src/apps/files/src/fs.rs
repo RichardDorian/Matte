@@ -23,6 +23,8 @@ pub struct Entry {
     pub name: String,
     pub kind: Kind,
     pub size: u64,
+    /// On a media server (DLNA): a folder's object id, an item's URL.
+    pub link: Option<String>,
 }
 
 /// Never listed: hidden files and the bookkeeping folders operating systems
@@ -128,6 +130,7 @@ pub fn list_dir(dir: &Path) -> std::io::Result<Vec<Entry>> {
             name,
             kind,
             size: meta.len(),
+            link: None,
         });
         if out.len() >= MAX_ENTRIES {
             log::warn!(
@@ -219,6 +222,7 @@ mod tests {
                 kind_of(n)
             },
             size: 0,
+            link: None,
         })
         .collect();
         sort(&mut v);
@@ -267,12 +271,14 @@ mod tests {
                 Entry {
                     name: "Movies".into(),
                     kind: Kind::Folder,
-                    size: v[0].size
+                    size: v[0].size,
+                    link: None,
                 },
                 Entry {
                     name: "clip.mp4".into(),
                     kind: Kind::Video,
-                    size: 5
+                    size: 5,
+                    link: None,
                 },
             ]
         );

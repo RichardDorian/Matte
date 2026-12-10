@@ -3204,12 +3204,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "matte-dlna"
+version = "0.2.0"
+dependencies = [
+ "log",
+ "matte-http",
+ "roxmltree",
+]
+
+[[package]]
 name = "matte-files"
 version = "0.2.0"
 dependencies = [
  "log",
  "matte-app",
  "matte-app-build",
+ "matte-dlna",
  "matte-ipc",
  "matte-policy",
  "png 0.17.16",

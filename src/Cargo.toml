@@ -4,6 +4,7 @@ members = [
     "lib/ipc",
     "lib/policy",
     "lib/settings",
+"lib/dlna",
     "lib/input",
     "lib/display",
     "lib/gl",
@@ -68,6 +69,8 @@ matte-playback = { path = "lib/playback" }
 matte-dbus = { path = "lib/dbus" }
 matte-watch = { path = "lib/watch" }
 matte-wireguard = { path = "lib/wireguard" }
+matte-dlna = { path = "lib/dlna" }
+roxmltree = "0.21"
 matte-http = { path = "lib/http" }
 matte-storage = { path = "lib/storage" }
 matte-picture = { path = "lib/picture" }

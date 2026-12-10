@@ -177,6 +177,24 @@ impl Client {
         Ok((read(r, limit)?, located))
     }
 
+    /// POST of a body of any type (`content_type`, e.g. a SOAP call's
+    /// `text/xml; charset="utf-8"`).
+    pub fn post_body(
+        &self,
+        url: &str,
+        headers: &Headers,
+        content_type: &str,
+        body: &str,
+        limit: u64,
+    ) -> Result<Vec<u8>, Error> {
+        read(
+            with(self.agent.post(url), headers)
+                .set("Content-Type", content_type)
+                .send_string(body)?,
+            limit,
+        )
+    }
+
     /// POST of a JSON document.
     pub fn post(
         &self,
