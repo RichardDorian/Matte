@@ -110,6 +110,10 @@ enum Screen {
     Repositories,
 }
 
+/// How long a picture kept is shown without asking its server whether
+/// it changed.
+const PICTURES_FRESH: std::time::Duration = std::time::Duration::from_secs(24 * 3600);
+
 /// An app's latest release, being looked up or as it was.
 #[derive(Debug, Clone, PartialEq)]
 enum Lookup {
@@ -652,9 +656,31 @@ impl Store {
         self.pictures.insert(key.clone(), None);
         let cache = self.cache.clone();
         spawn("picture", move || {
+            // The copy kept shows at once (issue #85); the server is asked
+            // whether it changed at most once a day.
+            let kept = cache.kept(&key.0);
+            if let Some(buf) = kept.as_ref().and_then(|b| fetch::picture(b, px).ok()) {
+                let k = key.clone();
+                later(move |s| {
+                    s.pictures.insert(k, Some(matte_picture::rgba_image(buf)));
+                });
+                if cache.fresh(&key.0, PICTURES_FRESH) {
+                    return;
+                }
+            }
             let r = cache
                 .fetch(&key.0, 8 << 20)
+                .and_then(|b| {
+                    if kept.as_ref() == Some(&b) {
+                        Err(String::new()) // unchanged: already shown
+                    } else {
+                        Ok(b)
+                    }
+                })
                 .and_then(|b| fetch::picture(&b, px));
+            if matches!(&r, Err(e) if e.is_empty()) {
+                return;
+            }
             if let Err(e) = &r {
                 log::warn!("store: picture {}: {e}", key.0);
             }
@@ -926,6 +952,12 @@ impl Store {
                 });
             }
             "typed" => self.add_repo(arg),
+            // The repositories being read for the first time.
+            "loading" => {
+                for r in &mut self.repos {
+                    r.loading = true;
+                }
+            }
             _ => return false,
         }
         true
@@ -1142,6 +1174,13 @@ impl Store {
             .as_ref()
             .is_some_and(|i| i.source == AppSource::Sandboxed);
         let current = installed.map(|i| PathBuf::from(i.dir));
+        // It goes on if the viewer leaves the App Store (issue #85): the
+        // shell keeps the Store running without a screen until `done`.
+        self.app.background(Some(match what {
+            Do::Remove => format!("Removing {name}"),
+            Do::Update => format!("Updating {name}"),
+            _ => format!("Installing {name}"),
+        }));
         spawn("install", move || {
             let no_dir = || install::Error::Disk("this system has no folder for apps".into());
             let r = match package.map(|f| f.get) {
@@ -1198,6 +1237,24 @@ impl Store {
         r: Result<Option<install::Installed>, install::Error>,
     ) {
         self.job = None;
+        // Said before the task ends: a Store without a screen stops then.
+        self.finished(&id, &name, location.as_deref(), what, r);
+        self.app.background(None);
+    }
+
+    fn finished(
+        &mut self,
+        id: &str,
+        name: &str,
+        location: Option<&str>,
+        what: Do,
+        r: Result<Option<install::Installed>, install::Error>,
+    ) {
+        let (id, name, location) = (
+            id.to_string(),
+            name.to_string(),
+            location.map(str::to_string),
+        );
         let installed = match r {
             Ok(i) => i,
             Err(e) => {
@@ -1227,7 +1284,8 @@ impl Store {
             self.screen = Screen::Grid;
         }
         let name = installed.map(|i| i.name).unwrap_or(name);
-        self.app.flash(
+        // Kept in the notifications: the viewer may have left meanwhile.
+        self.app.notify(
             match what {
                 Do::Update => format!("{name} is up to date"),
                 Do::Remove => format!("{name} was removed"),

@@ -51,6 +51,9 @@ pub struct Running {
     pub stopping: bool,
     /// It subscribed to the system API's events.
     pub system_events: bool,
+    /// Its background task, if it holds one (`AppRequest::Background`):
+    /// leaving it doesn't stop it then.
+    pub task: Option<String>,
 }
 
 /// What the app is told when it says hello.
@@ -230,6 +233,7 @@ impl Running {
                 gpu_buffer: None,
                 stopping: false,
                 system_events: false,
+                task: None,
             });
         }
         let m = &app.manifest;
@@ -402,6 +406,7 @@ impl Running {
             gpu_buffer: None,
             stopping: false,
             system_events: false,
+            task: None,
         })
     }
 

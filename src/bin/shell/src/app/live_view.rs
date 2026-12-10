@@ -308,7 +308,8 @@ impl Shell {
         let calls = &self.live.calls;
         let timeout = self.apps.stop_timeout;
         for r in self.live.background.iter_mut() {
-            if !r.stopping && !calls.iter().any(|c| c.provider == r.id) {
+            // At a background task: it stops when the task ends.
+            if !r.stopping && r.task.is_none() && !calls.iter().any(|c| c.provider == r.id) {
                 log::info!("live: {} answered: stopped", r.id);
                 r.stop(timeout);
             }
