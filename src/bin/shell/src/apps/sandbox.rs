@@ -501,6 +501,10 @@ fn serve_media(s: UnixStream, api: &str, link: &Link, generation: u64, sink: &Si
                 to_shell(AppRequest::Play(p));
                 ok(&mut c)
             }),
+            player::GET_MEDIA_CAPABILITIES => req.params::<Empty>().and_then(|_| {
+                rpc::reply(&mut c, super::media_capabilities::get(), false, &[])
+                    .map_err(|_| Fault::permission_denied())
+            }),
             player::EVENTS if req.more => {
                 let stream = c
                     .stream()
@@ -1188,6 +1192,21 @@ mod tests {
             std::thread::spawn(move || accept_loop(l, api, link, 7, (1920, 1080, 1.0), sink));
         }
         let mut p = Connection::connect(&dir.join("player.sock")).unwrap();
+        let capabilities = rpc::call::<_, player::MediaCapabilities>(
+            &mut p,
+            player::GET_MEDIA_CAPABILITIES,
+            &Empty {},
+            &[],
+        )
+        .unwrap()
+        .parameters;
+        assert!(capabilities.hardware_video_decoders.iter().all(|decoder| {
+            !decoder.codec.is_empty()
+                && decoder
+                    .codec
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        }));
         let e = rpc::call::<_, Empty>(
             &mut p,
             player::PLAY,

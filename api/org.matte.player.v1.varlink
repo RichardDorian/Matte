@@ -77,6 +77,16 @@ method Play(
   skip: ?[]Skip
 ) -> ()
 
+type VideoResolution (width: int, height: int)
+type VideoDecoderCapability (
+  codec: string,
+  profiles: ?[]string,
+  max_resolution: ?VideoResolution
+)
+
+# A read-only inventory of detected hardware video decoders.
+method GetMediaCapabilities() -> (hardware_video_decoders: []VideoDecoderCapability)
+
 # With "more": progress (when it opens, starts, pauses, and every 10 s
 # while it plays), then ended.
 method Events() -> (

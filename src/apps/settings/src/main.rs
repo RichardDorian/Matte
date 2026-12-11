@@ -14,7 +14,6 @@
 
 mod app_page;
 mod choice;
-mod decoders;
 mod demo;
 mod diagnostics;
 mod nav;
@@ -172,7 +171,7 @@ pub enum Update {
     /// The batteries devd reads (decision 0036).
     Batteries(Vec<Battery>),
     /// The hardware decoders, once looked for.
-    Decoders(Vec<decoders::Device>),
+    Decoders(Vec<matte_display::decoders::Device>),
     /// devd stopped.
     DevLost,
     /// settings.toml changed (another process wrote it).
@@ -209,7 +208,7 @@ pub struct Settings {
     input_devices: Option<Vec<matte_input::InputDevice>>,
     batteries: Vec<Battery>,
     /// The hardware video decoders (Diagnostics); `None` until looked for.
-    decoders: Option<Vec<decoders::Device>>,
+    decoders: Option<Vec<matte_display::decoders::Device>>,
     /// Every app, from the shell.
     apps: Vec<AppInfo>,
     /// The app whose page is open (Settings > Apps > an app).
@@ -402,7 +401,7 @@ fn main() {
         std::thread::Builder::new()
             .name("decoders".into())
             .spawn(|| {
-                let found = decoders::probe();
+                let found = matte_display::decoders::probe();
                 later(move |s| s.update(Update::Decoders(found)));
             })
             .expect("spawn");

@@ -551,8 +551,8 @@ fn device_lines(o: &AudioOutput, active: bool) -> Vec<Line> {
 
 /// The hardware decoders and the API each is reached through; nothing
 /// while they are being looked for.
-pub fn decoder_lines(devices: Option<&[crate::decoders::Device]>) -> Vec<Line> {
-    use crate::decoders::Api;
+pub fn decoder_lines(devices: Option<&[matte_display::decoders::Device]>) -> Vec<Line> {
+    use matte_display::decoders::Api;
     let Some(devices) = devices else {
         return vec![];
     };
@@ -699,7 +699,7 @@ mod tests {
 
     #[test]
     fn decoders_page() {
-        use crate::decoders::{Api, Codec, Device};
+        use matte_display::decoders::{Api, Codec, Device};
         assert!(decoder_lines(None).is_empty(), "nothing while looking");
         let none = decoder_lines(Some(&[]));
         assert_eq!(
@@ -708,6 +708,8 @@ mod tests {
         );
         let codec = |name: &str, detail: &str| Codec {
             name: name.into(),
+            profiles: None,
+            max_resolution: None,
             detail: detail.into(),
         };
         let lines = decoder_lines(Some(&[

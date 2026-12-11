@@ -27,6 +27,21 @@ A title of a DVD or Blu-ray mounted at a path plays from
 languages and its length come from the disc ([decision 0033](../decisions/0033-discs.md)).
 `matte_disc::Location` makes and reads these URIs.
 
+## Hardware decoder capabilities
+
+A sandboxed app with `"player": 1` in its manifest can call
+`matte_sdk::App::media_capabilities()` (Varlink
+`org.matte.player.v1.GetMediaCapabilities`). Run it off the app's UI thread.
+On an older system, handle `MethodNotFound` by keeping the app's existing
+playback selection.
+
+Each entry gives an FFmpeg codec name such as `h264` or `hevc`, profiles
+when known, and an optional maximum width and height in pixels. Multiple
+decoders may report the same codec. An empty list means no hardware decoder
+was detected. Missing profiles or resolution limits are unknown. This is a
+hardware inventory. Actual playback can still depend on the stream, and the
+player may decode in software.
+
 ## About and chapters
 
 The player's buttons are About, Subtitles, Audio, Chapters and Info.

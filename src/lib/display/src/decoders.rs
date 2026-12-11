@@ -43,7 +43,11 @@ pub struct Device {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Codec {
     pub name: String,
-    /// VA-API: the profiles ("Main · Main 10"); V4L2: the largest size.
+    /// Driver-reported profiles. `None` when the API does not expose them.
+    pub profiles: Option<Vec<String>>,
+    /// Largest reported frame size, when the API exposes it.
+    pub max_resolution: Option<(u32, u32)>,
+    /// Human-readable value retained for Settings > Diagnostics.
     pub detail: String,
 }
 
@@ -153,9 +157,12 @@ pub fn va_codecs(decodable: &[i32]) -> Vec<Codec> {
             Some(c) => {
                 c.detail.push_str(" · ");
                 c.detail.push_str(profile);
+                c.profiles.as_mut().unwrap().push(profile.into());
             }
             None => out.push(Codec {
                 name: codec.into(),
+                profiles: Some(vec![profile.into()]),
+                max_resolution: None,
                 detail: profile.into(),
             }),
         }
@@ -457,6 +464,8 @@ fn v4l2_probe(node: &str) -> Option<Device> {
             None => codecs.push((
                 Codec {
                     name,
+                    profiles: None,
+                    max_resolution: size,
                     detail: String::new(),
                 },
                 size,
@@ -483,6 +492,7 @@ fn v4l2_probe(node: &str) -> Option<Device> {
         codecs: codecs
             .into_iter()
             .map(|(mut c, size)| {
+                c.max_resolution = size;
                 c.detail = match size {
                     Some((w, h)) => format!("Up to {w} × {h}"),
                     None => "Yes".into(),
