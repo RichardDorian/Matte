@@ -119,6 +119,7 @@ fn main() {
 
     if is_pid1() {
         early_mounts(&cfg);
+        harden_kernel();
         make_dirs(&cfg.dir);
         if let Some(h) = &cfg.hostname {
             set_hostname(h);
@@ -557,5 +558,34 @@ mod tests {
         let cfg = load_config(dir.join("services.toml").to_str().unwrap()).unwrap();
         assert_eq!(cfg.service.last().unwrap().name, "wifi-testbed");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Kernel settings that keep what isn't root (apps installed from
+/// packages, sandboxes) from learning about the kernel or tricking root
+/// with links in shared folders (issue #82). A key the kernel lacks is
+/// skipped.
+const HARDENING: &[(&str, &str)] = &[
+    // Kernel addresses hidden from everyone, its log from all but root.
+    ("kernel/kptr_restrict", "2"),
+    ("kernel/dmesg_restrict", "1"),
+    // Links and files in world-writable sticky folders (/tmp) followed or
+    // opened only by their owner.
+    ("fs/protected_symlinks", "1"),
+    ("fs/protected_hardlinks", "1"),
+    ("fs/protected_fifos", "1"),
+    ("fs/protected_regular", "2"),
+    // No eBPF for whoever isn't root.
+    ("kernel/unprivileged_bpf_disabled", "1"),
+];
+
+fn harden_kernel() {
+    for (key, value) in HARDENING {
+        let path = Path::new("/proc/sys").join(key);
+        if path.exists() {
+            if let Err(e) = std::fs::write(&path, value) {
+                log::warn!("{}: {e}", path.display());
+            }
+        }
     }
 }

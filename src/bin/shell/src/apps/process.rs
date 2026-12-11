@@ -611,6 +611,9 @@ fn unprivileged(id: &str, dirs: &[&std::path::Path]) -> std::io::Result<(u32, Ve
     let uid = installed_uid(id);
     for d in dirs {
         chown_tree(d, uid)?;
+        // Its own: no other app (they each have a uid) reads it.
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o700))?;
     }
     let groups = ["render", "video"]
         .iter()
