@@ -65,6 +65,25 @@ impl Settings {
         let r = rows.push(RowId::Poweroff, "Power off", "");
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
+        // Usage reports (decision 0055): the count of boxes isn't a
+        // choice; what plays is, off by default.
+        let reports = matte_policy::TelemetryPolicy::load()
+            .ok()
+            .filter(|p| !p.endpoint.is_empty());
+        let r = rows.push(RowId::SharePlayback, "Share playback data", "");
+        r.header = "PRIVACY".into();
+        r.kind = kind::SWITCH;
+        r.on = self.store.get().share_playback_data;
+        r.description = if reports.is_some() {
+            "Formats and how they played. Never what."
+        } else {
+            "Nothing is sent from this box."
+        }
+        .into();
+        if reports.is_some() {
+            rows.info("Usage reports", "Daily").description =
+                "A random id, the version and the board: how many boxes there are.".into();
+        }
         // Last: nobody needs it every day.
         let r = rows.push(RowId::System(SystemPage::Advanced), "Advanced", "");
         r.header = "MORE".into();

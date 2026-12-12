@@ -457,6 +457,7 @@ fn open(
             *s.sh.out_size.lock().unwrap() = *inner.out_size.lock().unwrap();
             let info = s.info.clone();
             let (audio, subtitle) = s.selected;
+            report_playback(&info, audio, None);
             *inner.session.lock().unwrap() = Some(s);
             inner.send(PlayerEvent::Opened {
                 info: info.clone(),
@@ -500,6 +501,7 @@ fn open(
         Err(_) if closed() => log::info!("closed while opening {uri}"),
         Err(message) => {
             log::warn!("cannot open {uri}: {message}");
+            report_failure(&message);
             inner.send(PlayerEvent::State {
                 state: PlaybackState::Idle,
             });
@@ -508,4 +510,71 @@ fn open(
             });
         }
     }
+}
+
+/// Usage reports (decision 0055), if the viewer shares them: what was
+/// opened, never its title or address.
+fn report_playback(info: &MediaInfo, audio: Option<usize>, failure: Option<String>) {
+    let (codec, hw) = match info.decoder.split_once(" (") {
+        Some((c, how)) => (c.to_string(), how.starts_with("GPU")),
+        None => (info.decoder.clone(), false),
+    };
+    let track = audio
+        .and_then(|i| info.audio_tracks.iter().find(|t| t.index == i))
+        .or_else(|| info.audio_tracks.first());
+    let r = matte_telemetry::PlaybackRecord {
+        video_codec: codec,
+        width: info.width,
+        height: info.height,
+        fps: (info.frame_rate() * 1000.0).round() / 1000.0,
+        dynamic_range: match info.dynamic_range {
+            DynamicRange::Sdr => "sdr",
+            DynamicRange::Hdr10 => "hdr10",
+            DynamicRange::Hlg => "hlg",
+        }
+        .into(),
+        hardware_decode: hw,
+        audio_codec: track.map(|t| t.codec.clone()),
+        audio_channels: track.and_then(|t| t.channels),
+        outcome: if failure.is_some() {
+            "failed"
+        } else {
+            "opened"
+        }
+        .into(),
+        failure,
+    };
+    std::thread::spawn(move || matte_telemetry::record_playback(&r));
+}
+
+/// A video that couldn't be opened, by the kind of failure only (the
+/// message may name the file or the server).
+fn report_failure(message: &str) {
+    let m = message.to_ascii_lowercase();
+    let kind = if m.contains("decod") || m.contains("codec") {
+        "decoder"
+    } else if m.contains("http")
+        || m.contains("network")
+        || m.contains("connect")
+        || m.contains("timed out")
+    {
+        "network"
+    } else if m.contains("format") || m.contains("invalid data") || m.contains("demux") {
+        "format"
+    } else {
+        "other"
+    };
+    let r = matte_telemetry::PlaybackRecord {
+        video_codec: String::new(),
+        width: 0,
+        height: 0,
+        fps: 0.0,
+        dynamic_range: "sdr".into(),
+        hardware_decode: false,
+        audio_codec: None,
+        audio_channels: None,
+        outcome: "failed".into(),
+        failure: Some(kind.into()),
+    };
+    std::thread::spawn(move || matte_telemetry::record_playback(&r));
 }
