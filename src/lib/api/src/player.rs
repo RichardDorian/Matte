@@ -4,12 +4,36 @@ use serde::{Deserialize, Serialize};
 
 pub const INTERFACE: &str = "org.matte.player.v1";
 pub const PLAY: &str = "org.matte.player.v1.Play";
+pub const GET_MEDIA_CAPABILITIES: &str = "org.matte.player.v1.GetMediaCapabilities";
 pub const EVENTS: &str = "org.matte.player.v1.Events";
 
 pub const ERROR_BAD_URL: &str = "org.matte.player.v1.BadUrl";
 pub const ERROR_BAD_PICTURE: &str = "org.matte.player.v1.BadPicture";
 pub const ERROR_TOO_MUCH: &str = "org.matte.player.v1.TooMuch";
 pub const ERROR_ALREADY_LISTENING: &str = "org.matte.player.v1.AlreadyListening";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaCapabilities {
+    pub hardware_video_decoders: Vec<VideoDecoderCapability>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VideoDecoderCapability {
+    /// FFmpeg's codec name, such as h264 or hevc.
+    pub codec: String,
+    /// None when the backend doesn't report profiles.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profiles: Option<Vec<String>>,
+    /// None when the upper bound is unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_resolution: Option<VideoResolution>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VideoResolution {
+    pub width: u32,
+    pub height: u32,
+}
 
 /// Bounds on one Play: more is refused with `TooMuch`.
 pub const MAX_HEADERS: usize = 16;

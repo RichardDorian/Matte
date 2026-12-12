@@ -23,6 +23,13 @@ audio passthrough, and give every app a large attack surface for
 untrusted media. The cost is that an app plays only what FFmpeg in the
 player opens from a URL.
 
+**Hardware capability query.** Apps that can ask their server to adapt a
+stream can call `GetMediaCapabilities` on the same player socket. The shell
+probes off the UI thread and shares the cached inventory across apps. It
+returns codec names and any known profile or size limits, without exposing
+device nodes or driver identities. This reports hardware detection only:
+the player still decides how to decode each stream.
+
 **Only http and https.** The player runs on the host: a `file://` or
 `dvd://` URL from an app would have it read the box's files or drives for
 the app. Headers are limited to ones that don't change what is fetched

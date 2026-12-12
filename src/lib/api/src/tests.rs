@@ -59,6 +59,40 @@ fn every_idl_names_its_interface_and_parses() {
 }
 
 #[test]
+fn media_capabilities_matches_the_player_idl() {
+    use player::*;
+    let idl = idl::parse(idl::PLAYER);
+    let resolution = VideoResolution {
+        width: 1920,
+        height: 1080,
+    };
+    let capability = VideoDecoderCapability {
+        codec: "h264".into(),
+        profiles: Some(vec!["Main".into()]),
+        max_resolution: Some(resolution),
+    };
+    assert_eq!(
+        keys(&resolution),
+        set(idl.type_fields("VideoResolution").unwrap())
+    );
+    assert_eq!(
+        keys(&capability),
+        set(idl.type_fields("VideoDecoderCapability").unwrap())
+    );
+    check_method(
+        &idl,
+        GET_MEDIA_CAPABILITIES,
+        &Empty {},
+        &MediaCapabilities {
+            hardware_video_decoders: vec![capability],
+        },
+    );
+    let unknown = serde_json::json!({"codec": "hevc"});
+    let capability: VideoDecoderCapability = serde_json::from_value(unknown.clone()).unwrap();
+    assert_eq!(serde_json::to_value(capability).unwrap(), unknown);
+}
+
+#[test]
 fn player_content_notify_match_their_idls() {
     {
         use player::*;
@@ -174,7 +208,7 @@ fn player_content_notify_match_their_idls() {
         ] {
             check_error(&i, e);
         }
-        assert_eq!(i.methods.len(), 2);
+        assert_eq!(i.methods.len(), 3);
     }
     {
         use content::*;

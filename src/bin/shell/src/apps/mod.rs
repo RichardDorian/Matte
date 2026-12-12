@@ -4,6 +4,7 @@
 pub mod cache;
 pub mod content;
 pub mod process;
+mod media_capabilities;
 pub mod sandbox;
 pub mod sandbox_apis;
 

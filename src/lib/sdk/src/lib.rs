@@ -298,6 +298,14 @@ impl App {
         rpc::call::<_, Empty>(&mut c, matte_api::player::PLAY, request, &[]).map(|_| ())
     }
 
+    /// Hardware video decoding reported by the system player. Requires
+    /// `player` in the app manifest. Older systems return MethodNotFound.
+    pub fn media_capabilities(&self) -> Result<player::MediaCapabilities, Error> {
+        let mut c = connect("player")?;
+        rpc::call(&mut c, player::GET_MEDIA_CAPABILITIES, &Empty {}, &[])
+            .map(|reply| reply.parameters)
+    }
+
     /// Where playback is and how it ended, one event at a time (`player`).
     pub fn player_events(&self) -> Result<impl Iterator<Item = matte_api::player::Event>, Error> {
         let mut c = connect("player")?;
