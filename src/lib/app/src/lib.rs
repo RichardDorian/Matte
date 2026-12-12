@@ -333,6 +333,13 @@ impl App {
         });
     }
 
+    /// Start (`Some`: what it does) or end (`None`) a background task: the
+    /// app keeps running when the viewer leaves it until the task ends
+    /// (`AppRequest::Background`). End it as soon as the work is done.
+    pub fn background(&self, task: Option<String>) {
+        self.send(AppRequest::Background { task });
+    }
+
     /// Ask for text with the system keyboard. Its `id` is set here and
     /// returned; [`Event::TextEntered`] answers with it.
     pub fn text_input(&self, mut request: TextRequest) -> u32 {

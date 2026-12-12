@@ -458,8 +458,9 @@ impl Shell {
 
     /// Home: every app is stopped.
     pub(super) fn stop_all_apps(&mut self) {
-        for mut r in self.apps.running.drain(..).rev() {
-            r.stop(self.apps.stop_timeout);
+        let runs: Vec<Running> = self.apps.running.drain(..).rev().collect();
+        for r in runs {
+            self.stop_or_keep(r);
         }
         self.audio_follow_top();
         self.system_news();
@@ -467,7 +468,7 @@ impl Shell {
 
     /// The app on top closes: back to what was under it.
     fn close_top(&mut self) {
-        let Some(mut r) = self.apps.running.pop() else {
+        let Some(r) = self.apps.running.pop() else {
             return;
         };
         if self
@@ -479,7 +480,7 @@ impl Shell {
         {
             self.stop_playback();
         }
-        r.stop(self.apps.stop_timeout);
+        self.stop_or_keep(r);
         // The keyboard or the player over it go with it.
         self.nav.back_to_app(self.apps.running.len());
         self.nav.close_app();
@@ -652,13 +653,15 @@ impl Shell {
             .running
             .last()
             .is_some_and(|t| t.generation == generation);
-        // A run without a screen (live TV) publishes and answers; it has
-        // nothing to show, play or ask.
+        // A run without a screen (live TV, a background task) publishes,
+        // answers and notifies; it has nothing to show, play or ask. A
+        // system app at work (installing) may still use the system API.
         let background = self
             .live
             .background
             .iter()
             .any(|r| r.generation == generation);
+        let at_work = r.task.is_some();
         if background
             && !matches!(
                 req,
@@ -668,7 +671,9 @@ impl Shell {
                     | AppRequest::PublishGuide { .. }
                     | AppRequest::ChannelResolved { .. }
                     | AppRequest::LineupRefreshed { .. }
+                    | AppRequest::Background { .. }
             )
+            && !(at_work && matches!(req, AppRequest::Notify { .. } | AppRequest::System(_)))
         {
             if !matches!(req, AppRequest::Hello { .. } | AppRequest::Frame { .. }) {
                 log::info!("apps: {id} runs without a screen: {req:?} ignored");
@@ -725,6 +730,49 @@ impl Shell {
                 self.live_answer(&id, req)
             }
             AppRequest::Audio(a) => self.app_audio(generation, top, a),
+            AppRequest::Background { task } => self.app_task(generation, task),
+        }
+    }
+
+    /// An app started or ended its background task. Ended without a
+    /// screen: it stops.
+    fn app_task(&mut self, generation: u64, task: Option<String>) {
+        let timeout = self.apps.stop_timeout;
+        let on_screen = self.apps.running.iter().any(|r| r.generation == generation);
+        let Some(r) = self
+            .apps
+            .running
+            .iter_mut()
+            .chain(self.live.background.iter_mut())
+            .find(|r| r.generation == generation)
+        else {
+            return;
+        };
+        match &task {
+            Some(t) => log::info!("apps: {}: background task: {t}", r.id),
+            None => log::info!("apps: {}: background task done", r.id),
+        }
+        r.task = task;
+        if r.task.is_none() && !on_screen {
+            log::info!("apps: {}: done without a screen: stopped", r.id);
+            r.stop(timeout);
+        }
+        self.system_news();
+    }
+
+    /// Runs leaving the screen: those at a background task go on without
+    /// one (issue #85), the others stop.
+    fn stop_or_keep(&mut self, mut r: Running) {
+        if r.task.is_some() && !r.stopping {
+            log::info!(
+                "apps: {} keeps running without a screen: {}",
+                r.id,
+                r.task.as_deref().unwrap_or_default()
+            );
+            r.frame = None;
+            self.live.background.push(r);
+        } else {
+            r.stop(self.apps.stop_timeout);
         }
     }
 

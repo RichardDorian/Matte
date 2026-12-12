@@ -98,6 +98,15 @@ pub enum AppRequest {
     /// app stays on screen (decision 0041). Only when `Welcome::features`
     /// has [`FEATURE_AUDIO_STREAM`].
     Audio(AudioRequest),
+    /// A background task (issue #85): with `task` (what it does, "Installing
+    /// Jellyfin"), the app keeps running when the viewer leaves it, without
+    /// a screen, until it sends this again without one; then it stops if
+    /// it isn't on screen. Meanwhile it may notify and publish, nothing
+    /// else.
+    Background {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        task: Option<String>,
+    },
 }
 
 /// `Welcome::features`: the shell plays an app's own sound
