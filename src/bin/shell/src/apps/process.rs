@@ -243,10 +243,19 @@ impl Running {
         drop(theirs);
         let child_surface = above_four(&surface)?;
         let (sock_fd, surface_fd) = (child_sock.as_raw_fd(), child_surface.as_raw_fd());
+        // An app installed from a package (decision 0029) isn't the
+        // system's: it runs as a user of its own, never as root (issue
+        // #82). Its folders become its own first.
+        let drop_to = (app.source == AppSource::Installed && unsafe { libc::geteuid() } == 0)
+            .then(|| unprivileged(&m.id, &[&data, &cache]))
+            .transpose()?;
         let mut cmd = std::process::Command::new(super::find_exec(&m.exec));
         cmd.args(&m.args)
             .current_dir(&m.dir)
             .env("MATTE_APP_ID", &m.id);
+        if drop_to.is_some() {
+            cmd.env("HOME", &data);
+        }
         unsafe {
             cmd.pre_exec(move || {
                 // dup2 leaves the copies without close-on-exec: the app
@@ -255,6 +264,17 @@ impl Running {
                     || libc::dup2(surface_fd, APP_SURFACE_FD) < 0
                 {
                     return Err(std::io::Error::last_os_error());
+                }
+                if let Some((uid, groups)) = &drop_to {
+                    // Groups, then the group, then the user: each needs
+                    // root, so in that order. Nothing it runs gains any.
+                    if libc::setgroups(groups.len(), groups.as_ptr()) != 0
+                        || libc::setgid(*uid) != 0
+                        || libc::setuid(*uid) != 0
+                        || libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0
+                    {
+                        return Err(std::io::Error::last_os_error());
+                    }
                 }
                 Ok(())
             });
@@ -476,6 +496,44 @@ impl Running {
 }
 
 #[cfg(test)]
+mod installed_tests {
+    use super::*;
+
+    #[test]
+    fn an_installed_app_has_a_uid_of_its_own() {
+        let a = installed_uid("dev.ghadisaab.encore");
+        assert_eq!(
+            a,
+            installed_uid("dev.ghadisaab.encore"),
+            "the same every start"
+        );
+        assert_ne!(a, installed_uid("dev.dimmarr.jellyfin"));
+        assert!(
+            (INSTALLED_UID_BASE..200_000).contains(&a),
+            "below appd's sandboxes"
+        );
+    }
+
+    #[test]
+    fn its_folders_become_its_own() {
+        // Without root, lchown to another uid fails: only the walk and its
+        // refusal to follow links are checked here.
+        let d = std::env::temp_dir().join(format!("matte-chown-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("sub")).unwrap();
+        std::os::unix::fs::symlink("/etc/passwd", d.join("sub/link")).unwrap();
+        let me = unsafe { libc::geteuid() };
+        chown_tree(&d, me).unwrap();
+        use std::os::unix::fs::MetadataExt;
+        assert_eq!(
+            std::fs::metadata("/etc/passwd").unwrap().uid(),
+            0,
+            "a link's target is left alone"
+        );
+        std::fs::remove_dir_all(d).unwrap();
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -518,4 +576,65 @@ mod tests {
             "bigger than the surface"
         );
     }
+}
+
+/// The first uid (and gid) of installed apps; each app has its own, from
+/// its id, among `INSTALLED_UIDS`: above the system's users, below the
+/// ones appd gives sandboxes (`matte_appstore::db::UID_BASE`).
+const INSTALLED_UID_BASE: u32 = 100_000;
+const INSTALLED_UIDS: u32 = 100_000;
+
+/// The uid an installed app runs as: the same for its id on every box
+/// and every start (FNV-1a), so its files stay its own.
+pub fn installed_uid(id: &str) -> u32 {
+    let mut h: u32 = 0x811c_9dc5;
+    for b in id.bytes() {
+        h = (h ^ b as u32).wrapping_mul(0x0100_0193);
+    }
+    INSTALLED_UID_BASE + h % INSTALLED_UIDS
+}
+
+/// The gid of group `name` in /etc/group.
+fn group_id(name: &str) -> Option<u32> {
+    std::fs::read_to_string("/etc/group")
+        .ok()?
+        .lines()
+        .find_map(|l| {
+            let mut f = l.split(':');
+            (f.next()? == name).then(|| f.nth(1)?.parse().ok())?
+        })
+}
+
+/// Make `dirs` (and everything in them) app `id`'s, and say what it runs
+/// as: its uid, and the groups that open the GPU's render node.
+fn unprivileged(id: &str, dirs: &[&std::path::Path]) -> std::io::Result<(u32, Vec<libc::gid_t>)> {
+    let uid = installed_uid(id);
+    for d in dirs {
+        chown_tree(d, uid)?;
+        // Its own: no other app (they each have a uid) reads it.
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o700))?;
+    }
+    let groups = ["render", "video"]
+        .iter()
+        .filter_map(|g| group_id(g))
+        .collect();
+    Ok((uid, groups))
+}
+
+/// Owner `uid` (and group) for `path` and all below it, links themselves
+/// and never what they point to. Already its own: nothing to do.
+fn chown_tree(path: &std::path::Path, uid: u32) -> std::io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::symlink_metadata(path)?;
+    if meta.uid() == uid && meta.gid() == uid && !meta.is_dir() {
+        return Ok(());
+    }
+    std::os::unix::fs::lchown(path, Some(uid), Some(uid))?;
+    if meta.is_dir() {
+        for e in std::fs::read_dir(path)? {
+            chown_tree(&e?.path(), uid)?;
+        }
+    }
+    Ok(())
 }
