@@ -1,0 +1,12 @@
+[package]
+name = "matte-dlna"
+description = "DLNA / UPnP AV: finding media servers on the network (SSDP) and browsing their folders (ContentDirectory)"
+version.workspace = true
+publish.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+log.workspace = true
+roxmltree.workspace = true
+matte-http.workspace = true
