@@ -423,6 +423,14 @@ pub struct Settings {
     /// The time zone ("Europe/Paris"); `None`: UTC.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_zone: Option<String>,
+    /// Where the box is: an ISO 3166 code ("FR"), chosen with the time zone
+    /// (first setup's Location). `None`: not said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
+    /// Apps first setup picked to install (issue #92): the shell hands
+    /// them to the App Store once setup is done, and empties this.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub setup_install: Vec<String>,
     /// The only server asked for the time, "host" or "host:port"; `None`:
     /// the router's, then policy/time.toml's (decision 0035).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -492,6 +500,8 @@ impl Default for Settings {
             vpn_at_startup: None,
             vpn_kill_switch: Vec::new(),
             time_zone: None,
+            country: None,
+            setup_install: Vec::new(),
             time_server: None,
             dns_servers: Default::default(),
             bluetooth_enabled: true,
@@ -916,7 +926,9 @@ pub fn parse_dns_servers(s: &str) -> Result<Vec<std::net::IpAddr>, String> {
             .parse()
             .map_err(|_| format!("{item} isn't an IPv4 or IPv6 address"))?;
         let usable = match ip {
-            std::net::IpAddr::V4(a) => !(a.is_unspecified() || a.is_broadcast() || a.is_multicast()),
+            std::net::IpAddr::V4(a) => {
+                !(a.is_unspecified() || a.is_broadcast() || a.is_multicast())
+            }
             std::net::IpAddr::V6(a) => !(a.is_unspecified() || a.is_multicast()),
         };
         if !usable || ip.is_loopback() {
@@ -1284,7 +1296,15 @@ mod tests {
             Ok(vec!["9.9.9.9".to_string(), "2606:4700:4700::1111".into()])
         );
         assert_eq!(ok("fe80::1 fe80::1").map(|v| v.len()), Ok(1), "once");
-        for bad in ["dns.google", "1.2.3", "0.0.0.0", "127.0.0.1", "::1", "ff02::2", "1.1.1.1,8.8.8.8,9.9.9.9"] {
+        for bad in [
+            "dns.google",
+            "1.2.3",
+            "0.0.0.0",
+            "127.0.0.1",
+            "::1",
+            "ff02::2",
+            "1.1.1.1,8.8.8.8,9.9.9.9",
+        ] {
             assert!(ok(bad).is_err(), "{bad}");
         }
     }
