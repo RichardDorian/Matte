@@ -169,6 +169,9 @@ export component AppWindow inherits Window {
     // The icon of the app that sent it, if an app did.
     in property <bool> toast-has-icon;
     in property <image> toast-icon;
+    // A tile of grain over the whole UI (issue #99), or none (headless
+    // renders, the CPU renderer): see the Image at the end.
+    in property <image> grain;
 
     property <bool> overlay: root.quick-open || root.dialog-open;
 
@@ -372,7 +375,7 @@ export component AppWindow inherits Window {
             opacity: root.dialog-open ? 1 : 0;
             visible: self.opacity > 0;
             animate opacity { duration: root.dialog-open ? Theme.panel-in : Theme.panel-out; easing: Theme.ease; }
-            background: #0E0D0CB8;
+            background: Theme.scrim-full;
             Rectangle {
                 property <length> rise: root.dialog-open ? 0px : Theme.screen-shift * 2;
                 animate rise { duration: root.dialog-open ? Theme.panel-in : 0ms; easing: Theme.ease; }
@@ -382,9 +385,9 @@ export component AppWindow inherits Window {
                 height: dl.preferred-height;
                 border-radius: 28px;
                 background: Theme.surface-2;
-                drop-shadow-offset-y: 24px;
-                drop-shadow-blur: 64px;
-                drop-shadow-color: #00000099;
+                drop-shadow-offset-y: Theme.shadow-3-y;
+                drop-shadow-blur: Theme.shadow-3-blur;
+                drop-shadow-color: Theme.shadow-3;
                 dl := VerticalLayout {
                     padding: 40px;
                     spacing: 16px;
@@ -432,9 +435,9 @@ export component AppWindow inherits Window {
             animate opacity, x, y { duration: Theme.toast; easing: Theme.ease; }
             border-radius: Theme.radius-tile;
             background: Theme.surface-3;
-            drop-shadow-offset-y: 16px;
-            drop-shadow-blur: 40px;
-            drop-shadow-color: #00000080;
+            drop-shadow-offset-y: Theme.shadow-2-y;
+            drop-shadow-blur: Theme.shadow-2-blur;
+            drop-shadow-color: Theme.shadow-2;
             toast := Toast {
                 text: root.toast-text;
                 icon: root.toast-tone == 0 ? Icons.check-circle : root.toast-tone == 2 ? Icons.alert : Icons.info;
@@ -456,9 +459,9 @@ export component AppWindow inherits Window {
             animate opacity, y { duration: Theme.toast; easing: Theme.ease; }
             border-radius: Theme.radius-tile;
             background: Theme.surface-3;
-            drop-shadow-offset-y: 16px;
-            drop-shadow-blur: 40px;
-            drop-shadow-color: #00000080;
+            drop-shadow-offset-y: Theme.shadow-2-y;
+            drop-shadow-blur: Theme.shadow-2-blur;
+            drop-shadow-color: Theme.shadow-2;
             HorizontalLayout {
                 padding-left: 24px;
                 padding-right: 24px;
@@ -546,6 +549,23 @@ export component AppWindow inherits Window {
                     font-weight: 600;
                 }
             }
+        }
+
+        // Grain against banding (issue #99). A display takes 8 bits per
+        // colour, so a dark gradient or a shadow's soft edge on the ground
+        // has only a handful of levels to cross: they show as bands. Every
+        // other pixel of this tile adds one level where the screen is dark
+        // (white at 1/255: no change from mid-grey up), which breaks the
+        // bands' edges into a grain too fine to see. Above everything; not
+        // over video, where the picture has grain of its own.
+        Image {
+            width: parent.width;
+            height: parent.height;
+            visible: !root.player-video;
+            source: root.grain;
+            horizontal-tiling: repeat;
+            vertical-tiling: repeat;
+            image-rendering: pixelated;
         }
     }
 
