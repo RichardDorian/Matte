@@ -22,6 +22,7 @@ mod net;
 mod rows;
 mod services;
 mod setup;
+mod storage;
 mod vpn;
 
 slint::include_modules!();
@@ -208,6 +209,13 @@ pub struct Settings {
     /// keys come from a desktop window or a script instead.
     input_devices: Option<Vec<matte_input::InputDevice>>,
     batteries: Vec<Battery>,
+    /// Storage: the drives last read from sysfs (the cards shown), whether
+    /// a read is running (off the UI thread: a slow drive can't stall the
+    /// UI), and whether another is wanted after it.
+    storage: storage::Inventory,
+    storage_cards: usize,
+    storage_scanning: bool,
+    storage_again: bool,
     /// The hardware video decoders (Diagnostics); `None` until looked for.
     decoders: Option<Vec<decoders::Device>>,
     /// Every app, from the shell.
@@ -290,6 +298,7 @@ pub fn icon(name: &str, ui: &SettingsWindow) -> SharedString {
         "folder" => i.get_folder(),
         "search" => i.get_search(),
         "grid" => i.get_grid(),
+        "storage" => i.get_storage(),
         "lock" => i.get_lock(),
         "plus" => i.get_plus(),
         "check-circle" => i.get_check_circle(),
@@ -321,6 +330,7 @@ fn category_of(uri: &str) -> usize {
         "devices" => CAT_DEVICES,
         "accessibility" => CAT_ACCESSIBILITY,
         "apps" => CAT_APPS,
+        "storage" => CAT_STORAGE,
         "system" => CAT_SYSTEM,
         "diagnostics" => CAT_DIAGNOSTICS,
         _ => CAT_DISPLAY,
@@ -370,6 +380,10 @@ fn main() {
         input_devices: None,
         batteries: vec![],
         decoders: None,
+        storage: storage::Inventory::default(),
+        storage_cards: 0,
+        storage_scanning: false,
+        storage_again: false,
         apps: Vec::new(),
         app_page: None,
         app_usage: None,
@@ -427,8 +441,11 @@ impl Settings {
             Event::Open(uri) => {
                 self.setup = None;
                 self.nav.setup = false;
-                self.nav
-                    .open_settings(uri.as_deref().map_or(CAT_DISPLAY, category_of));
+                let category = uri.as_deref().map_or(CAT_DISPLAY, category_of);
+                self.nav.open_settings(category);
+                if category == CAT_STORAGE {
+                    self.refresh_storage();
+                }
                 self.audio_page = None;
                 self.bt_page = None;
                 self.vpn.reset();
@@ -443,6 +460,9 @@ impl Settings {
                 }
             }
             Event::TextEntered { id, text } => self.text_entered(id, text),
+            Event::Visible(true) if self.nav.settings_cat == CAT_STORAGE => {
+                self.refresh_storage();
+            }
             Event::System(e) => self.keep_focus(|s| match e {
                 SystemEvent::Display { display } => {
                     s.display = display.map(|d| Rc::new(DisplayState::from_info(d)))
@@ -495,7 +515,11 @@ impl Settings {
 
     fn counts(&self) -> Counts {
         Counts {
-            setting_rows: self.page_rows().2.len(),
+            setting_rows: if self.nav.settings_cat == CAT_STORAGE && self.setup.is_none() {
+                self.storage_cards
+            } else {
+                self.page_rows().2.len()
+            },
             choice_enabled: match self.choice.clone() {
                 Some(k) if self.nav.screen == Screen::Choice => self
                     .choice_page(k)
@@ -509,6 +533,7 @@ impl Settings {
     }
 
     fn action(&mut self, action: Action) {
+        let previous_category = self.nav.settings_cat;
         let c = self.counts();
         // Clear local storage asks for a second OK, right after the first.
         let armed = self.clear_armed.take();
@@ -546,6 +571,9 @@ impl Settings {
         }
         let c = self.counts();
         self.nav.clamp(&c);
+        if self.nav.settings_cat == CAT_STORAGE && previous_category != CAT_STORAGE {
+            self.refresh_storage();
+        }
     }
 
     /// New state from a service. Rows above the focused one may appear or
@@ -558,7 +586,14 @@ impl Settings {
             Update::Audio(a) => s.audio = a,
             Update::Services(list) => s.init_services = list,
             Update::Cec(c) => s.cec = c,
-            Update::Volumes(v) => s.vpn_volumes(v),
+            Update::Volumes(v) => {
+                s.vpn_volumes(v);
+                if s.nav.settings_cat == CAT_STORAGE {
+                    // The names of the drives now, then read them again.
+                    s.show_storage();
+                    s.refresh_storage();
+                }
+            }
             Update::Batteries(b) => s.batteries = b,
             Update::Decoders(d) => s.decoders = Some(d),
             Update::DevLost => {
@@ -761,6 +796,42 @@ impl Settings {
         }
     }
 
+    /// Read the drives again, off the UI thread; their cards follow.
+    fn refresh_storage(&mut self) {
+        if self.storage_scanning {
+            self.storage_again = true;
+            return;
+        }
+        self.storage_scanning = true;
+        std::thread::Builder::new()
+            .name("storage".into())
+            .spawn(|| {
+                let inventory = storage::scan();
+                later(move |s| s.storage_scanned(inventory));
+            })
+            .expect("spawn");
+    }
+
+    fn storage_scanned(&mut self, inventory: storage::Inventory) {
+        self.storage_scanning = false;
+        self.storage = inventory;
+        self.show_storage();
+        if std::mem::take(&mut self.storage_again) {
+            self.refresh_storage();
+        }
+    }
+
+    /// The cards from the drives last read, named after the volumes now.
+    fn show_storage(&mut self) {
+        let cards = storage::overviews(&self.storage, self.volumes());
+        self.storage_cards = cards.len();
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_storage_disks(Rc::new(VecModel::from(cards)).into());
+        }
+        let c = self.counts();
+        self.nav.clamp(&c);
+    }
+
     /// Push the state to the window.
     fn sync(&mut self) {
         self.setup_wifi_check();
@@ -772,6 +843,7 @@ impl Settings {
         ui.set_screen(if n.screen == Screen::Choice { 1 } else { 0 });
         ui.set_setup(self.setup.is_some());
         ui.set_settings_category(n.settings_cat as i32);
+        ui.set_show_storage(n.settings_cat == CAT_STORAGE);
         ui.set_settings_in_detail(n.settings_in_detail);
         ui.set_settings_row(n.settings_row as i32);
         let (title, mut rows, ids) = self.page_rows();
