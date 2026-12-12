@@ -474,8 +474,22 @@ impl Shell {
         self.setup_check();
     }
 
+    /// The dialog that confirms a reset (decision 0054), over everything.
+    pub fn confirm_reset(&mut self, level: ResetLevel) {
+        self.nav.open_reset_dialog(level);
+    }
+
     pub fn splash_done(&mut self) {
         self.nav.splash_done();
+        if let Some(m) = matte_ipc::SafeMode::current() {
+            self.toast(
+                format!(
+                    "Safe mode: {} Apps from the Store are off. Settings > System: restart normally, or reset.",
+                    m.reason()
+                ),
+                2,
+            );
+        }
         self.setup_check();
         self.sync();
     }
@@ -707,6 +721,9 @@ impl Shell {
                 self.flush_settings();
                 self.init_request(InitRequest::Poweroff)
             }
+            // Not flushed: the settings are about to go, or the box to be
+            // erased.
+            Effect::Reset(level) => self.init_request(InitRequest::Reset { level }),
             Effect::Volume(d) => self.volume_key(d),
             Effect::Mute => self.mute_key(),
             Effect::KeyPress(r, c) => {
@@ -769,6 +786,16 @@ impl Shell {
                     opt("Keep watching".into(), false),
                     opt("Sleep now".into(), false),
                 ],
+            ),
+            DialogKind::Reset(ResetLevel::Settings) => (
+                "Reset settings?".into(),
+                "Settings, Wi-Fi networks, VPNs and Bluetooth pairings go. Apps and their data stay. The box restarts into setup.".into(),
+                vec![opt("Cancel".into(), false), opt("Reset settings".into(), true)],
+            ),
+            DialogKind::Reset(ResetLevel::All) => (
+                "Erase everything?".into(),
+                "Apps, their data, settings and networks: everything on the box goes. It restarts as it was out of the box.".into(),
+                vec![opt("Cancel".into(), false), opt("Erase everything".into(), true)],
             ),
         }
     }
@@ -967,7 +994,10 @@ impl Shell {
             Update::SettingsFile => self.settings_file_changed(),
             Update::Dev(ev) => match ev {
                 DevEvent::Connected { name, .. } => self.flash(format!("{name} connected"), 0),
-                DevEvent::Removed { .. } | DevEvent::Ejected { error: None, .. } => {}
+                // Saved goes to the one who asked only (Settings).
+                DevEvent::Removed { .. }
+                | DevEvent::Ejected { error: None, .. }
+                | DevEvent::Saved { .. } => {}
                 // Asked by an app or by the drive's button: said here
                 // either way.
                 DevEvent::Ejected { error: Some(e), .. } => self.toast(e, 2),

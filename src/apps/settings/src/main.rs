@@ -13,6 +13,7 @@
 //! `services` (the connections), `demo` (made-up data for headless screenshots).
 
 mod app_page;
+mod backup;
 mod choice;
 mod decoders;
 mod demo;
@@ -141,6 +142,12 @@ pub enum SystemPage {
     Zones,
     /// One region's cities.
     Region(String),
+    /// Reset: the settings, or everything (decision 0054).
+    Reset,
+    /// Backup: saving one, and the ones on drives (decision 0056).
+    Backup,
+    /// A backup opened: what to restore of it.
+    Restore,
 }
 
 /// What text asked from the system keyboard is for.
@@ -157,6 +164,14 @@ enum TextFor {
     TimeServer,
     /// A link's DNS servers (empty: Automatic).
     Dns(String),
+    /// A new backup's passphrase, for volume `volume`; the second time,
+    /// with the first.
+    BackupPassphrase {
+        volume: String,
+        first: Option<String>,
+    },
+    /// The passphrase of the backup at this path.
+    RestorePassphrase(std::path::PathBuf),
 }
 
 /// Updates from the services, for the UI thread.
@@ -221,6 +236,8 @@ pub struct Settings {
     /// Clear local storage was pressed once on this app's page: the next
     /// OK on it clears. Any other key disarms it.
     clear_armed: Option<String>,
+    /// System > Backup's state.
+    backup: backup::BackupUi,
     /// Apps' icons, by file and size in physical pixels (`None`: being
     /// decoded, or it didn't load).
     app_icons: std::collections::HashMap<(String, (u32, u32)), Option<slint::Image>>,
@@ -375,6 +392,7 @@ fn main() {
         app_usage: None,
         app_appd: None,
         clear_armed: None,
+        backup: Default::default(),
         app_icons: Default::default(),
         choice: None,
         bt: None,
@@ -648,6 +666,8 @@ impl Settings {
     pub fn init_request(&mut self, req: InitRequest) {
         let what = match req {
             InitRequest::Restart { .. } => "restart that service",
+            InitRequest::Reset { .. } => "reset",
+            InitRequest::RebootSafe => "restart in safe mode",
             _ => "do that",
         };
         self.request("init", req, move |r| match r {
@@ -686,6 +706,10 @@ impl Settings {
                 self.flash(format!("Connecting to {ssid}…"), 1);
             }
             TextFor::Vpn(f) => self.vpn_typed(f, text),
+            TextFor::BackupPassphrase { volume, first } => {
+                self.backup_passphrase_typed(volume, first, text)
+            }
+            TextFor::RestorePassphrase(path) => self.open_backup(path, Some(text)),
             TextFor::TimeServer => {
                 let server = text.trim().to_string();
                 if !server.is_empty() && matte_settings::parse_time_server(&server).is_none() {

@@ -162,7 +162,10 @@ pub(super) fn find_by_label(label: &str) -> Option<String> {
     })
 }
 
-pub(super) fn early_mounts(cfg: &Config) {
+/// Whether every mount that may fall back to a tmpfs is the real one: false
+/// when the data partition didn't mount (safe mode, decision 0055).
+pub(super) fn early_mounts(cfg: &Config) -> bool {
+    let mut persistent = true;
     let nosuid = libc::MS_NOSUID | libc::MS_NODEV | libc::MS_NOEXEC;
     for (src, tgt, fs, flags, data) in [
         ("proc", "/proc", "proc", nosuid, ""),
@@ -231,9 +234,20 @@ pub(super) fn early_mounts(cfg: &Config) {
         if !m.ext4_features.is_empty() && source.starts_with("/dev/") {
             add_ext4_features(&source, &m.ext4_features);
         }
-        match mount(&source, &m.target, &m.fstype, flags, &data.join(",")) {
-            Ok(()) => log::info!("mounted {source} on {}", m.target),
+        let mount_it = || mount(&source, &m.target, &m.fstype, flags, &data.join(","));
+        match mount_it() {
+            Ok(()) => {
+                log::info!("mounted {source} on {}", m.target);
+                // Before anything below it is bound or made (decision 0054).
+                if Path::new(&m.target) == matte_settings::data_dir() {
+                    crate::reset::at_boot(&source, m, &mount_it);
+                    // A restore from a backup (decision 0056), after a
+                    // reset: Erase everything then restore is a clean slate.
+                    matte_backup::apply_staged(Path::new(&m.target));
+                }
+            }
             Err(e) if m.fallback_tmpfs => {
+                persistent = false;
                 log::error!(
                     "mount {} on {}: {e}; using tmpfs, changes will not persist",
                     m.source,
@@ -252,6 +266,7 @@ pub(super) fn early_mounts(cfg: &Config) {
     }
     let _ = std::fs::create_dir_all("/run/matte");
     let _ = std::fs::create_dir_all("/run/log");
+    persistent
 }
 
 pub(super) fn set_hostname(name: &str) {

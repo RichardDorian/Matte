@@ -64,6 +64,34 @@ pub(super) fn control_server(tx: mpsc::Sender<Control>, status: Arc<Mutex<Status
                             send(Control::Reboot);
                             InitResponse::Ok
                         }
+                        InitRequest::RebootSafe => match crate::safe::request(SafeMode::Asked) {
+                            Ok(()) => {
+                                log::warn!("safe mode asked for");
+                                send(Control::Reboot);
+                                InitResponse::Ok
+                            }
+                            Err(e) => InitResponse::Error {
+                                message: format!("can't ask for safe mode: {e}"),
+                            },
+                        },
+                        // Done at the next boot (decision 0054): asked for
+                        // here, then the box restarts.
+                        InitRequest::Reset { level } => {
+                            let data = matte_settings::data_dir();
+                            match matte_settings::reset::request(&data, level) {
+                                Ok(()) => {
+                                    log::warn!("reset ({}) asked for", level.as_str());
+                                    send(Control::Reboot);
+                                    InitResponse::Ok
+                                }
+                                Err(e) => InitResponse::Error {
+                                    message: format!(
+                                        "can't ask for a reset in {}: {e}",
+                                        data.display()
+                                    ),
+                                },
+                            }
+                        }
                     };
                     if c.send(&resp).is_err() {
                         return;

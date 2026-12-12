@@ -5,6 +5,21 @@ use super::*;
 impl Settings {
     pub(crate) fn system_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
+        let safe = SafeMode::current();
+        // Safe mode (decision 0055): why, and the way out, first.
+        if let Some(m) = safe {
+            let r = rows.info("Safe mode", "On");
+            r.header = "SAFE MODE".into();
+            r.tone = tone::DANGER;
+            r.description = format!(
+                "{} Default settings, kept until the next restart; apps from the Store are off.",
+                m.reason()
+            )
+            .into();
+            let r = rows.push(RowId::Restart, "Restart normally", "");
+            r.kind = kind::ACTION;
+            r.description = "Reset, below, if safe mode comes back.".into();
+        }
         rows.info("Version", format!("Matte {}", env!("CARGO_PKG_VERSION")))
             .header = "ABOUT".into();
         rows.info("Kernel", self.kernel.as_str());
@@ -62,6 +77,12 @@ impl Settings {
         .header = "POWER".into();
         let r = rows.push(RowId::Restart, "Restart", "");
         r.kind = kind::ACTION;
+        if safe.is_none() {
+            let r = rows.push(RowId::RestartSafe, "Restart in safe mode", "");
+            r.kind = kind::ACTION;
+            r.description =
+                "Only the system's apps, on default settings, until the next restart.".into();
+        }
         let r = rows.push(RowId::Poweroff, "Power off", "");
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
@@ -69,11 +90,39 @@ impl Settings {
         let r = rows.push(RowId::System(SystemPage::Advanced), "Advanced", "");
         r.header = "MORE".into();
         r.description = "Time server".into();
+        let r = rows.push(RowId::System(SystemPage::Backup), "Backup", "");
+        r.description = "Save settings and networks to a USB drive, or restore them".into();
+        let r = rows.push(RowId::System(SystemPage::Reset), "Reset", "");
+        r.description = "Settings, or everything".into();
+        rows.finish()
+    }
+
+    /// System > Reset (decision 0054): each opens the shell's dialog to
+    /// confirm it.
+    pub(super) fn reset_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+        let mut rows = Rows::default();
+        for (level, title, what) in [
+            (
+                ResetLevel::Settings,
+                "Reset settings",
+                "Settings, Wi-Fi networks, VPNs and Bluetooth pairings. Apps and their data stay. The box restarts into setup.",
+            ),
+            (
+                ResetLevel::All,
+                "Erase everything",
+                "Apps, their data, settings and networks: the box restarts as it was out of the box.",
+            ),
+        ] {
+            let r = rows.push(RowId::Reset(level), title, "");
+            r.kind = kind::ACTION;
+            r.tone = tone::DANGER;
+            r.description = what.into();
+        }
         rows.finish()
     }
 
     /// The page of System that is open, if one is.
-    pub(super) fn system_page(&self) -> Option<SystemPage> {
+    pub(crate) fn system_page(&self) -> Option<SystemPage> {
         let depth = self.nav.sub_depth();
         (self.nav.settings_cat == CAT_SYSTEM && depth > 0)
             .then(|| self.system_pages.get(depth - 1).cloned())

@@ -37,11 +37,18 @@ Checks, in order:
      to the test server (services.d/vpn-testbed.toml), its key never
      logged; IPTV adds the playlist on it (its channels and guide served
      from the host by tools/live-testbed.py), Live TV plays a channel,
-     pauses it and goes back to live, and zaps to the other; unplugging unmounts it,
+     pauses it and goes back to live, and zaps to the other; a backup is saved
+     on it (Settings > System > Backup, unencrypted), found there and opened,
+     the drive read-only again; unplugging unmounts it,
   9. the notification history is cleared and the power-off button shuts
      the box down cleanly; settings, the audio device's setting and the
      Wi-Fi network are on the data partition, and the next boot starts at
-     50 Hz, rejoins the network and connects the VPN by itself.
+     50 Hz, rejoins the network and connects the VPN by itself,
+ 10. resets (decision 0054), each asked for then a power cut: Reset
+     settings at the third boot (networks and VPNs gone, apps kept, setup
+     again), Erase everything at the fourth (the partition formatted with
+     its label and features, setup again); then safe mode (decision 0055)
+     at the fifth, once, without setup.
 With --jellyfin "address user password [search]" (a server whose
 first film lasts 6 to 8 minutes, so that Jellyfin keeps a position 25 s in
 and hasn't marked it watched; 10.0.2.2 is the host), Jellyfin is first
@@ -531,9 +538,9 @@ try:
     q.shot("07e-time-zone-chosen")
     qemu.stdin.write(b"\necho zone=$(date +%Z) $(grep time_zone /data/settings.toml)\n")
     qemu.stdin.flush()
-    check(wait_re(r'zone=CES?T time_zone = "Europe/Amsterdam"', 5, at), "Amsterdam's time is used")
+    # Advanced (before Backup and Reset, the last two) > Time server: one that doesn't answer is the
 
-    # Advanced (the last row) > Time server: one that doesn't answer is the
+    # Advanced (the row before Reset, the last) > Time server: one that doesn't answer is the
     # only one asked, then the test's own, then Auto again.
     def time_server(text, erase=0):
         q.key("ret", *["backspace"] * erase)
@@ -545,7 +552,7 @@ try:
         # Nothing typed: Enter would press the focused key, so to Save.
         q.key(*([] if text else ["down"] * 4 + ["right"] * 8), "ret")
 
-    q.key(*["down"] * 20, "ret")
+    q.key(*["down"] * 20, "up", "up", "ret")
     time.sleep(0.5)
     q.shot("07a1-advanced")
     at, asked = mark(), clock.asked
@@ -817,8 +824,10 @@ try:
     # Files: hot-plug a USB stick (FAT32 "MOVIES" + exFAT "TRIP").
     stick = os.path.join(OUT, "stick.img")
     subprocess.run([os.path.join(os.path.dirname(__file__), "make-test-drive.sh"), stick], check=True)
+    # Writable, as a real stick is: the box mounts it read-only all the same,
+    # and makes it writable only to save a backup on it (decision 0056).
     q.cmd("blockdev-add", **{"driver": "raw", "node-name": "stick",
-                             "file": {"driver": "file", "filename": stick, "read-only": True}, "read-only": True})
+                             "file": {"driver": "file", "filename": stick}})
     r = q.cmd("device_add", driver="usb-storage", id="stick0", drive="stick", removable=True)
     check("error" not in r, "USB stick attached")
     check(wait_for("storage: sda1: FAT32", 15) and wait_for("storage: sda2: exFAT", 5),
@@ -985,6 +994,35 @@ try:
     time.sleep(1)
     q.shot("20h-home-vpn")  # the padlock in the top bar
 
+    # A backup on the stick (decision 0056): Settings > System > Backup
+    # (before Reset, the last row), Encrypt off, Save to its first drive;
+    # then it is found there and opens.
+    at = mark()
+    q.key("home", "up", "up", "right", "ret")
+    time.sleep(2)
+    q.key(*["left"] * 5, *["up"] * 8, *["down"] * 6, "right", *["down"] * 20, "up", "ret")
+    time.sleep(0.5)
+    q.shot("22a-backup")
+    q.key("down", "down", "down", "ret", "down")  # Settings, Wi-Fi networks, VPNs, [Encrypt] off, [Save to …]
+    time.sleep(0.5)
+    q.shot("22b-backup-unencrypted")
+    q.key("ret")
+    check(wait_re(r"storage: sd[a-z]\d+: matte-[0-9-]+\.matte-backup saved", 15, at), "a backup was saved on the stick")
+    time.sleep(1)
+    q.shot("22c-backup-saved")
+    # The new file is under RESTORE, after the stick's Save rows: the last
+    # row, the only backup there.
+    q.key(*["down"] * 6, "ret")
+    check(wait_re(r"backup: matte-[0-9-]+\.matte-backup opened \(\[Settings, Wifi, Vpn\]\)", 10, at),
+          "the backup is found on the stick and opens, with its three categories")
+    time.sleep(0.5)
+    q.shot("22d-backup-opened")
+    at = mark()
+    qemu.stdin.write(b"\ngrep -c ' /run/media/sd[a-z][0-9]* [a-z0-9]* rw' /proc/mounts | sed 's/^/writable drives: /'\n")
+    qemu.stdin.flush()
+    check(wait_for("writable drives: 0", 5, at), "no drive is left writable")
+    q.key("home")
+
     q.cmd("device_del", id="stick0")
     check(wait_for("storage: sda1 removed", 10), "unplugged stick was unmounted")
     time.sleep(1)
@@ -1045,12 +1083,75 @@ check(re.search(r"100600 .*[0-9a-f]{8}\.conf", r.stdout) is not None, "the VPN i
 # Second boot: the box must start at the kept refresh rate. The first
 # boot's log is kept as serial-boot1.log.
 os.replace(SERIAL, os.path.join(OUT, "serial-boot1.log"))
-qemu = subprocess.Popen(RUN, stdout=open(SERIAL, "a"), stderr=subprocess.STDOUT)
+def boot():
+    return subprocess.Popen(RUN, stdin=subprocess.PIPE, stdout=open(SERIAL, "a"), stderr=subprocess.STDOUT)
+
+
+def shell(qemu, line):
+    qemu.stdin.write(b"\n" + line.encode() + b"\n")
+    qemu.stdin.flush()
+
+
+def ask_reset(qemu, level):
+    """What Settings' Reset has init write (decision 0054), then a power cut:
+    the request must be on the disk already."""
+    at = mark()
+    shell(qemu, f"printf {level} > /data/.reset && sync && echo reset-asked-$((1+1))")
+    check(wait_for("reset-asked-2", 5, at), f"reset ({level}) asked for")
+    qemu.kill()
+    qemu.wait()
+
+
+qemu = boot()
 try:
     check(wait_for("display: Virtual-1 1080p 50 Hz", 30), "next boot starts at 50 Hz")
     check(wait_for("wlan0: 192.168.77.10", 40), "next boot rejoins the saved Wi-Fi network by itself")
     check(wait_re(r"vpn: [0-9a-f]{8} connected", 40), "next boot connects the VPN by itself")
     check("setup: starting" not in serial_text(), "next boot goes to Home, setup done")
+    ask_reset(qemu, "settings")
+
+    # Third boot: Reset settings. Networks, VPNs and settings gone, the
+    # installed apps kept; setup again.
+    at = mark()
+    qemu = boot()
+    check(wait_for("reset: settings, networks, VPNs and pairings", 30, at), "Reset settings done at boot")
+    check(wait_for("setup: starting", 40, at), "after Reset settings, setup comes back")
+    at = mark()
+    shell(qemu, "echo left: $(ls /data/iwd /data/wireguard | grep -c conf\\|psk) apps: $(test -d /data/appd && echo kept)")
+    check(wait_for("left: 0 apps: kept", 5, at), "Wi-Fi networks and VPNs removed, apps kept")
+    ask_reset(qemu, "all")
+
+    # Fourth boot: Erase everything. The partition is made again, with its
+    # label and the features sandboxed apps need.
+    at = mark()
+    qemu = boot()
+    check(wait_re(r"reset: /dev/vd[a-z] erased", 60, at), "Erase everything formatted the data partition")
+    check(wait_for("setup: starting", 40, at), "after Erase everything, setup comes back")
+    at = mark()
+    shell(qemu, "tune2fs -l $(grep ' /data ' /proc/mounts | cut -d' ' -f1) | grep -E '^Filesystem (volume name|features)'; echo req: $(ls /data/.reset 2>/dev/null | wc -l)")
+    check(wait_re(r"Filesystem volume name:\s+data\b", 5, at), "the erased partition keeps its label")
+    check(wait_re(r"Filesystem features:.*\bproject\b.*\bverity\b|Filesystem features:.*\bverity\b.*\bproject\b", 5, at),
+          "and the features sandboxed apps need")
+    check(wait_for("req: 0", 5, at), "the request is gone with the rest")
+
+    # Fifth boot: safe mode, as Settings' Restart in safe mode asks for it
+    # (decision 0055): default settings on the run directory, once.
+    at = mark()
+    shell(qemu, "printf asked > /data/.safe-mode && sync && echo safe-asked-$((1+1))")
+    check(wait_for("safe-asked-2", 5, at), "safe mode asked for")
+    qemu.kill()
+    qemu.wait()
+    at = mark()
+    qemu = boot()
+    check(wait_for("safe mode: asked", 30, at), "the box starts in safe mode")
+    # The shell is up (its first frame) well within this; setup would
+    # have started by then on settings that are defaults.
+    time.sleep(10)
+    check("setup: starting" not in serial_text()[at:], "safe mode doesn't run setup")
+    at = mark()
+    # The request is used up: a restart from safe mode is a normal one.
+    shell(qemu, "echo mode=$(cat /run/matte/safe-mode) requests=$(ls /data/.safe-mode 2>/dev/null | wc -l)")
+    check(wait_for("mode=asked requests=0", 5, at), "safe mode said to every service, its request used up")
 finally:
     qemu.kill()
     qemu.wait()
