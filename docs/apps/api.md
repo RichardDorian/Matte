@@ -15,6 +15,8 @@ Use [`matte-sdk`](sdk-quickstart.md) rather than the protocol by hand.
 | `lifecycle.sock` | `org.matte.lifecycle.v1` | every app |
 | `ui.sock` | `org.matte.ui.v1` | every app |
 | `storage.sock` | `org.matte.storage.v1` | `storage.shared.media:ro` / `:rw` |
+| `player.sock`, `content.sock`, `notify.sock` | `org.matte.player.v1`, `org.matte.content.v1`, `org.matte.notify.v1` | `min_api` names it |
+| `audio.sock` | `org.matte.audio.v1` | `min_api` names it |
 
 The protocol: JSON objects ended by a NUL byte. File descriptors travel
 with the message they belong to (`SCM_RIGHTS`). Bounds, per connection: a
@@ -80,6 +82,26 @@ Pictures (a poster, trickplay sheets, cards, backdrops) are paths inside
 the container under `/data` or `/cache`. The shell copies each when it
 is called: a regular file, 4 MiB at most, no symlink on the way. Write
 it before the call; changing it after does nothing.
+
+## org.matte.audio.v1
+
+Sound the app makes itself (a music service's player, a synthesiser),
+played by the system player while the app stays on screen, when `min_api`
+names it (`"audio": 1`); [decision 0041](../decisions/0041-encore.md),
+[Sound](audio.md).
+
+| Method | |
+|---|---|
+| `Events()` (more) | `started`, with the pipe to write into as the reply's fd once the player reads it; `ended`, with `error` for the viewer when it couldn't play. What the shell says before the app listens waits for it. |
+| `Start(rate, channels)` | A stream of interleaved S16LE samples, 8 to 192 kHz, 1 to 8 channels (else `BadFormat`), in place of the app's own. For the app on screen only: else `ended` with why. |
+| `Pause()`, `Resume()` | Hold the sound at once, and go on. A skip or a seek is a new `Start`. |
+| `Stop()` | End it; closing the pipe does too. |
+
+The pipe takes a WAV header (`matte_api::audio::wav_header`), then the
+samples. Writes block while the player holds enough, which paces the app;
+a write that fails (`EPIPE`) means the stream is over. The stream ends
+when the app leaves the top (Back, Home, another app) or anything else
+plays.
 
 ## Not in v1
 
