@@ -1,0 +1,118 @@
+# Music an app plays itself, on the system's music screens (decision 0062):
+# the app plays it (its own audio stream, org.matte.audio.v1) and says what
+# is on; the shell shows it on the player's screen, Home's pill and Quick
+# settings' card, as it shows its own queue (org.matte.music.v1), and sends
+# the viewer's buttons and media keys back as commands. On the app's own
+# socket, /run/matte/nowplaying.sock, when its manifest's min_api names
+# "nowplaying".
+#
+# Started by the app on screen; it lasts while the app runs. When the app
+# leaves the stack (Back, Home) it keeps running without a screen while its
+# music plays (decision 0063): it can still Set, Clear and play its sound,
+# and is stopped once its music is over. Anything else that plays (a
+# video, the system's own music, another app's sound) ends it: the app
+# gets the command stop.
+#
+# Covers are paths inside the app's container, under /data or /cache,
+# copied when Set is called, as org.matte.player.v1's pictures.
+interface org.matte.nowplaying.v1
+
+type Item (
+  title: ?string,
+  artists: ?[]string,
+  album: ?string,
+  album_artist: ?string,
+  # its place on the disc
+  track: ?int,
+  # "1973", "1973-03-01"
+  date: ?string,
+  genres: ?[]string,
+  cover: ?string,
+  duration_ms: ?int,
+  # plain, or timed LRC ("[01:23.45] a line"): the Lyrics button shows them
+  lyrics: ?string,
+  # the app's own name for it, given back with the command like
+  id: ?string,
+  # an E by its title
+  explicit: ?bool,
+  # a heart, full or empty; left out: no heart. The viewer's presses come
+  # back as the command like
+  liked: ?bool,
+  # the heading it is under in the Queue panel, shown where it changes
+  # ("Next in queue", "Next from Road Trip")
+  section: ?string
+)
+
+# How the music's screen looks for this app (decision 0064): the shell
+# draws it all, the app picks among its layouts. centered (the default):
+# the cover in the middle, what plays with the buttons. side: the cover at
+# the left, what plays large at its right. tint ("#1DB954") colours the
+# backdrop and what is on (shuffle, repeat, the heart); anything but
+# #RRGGBB is ignored.
+type Look (
+  layout: ?(centered, side),
+  tint: ?string
+)
+
+# What the viewer can ask: buttons for the others don't show, and their
+# media keys do nothing.
+type Can (
+  previous: bool,
+  next: bool,
+  seek: bool,
+  shuffle: bool,
+  repeat: bool,
+  # to another piece of queue
+  jump: bool
+)
+
+# What is on now, in place of what Set said before. The first Set ends any
+# other music; ignored while the app isn't on screen. position_ms
+# is where the piece was when Set was called: the shell moves it on by
+# itself while it isn't paused, so Set is needed only when something
+# changes (another piece, pause, a seek), not every second.
+method Set(
+  item: Item,
+  # the pieces in the order they play (item among them, at index): the
+  # Queue panel
+  queue: ?[]Item,
+  index: ?int,
+  position_ms: ?int,
+  paused: bool,
+  shuffle: ?bool,
+  repeat: ?(off, all, one),
+  can: Can,
+  # what it is played from ("Road Trip"), shown above the title
+  from: ?string,
+  # a line under the title, for what the viewer should know ("Your key
+  # expires in 3 days")
+  note: ?string,
+  # it is loading: the position stays where it is
+  buffering: ?bool,
+  look: ?Look
+) -> ()
+
+# Show the player's screen with it (after a Set; ignored before one).
+method Open() -> ()
+
+# The music is over: its screens go. Nothing is sent back.
+method Clear() -> ()
+
+# With "more", while the app runs: what the viewer asks. seek has
+# position_ms, jump the place in queue (index), shuffle whether it goes on
+# (on), repeat the mode to go to (mode). stop: the viewer stopped the music,
+# or something else plays: the app stops playing, its screens are gone
+# already. like: the viewer pressed the heart of the piece at index in
+# queue (id, its own), which shows on already or not (on).
+method Commands() -> (
+  kind: (play, pause, next, previous, seek, jump, shuffle, repeat, stop, like),
+  position_ms: ?int,
+  index: ?int,
+  id: ?string,
+  on: ?bool,
+  mode: ?(off, all, one)
+)
+
+error BadPicture (path: string, reason: string)
+error TooMuch (what: string, max: int)
+error AlreadyListening ()

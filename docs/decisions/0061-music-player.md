@@ -6,6 +6,9 @@ player's screen or behind any other. It plays music files from USB drives
 (Files), audio CDs (CD/DVD/Blu-ray) and whatever apps give it
 ([Music](../apps/music.md)). There is no music app.
 
+Its screens show music an app plays itself too (decision 0062): the queue
+is one of two sources.
+
 ## The queue is the shell's
 
 - An app asks with `PlayMusic`: pieces in order, and which one first. The
@@ -13,6 +16,8 @@ player's screen or behind any other. It plays music files from USB drives
   goes on when the viewer leaves the player's screen (Back, Home) and when
   the app is stopped, without apps running in the background (decision
   0022 stands).
+  An app that listens to its news is kept running without a screen while
+  its queue plays (decision 0063), to hear how it goes.
 - It ends when the queue does, with the Stop key, or when anything else
   plays: one player, and nothing comes back on its own afterwards.
 
@@ -139,6 +144,13 @@ looked up, **only if the viewer turns it on**, in Settings > Sound > Music:
 `play_music` for system and older apps, `org.matte.music.v1` for sandboxed
 ones (`min_api` names `music`), with decision 0040's rules: http and https
 only, covers copied when the call comes, bounds on everything.
+
+An app that makes the sound itself (decision 0041) shows it on these
+screens with `org.matte.nowplaying.v1` instead (decision 0062).
+
+Level 2 of `org.matte.music.v1` (decision 0063) lets the app control the
+queue after `Play`, add to it and tell more of a piece (lyrics, a cover, a
+heart), with its own ids in the events.
 
 ## Not now
 

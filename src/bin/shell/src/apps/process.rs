@@ -313,6 +313,7 @@ impl Running {
             features: [
                 matte_ipc::app::FEATURE_AUDIO_STREAM,
                 matte_ipc::app::FEATURE_MUSIC,
+                matte_ipc::app::FEATURE_NOW_PLAYING,
             ]
             .into_iter()
             .chain(
@@ -439,6 +440,13 @@ impl Running {
             log::warn!("apps: {} doesn't take events ({err}): stopped", self.id);
             self.kill();
         }
+    }
+
+    /// It listens to the news of the music it played (`org.matte.music.v1`
+    /// `Events`): a sandboxed app only; a native app hears it anyway, and
+    /// isn't kept for it (decision 0063).
+    pub fn listens_to_music(&self) -> bool {
+        self.sandbox.as_ref().is_some_and(|l| l.listens_to_music())
     }
 
     /// Ask it to stop, and kill it if it hasn't after `timeout`.

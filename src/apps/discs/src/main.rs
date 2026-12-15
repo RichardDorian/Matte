@@ -331,6 +331,7 @@ impl Discs {
             | Event::System(_)
             | Event::Audio(_)
             | Event::Music(_)
+            | Event::NowPlaying(_)
             | Event::Stop
             | Event::ResolveChannel { .. }
             | Event::RefreshLineup { .. } => {}
@@ -386,6 +387,7 @@ impl Discs {
                         items: cd.items(&entry.root),
                         start,
                         start_ms: 0,
+                        ..Default::default()
                     });
                 }
             }

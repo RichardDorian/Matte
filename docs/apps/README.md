@@ -23,7 +23,7 @@ this workspace.
 | [Releasing an app](package.md) | The old package and `matte-package.toml`, no longer installed |
 | [UI and input](ui-and-input.md) | `start`, `run`, events, actions, focus, the design system, text entry |
 | [Video player](player.md) | `play`, `PlaybackProgress`, `PlaybackEnded`, resuming, servers |
-| [Music player](music.md) | `play_music`, its queue, `MusicEvent` |
+| [Music player](music.md) | `play_music`, its queue, `MusicEvent`; `now_playing` for music the app plays itself |
 | [Sound](audio.md) | `audio_start`: sound the app makes itself, played while it stays on screen |
 | [Content for Home](content.md) | `publish`: featured titles, Continue watching, rows |
 | [Live TV](live-tv.md) | Channel providers: `publish_lineup`, `publish_guide`, resolving a channel when it is tuned to |
@@ -62,8 +62,11 @@ the system's own apps stay as above for now.
    Home. Either way it gets `Event::Stop`, `run()` returns, and it has a
    second (`stop_timeout_ms` in `policy/apps.toml`) to exit before it is
    killed.
+   An app whose music plays isn't stopped: it goes on without a screen
+   (`Visible(false)`) until the music is over, then gets `Stop`
+   ([Music](music.md), decision 0063).
 
-Nothing runs in the background. What the app wants Home to show while it
+Nothing else runs in the background. What the app wants Home to show while it
 isn't running, it publishes ([content](content.md)); the shell keeps it.
 
 ## Rules

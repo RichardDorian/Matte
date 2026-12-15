@@ -156,6 +156,57 @@ mod tests {
             }),
             AppRequest::Audio(AudioRequest::Pause),
             AppRequest::Audio(AudioRequest::Stop),
+            AppRequest::NowPlaying(NowPlayingRequest::Set(NowPlayingState {
+                item: MusicItem {
+                    tags: crate::MusicTags {
+                        title: "Harbour Lights".into(),
+                        ..Default::default()
+                    },
+                    cover: Some("/data/app-data/x/cover.jpg".into()),
+                    duration_ms: 214_000,
+                    ..Default::default()
+                },
+                position_ms: 12_000,
+                paused: true,
+                repeat: MusicRepeat::One,
+                can: MusicCan {
+                    next: true,
+                    seek: true,
+                    ..Default::default()
+                },
+                ..Default::default()
+            })),
+            AppRequest::NowPlaying(NowPlayingRequest::Open),
+            AppRequest::NowPlaying(NowPlayingRequest::Clear),
+            AppRequest::PlayMusic(MusicRequest {
+                items: vec![MusicItem {
+                    url: "https://jf.example/Audio/1/universal".into(),
+                    id: "1".into(),
+                    explicit: true,
+                    liked: Some(false),
+                    section: "Next from Road Trip".into(),
+                    ..Default::default()
+                }],
+                shuffle: true,
+                repeat: MusicRepeat::All,
+                from: "Road Trip".into(),
+                look: MusicLook {
+                    layout: MusicLayout::Side,
+                    tint: Some([0x1D, 0xB9, 0x54]),
+                },
+                ..Default::default()
+            }),
+            AppRequest::Music(MusicCall::Control(NowPlayingCommand::Jump { index: 3 })),
+            AppRequest::Music(MusicCall::Add {
+                items: vec![MusicItem::default()],
+                next: true,
+            }),
+            AppRequest::Music(MusicCall::Change(MusicChange {
+                index: 2,
+                lyrics: Some("[00:01.00] la".into()),
+                liked: Some(true),
+                ..Default::default()
+            })),
             AppRequest::TextInput(TextRequest {
                 id: 4,
                 title: "Server address".into(),
@@ -208,6 +259,34 @@ mod tests {
             }),
             AppEvent::Audio(AudioEvent::Ended {
                 error: Some("No sound".into()),
+            }),
+            AppEvent::NowPlaying(NowPlayingCommand::Seek { position_ms: 5 }),
+            AppEvent::NowPlaying(NowPlayingCommand::Repeat {
+                mode: MusicRepeat::All,
+            }),
+            AppEvent::NowPlaying(NowPlayingCommand::Stop),
+            AppEvent::NowPlaying(NowPlayingCommand::Like {
+                index: 1,
+                id: "spotify:track:2".into(),
+                on: true,
+            }),
+            AppEvent::Music(MusicEvent::Progress {
+                index: 4,
+                id: "4".into(),
+                position_ms: 1,
+                duration_ms: 2,
+                paused: false,
+                shuffle: true,
+                repeat: MusicRepeat::One,
+            }),
+            AppEvent::Music(MusicEvent::Like {
+                index: 4,
+                id: String::new(),
+                on: false,
+            }),
+            AppEvent::Music(MusicEvent::NearEnd {
+                index: 9,
+                id: "9".into(),
             }),
         ];
         for e in events {

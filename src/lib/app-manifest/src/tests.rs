@@ -210,7 +210,21 @@ fn json_schema_lists_every_served_api() {
         .unwrap();
     assert_eq!(apis.len(), SERVED_APIS.len());
     for (name, version) in SERVED_APIS {
-        assert_eq!(apis[*name]["const"], *version, "{name}");
+        // One level ("const"), or each up to the one served ("enum").
+        let levels: Vec<u64> = match apis[*name].get("enum") {
+            Some(e) => e
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_u64().unwrap())
+                .collect(),
+            None => vec![apis[*name]["const"].as_u64().unwrap()],
+        };
+        assert_eq!(
+            levels,
+            (1..=u64::from(*version)).collect::<Vec<_>>(),
+            "{name}"
+        );
     }
 }
 
@@ -255,4 +269,33 @@ fn permission_names_are_the_manifests() {
         assert_eq!(serde_json::to_value(p).unwrap(), p.name());
     }
     assert!(Permission::Ui.implicit() && !Permission::Network.implicit());
+}
+
+#[test]
+fn nowplaying_comes_with_min_api() {
+    let m = parse(&with(
+        "min_api",
+        serde_json::json!({ "ui": 1, "lifecycle": 1, "nowplaying": 1, "audio": 1 }),
+    ))
+    .unwrap();
+    assert_eq!(
+        m.apis(),
+        vec![
+            Api::Ui,
+            Api::Lifecycle,
+            Api::Storage,
+            Api::NowPlaying,
+            Api::Audio
+        ]
+    );
+    assert!(Api::NowPlaying.shells());
+    assert!(parse(&with("min_api", serde_json::json!({ "nowplaying": 2 }))).is_err());
+}
+
+#[test]
+fn music_level_2_is_served() {
+    for level in [1, 2] {
+        assert!(parse(&with("min_api", serde_json::json!({ "music": level }))).is_ok());
+    }
+    assert!(parse(&with("min_api", serde_json::json!({ "music": 3 }))).is_err());
 }

@@ -18,6 +18,7 @@ Use [`matte-sdk`](sdk-quickstart.md) rather than the protocol by hand.
 | `apps.sock` | `org.matte.apps.v1` | `apps.install` (an app store) |
 | `player.sock`, `content.sock`, `notify.sock`, `music.sock` | `org.matte.player.v1`, `org.matte.content.v1`, `org.matte.notify.v1`, `org.matte.music.v1` | `min_api` names it |
 | `audio.sock` | `org.matte.audio.v1` | `min_api` names it |
+| `nowplaying.sock` | `org.matte.nowplaying.v1` | `min_api` names it |
 
 `gpu` adds no socket: the render node and the box's GPU drivers
 ([decision 0037](../decisions/0037-app-sandbox.md)), for `GetRenderNode`
@@ -75,7 +76,7 @@ The viewer's drives, by opaque handles: never paths.
 ## org.matte.player.v1, org.matte.content.v1, org.matte.notify.v1, org.matte.music.v1
 
 Each on its own socket when `min_api` names it (`"player": 1`,
-`"content": 1`, `"notify": 1`, `"music": 1`); decisions
+`"content": 1`, `"notify": 1`, `"music": 1` or `2`); decisions
 [0040](../decisions/0040-player-content-notify-apis.md) and
 [0061](../decisions/0061-music-player.md).
 
@@ -86,8 +87,11 @@ Each on its own socket when `min_api` names it (`"player": 1`,
 | `content.Publish(id, kind, title, items)` | A row on Home (`featured`, `continue_watching`, `up_next`, `trending`, `other`), kept until replaced, whether the app runs or not. 8 rows, 40 items each. |
 | `content.Unpublish(id)` | |
 | `notify.Notify(text, tone, history)` | A toast, 200 characters, 6 a minute. `history`: kept in Quick settings. |
-| `music.Play(items, start, start_ms, headers)` | The system's music player plays `items` in order (http or https only), and goes on once the app is left ([Music](music.md)); ignored while the app isn't on screen. |
-| `music.Events()` (more) | `progress` (which item, where), then `ended`. |
+| `music.Play(items, start, start_ms, headers, shuffle, repeat, from, look)` | The system's music player plays `items` in order (http or https only), and goes on once the app is left ([Music](music.md)); ignored while the app isn't on screen. An item may have an `id`, `explicit`, `liked` (a heart), a `section` and `lyrics`. `look`: the screen's layout and tint, while it plays ([decision 0064](../decisions/0064-music-screen-look.md)). |
+| `music.Control(kind, position_ms, index, on, mode)` | Level 2. The viewer's buttons, from the app's: `play`, `pause`, `next`, `previous`, `seek`, `jump` (a place in the items), `shuffle`, `repeat`, `stop`. Ignored when the music on isn't the app's. |
+| `music.Add(items, next, headers)` | Level 2. More items, right after the one on (`next`) or at the end; they take the next places in the items. |
+| `music.Change(index, lyrics, cover, liked)` | Level 2. More of an item already given. |
+| `music.Events()` (more) | Where the app's music is first, if it plays; `progress` (which item and its `id`, where, shuffle, repeat), `like` (the viewer's heart), `near_end` (the last item started), then `ended`. An app that listens keeps running without a screen while its music plays ([decision 0063](../decisions/0063-music-apps.md)). |
 
 Pictures (a poster, trickplay sheets, cards, backdrops) are paths inside
 the container under `/data` or `/cache`. The shell copies each when it
@@ -129,7 +133,22 @@ The pipe takes a WAV header (`matte_api::audio::wav_header`), then the
 samples. Writes block while the player holds enough, which paces the app;
 a write that fails (`EPIPE`) means the stream is over. The stream ends
 when the app leaves the top (Back, Home, another app) or anything else
-plays.
+plays, unless it is the sound of the music the app shows
+(`org.matte.nowplaying.v1`), which goes on without the screen (decision
+0063).
+
+## org.matte.nowplaying.v1
+
+Music the app plays itself (its own audio stream), shown on the system's
+music screens, when `min_api` names it (`"nowplaying": 1`); [decision
+0062](../decisions/0062-now-playing-sources.md), [Music](music.md).
+
+| Method | |
+|---|---|
+| `Set(item, queue, index, position_ms, paused, shuffle, repeat, can, from, note, buffering, look)` | What is on, in place of what was said before; the shell moves the position on while it isn't paused (nor `buffering`). The first ends any other music, and must come from the app on screen; the app then keeps running without a screen while its music plays ([decision 0063](../decisions/0063-music-apps.md)). 500 pieces, 32 KiB of lyrics. An item may have an `id`, `explicit`, `liked` (a heart) and a `section`. `look`: the screen's layout (`centered`, `side`) and tint ([decision 0064](../decisions/0064-music-screen-look.md)). |
+| `Open()` | The player's screen, with it. |
+| `Clear()` | The music is over. |
+| `Commands()` (more) | What the viewer asks: `play`, `pause`, `next`, `previous`, `seek` (`position_ms`), `jump` (`index`), `shuffle` (`on`), `repeat` (`mode`), `stop` (the viewer stopped it, or something else plays), `like` (`index`, `id`, `on`: the viewer's heart). |
 
 ## Not in v1
 

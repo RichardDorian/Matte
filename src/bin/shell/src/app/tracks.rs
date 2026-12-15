@@ -143,25 +143,26 @@ impl Shell {
     /// Music's: the keys of a music player, then the panels.
     fn music_buttons(&self) -> Vec<PlayerButton> {
         let mut out = Vec::new();
-        if let Some(s) = &self.music.session {
-            if s.queue.items.len() > 1 {
-                out.extend([
-                    PlayerButton::Previous,
-                    PlayerButton::Next,
-                    PlayerButton::Shuffle,
-                ]);
+        let now = self.music.now_playing();
+        if let Some(np) = &now {
+            for (can, b) in [
+                (np.can.previous, PlayerButton::Previous),
+                (np.can.next, PlayerButton::Next),
+                (np.can.shuffle, PlayerButton::Shuffle),
+                (np.can.repeat, PlayerButton::Repeat),
+            ] {
+                if can {
+                    out.push(b);
+                }
             }
-            out.push(PlayerButton::Repeat);
+        }
+        if now.as_ref().is_some_and(|np| np.liked.is_some()) {
+            out.push(PlayerButton::Like);
         }
         if self.player.now.as_ref().is_some_and(|n| n.about.is_some()) {
             out.push(PlayerButton::About);
         }
-        if self
-            .music
-            .session
-            .as_ref()
-            .is_some_and(|s| s.queue.items.len() > 1)
-        {
+        if now.is_some_and(|np| np.queue.len() > 1) {
             out.push(PlayerButton::Queue);
         }
         if !self.music.lyrics.is_empty() {
@@ -175,7 +176,10 @@ impl Shell {
         {
             out.push(PlayerButton::Audio);
         }
-        out.push(PlayerButton::Info);
+        // What the player knows of the title: an app's own music is none.
+        if self.music.app().is_none() {
+            out.push(PlayerButton::Info);
+        }
         out
     }
 
@@ -234,12 +238,19 @@ impl Shell {
             }
             PlayerButton::Queue => self
                 .music
-                .session
-                .iter()
-                .flat_map(|s| s.queue.in_order())
-                .map(|(item, on)| {
+                .now_playing()
+                .map(|np| np.queue)
+                .unwrap_or_default()
+                .into_iter()
+                .scan(String::new(), |section, (item, on)| {
+                    // A heading where the app's section changes, first.
+                    let heading = (item.section != *section).then(|| item.section.clone());
+                    *section = item.section.clone();
+                    Some((item, on, heading.filter(|h| !h.is_empty())))
+                })
+                .map(|(item, on, heading)| {
                     // The length first: a long name is what gets cut.
-                    let mut detail = Vec::new();
+                    let mut detail = Vec::from_iter(heading);
                     if item.duration_ms > 0 {
                         detail.push(data::fmt_duration(item.duration_ms));
                     }
@@ -260,6 +271,7 @@ impl Shell {
             | PlayerButton::Next
             | PlayerButton::Shuffle
             | PlayerButton::Repeat
+            | PlayerButton::Like
             | PlayerButton::Lyrics => vec![],
         }
     }
@@ -269,11 +281,27 @@ impl Shell {
     pub(super) fn open_panel(&mut self, b: PlayerButton) {
         match b {
             PlayerButton::Live => return self.go_live(),
-            PlayerButton::Previous => return self.music_skip(-1),
-            PlayerButton::Next => return self.music_skip(1),
-            PlayerButton::Shuffle => return self.music_shuffle(),
-            PlayerButton::Repeat => return self.music_repeat(),
+            PlayerButton::Previous => {
+                self.music_control(MusicControl::Skip(-1));
+                return;
+            }
+            PlayerButton::Next => {
+                self.music_control(MusicControl::Skip(1));
+                return;
+            }
+            PlayerButton::Shuffle => {
+                self.music_control(MusicControl::Shuffle);
+                return;
+            }
+            PlayerButton::Repeat => {
+                self.music_control(MusicControl::Repeat);
+                return;
+            }
             PlayerButton::Lyrics => return self.lyrics_toggle(),
+            PlayerButton::Like => {
+                self.music_control(MusicControl::Like);
+                return;
+            }
             _ => {}
         }
         let row = self
@@ -337,7 +365,9 @@ impl Shell {
                 self.seek_to(start);
                 self.nav.close_player_panel();
             }
-            PlayerButton::Queue => self.music_jump(row),
+            PlayerButton::Queue => {
+                self.music_control(MusicControl::Jump(row));
+            }
             PlayerButton::Lyrics => self.lyrics_pick(row),
             PlayerButton::About
             | PlayerButton::Info
@@ -345,7 +375,8 @@ impl Shell {
             | PlayerButton::Previous
             | PlayerButton::Next
             | PlayerButton::Shuffle
-            | PlayerButton::Repeat => {}
+            | PlayerButton::Repeat
+            | PlayerButton::Like => {}
         }
     }
 
@@ -393,8 +424,9 @@ impl Shell {
     /// The badges over the title: the picture's size, its HDR, the
     /// sound of the audio track in use.
     pub(super) fn player_badges(&self) -> Vec<String> {
+        let explicit = self.music.now_playing().is_some_and(|n| n.explicit);
         let Some(info) = &self.player.info else {
-            return vec![];
+            return explicit.then(|| "E".to_string()).into_iter().collect();
         };
         let mut out = Vec::new();
         if info.width > 0 {
@@ -420,9 +452,15 @@ impl Shell {
             .0
             .and_then(|i| info.audio_tracks.iter().find(|t| t.index == i));
         if self.music_look() {
-            return track
-                .map(|t| super::music::badges(info, &t.codec, t.channels))
-                .unwrap_or_default();
+            return explicit
+                .then(|| "E".to_string())
+                .into_iter()
+                .chain(
+                    track
+                        .map(|t| super::music::badges(info, &t.codec, t.channels))
+                        .unwrap_or_default(),
+                )
+                .collect();
         }
         if let Some(t) = track {
             let title = t.title.as_deref().unwrap_or_default().to_ascii_lowercase();

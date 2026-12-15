@@ -104,14 +104,17 @@ impl Shell {
         if !(8_000..=192_000).contains(&rate) || !(1..=8).contains(&channels) {
             return self.audio_refused(generation, "This sound format can't be played");
         }
-        if self.nav.screen == Screen::Player {
+        // The music this app shows is this sound's (decision 0062): its
+        // screen may be up, and it stays.
+        let mine = self.music.app().is_some_and(|a| a.owner == generation);
+        if self.nav.screen == Screen::Player && !mine {
             return self.audio_refused(generation, "Something else is playing");
         }
         if self.app_audio.is_some() {
             self.audio_stop(None);
         }
         // One player: the music gives it up.
-        if self.music_on() {
+        if self.music_on() && !mine {
             self.stop_playback();
         }
         if !self.player.connected && !self.try_player() {
@@ -158,13 +161,20 @@ impl Shell {
         }
     }
 
-    /// The apps on screen changed: a stream whose app isn't on top ends.
+    /// The apps on screen changed: a stream whose app isn't on top ends,
+    /// unless it is the sound of the music the app shows, which goes on off
+    /// screen while the app runs (decision 0063).
     pub(super) fn audio_follow_top(&mut self) {
         let top = self.apps.running.last().map(|r| r.generation);
+        let music = self
+            .music
+            .app()
+            .map(|a| a.owner)
+            .filter(|&o| self.running(o).is_some_and(|r| !r.stopping));
         if self
             .app_audio
             .as_ref()
-            .is_some_and(|a| Some(a.generation) != top)
+            .is_some_and(|a| Some(a.generation) != top && Some(a.generation) != music)
         {
             self.audio_stop(None);
         }

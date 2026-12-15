@@ -52,6 +52,15 @@ pub enum AppRequest {
     /// shell keeps, which goes on once the player's screen, and the app,
     /// are left. Only when `Welcome::features` has [`FEATURE_MUSIC`].
     PlayMusic(MusicRequest),
+    /// The queue the app played with `PlayMusic`, after it started: what
+    /// the viewer's buttons do, pieces added, pieces told more of. Ignored
+    /// when the music on isn't this app's.
+    Music(MusicCall),
+    /// Music the app plays itself (its audio stream), shown on the
+    /// system's music screens (decision 0062): the viewer's buttons and
+    /// media keys come back as `AppEvent::NowPlaying`. Only when
+    /// `Welcome::features` has [`FEATURE_NOW_PLAYING`].
+    NowPlaying(NowPlayingRequest),
     /// Show `channel` on Home, in place of the app's channel with the same
     /// id. Kept by the shell (on the data partition) until the app removes
     /// or replaces it, whether the app is running or not.
@@ -154,6 +163,79 @@ pub struct MusicRequest {
     pub start: usize,
     #[serde(default)]
     pub start_ms: u64,
+    /// How it starts: in a random order (the piece `start` first), and
+    /// going round.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shuffle: bool,
+    #[serde(default)]
+    pub repeat: MusicRepeat,
+    /// What it is played from ("Road Trip", a playlist), shown above the
+    /// title.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub from: String,
+    /// How its screen looks while it plays.
+    #[serde(default, skip_serializing_if = "MusicLook::is_default")]
+    pub look: MusicLook,
+}
+
+/// How the music's screen looks for an app's music (decision 0064): the
+/// shell draws it, the app picks the layout and a tint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct MusicLook {
+    #[serde(default)]
+    pub layout: MusicLayout,
+    /// The backdrop's colour and what is on (shuffle, repeat, the heart),
+    /// as RGB; none: the theme's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tint: Option<[u8; 3]>,
+}
+
+impl MusicLook {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MusicLayout {
+    /// The cover in the middle, what plays with the buttons.
+    #[default]
+    Centered,
+    /// The cover at the left, what plays large at its right.
+    Side,
+}
+
+/// What an app asks of the queue it played (`AppRequest::Music`). Tagged
+/// `call`, inside an `AppRequest`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "call", rename_all = "kebab-case")]
+pub enum MusicCall {
+    /// What the viewer's buttons do (`Like` is the viewer's own: ignored).
+    /// `Jump`'s index is a place in the queue's items, as in the events.
+    Control(NowPlayingCommand),
+    /// More pieces: right after the one on (`next`), or at the end. Their
+    /// places in the items follow the last one's, whichever.
+    Add {
+        items: Vec<MusicItem>,
+        #[serde(default)]
+        next: bool,
+    },
+    /// More of the `index`th piece: what is set replaces what it had.
+    Change(MusicChange),
+}
+
+/// What an app tells of a piece of its queue after it played it.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct MusicChange {
+    /// Its place in the queue's items.
+    pub index: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lyrics: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub liked: Option<bool>,
 }
 
 /// One piece of music.
@@ -176,6 +258,20 @@ pub struct MusicItem {
     /// Its length if known, for the queue's list.
     #[serde(default)]
     pub duration_ms: u64,
+    /// The app's own name for it, given back with its news.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
+    /// Marked explicit: an E by its title.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub explicit: bool,
+    /// Whether the viewer likes it (a heart, full or empty); none: no
+    /// heart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub liked: Option<bool>,
+    /// The heading it is under in the queue's list, shown where it
+    /// changes ("Next in queue", "Next from Road Trip").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub section: String,
 }
 
 /// What happens to the music an app asked for, while the app runs. Tagged
@@ -184,19 +280,159 @@ pub struct MusicItem {
 #[serde(tag = "news", rename_all = "kebab-case")]
 pub enum MusicEvent {
     /// Where it is: when a piece has opened, when it starts or pauses, and
-    /// every 10 s while it plays. `index`: its place in the request.
+    /// every 10 s while it plays, and when the app comes back while it
+    /// plays. `index`: its place in the queue's items (the request's,
+    /// then those added), `id` the app's name for it.
     Progress {
         index: usize,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
         position_ms: u64,
         /// 0 when unknown.
         duration_ms: u64,
         paused: bool,
+        #[serde(default)]
+        shuffle: bool,
+        #[serde(default)]
+        repeat: MusicRepeat,
+    },
+    /// The viewer liked the piece (`on`), or no longer does: the heart
+    /// changed on screen already.
+    Like {
+        index: usize,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
+        on: bool,
+    },
+    /// The last piece started, and nothing plays after it: the app may
+    /// add more (a radio, a mix).
+    NearEnd {
+        index: usize,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
     },
     /// The music is over: the queue ended, the viewer stopped it, something
     /// else plays, or it couldn't be played (`error`, for the viewer).
     Ended {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         error: Option<String>,
+    },
+}
+
+/// `Welcome::features`: the shell shows music the app plays itself
+/// ([`AppRequest::NowPlaying`]).
+pub const FEATURE_NOW_PLAYING: &str = "now-playing";
+
+/// The most pieces of a `NowPlayingState::queue`: the shell drops those
+/// past it.
+pub const MAX_NOW_PLAYING_QUEUE: usize = 500;
+
+/// Music an app plays itself (decision 0062). Tagged `call`, inside an
+/// `AppRequest`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "call", rename_all = "kebab-case")]
+pub enum NowPlayingRequest {
+    /// What is on, in place of what was said before. The first one ends
+    /// any other music. For the app on screen only.
+    Set(NowPlayingState),
+    /// Show the player's screen with it.
+    Open,
+    /// The music is over: its screens go.
+    Clear,
+}
+
+/// How an app's own music goes.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct NowPlayingState {
+    /// The piece on (its `url` unused): what is known of it, its cover,
+    /// its length, its lyrics (`tags.lyrics`).
+    pub item: MusicItem,
+    /// The pieces in the order they play, `item` among them at `index`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub queue: Vec<MusicItem>,
+    #[serde(default)]
+    pub index: usize,
+    /// Where the piece was when this was sent: the shell moves it on while
+    /// it isn't paused.
+    #[serde(default)]
+    pub position_ms: u64,
+    #[serde(default)]
+    pub paused: bool,
+    #[serde(default)]
+    pub shuffle: bool,
+    #[serde(default)]
+    pub repeat: MusicRepeat,
+    #[serde(default)]
+    pub can: MusicCan,
+    /// What it is played from ("Road Trip", a playlist), shown above the
+    /// title.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub from: String,
+    /// A line under the title, for what the viewer should know ("Your
+    /// key expires in 3 days").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
+    /// It is loading: the position stays where it is until a `Set` says
+    /// otherwise.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub buffering: bool,
+    /// How its screen looks.
+    #[serde(default, skip_serializing_if = "MusicLook::is_default")]
+    pub look: MusicLook,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MusicRepeat {
+    #[default]
+    Off,
+    All,
+    One,
+}
+
+/// What the viewer can ask of an app's music: the others' buttons don't
+/// show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct MusicCan {
+    #[serde(default)]
+    pub previous: bool,
+    #[serde(default)]
+    pub next: bool,
+    #[serde(default)]
+    pub seek: bool,
+    #[serde(default)]
+    pub shuffle: bool,
+    #[serde(default)]
+    pub repeat: bool,
+    /// To another piece of the queue.
+    #[serde(default)]
+    pub jump: bool,
+}
+
+/// What the viewer asks of an app's own music. Tagged `command`, inside an
+/// `AppEvent`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "command", rename_all = "kebab-case")]
+pub enum NowPlayingCommand {
+    Play,
+    Pause,
+    Next,
+    Previous,
+    Seek { position_ms: u64 },
+    /// To the `index`th piece of the queue.
+    Jump { index: usize },
+    Shuffle { on: bool },
+    Repeat { mode: MusicRepeat },
+    /// The viewer stopped the music, or something else plays: the app
+    /// stops playing; its screens are gone already.
+    Stop,
+    /// The viewer liked the `index`th piece of the queue (`on`), or no
+    /// longer does: the heart changed on screen already.
+    Like {
+        index: usize,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        id: String,
+        on: bool,
     },
 }
 

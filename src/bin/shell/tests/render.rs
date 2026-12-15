@@ -386,3 +386,56 @@ fn an_app_being_installed_is_on_home_with_its_progress() {
     let p = render("install-failed", "boot install-demo:0.5 install-demo:failed wait:300");
     assert!(!near(pixel(&p, 130, 800), [0x10, 0x30, 0x60]));
 }
+
+#[test]
+fn an_apps_own_music_has_the_same_screens() {
+    const SURFACE_2: [u8; 3] = [0x21, 0x1F, 0x1D];
+    // Its cover, 560 px in the middle, as the queue's.
+    let p = render("music-app", "boot app-music-demo");
+    assert!(!near(pixel(&p, 760, 200), SURFACE_2), "the cover");
+    // Its heart is on: the accent's dot under it, as under Shuffle; the E
+    // badge's frame first on the line above the title.
+    const ACCENT: [u8; 3] = [0x7A, 0xB8, 0xFF];
+    assert!(
+        near(pixel(&p, 1560, 924), ACCENT),
+        "{:?}",
+        pixel(&p, 1560, 924)
+    );
+    assert!(!near(pixel(&p, 97, 800), pixel(&p, 60, 800)), "the E badge");
+    // Home says what plays at the left of its bar.
+    let p = render(
+        "music-app-home",
+        "boot app-music-demo back up left wait:300",
+    );
+    assert_eq!(pixel(&p, 160, 54), FOCUS, "what plays, focused on Home");
+    // Quick settings have its card, the cover blurred behind it.
+    let p = render(
+        "music-app-quick",
+        "boot app-music-demo back menu up wait:500",
+    );
+    assert_eq!(pixel(&p, 1330, 300), FOCUS, "the music's card focused");
+    assert!(!near(pixel(&p, 1700, 215), SURFACE_2), "the cover behind");
+}
+
+#[test]
+fn an_app_picks_its_music_screens_layout_and_tint() {
+    // Side: the cover at the left, where the centred one isn't.
+    let p = render("music-app-side", "boot app-music-demo:side");
+    let backdrop = pixel(&p, 40, 400);
+    assert!(
+        !near(pixel(&p, 300, 400), backdrop),
+        "the cover at the left"
+    );
+    // The E badge went up with the title, at the cover's right.
+    assert!(
+        near(pixel(&p, 97, 800), pixel(&p, 60, 800)),
+        "no badge below"
+    );
+    // The heart's dot in the app's tint.
+    const TINT: [u8; 3] = [0x1D, 0xB9, 0x54];
+    assert!(
+        near(pixel(&p, 1560, 924), TINT),
+        "{:?}",
+        pixel(&p, 1560, 924)
+    );
+}

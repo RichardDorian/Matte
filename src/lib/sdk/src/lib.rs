@@ -26,7 +26,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Mutex;
 pub use matte_api::notify::Tone;
 use matte_api::rpc::{self, CallError, Reply};
-pub use matte_api::{content, music, player};
+pub use matte_api::{content, music, nowplaying, player};
 use matte_api::{lifecycle, storage, ui, Connection, Empty};
 
 pub use matte_api::storage::{Entry, Kind};
@@ -373,13 +373,70 @@ impl App {
         rpc::call::<_, Empty>(&mut c, matte_api::music::PLAY, request, &[]).map(|_| ())
     }
 
-    /// Which item plays and where it is, then how it ended, one event at a
-    /// time (`music`).
+    /// The app's own buttons for the music it played (`music` level 2):
+    /// pause, seek, next, a piece of the queue. Ignored when the music on
+    /// isn't the app's.
+    pub fn music_control(&self, control: &matte_api::music::Control) -> Result<(), Error> {
+        let mut c = connect("music")?;
+        rpc::call::<_, Empty>(&mut c, matte_api::music::CONTROL, control, &[]).map(|_| ())
+    }
+
+    /// More pieces for the music the app played: right after the one on
+    /// (`next`), or at the end (`music` level 2).
+    pub fn music_add(&self, add: &matte_api::music::Add) -> Result<(), Error> {
+        let mut c = connect("music")?;
+        rpc::call::<_, Empty>(&mut c, matte_api::music::ADD, add, &[]).map(|_| ())
+    }
+
+    /// More of a piece of the music the app played: its lyrics, its cover,
+    /// its heart (`music` level 2).
+    pub fn music_change(&self, change: &matte_api::music::Change) -> Result<(), Error> {
+        let mut c = connect("music")?;
+        rpc::call::<_, Empty>(&mut c, matte_api::music::CHANGE, change, &[]).map(|_| ())
+    }
+
+    /// Where the music is when the app's plays (first), which item plays
+    /// and where, the viewer's hearts, the last item starting, then how it
+    /// ended, one event at a time (`music`).
     pub fn music_events(&self) -> Result<impl Iterator<Item = matte_api::music::Event>, Error> {
         let mut c = connect("music")?;
         rpc::send_call(&mut c, matte_api::music::EVENTS, &Empty {}, true, &[])?;
         Ok(std::iter::from_fn(move || {
             rpc::recv_reply::<matte_api::music::Event>(&mut c)
+                .ok()
+                .map(|r| r.parameters)
+        }))
+    }
+
+    /// Show music the app plays itself (its audio stream) on the system's
+    /// music screens (`min_api` names `nowplaying`): what is on, in place
+    /// of what was said before. Send it when something changes; the shell
+    /// moves the position on by itself. Covers are paths under `/data` or
+    /// `/cache`. Only while the app is on screen.
+    pub fn now_playing(&self, state: &nowplaying::Set) -> Result<(), Error> {
+        let mut c = connect("nowplaying")?;
+        rpc::call::<_, Empty>(&mut c, nowplaying::SET, state, &[]).map(|_| ())
+    }
+
+    /// Show the player's screen with what [`App::now_playing`] said.
+    pub fn now_playing_open(&self) -> Result<(), Error> {
+        let mut c = connect("nowplaying")?;
+        rpc::call::<_, Empty>(&mut c, nowplaying::OPEN, &Empty {}, &[]).map(|_| ())
+    }
+
+    /// The app's music is over: its screens go.
+    pub fn now_playing_clear(&self) -> Result<(), Error> {
+        let mut c = connect("nowplaying")?;
+        rpc::call::<_, Empty>(&mut c, nowplaying::CLEAR, &Empty {}, &[]).map(|_| ())
+    }
+
+    /// What the viewer asks of the app's music (its buttons, the media
+    /// keys), one command at a time (`nowplaying`).
+    pub fn now_playing_commands(&self) -> Result<impl Iterator<Item = nowplaying::Command>, Error> {
+        let mut c = connect("nowplaying")?;
+        rpc::send_call(&mut c, nowplaying::COMMANDS, &Empty {}, true, &[])?;
+        Ok(std::iter::from_fn(move || {
+            rpc::recv_reply::<nowplaying::Command>(&mut c)
                 .ok()
                 .map(|r| r.parameters)
         }))

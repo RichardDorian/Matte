@@ -220,6 +220,7 @@ impl Files {
             | Event::System(_)
             | Event::Audio(_)
             | Event::Music(_)
+            | Event::NowPlaying(_)
             | Event::Stop
             | Event::ResolveChannel { .. }
             | Event::RefreshLineup { .. } => {}
@@ -353,6 +354,7 @@ impl Files {
             items,
             start: at - from,
             start_ms: 0,
+            ..Default::default()
         });
     }
 
