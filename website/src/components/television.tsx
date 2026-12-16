@@ -98,9 +98,11 @@ export function Television({ alt }: { alt: string }) {
         update = () => {
           const section = element.closest(".tv-scroll")!;
           const distance = section.getBoundingClientRect().height - window.innerHeight;
-          const progress = reducedMotion
-            ? 1
-            : Math.min(1, Math.max(0, -section.getBoundingClientRect().top / distance));
+          const scrollProgress = Math.min(
+            1,
+            Math.max(0, -section.getBoundingClientRect().top / distance),
+          );
+          const progress = reducedMotion ? Number(scrollProgress >= 0.5) : scrollProgress;
           const fit =
             Math.max(5.2 / camera.aspect, 3.61) /
             (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
@@ -109,10 +111,13 @@ export function Television({ alt }: { alt: string }) {
             (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
           camera.position.z = THREE.MathUtils.lerp(
             fit * 1.45,
-            screenCenter.z + cover * 0.98,
+            screenCenter.z + cover * 0.89,
             progress,
           );
-          camera.position.y = screenCenter.y * progress;
+          const visibleWidth =
+            2 * cover * 0.89 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+          camera.position.x = (screenCenter.x - Math.max(0, 4.78 - visibleWidth) / 2) * progress;
+          camera.position.y = (screenCenter.y + 0.14) * progress;
           screen?.color.setScalar(progress);
           renderer.render(scene, camera);
         };
