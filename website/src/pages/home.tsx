@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import matteIntro from "../assets/matte-intro.svg";
 import lockup from "../assets/lockup.svg";
 import { Television } from "../components/television";
+import { Footer } from "../components/footer";
 
 export function Home() {
   const { t } = useTranslation();
@@ -27,6 +28,7 @@ export function Home() {
         </div>
         <div className="screen-anchor" id="screen" />
       </main>
+      <Footer />
     </>
   );
 }

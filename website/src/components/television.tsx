@@ -96,8 +96,11 @@ export function Television({ alt }: { alt: string }) {
           : new THREE.Vector3();
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         update = () => {
-          const distance = document.documentElement.scrollHeight - window.innerHeight;
-          const progress = reducedMotion ? 1 : Math.min(1, Math.max(0, window.scrollY / distance));
+          const section = element.closest(".tv-scroll")!;
+          const distance = section.getBoundingClientRect().height - window.innerHeight;
+          const progress = reducedMotion
+            ? 1
+            : Math.min(1, Math.max(0, -section.getBoundingClientRect().top / distance));
           const fit =
             Math.max(5.2 / camera.aspect, 3.61) /
             (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
