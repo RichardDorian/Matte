@@ -42,8 +42,37 @@ body {
   position: absolute;
   right: 24px;
   bottom: 24px;
-  color: #a8a39c;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid #393735;
+  border-radius: 9999px;
+  color: #c9c4bd;
   font-size: 12px;
+  transition:
+    border-color 150ms,
+    color 150ms;
+}
+
+.language:hover,
+.language:focus-within {
+  border-color: #7ab8ff;
+  color: #f2eee7;
+}
+
+.language select {
+  appearance: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.language option {
+  background: #0e0d0c;
+  color: #f2eee7;
 }
 
 @keyframes signal {
