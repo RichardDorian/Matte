@@ -77,17 +77,23 @@ export function Television({ alt }: { alt: string }) {
           return;
         }
         let screen: import("three").MeshBasicMaterial | undefined;
+        let screenMesh: import("three").Mesh | undefined;
         gltf.scene.traverse((object) => {
           if (object instanceof THREE.Mesh && object.material.name === "Screen") {
             object.material.dispose();
+            screenMesh = object;
             screen = new THREE.MeshBasicMaterial({ map: texture });
             object.material = screen;
           }
         });
         const center = new THREE.Box3().setFromObject(gltf.scene).getCenter(new THREE.Vector3());
         gltf.scene.position.sub(center);
-        gltf.scene.rotation.y = -0.035;
+        gltf.scene.rotation.y = 0;
         scene.add(gltf.scene);
+        scene.updateMatrixWorld(true);
+        const screenCenter = screenMesh
+          ? new THREE.Box3().setFromObject(screenMesh).getCenter(new THREE.Vector3())
+          : new THREE.Vector3();
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         update = () => {
           const distance = document.documentElement.scrollHeight - window.innerHeight;
@@ -95,7 +101,15 @@ export function Television({ alt }: { alt: string }) {
           const fit =
             Math.max(5.2 / camera.aspect, 3.61) /
             (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-          camera.position.z = fit * (1.45 - progress * 0.75);
+          const cover =
+            Math.min(4.78 / camera.aspect, 2.68) /
+            (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+          camera.position.z = THREE.MathUtils.lerp(
+            fit * 1.45,
+            screenCenter.z + cover * 0.98,
+            progress,
+          );
+          camera.position.y = screenCenter.y * progress;
           screen?.color.setScalar(progress);
           renderer.render(scene, camera);
         };

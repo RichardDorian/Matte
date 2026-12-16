@@ -6,6 +6,9 @@ void i18n.use(initReactI18next).init({
     en: {
       translation: {
         language: "Language",
+        navigation: "Main navigation",
+        navStart: "Start",
+        navScreen: "Discover",
         caption: "An open-source TV OS",
         status: "Experimental project",
         heading: "A little less between you and your TV.",
@@ -27,6 +30,9 @@ void i18n.use(initReactI18next).init({
     fr: {
       translation: {
         language: "Langue",
+        navigation: "Navigation principale",
+        navStart: "Début",
+        navScreen: "Découvrir",
         caption: "Un OS TV open source",
         status: "Projet expérimental",
         heading: "Moins de choses entre vous et votre télé.",
@@ -48,6 +54,9 @@ void i18n.use(initReactI18next).init({
     es: {
       translation: {
         language: "Idioma",
+        navigation: "Navegación principal",
+        navStart: "Inicio",
+        navScreen: "Descubrir",
         caption: "Un sistema operativo de código abierto para TV",
         status: "Proyecto experimental",
         heading: "Menos cosas entre tú y tu tele.",

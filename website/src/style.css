@@ -5,11 +5,53 @@
   color: #f2eee7;
 }
 
+html {
+  scroll-behavior: smooth;
+}
 body {
   margin: 0;
 }
+.navigation {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px clamp(20px, 4vw, 56px);
+  font:
+    13px system-ui,
+    sans-serif;
+}
+.navigation img {
+  display: block;
+  width: 95px;
+}
+.navigation nav {
+  display: flex;
+  gap: 28px;
+}
+.navigation a {
+  color: #c3beb7;
+  text-decoration: none;
+}
+.navigation a:hover {
+  color: #fff;
+}
+.navigation a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 5px;
+}
+
 .tv-scroll {
+  position: relative;
   height: 230vh;
+}
+.screen-anchor {
+  position: absolute;
+  top: calc(100% - 100vh);
 }
 .tv-stage {
   position: sticky;
@@ -21,8 +63,8 @@ body {
 }
 .tv-view {
   position: relative;
-  width: min(1100px, 100%);
-  height: min(100svh, 800px);
+  width: 100%;
+  height: 100svh;
 }
 .tv-view canvas {
   position: absolute;
@@ -83,6 +125,9 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .intro {
     display: none;
   }
