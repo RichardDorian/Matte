@@ -24,6 +24,12 @@ body {
   font:
     13px system-ui,
     sans-serif;
+  background: rgb(14 13 12 / 25%);
+  transition: background-color 200ms ease;
+}
+.navigation:hover,
+.navigation:focus-within {
+  background: rgb(14 13 12 / 92%);
 }
 .navigation img {
   display: block;
@@ -34,7 +40,7 @@ body {
   gap: 28px;
 }
 .navigation a {
-  color: #c3beb7;
+  color: #f2eee7;
   text-decoration: none;
 }
 .navigation a:hover {
