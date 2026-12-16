@@ -81,6 +81,7 @@ pub(crate) struct RawOpenOpts {
     pub(crate) no_software_all: c_int,
     pub(crate) no_software: *const *const c_char,
     pub(crate) n_no_software: c_int,
+    pub(crate) probe_bytes: c_int,
 }
 
 /// `tav_m2m` (tav.h).

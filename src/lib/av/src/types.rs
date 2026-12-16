@@ -236,6 +236,9 @@ pub struct OpenOptions {
     /// With `hwaccel`: video the CPU may decode when no hardware decoder
     /// takes it. Without, the CPU decodes everything.
     pub software_video: SoftwareVideo,
+    /// Read at most this many bytes to learn what the streams are, for a
+    /// source made in real time. None: FFmpeg's default, up to 5 s of sound.
+    pub probe_bytes: Option<u32>,
 }
 
 impl Default for OpenOptions {
@@ -248,6 +251,7 @@ impl Default for OpenOptions {
             audio: true,
             protocols: None,
             software_video: SoftwareVideo::Allowed,
+            probe_bytes: None,
         }
     }
 }
