@@ -128,6 +128,7 @@ impl Media {
                 no_software.as_ptr()
             },
             n_no_software: no_software.len() as c_int,
+            probe_bytes: o.probe_bytes.unwrap_or(0) as c_int,
         };
         let mut err = [0 as c_char; 256];
         let t = unsafe { tav_open_ex(url, io, &raw, err.as_mut_ptr(), err.len() as c_int) };
