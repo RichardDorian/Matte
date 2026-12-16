@@ -5,6 +5,27 @@ void i18n.use(initReactI18next).init({
   resources: {
     en: {
       translation: {
+        projectAboutKicker: "Meet Matte",
+        projectAboutTitle: "A small system for the big screen.",
+        projectAboutBody:
+          "Matte turns a PC or Raspberry Pi into a TV box. It runs Linux and is built to be used with a remote.",
+        projectSourceLink: "Explore the project",
+        projectScreenshotAlt: "The Matte home screen",
+        projectScreenshotCaption: "The home screen, shown with demo artwork.",
+        projectFeaturesKicker: "What’s inside",
+        projectFeaturesTitle: "Your media, on your TV.",
+        projectFeatureMediaTitle: "Files and discs",
+        projectFeatureMediaBody:
+          "Watch films or listen to music from a drive or a disc. Connect Jellyfin to play your own library.",
+        projectFeatureLiveTitle: "Live TV",
+        projectFeatureLiveBody: "Browse channels and watch IPTV from your provider.",
+        projectFeatureAppsTitle: "More apps",
+        projectFeatureAppsBody: "Find and install apps from the App Store.",
+        projectGetKicker: "Get started",
+        projectGetTitle: "Try Matte.",
+        projectGetBody:
+          "Matte is experimental. Try it in a virtual machine or explore the available images for your hardware.",
+        projectGetLink: "See releases",
         language: "Language",
         navigation: "Main navigation",
         footerProject: "Project",
@@ -15,6 +36,8 @@ void i18n.use(initReactI18next).init({
         terms: "Terms of use",
         back: "Back to Matte",
         navStart: "Start",
+        navFeatures: "Features",
+        navTry: "Try Matte",
         navScreen: "Discover",
         caption: "An open-source TV OS",
         status: "Experimental project",
@@ -36,6 +59,27 @@ void i18n.use(initReactI18next).init({
     },
     fr: {
       translation: {
+        projectAboutKicker: "Voici Matte",
+        projectAboutTitle: "Un petit système pour le grand écran.",
+        projectAboutBody:
+          "Matte transforme un PC ou un Raspberry Pi en boîtier TV. Basé sur Linux, il se pilote à la télécommande.",
+        projectSourceLink: "Découvrir le projet",
+        projectScreenshotAlt: "L’écran d’accueil de Matte",
+        projectScreenshotCaption: "L’écran d’accueil avec des images de démonstration.",
+        projectFeaturesKicker: "Dans Matte",
+        projectFeaturesTitle: "Vos médias sur votre télé.",
+        projectFeatureMediaTitle: "Fichiers et disques",
+        projectFeatureMediaBody:
+          "Regardez vos films et écoutez votre musique depuis un disque. Connectez Jellyfin pour retrouver votre bibliothèque.",
+        projectFeatureLiveTitle: "Télévision en direct",
+        projectFeatureLiveBody: "Parcourez les chaînes et regardez l’IPTV de votre fournisseur.",
+        projectFeatureAppsTitle: "Plus d’applications",
+        projectFeatureAppsBody: "Découvrez et installez des applications depuis l’App Store.",
+        projectGetKicker: "Pour commencer",
+        projectGetTitle: "Essayez Matte.",
+        projectGetBody:
+          "Matte est expérimental. Essayez-le dans une machine virtuelle ou découvrez les images disponibles pour votre matériel.",
+        projectGetLink: "Voir les versions",
         language: "Langue",
         navigation: "Navigation principale",
         footerProject: "Projet",
@@ -46,6 +90,8 @@ void i18n.use(initReactI18next).init({
         terms: "Conditions d’utilisation",
         back: "Retour à Matte",
         navStart: "Début",
+        navFeatures: "Fonctions",
+        navTry: "Essayer",
         navScreen: "Découvrir",
         caption: "Un OS TV open source",
         status: "Projet expérimental",
@@ -67,6 +113,27 @@ void i18n.use(initReactI18next).init({
     },
     es: {
       translation: {
+        projectAboutKicker: "Conoce Matte",
+        projectAboutTitle: "Un pequeño sistema para la pantalla grande.",
+        projectAboutBody:
+          "Matte convierte un PC o Raspberry Pi en un dispositivo para la tele. Usa Linux y se maneja con un mando.",
+        projectSourceLink: "Explorar el proyecto",
+        projectScreenshotAlt: "La pantalla de inicio de Matte",
+        projectScreenshotCaption: "La pantalla de inicio con imágenes de demostración.",
+        projectFeaturesKicker: "Dentro de Matte",
+        projectFeaturesTitle: "Tus contenidos en tu tele.",
+        projectFeatureMediaTitle: "Archivos y discos",
+        projectFeatureMediaBody:
+          "Ve películas o escucha música desde un disco. Conecta Jellyfin para acceder a tu biblioteca.",
+        projectFeatureLiveTitle: "Televisión en directo",
+        projectFeatureLiveBody: "Explora canales y mira la IPTV de tu proveedor.",
+        projectFeatureAppsTitle: "Más aplicaciones",
+        projectFeatureAppsBody: "Descubre e instala aplicaciones desde la App Store.",
+        projectGetKicker: "Para empezar",
+        projectGetTitle: "Prueba Matte.",
+        projectGetBody:
+          "Matte es experimental. Pruébalo en una máquina virtual o consulta las imágenes disponibles para tu equipo.",
+        projectGetLink: "Ver versiones",
         language: "Idioma",
         navigation: "Navegación principal",
         footerProject: "Proyecto",
@@ -77,6 +144,8 @@ void i18n.use(initReactI18next).init({
         terms: "Condiciones de uso",
         back: "Volver a Matte",
         navStart: "Inicio",
+        navFeatures: "Funciones",
+        navTry: "Probar",
         navScreen: "Descubrir",
         caption: "Un sistema operativo de código abierto para TV",
         status: "Proyecto experimental",

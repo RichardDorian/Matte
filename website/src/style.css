@@ -24,7 +24,7 @@ body {
   font:
     13px system-ui,
     sans-serif;
-  background: rgb(14 13 12 / 25%);
+  background: rgb(14 13 12 / 78%);
   transition: background-color 200ms ease;
 }
 .navigation:hover,
@@ -38,6 +38,24 @@ body {
 .navigation nav {
   display: flex;
   gap: 28px;
+  align-items: center;
+}
+.language {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #f2eee7;
+}
+.language select {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.language option {
+  background: #0e0d0c;
+  color: #f2eee7;
 }
 .navigation a {
   color: #f2eee7;
@@ -236,5 +254,25 @@ body {
   }
   .footer-bottom {
     margin-top: 65px;
+  }
+}
+
+@media (max-width: 600px) {
+  .navigation {
+    padding: 20px;
+  }
+  .navigation img {
+    width: 80px;
+  }
+  .navigation nav {
+    gap: 16px;
+    font-size: 12px;
+  }
+  .navigation .nav-start,
+  .navigation .nav-features {
+    display: none;
+  }
+  .language select {
+    max-width: 68px;
   }
 }

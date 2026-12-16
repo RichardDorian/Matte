@@ -3,6 +3,8 @@ import matteIntro from "../assets/matte-intro.svg";
 import lockup from "../assets/lockup.svg";
 import { Television } from "../components/television";
 import { Footer } from "../components/footer";
+import { LanguageSelect } from "../components/language-select";
+import { ProjectSections } from "../components/project-sections";
 
 export function Home() {
   const { t } = useTranslation();
@@ -18,8 +20,15 @@ export function Home() {
           <img src={lockup} alt="" />
         </a>
         <nav aria-label={t("navigation")}>
-          <a href="#start">{t("navStart")}</a>
-          <a href="#screen">{t("navScreen")}</a>
+          <a className="nav-start" href="#start">
+            {t("navStart")}
+          </a>
+          <a href="#about">{t("navScreen")}</a>
+          <a className="nav-features" href="#features">
+            {t("navFeatures")}
+          </a>
+          <a href="#get-matte">{t("navTry")}</a>
+          <LanguageSelect />
         </nav>
       </header>
       <main className="tv-scroll" id="start">
@@ -28,6 +37,7 @@ export function Home() {
         </div>
         <div className="screen-anchor" id="screen" />
       </main>
+      <ProjectSections />
       <Footer />
     </>
   );
