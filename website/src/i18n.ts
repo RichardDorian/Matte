@@ -26,6 +26,8 @@ void i18n.use(initReactI18next).init({
         projectGetBody:
           "Matte is experimental. Try it in a virtual machine or explore the available images for your hardware.",
         projectGetLink: "See releases",
+        lightMode: "Switch to light mode",
+        darkMode: "Switch to dark mode",
         language: "Language",
         navigation: "Main navigation",
         footerProject: "Project",
@@ -80,6 +82,8 @@ void i18n.use(initReactI18next).init({
         projectGetBody:
           "Matte est expérimental. Essayez-le dans une machine virtuelle ou découvrez les images disponibles pour votre matériel.",
         projectGetLink: "Voir les versions",
+        lightMode: "Passer en mode clair",
+        darkMode: "Passer en mode sombre",
         language: "Langue",
         navigation: "Navigation principale",
         footerProject: "Projet",
@@ -134,6 +138,8 @@ void i18n.use(initReactI18next).init({
         projectGetBody:
           "Matte es experimental. Pruébalo en una máquina virtual o consulta las imágenes disponibles para tu equipo.",
         projectGetLink: "Ver versiones",
+        lightMode: "Activar modo claro",
+        darkMode: "Activar modo oscuro",
         language: "Idioma",
         navigation: "Navegación principal",
         footerProject: "Proyecto",

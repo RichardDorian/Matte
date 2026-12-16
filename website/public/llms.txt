@@ -1,0 +1,11 @@
+# Matte
+
+Matte is a minimal, open-source Linux operating system for televisions. It is built with Buildroot and a Rust userspace, and is designed for use with a remote control.
+
+## Project
+
+- Source repository: https://github.com/RichardDorian/tvos
+- Project documentation: https://github.com/RichardDorian/tvos/tree/main/docs
+- Releases: https://github.com/RichardDorian/tvos/releases
+
+The website's public domain has not been configured yet. Localized entry points are `/en/`, `/fr-fr/`, and `/es/`.

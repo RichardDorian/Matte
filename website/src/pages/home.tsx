@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
-import lockup from "../assets/lockup.svg";
+import { BrandLogo } from "../components/brand-logo";
+import { ThemeToggle } from "../components/theme-toggle";
+import { SmoothScroll } from "../components/smooth-scroll";
 import matteIntro from "../assets/matte-intro.svg";
 import { Footer } from "../components/footer";
 import { LanguageSelect } from "../components/language-select";
@@ -10,24 +12,28 @@ export function Home() {
 
   return (
     <>
+      <SmoothScroll />
       <div className="intro" aria-hidden="true">
         <div className="signal" />
         <img className="intro-mark" src={matteIntro} alt="" />
       </div>
       <header className="navigation">
         <a href="#start" aria-label="Matte">
-          <img src={lockup} alt="" />
+          <BrandLogo />
         </a>
         <nav aria-label={t("navigation")}>
           <a className="nav-start" href="#start">
             {t("navStart")}
           </a>
-          <a href="#about">{t("navScreen")}</a>
+          <a className="nav-discover" href="#about">
+            {t("navScreen")}
+          </a>
           <a className="nav-features" href="#features">
             {t("navFeatures")}
           </a>
           <a href="#get-matte">{t("navTry")}</a>
           <LanguageSelect />
+          <ThemeToggle />
         </nav>
       </header>
       <main id="start">

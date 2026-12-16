@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Disc3, Radio, PanelsTopLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import homeScreen from "../assets/home.webp";
 import "../project-sections.css";
@@ -58,14 +58,14 @@ export function ProjectSections() {
             <span />
             {t("projectAboutKicker")}
           </p>
-          <h2>{t("projectAboutTitle")}</h2>
+          <h1>{t("projectAboutTitle")}</h1>
           <p className="project-lede">{t("projectAboutBody")}</p>
           <a className="project-text-link" href="https://github.com/RichardDorian/tvos">
             {t("projectSourceLink")} <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
         <figure className="project-preview">
-          <img src={homeScreen} alt={t("projectScreenshotAlt")} loading="lazy" />
+          <img src={homeScreen} alt={t("projectScreenshotAlt")} fetchPriority="high" />
           <figcaption>{t("projectScreenshotCaption")}</figcaption>
         </figure>
       </section>
@@ -79,25 +79,28 @@ export function ProjectSections() {
           <h2 id="project-features-title">{t("projectFeaturesTitle")}</h2>
         </div>
         <div className="project-feature-grid">
-          <article className="project-feature project-feature-wide">
-            <span className="project-index">01</span>
+          <article className="project-feature">
+            <div className="project-feature-icon">
+              <Disc3 size={24} strokeWidth={1.5} aria-hidden="true" />
+            </div>
             <div>
               <h3>{t("projectFeatureMediaTitle")}</h3>
               <p>{t("projectFeatureMediaBody")}</p>
             </div>
-            <span className="project-feature-mark" aria-hidden="true">
-              ↗
-            </span>
           </article>
           <article className="project-feature">
-            <span className="project-index">02</span>
+            <div className="project-feature-icon">
+              <Radio size={24} strokeWidth={1.5} aria-hidden="true" />
+            </div>
             <div>
               <h3>{t("projectFeatureLiveTitle")}</h3>
               <p>{t("projectFeatureLiveBody")}</p>
             </div>
           </article>
           <article className="project-feature">
-            <span className="project-index">03</span>
+            <div className="project-feature-icon">
+              <PanelsTopLeft size={24} strokeWidth={1.5} aria-hidden="true" />
+            </div>
             <div>
               <h3>{t("projectFeatureAppsTitle")}</h3>
               <p>{t("projectFeatureAppsBody")}</p>

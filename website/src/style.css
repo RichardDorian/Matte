@@ -1,8 +1,35 @@
 @import "tailwindcss";
 
 :root {
-  background: #0e0d0c;
-  color: #f2eee7;
+  --ground: #0e0d0c;
+  --surface: #171614;
+  --ink: #f2eee7;
+  --quiet: #a8a39c;
+  --line: #393632;
+  --accent: #7ab8ff;
+  --nav-bg: rgb(14 13 12 / 78%);
+  --nav-hover: rgb(14 13 12 / 92%);
+  background: var(--ground);
+  color: var(--ink);
+}
+:root[data-theme="light"] {
+  --ground: #f2eee7;
+  --surface: #e6e1d9;
+  --ink: #0e0d0c;
+  --quiet: #59534c;
+  --line: #c9c1b6;
+  --accent: #1f5faf;
+  --nav-bg: rgb(242 238 231 / 88%);
+  --nav-hover: rgb(242 238 231 / 98%);
+}
+.brand-light {
+  display: none !important;
+}
+[data-theme="light"] .brand-dark {
+  display: none !important;
+}
+[data-theme="light"] .brand-light {
+  display: block !important;
 }
 
 html {
@@ -24,12 +51,12 @@ body {
   font:
     13px system-ui,
     sans-serif;
-  background: rgb(14 13 12 / 78%);
+  background: var(--nav-bg);
   transition: background-color 200ms ease;
 }
 .navigation:hover,
 .navigation:focus-within {
-  background: rgb(14 13 12 / 92%);
+  background: var(--nav-hover);
 }
 .navigation img {
   display: block;
@@ -41,31 +68,47 @@ body {
   align-items: center;
 }
 .language {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 5px;
-  color: #f2eee7;
-}
-.language select {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: inherit;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
   cursor: pointer;
 }
+.language:hover,
+.language:focus-within {
+  border-color: var(--accent);
+}
+.language svg {
+  flex: none;
+  pointer-events: none;
+}
+.language select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
 .language option {
-  background: #0e0d0c;
-  color: #f2eee7;
+  background: var(--ground);
+  color: var(--ink);
 }
 .navigation a {
-  color: #f2eee7;
+  color: var(--ink);
   text-decoration: none;
 }
 .navigation a:hover {
-  color: #fff;
+  color: var(--accent);
 }
 .navigation a:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
 
@@ -130,8 +173,8 @@ body {
   position: relative;
   z-index: 6;
   padding: clamp(56px, 8vw, 110px) clamp(24px, 6vw, 96px) 28px;
-  background: #171614;
-  color: #f2eee7;
+  background: var(--surface);
+  color: var(--ink);
   font:
     14px "Space Grotesk",
     sans-serif;
@@ -147,7 +190,7 @@ body {
   width: 140px;
 }
 .footer-brand p {
-  color: #a8a39c;
+  color: var(--quiet);
   margin-top: 20px;
 }
 .footer-column {
@@ -157,7 +200,7 @@ body {
   gap: 14px;
 }
 .footer-column > span {
-  color: #968f85;
+  color: var(--quiet);
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -173,11 +216,11 @@ body {
   align-items: center;
 }
 .footer a:hover {
-  color: #7ab8ff;
+  color: var(--accent);
 }
 .footer a:focus-visible,
 .policy a:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
 .footer-bottom {
@@ -187,8 +230,8 @@ body {
   max-width: 1440px;
   margin: 85px auto 0;
   padding-top: 24px;
-  border-top: 1px solid #393632;
-  color: #968f85;
+  border-top: 1px solid var(--line);
+  color: var(--quiet);
   font-size: 12px;
 }
 .policy {
@@ -197,7 +240,7 @@ body {
   font-family: "Space Grotesk", sans-serif;
 }
 .policy-back {
-  color: #aaa49a;
+  color: var(--quiet);
   font-size: 14px;
   text-decoration: none;
 }
@@ -236,9 +279,6 @@ body {
   .navigation .nav-features {
     display: none;
   }
-  .language select {
-    max-width: 68px;
-  }
 }
 
 @media (max-width: 360px) {
@@ -251,4 +291,49 @@ body {
   .language svg {
     display: none;
   }
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 6px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  color: var(--accent);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.policy-header {
+  float: right;
+}
+@media (max-width: 420px) {
+  .navigation .nav-discover {
+    display: none;
+  }
+}
+
+.footer-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+@media (max-width: 500px) {
+  .footer-bottom {
+    flex-wrap: wrap;
+  }
+}
+
+.policy p {
+  max-width: 640px;
+  margin-top: 24px;
+  color: var(--quiet);
+  font-size: 16px;
+  line-height: 1.7;
 }

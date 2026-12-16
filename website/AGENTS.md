@@ -1,9 +1,11 @@
 # Website Automation
 
 ## Goal
+
 Create modern, understated, distinctive, accessible, and fast websites. Adapt the style to the project and avoid generic templates.
 
 ## Skill priorities
+
 - `high-end-visual-design` and `minimalist-ui`: visual direction.
 - `frontend-design-review`: check consistency and responsiveness.
 - `gsap-core`, `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`: measured and performant animations.
@@ -13,12 +15,13 @@ Create modern, understated, distinctive, accessible, and fast websites. Adapt th
 Only use skills installed on the machine. Respect `prefers-reduced-motion`, mobile devices, and accessibility.
 
 ## Preferred MCPs
+
 - **Cloudflare**: Cloudflare documentation and operations when hosting uses Cloudflare.
-- **Sites**: only for projects hosted with ChatGPT Sites.
 
 Check that an MCP is connected before using it. Do not publish, deploy, or spend paid credits without an explicit request.
 
 ## Implementation rules
+
 - Inspect the repository, its instructions, and its stack before making changes.
 - Reuse the existing stack and conventions; install only necessary dependencies.
 - Prefer CSS, SVG, and lightweight animations. Reserve WebGL/Three.js for justified visual needs.
