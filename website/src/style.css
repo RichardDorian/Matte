@@ -1,1 +1,92 @@
 @import "tailwindcss";
+
+body {
+  margin: 0;
+  background: #0e0d0c;
+  color: #f2eee7;
+  font-family: Arial, sans-serif;
+}
+
+.intro {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  overflow: hidden;
+}
+
+.mark {
+  width: min(420px, 72vw);
+}
+
+.signal {
+  position: absolute;
+  width: 48px;
+  height: 2px;
+  background: #7ab8ff;
+  animation: signal 3.6s ease both;
+}
+
+.caption {
+  position: absolute;
+  top: calc(50% + 76px);
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  color: #a8a39c;
+  text-align: center;
+  text-transform: uppercase;
+  animation: caption 3.6s ease both;
+}
+
+.language {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  color: #a8a39c;
+  font-size: 12px;
+}
+
+@keyframes signal {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.05);
+  }
+  7% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  15%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1.6);
+  }
+}
+
+@keyframes caption {
+  0%,
+  56% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  70%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 500px) {
+  .caption {
+    top: calc(50% + 55px);
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal {
+    display: none;
+  }
+  .caption {
+    animation: none;
+  }
+}

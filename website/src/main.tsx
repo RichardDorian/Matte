@@ -8,6 +8,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import matteIntro from "./assets/matte-intro.svg";
 import "./i18n";
 import "./style.css";
 
@@ -15,9 +16,11 @@ function Home() {
   const { t, i18n } = useTranslation();
 
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-3xl font-bold">{t("title")}</h1>
-      <label className="mt-6 block">
+    <main className="intro">
+      <div className="signal" aria-hidden="true" />
+      <img className="mark" src={matteIntro} alt={t("title")} />
+      <p className="caption">{t("caption")}</p>
+      <label className="language">
         {t("language")}{" "}
         <select
           value={i18n.language}
