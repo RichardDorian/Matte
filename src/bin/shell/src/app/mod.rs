@@ -34,6 +34,7 @@ mod host;
 mod keyboard_view;
 mod live_view;
 mod music;
+mod now_playing;
 mod player;
 mod preview;
 mod setup;
@@ -53,6 +54,7 @@ pub use host::*;
 use keyboard_view::*;
 use live_view::*;
 use music::*;
+use now_playing::*;
 use player::*;
 use preview::*;
 use sleep_timer::*;
@@ -733,6 +735,15 @@ impl Shell {
             }
             Effect::QuickTimerChoose(i) => self.set_sleep_timer(i),
             Effect::SleepSoon(now) => self.sleep_soon(now),
+            Effect::PlayPause | Effect::Play | Effect::Pause
+                if self.music_control(match effect {
+                    Effect::Play => MusicControl::Play,
+                    Effect::Pause => MusicControl::Pause,
+                    _ => MusicControl::PlayPause,
+                }) =>
+            {
+                self.show_controls();
+            }
             Effect::PlayPause => {
                 let cmd = if self.player.state == Some(PlaybackState::Playing) {
                     PlayerCommand::Pause
@@ -761,11 +772,17 @@ impl Shell {
             Effect::PlayerPick(b, row) => self.pick(b, row),
             Effect::Zap(d) => self.zap(d),
             Effect::Tune(i) => self.tune(i),
-            Effect::StopPlayback => self.stop_playback(),
+            Effect::StopPlayback => {
+                if !self.music_control(MusicControl::Stop) {
+                    self.stop_playback();
+                }
+            }
             Effect::LeavePlayer => self.nav.leave_player(),
             Effect::OpenPlayer => self.nav.open_player(),
             Effect::LyricsFocus => self.lyrics_focus(),
-            Effect::Skip(d) => self.music_skip(d),
+            Effect::Skip(d) => {
+                self.music_control(MusicControl::Skip(d));
+            }
             Effect::Sleep => self.sleep(true),
             Effect::PowerButton => match self.store.get().power_button {
                 PowerButton::Sleep => self.apply(Effect::Sleep),
@@ -1225,6 +1242,7 @@ impl Shell {
             self.live_next_tick(),
             self.stats.next_at,
             self.sleep_timer_next(),
+            self.now_playing_next(),
         ]
         .into_iter()
         .flatten()
@@ -1284,6 +1302,7 @@ impl Shell {
         }
         changed |= self.live_tick(now);
         changed |= self.sleep_timer_tick(now);
+        self.now_playing_tick();
         self.stats_tick(now);
         let saver = self.store.get().screen_saver_minutes;
         let playing = self.watching();

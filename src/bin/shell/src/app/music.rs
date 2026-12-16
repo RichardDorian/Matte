@@ -307,9 +307,20 @@ fn make_art(path: &str, scale: f32) -> Result<[Pixels; 6], String> {
     ])
 }
 
-/// The music that plays.
+/// Where the music that plays comes from. Its screens (the player's, Home's
+/// pill, Quick settings' card) and the media keys are the same for each:
+/// they read a `NowPlayingView` and send a `MusicControl`.
 #[derive(Debug)]
-pub(super) struct MusicSession {
+pub(super) enum MusicSource {
+    /// The shell's queue of URLs, played by the player (`PlayMusic`).
+    Queue(QueueSession),
+    /// Music an app plays itself (`NowPlaying`, decision 0062).
+    App(AppSession),
+}
+
+/// The shell's queue.
+#[derive(Debug)]
+pub(super) struct QueueSession {
     /// The run of the app that asked: told how it goes while it runs.
     owner: u64,
     pub(super) queue: Queue,
@@ -319,9 +330,46 @@ pub(super) struct MusicSession {
     probing: Option<(u64, usize)>,
 }
 
+/// What the viewer can ask of the music that plays.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Can {
+    pub(super) previous: bool,
+    pub(super) next: bool,
+    pub(super) shuffle: bool,
+    pub(super) repeat: bool,
+    /// To another piece of the queue.
+    pub(super) jump: bool,
+    pub(super) seek: bool,
+}
+
+/// The music that plays as its screens show it, whatever plays it.
+pub(super) struct NowPlayingView<'a> {
+    /// The pieces in the order they play, and whether each is the one on.
+    pub(super) queue: Vec<(&'a MusicItem, bool)>,
+    pub(super) shuffle: bool,
+    pub(super) repeat: Repeat,
+    pub(super) can: Can,
+}
+
+/// What the viewer asks of the music, from its buttons or the media keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum MusicControl {
+    PlayPause,
+    Play,
+    Pause,
+    /// Next (1) or Previous (-1).
+    Skip(i32),
+    /// To the queue's `n`th piece, in the order they play.
+    Jump(usize),
+    Seek(u64),
+    Shuffle,
+    Repeat,
+    Stop,
+}
+
 #[derive(Default)]
 pub(super) struct MusicView {
-    pub(super) session: Option<MusicSession>,
+    pub(super) session: Option<MusicSource>,
     /// What is on, as shown: the app's word and the file's.
     pub(super) tags: MusicTags,
     pub(super) art: Option<Art>,
@@ -337,6 +385,8 @@ pub(super) struct MusicView {
     /// The line the viewer is on in them, and since when: after a moment
     /// they follow the music again.
     lyrics_moved: Option<(usize, Instant)>,
+    /// The app run told `stop`, until the viewer acts in it again.
+    pub(super) stopped: super::now_playing::Stopped,
 }
 
 /// The lyrics follow the music again this long after the viewer moved in
@@ -386,6 +436,61 @@ pub(super) fn wrapped(text: &str) -> Vec<String> {
     out
 }
 
+impl MusicView {
+    /// The shell's queue, when it is what plays.
+    pub(super) fn queue(&self) -> Option<&QueueSession> {
+        match &self.session {
+            Some(MusicSource::Queue(q)) => Some(q),
+            _ => None,
+        }
+    }
+
+    pub(super) fn queue_mut(&mut self) -> Option<&mut QueueSession> {
+        match &mut self.session {
+            Some(MusicSource::Queue(q)) => Some(q),
+            _ => None,
+        }
+    }
+
+    /// The music that plays, as its screens show it.
+    pub(super) fn now_playing(&self) -> Option<NowPlayingView<'_>> {
+        match self.session.as_ref()? {
+            MusicSource::Queue(s) => {
+                let many = s.queue.items.len() > 1;
+                Some(NowPlayingView {
+                    queue: s.queue.in_order().collect(),
+                    shuffle: s.queue.shuffle,
+                    repeat: s.queue.repeat,
+                    can: Can {
+                        previous: many,
+                        next: many,
+                        shuffle: many,
+                        repeat: true,
+                        jump: many,
+                        seek: true,
+                    },
+                })
+            }
+            MusicSource::App(a) => {
+                let c = a.state.can;
+                Some(NowPlayingView {
+                    queue: a.in_order(),
+                    shuffle: a.state.shuffle,
+                    repeat: a.repeat(),
+                    can: Can {
+                        previous: c.previous,
+                        next: c.next,
+                        shuffle: c.shuffle,
+                        repeat: c.repeat,
+                        jump: c.jump,
+                        seek: c.seek,
+                    },
+                })
+            }
+        }
+    }
+}
+
 impl Shell {
     /// Music plays, on the player's screen or behind another.
     pub(super) fn music_on(&self) -> bool {
@@ -426,12 +531,12 @@ impl Shell {
             return self.music_news(owner, ended(Some("Nothing to play".into())));
         }
         log::info!("music: {} pieces, from {}", req.items.len(), req.start);
-        self.music.session = Some(MusicSession {
+        self.music.session = Some(MusicSource::Queue(QueueSession {
             owner,
             queue: Queue::new(req.items, req.start),
             failures: 0,
             probing: None,
-        });
+        }));
         if self.music_open(req.start_ms) {
             self.nav.open_player();
             self.music_probe();
@@ -440,13 +545,7 @@ impl Shell {
 
     /// Open the queue's piece. Whether it could.
     fn music_open(&mut self, start_ms: u64) -> bool {
-        let Some(item) = self
-            .music
-            .session
-            .as_ref()
-            .and_then(|s| s.queue.item())
-            .cloned()
-        else {
+        let Some(item) = self.music.queue().and_then(|s| s.queue.item()).cloned() else {
             return false;
         };
         let url = player_url(&item.url);
@@ -469,7 +568,7 @@ impl Shell {
 
     /// Say what is on: the app's word, and the file's (`file`).
     fn music_show(&mut self, file: &MusicTags) {
-        let Some(item) = self.music.session.as_ref().and_then(|s| s.queue.item()) else {
+        let Some(item) = self.music.queue().and_then(|s| s.queue.item()) else {
             return;
         };
         self.music_tags(merged(&item.tags, file));
@@ -477,7 +576,7 @@ impl Shell {
     }
 
     /// The piece on is this.
-    fn music_tags(&mut self, tags: MusicTags) {
+    pub(super) fn music_tags(&mut self, tags: MusicTags) {
         if tags.lyrics != self.music.tags.lyrics {
             self.music.lyrics = matte_media::lyrics::parse(&tags.lyrics);
             self.music.lyrics_moved = None;
@@ -487,7 +586,7 @@ impl Shell {
 
     /// Put what the queue's piece is into words.
     fn music_words(&mut self) {
-        let Some(item) = self.music.session.as_ref().and_then(|s| s.queue.item()) else {
+        let Some(item) = self.music.queue().and_then(|s| s.queue.item()) else {
             return;
         };
         let tags = &self.music.tags;
@@ -529,7 +628,7 @@ impl Shell {
             return;
         }
         self.music_tags(merged(&self.music.tags, &found));
-        if let Some(s) = self.music.session.as_mut() {
+        if let Some(MusicSource::Queue(s)) = &mut self.music.session {
             let i = s.queue.index();
             if let Some(item) = s.queue.items.get_mut(i) {
                 // For the queue's list, and when it plays again.
@@ -687,7 +786,7 @@ impl Shell {
             self.music_failed("This isn't music".into());
             return false;
         }
-        if let Some(s) = self.music.session.as_mut() {
+        if let Some(s) = self.music.queue_mut() {
             s.failures = 0;
             let i = s.queue.index();
             if let Some(item) = s.queue.items.get_mut(i) {
@@ -697,8 +796,7 @@ impl Shell {
         self.music_show(&info.tags);
         let own = self
             .music
-            .session
-            .as_ref()
+            .queue()
             .and_then(|s| s.queue.item())
             .and_then(|i| i.cover.clone());
         self.music_art(own.or_else(|| info.cover.clone()));
@@ -708,7 +806,7 @@ impl Shell {
 
     /// Tell the player what follows the piece on, for no gap between them.
     pub(super) fn music_preload(&mut self) {
-        let Some(s) = &self.music.session else { return };
+        let Some(s) = &self.music.queue() else { return };
         let mut after = s.queue.clone();
         let input = after
             .ended()
@@ -735,7 +833,7 @@ impl Shell {
         self.player.title = title;
         self.player.position_ms = 0;
         self.player.seeking.reset();
-        if let Some(s) = self.music.session.as_mut() {
+        if let Some(s) = self.music.queue_mut() {
             s.queue.ended();
         }
         self.music_opened(&info);
@@ -744,7 +842,7 @@ impl Shell {
     }
 
     /// Show the cover at `path` (None: there is none).
-    fn music_art(&mut self, path: Option<String>) {
+    pub(super) fn music_art(&mut self, path: Option<String>) {
         if path.is_some() && path == self.music.art_path {
             return;
         }
@@ -813,12 +911,12 @@ impl Shell {
                 ..Default::default()
             })
             .collect();
-        self.music.session = Some(MusicSession {
+        self.music.session = Some(MusicSource::Queue(QueueSession {
             owner: 0,
             queue: Queue::new(items, 2),
             failures: 0,
             probing: None,
-        });
+        }));
         let info = MediaInfo {
             uri: "file:///run/media/sda1/Copper Coast/3.flac".into(),
             title: String::new(),
@@ -896,7 +994,7 @@ impl Shell {
     /// Ask for the tags of the next piece of the queue that has no title
     /// yet, one at a time: the queue's list fills in.
     fn music_probe(&mut self) {
-        let Some(s) = self.music.session.as_mut() else {
+        let Some(MusicSource::Queue(s)) = &mut self.music.session else {
             return;
         };
         let from = s.probing.take().map_or(0, |(_, i)| i + 1);
@@ -914,7 +1012,7 @@ impl Shell {
 
     /// The answer to `music_probe`.
     pub(super) fn music_probed(&mut self, id: u64, tags: MusicTags, duration_ms: u64) {
-        let Some(s) = self.music.session.as_mut() else {
+        let Some(s) = self.music.queue_mut() else {
             return;
         };
         let Some((_, i)) = s.probing.filter(|p| p.0 == id) else {
@@ -933,7 +1031,7 @@ impl Shell {
 
     /// The piece played to its end.
     pub(super) fn music_ended(&mut self) {
-        let more = self.music.session.as_mut().is_some_and(|s| s.queue.ended());
+        let more = self.music.queue_mut().is_some_and(|s| s.queue.ended());
         if more {
             self.music_open(0);
         } else {
@@ -943,7 +1041,7 @@ impl Shell {
 
     /// The piece can't be played: the next one, unless none can.
     pub(super) fn music_failed(&mut self, message: String) {
-        let Some(s) = self.music.session.as_mut() else {
+        let Some(s) = self.music.queue_mut() else {
             return;
         };
         s.failures += 1;
@@ -957,10 +1055,46 @@ impl Shell {
         }
     }
 
+    /// What the viewer asks of the music, from its buttons or the media
+    /// keys: whether its source took it. What it doesn't take (play, pause,
+    /// seek and stop of the queue) is the player's, as for any title.
+    pub(super) fn music_control(&mut self, c: MusicControl) -> bool {
+        match (&self.music.session, c) {
+            (None, _) => false,
+            (Some(MusicSource::App(_)), c) => {
+                self.now_playing_control(c);
+                true
+            }
+            (Some(MusicSource::Queue(_)), c) => match c {
+                MusicControl::Skip(d) => {
+                    self.music_skip(d);
+                    true
+                }
+                MusicControl::Jump(n) => {
+                    self.music_jump(n);
+                    true
+                }
+                MusicControl::Shuffle => {
+                    self.music_shuffle();
+                    true
+                }
+                MusicControl::Repeat => {
+                    self.music_repeat();
+                    true
+                }
+                MusicControl::PlayPause
+                | MusicControl::Play
+                | MusicControl::Pause
+                | MusicControl::Seek(_)
+                | MusicControl::Stop => false,
+            },
+        }
+    }
+
     /// Next (1) or Previous (-1).
-    pub(super) fn music_skip(&mut self, d: i32) {
+    fn music_skip(&mut self, d: i32) {
         let restart = d < 0 && self.player.position_ms > PREVIOUS_RESTARTS_MS;
-        let Some(s) = self.music.session.as_mut() else {
+        let Some(s) = self.music.queue_mut() else {
             return;
         };
         let moved = if d > 0 {
@@ -976,14 +1110,14 @@ impl Shell {
     }
 
     /// OK on the queue's `n`th row.
-    pub(super) fn music_jump(&mut self, n: usize) {
-        if self.music.session.as_mut().is_some_and(|s| s.queue.jump(n)) {
+    fn music_jump(&mut self, n: usize) {
+        if self.music.queue_mut().is_some_and(|s| s.queue.jump(n)) {
             self.music_open(0);
         }
     }
 
-    pub(super) fn music_shuffle(&mut self) {
-        if let Some(s) = self.music.session.as_mut() {
+    fn music_shuffle(&mut self) {
+        if let Some(s) = self.music.queue_mut() {
             let on = !s.queue.shuffle;
             s.queue
                 .set_shuffle(on, matte_media::video::mono_ns().unsigned_abs());
@@ -991,8 +1125,8 @@ impl Shell {
         }
     }
 
-    pub(super) fn music_repeat(&mut self) {
-        if let Some(s) = self.music.session.as_mut() {
+    fn music_repeat(&mut self) {
+        if let Some(s) = self.music.queue_mut() {
             s.queue.repeat = match s.queue.repeat {
                 Repeat::Off => Repeat::All,
                 Repeat::All => Repeat::One,
@@ -1004,17 +1138,23 @@ impl Shell {
 
     /// The music is over: its app hears it.
     pub(super) fn music_over(&mut self, error: Option<String>) {
+        if self.music.app().is_some() {
+            return self.now_playing_end(true);
+        }
         self.music.art_path = None;
         self.music.art = None;
-        if let Some(s) = self.music.session.take() {
-            log::info!("music: over");
-            self.music_news(s.owner, ended(error));
+        match self.music.session.take() {
+            Some(MusicSource::Queue(s)) => {
+                log::info!("music: over");
+                self.music_news(s.owner, ended(error));
+            }
+            Some(MusicSource::App(_)) | None => {}
         }
     }
 
     /// Where the piece on is, for the app that asked.
     pub(super) fn music_progress(&mut self, position_ms: u64, duration_ms: u64, paused: bool) {
-        if let Some(s) = &self.music.session {
+        if let Some(s) = &self.music.queue() {
             let news = MusicEvent::Progress {
                 index: s.queue.index(),
                 position_ms,
@@ -1034,7 +1174,7 @@ impl Shell {
     /// `volume` goes (pulled out, or its disc is being ejected): the music
     /// from it stops.
     pub(super) fn music_volume_gone(&mut self, volume: &Volume) {
-        let Some(item) = self.music.session.as_ref().and_then(|s| s.queue.item()) else {
+        let Some(item) = self.music.queue().and_then(|s| s.queue.item()) else {
             return;
         };
         let from_it = match &volume.state {
