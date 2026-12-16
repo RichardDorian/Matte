@@ -37,7 +37,7 @@ void i18n.use(initReactI18next).init({
         back: "Back to Matte",
         navStart: "Start",
         navFeatures: "Features",
-        navTry: "Try Matte",
+        navTry: "Try",
         navScreen: "Discover",
         caption: "An open-source TV OS",
         status: "Experimental project",

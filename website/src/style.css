@@ -69,43 +69,6 @@ body {
   outline-offset: 5px;
 }
 
-.tv-scroll {
-  position: relative;
-  height: 230vh;
-}
-.screen-anchor {
-  position: absolute;
-  top: calc(100% - 100vh);
-}
-.tv-stage {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-.tv-view {
-  position: relative;
-  width: 100%;
-  height: 100svh;
-}
-.tv-view canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.tv-fallback {
-  position: absolute;
-  width: 80%;
-  left: 10%;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.tv-fallback-hidden {
-  opacity: 0;
-}
 .intro {
   position: fixed;
   inset: 0;
@@ -118,7 +81,7 @@ body {
   animation: intro-out 0.6s 3s ease forwards;
 }
 .intro-mark {
-  width: min(420px, 72vw);
+  width: min(420px, 72vw, 300svh);
 }
 .signal {
   position: absolute;
@@ -262,11 +225,12 @@ body {
     padding: 20px;
   }
   .navigation img {
-    width: 80px;
+    width: 72px;
   }
   .navigation nav {
-    gap: 16px;
+    gap: 10px;
     font-size: 12px;
+    white-space: nowrap;
   }
   .navigation .nav-start,
   .navigation .nav-features {
@@ -274,5 +238,17 @@ body {
   }
   .language select {
     max-width: 68px;
+  }
+}
+
+@media (max-width: 360px) {
+  .navigation {
+    gap: 12px;
+  }
+  .navigation > a {
+    flex: none;
+  }
+  .language svg {
+    display: none;
   }
 }

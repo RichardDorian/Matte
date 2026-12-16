@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
-import matteIntro from "../assets/matte-intro.svg";
 import lockup from "../assets/lockup.svg";
-import { Television } from "../components/television";
+import matteIntro from "../assets/matte-intro.svg";
 import { Footer } from "../components/footer";
 import { LanguageSelect } from "../components/language-select";
 import { ProjectSections } from "../components/project-sections";
@@ -31,13 +30,9 @@ export function Home() {
           <LanguageSelect />
         </nav>
       </header>
-      <main className="tv-scroll" id="start">
-        <div className="tv-stage">
-          <Television alt={t("screenshot")} />
-        </div>
-        <div className="screen-anchor" id="screen" />
+      <main id="start">
+        <ProjectSections />
       </main>
-      <ProjectSections />
       <Footer />
     </>
   );
