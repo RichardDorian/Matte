@@ -12,7 +12,8 @@ const ID_NAME: usize = 16;
 const LIST_SIZE: usize = 80; // struct snd_ctl_elem_list
 const INFO_SIZE: usize = 272; // struct snd_ctl_elem_info
 const VALUE_SIZE: usize = 1224; // struct snd_ctl_elem_value
-const VALUE_DATA: usize = 72; // long integer[128]
+const VALUE_DATA: usize = 72; // long integer[128], or unsigned char data[512]
+const VALUE_BYTES: usize = 512;
 
 const IOCTL_ELEM_LIST: libc::c_ulong = 0xc050_5510;
 const IOCTL_ELEM_INFO: libc::c_ulong = 0xc110_5511;
@@ -24,14 +25,19 @@ const EVENT_SIZE: usize = 64; // struct snd_ctl_event
 
 pub const IFACE_CARD: i32 = 0;
 pub const IFACE_MIXER: i32 = 2;
+pub const IFACE_PCM: i32 = 3;
 pub const TYPE_BOOLEAN: i32 = 1;
 pub const TYPE_INTEGER: i32 = 2;
+pub const TYPE_BYTES: i32 = 4;
 
 /// One control element.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Elem {
     pub numid: u32,
     pub iface: i32,
+    /// The PCM device a control of the PCM interface belongs to ("ELD" of
+    /// an HDMI codec: the device that plays to that sink).
+    pub device: u32,
     pub name: String,
 }
 
@@ -126,6 +132,7 @@ impl Ctl {
                 Elem {
                     numid: u32_at(id, 0),
                     iface: u32_at(id, 4) as i32,
+                    device: u32_at(id, 8),
                     name: String::from_utf8_lossy(&name[..end]).into_owned(),
                 }
             })
@@ -152,6 +159,15 @@ impl Ctl {
         Ok((0..count.min(128) as usize)
             .map(|i| i64_at(&b, VALUE_DATA + 8 * i))
             .collect())
+    }
+
+    /// The value of a bytes control (an ELD): its first `count` bytes.
+    pub fn read_bytes(&self, numid: u32, count: u32) -> io::Result<Vec<u8>> {
+        let mut b = vec![0u8; VALUE_SIZE];
+        b[0..4].copy_from_slice(&numid.to_ne_bytes());
+        self.ioctl(IOCTL_ELEM_READ, &mut b)?;
+        let n = (count as usize).min(VALUE_BYTES);
+        Ok(b[VALUE_DATA..VALUE_DATA + n].to_vec())
     }
 
     /// The TLV data of a control (`<sound/tlv.h>`): for a volume, its
@@ -331,6 +347,9 @@ mod tests {
             let i = c.info(e.numid).unwrap();
             let v = if i.kind <= super::TYPE_INTEGER {
                 c.read(e.numid, i.count).unwrap()
+            } else if i.kind == super::TYPE_BYTES {
+                let b = c.read_bytes(e.numid, i.count).unwrap_or_default();
+                b.into_iter().map(i64::from).collect()
             } else {
                 vec![]
             };
@@ -345,6 +364,8 @@ mod tests {
         }
         let outs = crate::analog_outputs(std::path::Path::new("/proc/asound"));
         println!("{outs:#?}");
+        let pins = crate::hdmi_pins(std::path::Path::new("/proc/asound"));
+        println!("{pins:#?}");
     }
 }
 

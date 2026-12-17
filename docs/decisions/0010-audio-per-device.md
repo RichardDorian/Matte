@@ -53,6 +53,14 @@ output back to Auto.
 another HDMI port keeps its settings. Two identical devices plugged in at
 once get `#2`; two identical headsets used one at a time share settings.
 
+**HDMI on SoCs.** HD-Audio cards give each HDMI pin's ELD under
+`/proc/asound`; a SoC's HDMI codec (the Raspberry Pi's `vc4-hdmi`) gives
+it as an "ELD" control of its PCM device, with an "HDMI Jack". Both read
+the same, so a TV keeps its identity and settings on either. These outputs
+play PCM only, no passthrough (the formats they list still show). The
+Pi's HDMI takes IEC958 subframes alone: it is played through alsa-lib's
+`hdmi` device for `vc4-hdmi`, behind `plug`.
+
 **Which device plays.** Settings > Sound > Audio output: Auto (the device
 plugged in last; at boot a USB device counts as plugged in after HDMI) or a
 specific device, used whenever it is connected. The shell says "Sound on

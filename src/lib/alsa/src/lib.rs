@@ -1,7 +1,9 @@
 //! Audio outputs and the passthrough decision.
 //!
 //! The kernel exposes the ELD (EDID-Like Data: what the TV or AV receiver can
-//! decode) for every HDMI audio pin under `/proc/asound/cardN/eld#C.P`, USB
+//! decode) for every HD-Audio HDMI pin under `/proc/asound/cardN/eld#C.P`,
+//! and for the HDMI codecs of SoCs (the Raspberry Pi's `vc4-hdmi`) as an
+//! "ELD" control next to an "HDMI Jack", see [`hdmi_pins`]. USB
 //! audio devices (headsets, DACs) as cards with a `usbid`, and analog
 //! outputs (headphone jack, speakers, line out) through the card's jack
 //! controls, see [`analog_outputs`]. We read them,
@@ -105,9 +107,13 @@ fn bracket_hex(v: &str) -> Option<u32> {
     u32::from_str_radix(inner, 16).ok()
 }
 
-/// Parse the text form of an ELD as printed by the HDA driver.
+/// Parse the text form of an ELD: as the HDA driver prints it, or as a
+/// SoC's HDMI codec does (`eld#N`: no "monitor_present" line, and nothing
+/// but the ELD's version and contents, only while a sink is there).
 pub fn parse_eld(text: &str) -> SinkCaps {
     let mut caps = SinkCaps::default();
+    let mut said_present = false;
+    let mut eld_version = 0;
     // Per SAD: coding type, its name, channels, rates, bits, max bit rate.
     type Sad = (u32, String, u32, Vec<u32>, Vec<u32>, Option<u32>);
     let mut sads: std::collections::BTreeMap<u32, Sad> = Default::default();
@@ -118,12 +124,16 @@ pub fn parse_eld(text: &str) -> SinkCaps {
         };
         let value = value.trim();
         match key {
-            "monitor_present" => caps.monitor_present = value == "1",
+            "monitor_present" => {
+                said_present = true;
+                caps.monitor_present = value == "1"
+            }
+            "eld_version" => eld_version = bracket_hex(value).unwrap_or(0),
             "monitor_name" => caps.monitor_name = value.to_string(),
             "manufacture_id" => caps.manufacturer = hex(value),
             "product_id" => caps.product = hex(value),
             "connection_type" => caps.connection = value.to_string(),
-            "aud_synch_delay" => caps.latency_ms = value.parse().ok().filter(|&ms: &u32| ms > 0),
+            "aud_synch_delay" | "audio_sync_delay" => caps.latency_ms = value.parse().ok().filter(|&ms: &u32| ms > 0),
             "speakers" => {
                 caps.speakers = value
                     .split(']')
@@ -173,6 +183,106 @@ pub fn parse_eld(text: &str) -> SinkCaps {
             name: coding_type_label(coding)
                 .map(str::to_string)
                 .unwrap_or(label),
+            channels,
+            rates: rates.clone(),
+            bits,
+            max_kbps,
+        });
+        if coding == 1 {
+            caps.pcm_max_channels = caps.pcm_max_channels.max(channels);
+            for r in rates {
+                if !caps.pcm_rates.contains(&r) {
+                    caps.pcm_rates.push(r);
+                }
+            }
+        } else if let Some(name) = coding_type_name(coding) {
+            if !caps.bitstreams.iter().any(|b| b == name) {
+                caps.bitstreams.push(name.to_string());
+            }
+        }
+    }
+    caps.pcm_rates.sort_unstable();
+    if !said_present {
+        caps.monitor_present = eld_version != 0;
+    }
+    caps
+}
+
+/// Sample rates of bits 0..=6 of a Short Audio Descriptor's second byte.
+const SAD_RATES: [u32; 7] = [32000, 44100, 48000, 88200, 96000, 176400, 192000];
+
+/// Speakers of bits 0..=7 of an ELD's speaker allocation byte, as the
+/// kernel names them.
+const SPEAKERS: [&str; 8] = [
+    "FL/FR", "LFE", "FC", "RL/RR", "RC", "FLC/FRC", "RLC/RRC", "FLW/FRW",
+];
+
+/// Parse an ELD as the HDMI codec's "ELD" control holds it (the bytes the
+/// HD-Audio driver prints as text, see [`parse_eld`]): a 4-byte header,
+/// then the baseline block (monitor name, then 3-byte Short Audio
+/// Descriptors). All zeros, or anything the kernel would call invalid,
+/// gives a sink with no monitor.
+pub fn parse_eld_bytes(b: &[u8]) -> SinkCaps {
+    let mut caps = SinkCaps::default();
+    // Version 2 (CEA-861-D) is the only one with a baseline block.
+    if b.len() < 20 || b[0] >> 3 != 2 {
+        return caps;
+    }
+    let mnl = (b[4] & 0x1f) as usize;
+    let sad_count = (b[5] >> 4) as usize;
+    let end = 20 + mnl + 3 * sad_count;
+    if mnl > 16 || b.len() < end {
+        return caps;
+    }
+    caps.monitor_present = true;
+    caps.connection = match (b[5] >> 2) & 3 {
+        0 => "HDMI",
+        1 => "DisplayPort",
+        _ => "",
+    }
+    .into();
+    // In 2 ms units; 0: not given.
+    caps.latency_ms = Some(u32::from(b[6]) * 2).filter(|&ms| ms > 0);
+    caps.speakers = SPEAKERS
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| b[7] & (1 << i) != 0)
+        .map(|(_, s)| s.to_string())
+        .collect();
+    // Little-endian, as the HD-Audio driver reads them: the same sink gets
+    // the same identity on either kind of card.
+    caps.manufacturer = u32::from(u16::from_le_bytes([b[16], b[17]]));
+    caps.product = u32::from(u16::from_le_bytes([b[18], b[19]]));
+    caps.monitor_name = String::from_utf8_lossy(&b[20..20 + mnl])
+        .trim_end_matches(['\0', ' '])
+        .to_string();
+    for sad in b[20 + mnl..end].chunks_exact(3) {
+        let coding = u32::from((sad[0] >> 3) & 0x0f);
+        let channels = u32::from(sad[0] & 7) + 1;
+        let rates: Vec<u32> = SAD_RATES
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| sad[1] & (1 << i) != 0)
+            .map(|(_, r)| *r)
+            .collect();
+        let (bits, max_kbps) = match coding {
+            1 => (
+                [16, 20, 24]
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(i, _)| sad[2] & (1 << i) != 0)
+                    .map(|(_, b)| b)
+                    .collect(),
+                None,
+            ),
+            // AC-3 to ATRAC: the maximum bit rate, in 8 kb/s units.
+            2..=8 => (vec![], Some(u32::from(sad[2]) * 8).filter(|&k| k > 0)),
+            _ => (vec![], None),
+        };
+        caps.formats.push(FormatCaps {
+            name: coding_type_label(coding)
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("format {coding}")),
             channels,
             rates: rates.clone(),
             bits,
@@ -340,8 +450,14 @@ pub fn decide(
 #[derive(Debug, Clone)]
 pub struct HdmiPin {
     pub card: u32,
+    /// Where its ELD was read: `/proc/asound/cardN/eld#C.P` (HD-Audio) or
+    /// `/dev/snd/controlCN` (a SoC's HDMI codec).
     pub eld_path: PathBuf,
     pub caps: SinkCaps,
+    /// The ALSA device that plays to it, when the card says which (a SoC's
+    /// HDMI codec); `None` for HD-Audio, whose pins are matched to PCM
+    /// devices by their jacks, see [`connected_hdmi_pcms`].
+    pub pcm: Option<String>,
 }
 
 impl HdmiPin {
@@ -824,34 +940,152 @@ pub fn hdmi_pins(proc_asound: &Path) -> Vec<HdmiPin> {
         let Ok(files) = std::fs::read_dir(card.path()) else {
             continue;
         };
-        for f in files.flatten() {
-            if !f.file_name().to_string_lossy().starts_with("eld#") {
-                continue;
+        let elds: Vec<_> = files
+            .flatten()
+            .filter(|f| f.file_name().to_string_lossy().starts_with("eld#"))
+            .collect();
+        let driver = || card_drivers(proc_asound).remove(&n).unwrap_or_default();
+        let card_name = names.get(&n).cloned().unwrap_or_default();
+        if elds.is_empty() {
+            // No ELD files: a SoC's HDMI codec may still give its ELD as
+            // a control (kernels before its file).
+            if !card.path().join("usbid").exists() {
+                let driver = driver();
+                let mut found = control_pins(n, &driver);
+                for p in &mut found {
+                    p.caps.card = card_name.clone();
+                }
+                pins.extend(found);
             }
+            continue;
+        }
+        for f in elds {
+            let file = f.file_name().to_string_lossy().into_owned();
+            let id = file.trim_start_matches("eld#");
             if let Ok(text) = std::fs::read_to_string(f.path()) {
                 let mut caps = parse_eld(&text);
+                // eld#N: a SoC's HDMI codec, for its PCM device N.
+                if let (false, Ok(device)) = (id.contains('.'), id.parse::<u32>()) {
+                    if caps.monitor_present {
+                        caps.card = card_name.clone();
+                        let mut pin = soc_pin(n, &driver(), device, caps);
+                        pin.eld_path = f.path();
+                        pins.push(pin);
+                    }
+                    continue;
+                }
                 if caps.monitor_present {
                     caps.card = names.get(&n).cloned().unwrap_or_default();
                     // eld#C.P: pin P of codec C.
-                    let codec = f
-                        .file_name()
-                        .to_string_lossy()
-                        .trim_start_matches("eld#")
-                        .split('.')
-                        .next()
-                        .unwrap_or("0")
-                        .to_string();
+                    let codec = id.split('.').next().unwrap_or("0").to_string();
                     caps.chip = codec_name(proc_asound, n, &codec);
                     pins.push(HdmiPin {
                         card: n,
                         eld_path: f.path(),
                         caps,
+                        pcm: None,
                     });
                 }
             }
         }
     }
     pins
+}
+
+/// Card drivers from /proc/asound/cards: " 0 [vc4hdmi  ]: vc4-hdmi - vc4-hdmi".
+fn card_drivers(proc_asound: &Path) -> std::collections::HashMap<u32, String> {
+    let text = std::fs::read_to_string(proc_asound.join("cards")).unwrap_or_default();
+    text.lines()
+        .filter_map(|l| {
+            let (n, rest) = l.trim_start().split_once(' ')?;
+            let driver = rest.split_once("]: ")?.1.split_once(" - ")?.0;
+            Some((n.parse().ok()?, driver.trim().to_string()))
+        })
+        .collect()
+}
+
+/// The HDMI pins of a card whose HDMI codec publishes its sink as controls
+/// (ASoC's hdmi-codec: an "ELD" bytes control per PCM device, an
+/// "HDMI Jack"), connected ones only.
+fn control_pins(card: u32, driver: &str) -> Vec<HdmiPin> {
+    let Ok(c) = ctl::Ctl::open(card) else {
+        return vec![];
+    };
+    let Ok(elems) = c.list() else { return vec![] };
+    let is_on = |numid| c.read(numid, 1).ok().and_then(|v| v.first().copied()) != Some(0);
+    let jacks: Vec<bool> = elems
+        .iter()
+        .filter(|e| e.iface == ctl::IFACE_CARD && e.name.ends_with(" Jack"))
+        .filter(|e| e.name.contains("HDMI") || e.name.contains("DP"))
+        .map(|e| is_on(e.numid))
+        .collect();
+    let jack = (!jacks.is_empty()).then(|| jacks.iter().any(|&on| on));
+    elems
+        .iter()
+        .filter(|e| e.iface == ctl::IFACE_PCM && e.name == "ELD")
+        .filter_map(|e| {
+            let info = c.info(e.numid).ok()?;
+            if info.kind != ctl::TYPE_BYTES {
+                return None;
+            }
+            let eld = c.read_bytes(e.numid, info.count).ok()?;
+            asoc_pin(card, driver, e.device, jack, &eld)
+        })
+        .collect()
+}
+
+/// An HDMI pin from a SoC codec's controls: `jack` is its HDMI jack (None:
+/// the card has none), `eld` its ELD control's bytes, `device` the PCM
+/// device the ELD control belongs to. `None` when nothing is connected.
+fn asoc_pin(
+    card: u32,
+    driver: &str,
+    device: u32,
+    jack: Option<bool>,
+    eld: &[u8],
+) -> Option<HdmiPin> {
+    let mut caps = parse_eld_bytes(eld);
+    match jack {
+        Some(false) => return None,
+        // A screen is there though its ELD isn't (yet, or it has no
+        // audio): an HDMI output with nothing known, as HD-Audio's
+        // "monitor_present 1, eld_valid 0".
+        Some(true) if !caps.monitor_present => {
+            caps = SinkCaps {
+                monitor_present: true,
+                connection: "HDMI".into(),
+                ..Default::default()
+            };
+        }
+        _ if !caps.monitor_present => return None,
+        _ => {}
+    }
+    let mut pin = soc_pin(card, driver, device, caps);
+    pin.eld_path = PathBuf::from(format!("/dev/snd/controlC{card}"));
+    Some(pin)
+}
+
+/// The HDMI pin of a SoC's codec (`driver`), playing through PCM `device`.
+fn soc_pin(card: u32, driver: &str, device: u32, mut caps: SinkCaps) -> HdmiPin {
+    caps.chip = Some(driver.to_string()).filter(|d| !d.is_empty());
+    // PCM only: passthrough (matte-playback's open_iec, bit for bit on hw:)
+    // is made for HD-Audio, and vc4-hdmi doesn't take its format. The
+    // formats stay listed, for diagnostics.
+    caps.bitstreams.clear();
+    let pcm = if driver == "vc4-hdmi" {
+        // The Raspberry Pi's HDMI takes IEC958 subframes only: alsa-lib's
+        // cards/vc4-hdmi.conf makes them ("hdmi" device 0), and plug
+        // converts rate and format in front of it.
+        format!("plug:'hdmi:CARD={card},DEV={device}'")
+    } else {
+        format!("hw:{card},{device}")
+    };
+    HdmiPin {
+        card,
+        eld_path: PathBuf::new(),
+        caps,
+        pcm: Some(pcm),
+    }
 }
 
 #[cfg(test)]
@@ -1030,6 +1264,152 @@ sad3_rates\t\t[0x1480] 48000 96000 192000
         assert_eq!(pcm_bit_choices(&SinkCaps::default()), vec![16, 24]);
     }
 
+    /// A Samsung TV's ELD as DRM builds it (vc4-hdmi's "ELD" control):
+    /// stereo LPCM up to 48 kHz, 6-channel AC-3 up to 640 kb/s.
+    fn tv_eld() -> Vec<u8> {
+        let mut b = vec![0x10, 0, 9, 0]; // version 2, baseline 9 dwords
+        b.extend([0x67, 0x20, 10, 0x01]); // CEA 3, name 7; 2 SADs, HDMI; 20 ms; FL/FR
+        b.extend([0; 8]); // port id
+        b.extend([0x4c, 0x2d, 0x2e, 0x0f]); // "SAM", product
+        b.extend(b"SAMSUNG");
+        b.extend([0x09, 0x07, 0x07]); // LPCM 2ch, 32-48 kHz, 16/20/24 bits
+        b.extend([0x15, 0x07, 0x50]); // AC-3 6ch, 32-48 kHz, 80 x 8 kb/s
+        b.resize(128, 0); // the control's whole size
+        b
+    }
+
+    #[test]
+    fn parses_a_soc_eld() {
+        let c = parse_eld_bytes(&tv_eld());
+        assert!(c.monitor_present);
+        assert_eq!(c.monitor_name, "SAMSUNG");
+        assert_eq!((c.manufacturer, c.product), (0x2d4c, 0x0f2e));
+        assert_eq!(c.connection, "HDMI");
+        assert_eq!(c.latency_ms, Some(20));
+        assert_eq!(c.speakers, vec!["FL/FR"]);
+        assert_eq!(c.pcm_max_channels, 2);
+        assert_eq!(c.pcm_rates, vec![32000, 44100, 48000]);
+        assert_eq!(c.bitstreams, vec!["ac3"]);
+        assert_eq!(c.formats[0].bits, vec![16, 20, 24]);
+        assert_eq!(
+            (
+                c.formats[1].name.as_str(),
+                c.formats[1].channels,
+                c.formats[1].max_kbps
+            ),
+            ("AC-3", 6, Some(640))
+        );
+        // Nothing connected: the control is all zeros.
+        assert!(!parse_eld_bytes(&[0; 128]).monitor_present);
+        // A name longer than an ELD allows, or cut short: invalid.
+        let mut long = tv_eld();
+        long[4] = 0x60 | 20;
+        assert!(!parse_eld_bytes(&long).monitor_present);
+        assert!(!parse_eld_bytes(&tv_eld()[..30]).monitor_present);
+    }
+
+    #[test]
+    fn raspberry_pi_hdmi_plays_through_alsa_libs_iec958_device() {
+        let pin = asoc_pin(0, "vc4-hdmi", 0, Some(true), &tv_eld()).unwrap();
+        assert_eq!(pin.pcm.as_deref(), Some("plug:'hdmi:CARD=0,DEV=0'"));
+        assert_eq!(pin.device_id(), "hdmi:2d4c0f2e:SAMSUNG");
+        // PCM only: AC-3 stays listed but isn't passed through.
+        assert!(pin.caps.bitstreams.is_empty());
+        assert_eq!(pin.caps.formats.len(), 2);
+        // Another SoC's HDMI codec: its own device, plugged by the player.
+        let other = asoc_pin(1, "rockchip-hdmi", 2, None, &tv_eld()).unwrap();
+        assert_eq!(other.pcm.as_deref(), Some("hw:1,2"));
+    }
+
+    /// /proc/asound/card0/eld#0 of a Raspberry Pi 3 on a Samsung TV.
+    const PI_ELD: &str = "monitor_name\t\tSAMSUNG
+connection_type\t\tHDMI
+eld_version\t\t[0x2] CEA-861D or below
+edid_version\t\t[0x3] CEA-861-B, C or D
+manufacture_id\t\t0x2d4c
+product_id\t\t0x71b4
+port_id\t\t\t0x0
+support_hdcp\t\t0
+support_ai\t\t1
+audio_sync_delay\t0
+speakers\t\t[0x2f] FL/FR LFE FC RL/RR FLC/FRC
+sad_count\t\t2
+sad0_coding_type\t[0x1] LPCM
+sad0_channels\t\t8
+sad0_rates\t\t[0x14e0] 32000 44100 48000 96000 192000
+sad0_bits\t\t[0xe] 16 20 24
+sad1_coding_type\t[0x2] AC-3
+sad1_channels\t\t6
+sad1_rates\t\t[0xe0] 32000 44100 48000
+sad1_max_bitrate\t640000
+";
+
+    #[test]
+    fn reads_a_soc_eld_file() {
+        let c = parse_eld(PI_ELD);
+        assert!(c.monitor_present);
+        assert_eq!(c.monitor_name, "SAMSUNG");
+        assert_eq!((c.manufacturer, c.product), (0x2d4c, 0x71b4));
+        assert_eq!(c.pcm_max_channels, 8);
+        assert_eq!(c.bitstreams, vec!["ac3"]);
+        // Nothing connected: no version (the file is empty).
+        assert!(!parse_eld("").monitor_present);
+        // HD-Audio's own line still decides for HD-Audio.
+        assert!(!parse_eld("monitor_present\t\t0\neld_version\t\t[0x2] CEA-861D or below\n").monitor_present);
+    }
+
+    #[test]
+    fn finds_the_raspberry_pis_hdmi_from_its_eld_file() {
+        let dir = std::env::temp_dir().join(format!("matte-alsa-pi-{}", std::process::id()));
+        let card = dir.join("card0");
+        std::fs::create_dir_all(&card).unwrap();
+        std::fs::write(
+            dir.join("cards"),
+            " 0 [vc4hdmi        ]: vc4-hdmi - vc4-hdmi\n                      vc4-hdmi\n",
+        )
+        .unwrap();
+        std::fs::write(card.join("eld#0"), PI_ELD).unwrap();
+        let pins = hdmi_pins(&dir);
+        assert_eq!(pins.len(), 1);
+        let p = &pins[0];
+        assert_eq!(p.pcm.as_deref(), Some("plug:'hdmi:CARD=0,DEV=0'"));
+        assert_eq!(p.device_id(), "hdmi:2d4c71b4:SAMSUNG");
+        assert_eq!(p.caps.chip.as_deref(), Some("vc4-hdmi"));
+        assert!(p.caps.bitstreams.is_empty());
+        // Unplugged: the file is empty, no output.
+        std::fs::write(card.join("eld#0"), "").unwrap();
+        assert!(hdmi_pins(&dir).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn soc_hdmi_follows_its_jack() {
+        let eld = tv_eld();
+        let zeros = [0u8; 128];
+        assert!(asoc_pin(0, "vc4-hdmi", 0, Some(false), &eld).is_none());
+        // A screen with no ELD (yet): an output with nothing known.
+        let bare = asoc_pin(0, "vc4-hdmi", 0, Some(true), &zeros).unwrap();
+        assert!(bare.caps.monitor_present && bare.caps.formats.is_empty());
+        // No jack to ask: the ELD alone says.
+        assert!(asoc_pin(0, "vc4-hdmi", 0, None, &zeros).is_none());
+        assert!(asoc_pin(0, "vc4-hdmi", 0, None, &eld).is_some());
+    }
+
+    #[test]
+    fn reads_card_drivers() {
+        let dir = std::env::temp_dir().join(format!("matte-alsa-drivers-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("cards"),
+            " 0 [vc4hdmi        ]: vc4-hdmi - vc4-hdmi\n                      vc4-hdmi\n 1 [Dock           ]: USB-Audio - WD15 Dock\n                      Dell-WD15-Dock\n",
+        )
+        .unwrap();
+        let d = card_drivers(&dir);
+        assert_eq!(d.get(&0).map(String::as_str), Some("vc4-hdmi"));
+        assert_eq!(d.get(&1).map(String::as_str), Some("USB-Audio"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn hdmi_sink_identity_comes_from_the_eld() {
         let text = format!("{ELD}manufacture_id\t\t0x4c2d\nproduct_id\t\t0xf71\n");
@@ -1037,6 +1417,7 @@ sad3_rates\t\t[0x1480] 48000 96000 192000
             card: 0,
             eld_path: PathBuf::from("eld#0.0"),
             caps: parse_eld(&text),
+            pcm: None,
         };
         assert_eq!(pin.device_id(), "hdmi:4c2d0f71:AVR-X2800H");
     }

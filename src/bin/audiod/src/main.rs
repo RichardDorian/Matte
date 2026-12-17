@@ -228,12 +228,17 @@ fn scan(
         } else {
             pin.caps.monitor_name.clone()
         };
-        let k = hdmi_used.entry(pin.card).or_default();
-        let pcms = hdmi_pcms
-            .entry(pin.card)
-            .or_insert_with(|| matte_alsa::connected_hdmi_pcms(pin.card));
-        let pcm = pcms.get(*k).map(|d| format!("hw:{},{d}", pin.card));
-        *k += 1;
+        // A SoC's HDMI codec names its device; HD-Audio pins take the
+        // card's connected HDMI PCM devices in turn.
+        let pcm = pin.pcm.clone().or_else(|| {
+            let k = hdmi_used.entry(pin.card).or_default();
+            let pcms = hdmi_pcms
+                .entry(pin.card)
+                .or_insert_with(|| matte_alsa::connected_hdmi_pcms(pin.card));
+            let pcm = pcms.get(*k).map(|d| format!("hw:{},{d}", pin.card));
+            *k += 1;
+            pcm
+        });
         outputs.push(output(
             policy,
             settings,
