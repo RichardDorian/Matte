@@ -259,3 +259,20 @@ fn the_subtitle_sample_shows_the_chosen_style() {
     assert!(yellow > 2000, "yellow text: {yellow} px");
     assert!(black > 20000, "a black box: {black} px");
 }
+
+#[test]
+fn a_new_audio_device_is_set_up_a_question_at_a_time() {
+    // The receiver's setup, as the shell's notification opens it: speakers,
+    // 5.1, the left surround behind the viewer, then the test step.
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settings-render");
+    render(
+        "speaker-setup",
+        "audio-demo open:settings:speakers/hdmi:110c2f00:AVR-X2800H \
+         down ok down down down ok down down down down ok down down ok \
+         up up up up ok",
+    );
+    let saved = std::fs::read_to_string(dir.join("data-speaker-setup/settings.toml")).unwrap();
+    assert!(saved.contains("layout = \"5.1\""), "{saved}");
+    assert!(saved.contains("surround-left = \"behind-left\""), "{saved}");
+    assert!(saved.contains("pcm_channels = 6"), "{saved}");
+}

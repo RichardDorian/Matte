@@ -17,6 +17,9 @@ already has, with its reasons (decisions 0004, 0013, 0025 and others).
 | Updates | always | Automatic updates, on (decision 0054) |
 | Done | always | **Go to Home** |
 
+A new audio device's setup has the same screen, with its own steps
+(decision 0066).
+
 **Settings' own rows.** Each step's rows are taken from the Settings page
 it is about (`rows/setup.rs` keeps the rows it wants by what OK does on
 them), so a setting still lives in one place (decision 0019) and setup opens

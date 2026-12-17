@@ -36,6 +36,11 @@ pub(super) enum ChoiceKind {
     VpnRemove(String),
     /// Which system updates the box takes (decision 0054).
     UpdateChannel,
+    /// The open audio device: headphones or speakers (decision 0066).
+    SpeakerKind,
+    SpeakerLayout,
+    /// Where one of its speakers is.
+    SpeakerPlace(Speaker),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -69,6 +74,9 @@ pub(super) enum ChoiceValue {
         hz: Option<f64>,
         mode: Mode,
     },
+    SpeakerKind(SpeakerKind),
+    SpeakerLayout(SpeakerLayout),
+    SpeakerPlace(SpeakerPosition),
     WifiConnect,
     WifiDisconnect,
     WifiForget,
@@ -307,6 +315,14 @@ impl Settings {
             .audio_page
             .as_ref()
             .and_then(|id| self.audio.as_ref()?.outputs.iter().find(|o| &o.id == id));
+        // The open device, on its page or in its setup (decision 0066).
+        let speakers = self.open_device().map(|id| {
+            let out = self
+                .audio
+                .as_ref()
+                .and_then(|a| a.outputs.iter().find(|o| o.id == id));
+            (s.audio_device(&id).speakers(), out)
+        });
         // Listed once: the options and the current one both need it.
         let audio_list = if kind == ChoiceKind::AudioOutput {
             self.audio_device_list()
@@ -490,6 +506,60 @@ impl Settings {
                         .collect(),
                 )
             }
+            ChoiceKind::SpeakerKind => (
+                "Type",
+                "What it is, so sound fits it.",
+                SpeakerKind::ALL
+                    .into_iter()
+                    .map(|k| {
+                        opt(
+                            k.label(),
+                            k.description().into(),
+                            None,
+                            ChoiceValue::SpeakerKind(k),
+                        )
+                    })
+                    .collect(),
+            ),
+            ChoiceKind::SpeakerLayout => {
+                let out = speakers.as_ref().and_then(|s| s.1);
+                (
+                    "Speakers",
+                    "How many speakers it has. Sound gets as many channels.",
+                    SpeakerLayout::ALL
+                        .into_iter()
+                        .map(|l| {
+                            opt(
+                                l.label(),
+                                speaker_layout_description(l, out),
+                                None,
+                                ChoiceValue::SpeakerLayout(l),
+                            )
+                        })
+                        .collect(),
+                )
+            }
+            ChoiceKind::SpeakerPlace(sp) => (
+                sp.label(),
+                "Where this speaker is in the room.",
+                SpeakerPosition::ALL
+                    .into_iter()
+                    .map(|p| {
+                        let d = if p == sp.default_position() {
+                            match sp {
+                                Speaker::Subwoofer => "Where a subwoofer usually is.".into(),
+                                _ => format!(
+                                    "Where a {} speaker usually is.",
+                                    sp.label().to_lowercase()
+                                ),
+                            }
+                        } else {
+                            String::new()
+                        };
+                        opt(p.label(), d, None, ChoiceValue::SpeakerPlace(p))
+                    })
+                    .collect(),
+            ),
             ChoiceKind::Codec => {
                 let codecs = pcm.map(|o| o.codecs.clone()).unwrap_or_default();
                 let auto = self.bt_auto_codec(&codecs);
@@ -728,6 +798,15 @@ impl Settings {
             ),
         };
         let current_value = match kind {
+            ChoiceKind::SpeakerKind => speakers
+                .as_ref()
+                .map(|s| ChoiceValue::SpeakerKind(s.0.kind)),
+            ChoiceKind::SpeakerLayout => speakers
+                .as_ref()
+                .map(|s| ChoiceValue::SpeakerLayout(s.0.layout)),
+            ChoiceKind::SpeakerPlace(sp) => speakers
+                .as_ref()
+                .map(|s| ChoiceValue::SpeakerPlace(s.0.position(sp))),
             ChoiceKind::Hdr => Some(ChoiceValue::Hdr(self.effective_hdr())),
             ChoiceKind::ToneMapping => Some(ChoiceValue::ToneMapping(s.tone_mapping)),
             ChoiceKind::SoftwareDecoding => {
@@ -853,6 +932,10 @@ impl Settings {
             }
             _ => String::new(),
         };
+        let kind_speaker = match &kind {
+            ChoiceKind::SpeakerPlace(sp) => Some(*sp),
+            _ => None,
+        };
         let page = self.choice_page(kind.clone());
         let Some(o) = page.options.get(i) else { return };
         if o.unavailable.is_some() {
@@ -879,6 +962,14 @@ impl Settings {
             ChoiceValue::PcmRate(v) => self.update_audio_device(move |d| d.pcm_rate = v),
             ChoiceValue::PcmBits(v) => self.update_audio_device(move |d| d.pcm_bits = v),
             ChoiceValue::PcmChannels(v) => self.update_audio_device(move |d| d.pcm_channels = v),
+            ChoiceValue::SpeakerKind(k) => self.update_audio_device(move |d| d.set_speaker_kind(k)),
+            ChoiceValue::SpeakerLayout(l) => {
+                self.update_audio_device(move |d| d.set_speaker_layout(l))
+            }
+            ChoiceValue::SpeakerPlace(at) => match kind_speaker {
+                Some(sp) => self.update_audio_device(move |d| d.set_speaker_position(sp, at)),
+                None => Ok(()),
+            },
             ChoiceValue::Codec(i) => {
                 let name = i.and_then(|i| {
                     let id = self.audio_page.as_ref()?;

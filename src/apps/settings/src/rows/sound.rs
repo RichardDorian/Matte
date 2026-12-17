@@ -91,12 +91,19 @@ impl Settings {
         }
     }
 
+    /// The audio device whose settings are open: its page, or its setup.
+    pub(crate) fn open_device(&self) -> Option<String> {
+        self.audio_page
+            .clone()
+            .or_else(|| self.speaker_setup.clone())
+    }
+
     /// Change the open device's settings.
     pub(crate) fn update_audio_device(
         &mut self,
         f: impl Fn(&mut matte_settings::AudioDevice) + Send + 'static,
     ) -> std::io::Result<()> {
-        let Some(id) = self.audio_page.clone() else {
+        let Some(id) = self.open_device() else {
             return Ok(());
         };
         self.store.update(move |s| {
@@ -290,6 +297,7 @@ impl Settings {
             None => "Give it a name of your own.".into(),
         }
         .into();
+        self.speaker_rows(&mut rows, &dev, out);
 
         // Bluetooth: how sound gets there (decision 0021).
         let bt = out.filter(|o| o.kind == OutputKind::Bluetooth && !o.codecs.is_empty());
@@ -389,6 +397,40 @@ impl Settings {
         r.tone = tone::DANGER;
         r.description = "Back to defaults next time it's plugged in.".into();
         rows.finish()
+    }
+
+    /// What the device is in the room (decision 0066): the setup's answers,
+    /// each its own setting.
+    fn speaker_rows(
+        &self,
+        rows: &mut Rows,
+        dev: &matte_settings::AudioDevice,
+        out: Option<&AudioOutput>,
+    ) {
+        let sp = dev.speakers();
+        let r = rows.push(
+            RowId::Choice(ChoiceKind::SpeakerKind),
+            "Type",
+            sp.kind.label(),
+        );
+        r.header = "IN THE ROOM".into();
+        r.description = if sp.confirmed {
+            sp.kind.description().into()
+        } else {
+            "Matte's guess from what the device reports.".into()
+        };
+        if sp.kind == SpeakerKind::Headphones {
+            return;
+        }
+        rows.push(
+            RowId::Choice(ChoiceKind::SpeakerLayout),
+            "Speakers",
+            sp.layout.label(),
+        )
+        .description = speaker_layout_description(sp.layout, out).into();
+        for s in sp.speakers() {
+            rows.push(RowId::SpeakerPlace(*s), s.label(), sp.position(*s).label());
+        }
     }
 
     /// Sample rate, bit depth and channels of a device's PCM. A setting the

@@ -136,6 +136,11 @@ impl Settings {
                 next.label = "Go to Home".into();
                 next.description = "More apps are in the App Store, on Home.".into();
             }
+            Step::SpeakerKind
+            | Step::SpeakerLayout
+            | Step::SpeakerPlaces
+            | Step::SpeakerTest
+            | Step::SpeakerDone => self.speaker_step_rows(step, &mut rows),
         }
         let (rows, ids) = rows.finish();
         (step.title().into(), rows, ids)
@@ -157,6 +162,83 @@ impl Settings {
                 Some(format!("Wi-Fi ({ssid})"))
             }
             _ => None,
+        }
+    }
+}
+
+impl Settings {
+    /// A device's setup (decision 0066): Continue keeps what it has; OK on
+    /// a choice saves it and goes on.
+    fn speaker_step_rows(&self, step: Step, rows: &mut Rows) {
+        let Some(id) = self.speaker_setup.clone() else {
+            return;
+        };
+        let s = self.store.get();
+        let dev = s.audio_device(&id);
+        let sp = dev.speakers();
+        let out = self
+            .audio
+            .as_ref()
+            .and_then(|a| a.outputs.iter().find(|o| o.id == id));
+        let name = s.audio_name(&id, out.map_or("", |o| o.name.as_str()));
+        let in_use = out.is_some()
+            && self.audio.as_ref().and_then(|a| a.active.as_deref()) == Some(id.as_str());
+        let pick = |r: &mut SettingRow, chosen: bool| {
+            r.kind = kind::ACTION;
+            if chosen {
+                r.value = "Chosen".into();
+                r.tone = tone::SUCCESS;
+            }
+        };
+        match step {
+            Step::SpeakerKind => {
+                rows.rows[0].description = format!(
+                    "{name} is new here. A few questions, so sound fits it. Change any later in Settings > Sound."
+                )
+                .into();
+                for k in SpeakerKind::ALL {
+                    let r = rows.push(RowId::SpeakerKindPick(k), k.label(), "");
+                    r.description = k.description().into();
+                    pick(r, k == sp.kind);
+                }
+            }
+            Step::SpeakerLayout => {
+                rows.rows[0].description = "Count the subwoofer as the .1.".into();
+                for l in SpeakerLayout::ALL {
+                    let r = rows.push(RowId::SpeakerLayoutPick(l), l.label(), "");
+                    r.description = speaker_layout_description(l, out).into();
+                    pick(r, l == sp.layout);
+                }
+            }
+            Step::SpeakerPlaces => {
+                rows.rows[0].description =
+                    "Each speaker where it usually is. Change those that aren't.".into();
+                for x in sp.speakers() {
+                    rows.push(RowId::SpeakerPlace(*x), x.label(), sp.position(*x).label());
+                }
+            }
+            Step::SpeakerTest => {
+                rows.rows[0].description = if in_use {
+                    "Play a sound on each speaker, and check it comes from there.".into()
+                } else {
+                    format!("Sound goes elsewhere now: make {name} the audio output to hear it.")
+                        .into()
+                };
+                for x in sp.speakers() {
+                    if in_use {
+                        let r = rows.push(RowId::SpeakerTest(*x), x.label(), "");
+                        r.kind = kind::ACTION;
+                        r.description = sp.position(*x).label().into();
+                    } else {
+                        rows.info(x.label(), sp.position(*x).label());
+                    }
+                }
+            }
+            Step::SpeakerDone => {
+                rows.rows[0].label = "Done".into();
+                rows.rows[0].description = format!("{name}: {}.", sp.summary()).into();
+            }
+            _ => {}
         }
     }
 }

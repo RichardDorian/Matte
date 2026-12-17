@@ -143,6 +143,14 @@ pub(super) enum RowId {
     AppUninstall,
     /// Setup's Continue: the next step (decision 0045).
     SetupNext,
+    /// A device's setup (decision 0066): what it is, then the next step.
+    SpeakerKindPick(SpeakerKind),
+    /// A device's setup: its layout, then the next step.
+    SpeakerLayoutPick(SpeakerLayout),
+    /// Where this speaker is: opens its choice.
+    SpeakerPlace(Speaker),
+    /// Plays the test sound on this speaker.
+    SpeakerTest(Speaker),
 }
 
 /// A Bluetooth device's icon, by what it is.
@@ -172,6 +180,28 @@ pub(super) fn codec_description(codec: &str) -> &'static str {
         "faststream" => "Low delay (some gaming headsets), about SBC's quality.",
         "opus" => "Opus, for the few devices that take it.",
         _ => "A codec this device and the box both take.",
+    }
+}
+
+/// Whether audio output `o` takes as many channels as `layout` needs.
+pub(super) fn layout_fits(layout: SpeakerLayout, o: Option<&AudioOutput>) -> bool {
+    match o {
+        Some(o) if !o.pcm_channels.is_empty() => {
+            o.pcm_channels.contains(&layout.pcm_channels())
+        }
+        _ => true,
+    }
+}
+
+/// What a layout is, or why the device gives it fewer channels.
+pub(super) fn speaker_layout_description(layout: SpeakerLayout, o: Option<&AudioOutput>) -> String {
+    if layout_fits(layout, o) {
+        layout.description().into()
+    } else {
+        format!(
+            "The device takes {} at most: sound is mixed down.",
+            matte_settings::labels::channels(o.map_or(2, |o| o.device_max_channels))
+        )
     }
 }
 
@@ -826,6 +856,24 @@ impl Settings {
             }
             RowId::SetupNext => {
                 self.setup_next();
+                Ok(())
+            }
+            RowId::SpeakerKindPick(k) => {
+                let r = self.update_audio_device(move |d| d.set_speaker_kind(k));
+                self.setup_next();
+                r
+            }
+            RowId::SpeakerLayoutPick(l) => {
+                let r = self.update_audio_device(move |d| d.set_speaker_layout(l));
+                self.setup_next();
+                r
+            }
+            RowId::SpeakerPlace(sp) => {
+                self.open_choice(ChoiceKind::SpeakerPlace(sp));
+                Ok(())
+            }
+            RowId::SpeakerTest(sp) => {
+                self.tone_play(sp);
                 Ok(())
             }
             // The first OK: the row asks for another (see `action`).
