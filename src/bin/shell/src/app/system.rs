@@ -7,7 +7,7 @@ use super::*;
 use matte_ipc::app::{
     DisplayInfo, InputDeviceInfo, PowerAction, SystemEvent, SystemRequest, WireMode,
 };
-use matte_settings::{batteries, outputs};
+use matte_settings::{batteries, outputs, speakers};
 
 /// One output in Quick settings' list.
 #[derive(Debug, Clone)]
@@ -326,36 +326,74 @@ impl Shell {
     }
 
     /// New audio status: remember devices seen for the first time (they
-    /// keep their settings while unplugged) and say when sound moves to
-    /// another device.
+    /// keep their settings while unplugged), with a guess of what they are
+    /// in the room and a notification to set them up (decision 0066), and
+    /// say when sound moves to another device.
     pub(super) fn audio_changed(&mut self, a: Option<AudioStatus>) {
         let before = self.audio.as_ref().and_then(|a| a.active.clone());
         self.audio = a;
         let Some(st) = self.audio.clone() else { return };
-        let fresh: Vec<(String, String)> = st
+        let known = &self.store.get().audio_devices;
+        // Seen before, under another name: only the name changes.
+        let renamed: Vec<(String, String)> = st
             .outputs
             .iter()
-            .filter(|o| {
-                self.store
-                    .get()
-                    .audio_devices
-                    .get(&o.id)
-                    .is_none_or(|d| d.name != o.name)
-            })
+            .filter(|o| known.get(&o.id).is_some_and(|d| d.name != o.name))
             .map(|o| (o.id.clone(), o.name.clone()))
             .collect();
-        if !fresh.is_empty() {
+        let new: Vec<(String, String, speakers::Speakers)> = st
+            .outputs
+            .iter()
+            .filter(|o| !known.contains_key(&o.id))
+            .map(|o| {
+                let bt = outputs::bt_address(&o.id).and_then(|a| {
+                    let devices = &self.bt.as_ref()?.devices;
+                    Some(devices.iter().find(|d| d.address == a)?.kind)
+                });
+                (o.id.clone(), o.name.clone(), speakers::guess(o, bt))
+            })
+            .collect();
+        // Sound moves to a new device: one toast says both.
+        let moved = st
+            .active
+            .clone()
+            .filter(|_| before.is_some() && st.active != before);
+        if !renamed.is_empty() || !new.is_empty() {
+            let added = new.clone();
             let r = self.store.update(move |s| {
-                for (id, name) in &fresh {
-                    let d = s.new_audio_device(name);
-                    s.audio_devices.entry(id.clone()).or_insert(d).name = name.clone();
+                for (id, name) in &renamed {
+                    if let Some(d) = s.audio_devices.get_mut(id) {
+                        d.name = name.clone();
+                    }
+                }
+                for (id, name, guess) in &added {
+                    let mut d = s.new_audio_device(name);
+                    d.speakers = Some(guess.clone());
+                    s.audio_devices.entry(id.clone()).or_insert(d);
                 }
             });
-            if let Err(e) = r {
-                log::warn!("couldn't remember audio devices: {e}");
+            match r {
+                Ok(()) => {
+                    for (id, name, guess) in &new {
+                        log::info!("audio: new device {id}, taken for {}", guess.summary());
+                        let flash = if moved.as_ref() == Some(id) {
+                            format!("Sound on {name}, new here. Set it up from Quick settings.")
+                        } else {
+                            format!("{name} is new. Set it up from Quick settings.")
+                        };
+                        self.toast_to_open(
+                            format!("New audio device: {name}"),
+                            flash,
+                            speakers::setup_uri(id),
+                            "Set up",
+                        );
+                    }
+                }
+                Err(e) => log::warn!("couldn't remember audio devices: {e}"),
             }
         }
-        if before.is_some() && st.active != before {
+        let said = |id: &String| new.iter().any(|n| &n.0 == id);
+        if before.is_some() && st.active != before && !st.active.as_ref().is_some_and(said) {
             if let Some(o) = st
                 .active
                 .as_ref()
