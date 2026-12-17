@@ -12,6 +12,7 @@ pub mod batteries;
 pub mod errors;
 pub mod labels;
 pub mod outputs;
+pub mod speakers;
 pub mod zones;
 
 pub use errors::{error_details, failure, reason_or, why};
@@ -174,10 +175,57 @@ pub struct AudioDevice {
     /// disabled devices.
     #[serde(skip_serializing_if = "is_false")]
     pub disabled: bool,
+    /// What it is in the room: headphones, or speakers in a layout and
+    /// where each one is (decision 0066). `None`: remembered before Matte
+    /// asked, taken as stereo speakers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speakers: Option<speakers::Speakers>,
     /// Keys this build doesn't know (written by a newer one): kept as they
     /// are, so going back to an older build loses nothing.
     #[serde(flatten)]
     pub unknown: toml::Table,
+}
+
+impl AudioDevice {
+    /// What it is in the room (decision 0066).
+    pub fn speakers(&self) -> speakers::Speakers {
+        self.speakers.clone().unwrap_or_default()
+    }
+
+    /// The viewer says what it is: headphones get stereo; speakers get
+    /// their layout's channels (the Channels setting).
+    pub fn set_speaker_kind(&mut self, kind: speakers::SpeakerKind) {
+        let mut sp = self.speakers();
+        sp.kind = kind;
+        sp.confirmed = true;
+        self.pcm_channels = match kind {
+            speakers::SpeakerKind::Headphones => 2,
+            speakers::SpeakerKind::Speakers => sp.layout.pcm_channels(),
+        };
+        self.speakers = Some(sp);
+    }
+
+    /// The viewer chooses the speakers' layout, and with it Channels.
+    pub fn set_speaker_layout(&mut self, layout: speakers::SpeakerLayout) {
+        let mut sp = self.speakers();
+        sp.kind = speakers::SpeakerKind::Speakers;
+        sp.layout = layout;
+        sp.confirmed = true;
+        self.pcm_channels = layout.pcm_channels();
+        self.speakers = Some(sp);
+    }
+
+    /// The viewer puts `speaker` at `at`.
+    pub fn set_speaker_position(
+        &mut self,
+        speaker: speakers::Speaker,
+        at: speakers::SpeakerPosition,
+    ) {
+        let mut sp = self.speakers();
+        sp.set_position(speaker, at);
+        sp.confirmed = true;
+        self.speakers = Some(sp);
+    }
 }
 
 fn is_zero(v: &u32) -> bool {
@@ -202,6 +250,7 @@ impl Default for AudioDevice {
             volume_percent: None,
             codec: None,
             disabled: false,
+            speakers: None,
             unknown: toml::Table::new(),
         }
     }
