@@ -321,7 +321,8 @@ export component QuickSettingsPanel {
                                 alignment: center;
                                 // At most two lines; the rest is elided.
                                 Rectangle {
-                                    height: min(t.preferred-height, 52px);
+                                    // One line when an action is under it.
+                                    height: min(t.preferred-height, n.action != "" ? 26px : 52px);
                                     clip: true;
                                     t := Text {
                                         x: 0;
@@ -336,6 +337,13 @@ export component QuickSettingsPanel {
                                         font-family: Theme.ui-font;
                                         font-size: 20px;
                                     }
+                                }
+                                if n.action != "": Text {
+                                    text: n.action;
+                                    color: f ? Theme.ground : Theme.accent;
+                                    font-family: Theme.ui-font;
+                                    font-size: 18px;
+                                    font-weight: 600;
                                 }
                             }
                             VerticalLayout {
