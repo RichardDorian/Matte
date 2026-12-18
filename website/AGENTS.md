@@ -36,3 +36,4 @@ Check that an MCP is connected before using it. Do not publish, deploy, or spend
 - Keep changes focused and avoid unrelated refactors. Add comments only when they explain something the code cannot make clear.
 - Use `humanizer:humanizer` for prose. Keep text concise and natural.
 - English is the primary language and French is secondary. Other languages, such as Spanish and German, are supplementary.
+- For each feature or code modification review SEO and increase that
