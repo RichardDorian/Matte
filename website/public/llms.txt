@@ -4,8 +4,8 @@ Matte is a minimal, open-source Linux operating system for televisions. It is bu
 
 ## Project
 
-- Source repository: https://github.com/RichardDorian/tvos
-- Project documentation: https://github.com/RichardDorian/tvos/tree/main/docs
-- Releases: https://github.com/RichardDorian/tvos/releases
+- [Source repository](https://github.com/RichardDorian/Matte)
+- [Project documentation](https://github.com/RichardDorian/Matte/tree/main/docs)
+- [Releases](https://github.com/RichardDorian/Matte/releases)
 
-The website's public domain has not been configured yet. Localized entry points are `/en/`, `/fr-fr/`, and `/es/`.
+The website's public domain has not been configured yet. Localized entry points are `/en/`, `/fr/`, and `/es/`. The former `/fr-fr/` URL redirects to `/fr/`.

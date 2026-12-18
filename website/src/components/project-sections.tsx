@@ -60,7 +60,7 @@ export function ProjectSections() {
           </p>
           <h1>{t("projectAboutTitle")}</h1>
           <p className="project-lede">{t("projectAboutBody")}</p>
-          <a className="project-text-link" href="https://github.com/RichardDorian/tvos">
+          <a className="project-text-link" href="https://github.com/RichardDorian/Matte">
             {t("projectSourceLink")} <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>
@@ -120,7 +120,7 @@ export function ProjectSections() {
         </div>
         <a
           className="project-download"
-          href="https://github.com/RichardDorian/tvos/releases/latest"
+          href="https://github.com/RichardDorian/Matte/releases/latest"
         >
           {t("projectGetLink")} <ArrowDownRight size={18} aria-hidden="true" />
         </a>

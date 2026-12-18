@@ -4,7 +4,7 @@ export { seoPages, type SiteLocale } from "./seo-content";
 
 function siteUrl(path: string): string {
   const configuredOrigin = import.meta.env.VITE_SITE_URL?.trim();
-  return configuredOrigin ? new URL(path, configuredOrigin).toString() : path;
+  return new URL(path, configuredOrigin || window.location.origin).toString();
 }
 
 function setMeta(attribute: "name" | "property", key: string, value: string) {
@@ -29,11 +29,15 @@ function setLink(rel: string, href: string, hreflang?: string) {
   element.href = href;
 }
 
-export function updateSeoMetadata(locale: SiteLocale) {
+export function updateSeoMetadata(locale: SiteLocale, pageKind: "home" | "features" = "home") {
   const page = seoPages[locale];
-  const { title, description, imageAlt } = page;
+  const title = pageKind === "features" ? page.featuresTitle : page.title;
+  const description = pageKind === "features" ? page.featuresDescription : page.description;
+  const imageAlt = page.imageAlt;
+  const path = pageKind === "features" ? `${page.path}features/` : page.path;
   document.documentElement.lang = page.language;
   document.title = title;
+  document.head.querySelector('meta[name="robots"]')?.remove();
 
   setMeta("name", "description", description);
   setMeta("property", "og:type", "website");
@@ -48,13 +52,18 @@ export function updateSeoMetadata(locale: SiteLocale) {
   setMeta("name", "twitter:image", siteUrl("/matte-home.webp"));
   setMeta("name", "twitter:image:alt", imageAlt);
 
-  if (import.meta.env.VITE_SITE_URL?.trim()) setLink("canonical", siteUrl(page.path));
+  setLink("canonical", siteUrl(path));
   for (const alternate of Object.values(seoPages)) {
-    setLink("alternate", siteUrl(alternate.path), alternate.language);
+    const alternatePath = pageKind === "features" ? `${alternate.path}features/` : alternate.path;
+    setLink("alternate", siteUrl(alternatePath), alternate.language);
   }
   setLink("alternate", siteUrl(seoPages.en.path), "x-default");
 }
 
 export function markPageNoIndex() {
   setMeta("name", "robots", "noindex,follow");
+  document.head.querySelector('link[rel="canonical"]')?.remove();
+  document.head
+    .querySelectorAll('link[rel="alternate"][hreflang]')
+    .forEach((link) => link.remove());
 }

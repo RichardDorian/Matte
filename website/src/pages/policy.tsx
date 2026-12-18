@@ -6,6 +6,13 @@ import { updateSeoMetadata } from "../seo";
 import type { SiteLocale } from "../seo-content";
 import { ThemeToggle } from "../components/theme-toggle";
 
+const sections: Record<string, string[]> = {
+  privacy: ["privacyIntro", "privacyData", "privacyThirdParty", "privacyRights", "privacyContact"],
+  cookies: ["cookiesIntro", "cookiesStorage", "cookiesChoice", "cookiesThirdParty"],
+  legal: ["legalOperator", "legalHosting", "legalCopyright", "legalContact"],
+  terms: ["termsScope", "termsLicense", "termsAvailability", "termsLiability", "termsChanges"],
+};
+
 export function Policy({ title }: { title: string }) {
   const { t } = useTranslation();
   const { locale = "en" } = useParams({ strict: false });
@@ -17,9 +24,9 @@ export function Policy({ title }: { title: string }) {
       robots.name = "robots";
       document.head.appendChild(robots);
     }
-    robots.content = "noindex, nofollow";
+    robots.content = "noindex, follow";
     return () => {
-      robots.remove();
+      robots?.remove();
       updateSeoMetadata(locale as SiteLocale);
     };
   }, [locale, t, title]);
@@ -33,11 +40,31 @@ export function Policy({ title }: { title: string }) {
         <Link to="/$locale/" params={{ locale }} className="policy-back">
           ← {t("back")}
         </Link>
-        <h1>{t(title)}</h1>
-        <p>
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae justo non neque
-          consequat tincidunt.
+        <p className="project-kicker policy-kicker">
+          <span />
+          {t("policyKicker")}
         </p>
+        <h1>{t(title)}</h1>
+        <div className="policy-content">
+          {sections[title].map((key, index) => (
+            <section key={key}>
+              <span className="policy-number">{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <h2>{t(`${key}Title`)}</h2>
+                <p>
+                  {t(key)}
+                  {key.endsWith("Contact") && (
+                    <>
+                      {" "}
+                      <a href="mailto:matte@drichard.dev">matte@drichard.dev</a>
+                    </>
+                  )}
+                </p>
+              </div>
+            </section>
+          ))}
+          <p className="policy-note">{t("policyLastUpdated")}</p>
+        </div>
       </main>
       <Footer />
     </>

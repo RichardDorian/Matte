@@ -5,6 +5,13 @@ import { policySlugs, policyTitles, seoPages, type SiteLocale } from "./src/seo-
 
 const localizedSeo = Object.values(seoPages);
 type SeoPage = (typeof localizedSeo)[number];
+type RenderPage = {
+  language: string;
+  imageAlt: string;
+  path: string;
+  title: string;
+  description: string;
+};
 
 function escapeHtml(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
@@ -20,20 +27,19 @@ function staticSeo(siteUrl: string | undefined): Plugin {
         const index = bundle["index.html"];
         if (!index || index.type !== "asset") return;
         const baseHtml = String(index.source);
-        const createHtml = (
-          page: Omit<SeoPage, "path" | "title"> & { path: string; title: string },
-          noindex = false,
-        ) => {
-          const alternates = noindex
-            ? []
-            : localizedSeo
-                .map(({ language, path }) => {
-                  const href = siteUrl ? `${siteUrl}${path}` : path;
-                  return `<link rel="alternate" hreflang="${language}" href="${escapeHtml(href)}" />`;
-                })
-                .concat(
-                  `<link rel="alternate" hreflang="x-default" href="${escapeHtml(siteUrl ? `${siteUrl}/en/` : "/en/")}" />`,
-                );
+        const createHtml = (page: RenderPage, noindex = false) => {
+          const alternates =
+            noindex || !siteUrl
+              ? []
+              : localizedSeo
+                  .map(({ language, path }) => {
+                    const targetPath = page.path.endsWith("/features/") ? `${path}features/` : path;
+                    const href = siteUrl ? `${siteUrl}${targetPath}` : targetPath;
+                    return `<link rel="alternate" hreflang="${language}" href="${escapeHtml(href)}" />`;
+                  })
+                  .concat(
+                    `<link rel="alternate" hreflang="x-default" href="${escapeHtml(siteUrl ? `${siteUrl}/en/` : "/en/")}" />`,
+                  );
           const canonical =
             siteUrl && !noindex
               ? `<link rel="canonical" href="${escapeHtml(`${siteUrl}${page.path}`)}" />`
@@ -84,15 +90,39 @@ function staticSeo(siteUrl: string | undefined): Plugin {
               source: createHtml(policy, true),
             });
           });
+          const featurePage = {
+            ...page,
+            path: `${page.path}features/`,
+            title: page.featuresTitle,
+            description: page.featuresDescription,
+          };
+          this.emitFile({
+            type: "asset",
+            fileName: `${featurePage.path.slice(1)}index.html`,
+            source: createHtml(featurePage),
+          });
         }
 
         if (siteUrl) {
           const urls = localizedSeo
-            .map(({ path }) => `  <url><loc>${siteUrl}${path}</loc></url>`)
+            .flatMap(({ path }) => {
+              const pagePaths = [path, `${path}features/`];
+              return pagePaths.map((pagePath) => {
+                const alternates = localizedSeo
+                  .map(({ language: alternateLanguage, path: alternatePath }) => {
+                    const target = pagePath.endsWith("features/")
+                      ? `${alternatePath}features/`
+                      : alternatePath;
+                    return `<xhtml:link rel="alternate" hreflang="${alternateLanguage}" href="${siteUrl}${target}" />`;
+                  })
+                  .join("");
+                return `  <url><loc>${siteUrl}${pagePath}</loc>${alternates}<xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${pagePath.endsWith("features/") ? "/en/features/" : "/en/"}" /></url>`;
+              });
+            })
             .join("\n");
           const sitemap = [
             '<?xml version="1.0" encoding="UTF-8"?>',
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
             urls,
             "</urlset>",
             "",

@@ -6,9 +6,11 @@ import matteIntro from "../assets/matte-intro.svg";
 import { Footer } from "../components/footer";
 import { LanguageSelect } from "../components/language-select";
 import { ProjectSections } from "../components/project-sections";
+import { Link, useParams } from "@tanstack/react-router";
 
 export function Home() {
   const { t } = useTranslation();
+  const { locale = "en" } = useParams({ strict: false });
 
   return (
     <>
@@ -32,6 +34,16 @@ export function Home() {
             {t("navFeatures")}
           </a>
           <a href="#get-matte">{t("navTry")}</a>
+          <Link to="/$locale/features/" params={{ locale }}>
+            {t("featureGuide")}
+          </Link>
+          <a
+            href="https://github.com/RichardDorian/Matte/tree/main/docs"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("technicalDocs")}
+          </a>
           <LanguageSelect />
           <ThemeToggle />
         </nav>

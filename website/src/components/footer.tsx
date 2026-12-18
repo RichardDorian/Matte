@@ -18,11 +18,21 @@ export function Footer() {
         </div>
         <div className="footer-column">
           <span>{t("footerProject")}</span>
-          <a href="https://github.com/RichardDorian/tvos">
+          <a href="https://github.com/RichardDorian/Matte">
             GitHub <ArrowUpRight size={14} aria-hidden="true" />
           </a>
           <a href="https://www.linkedin.com/in/richard-dorian/">
             Richard Dorian <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        </div>
+        <div className="footer-column">
+          <span>{t("footerDevelopers")}</span>
+          <a
+            href="https://github.com/RichardDorian/Matte/tree/main/docs"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("technicalDocs")} <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </div>
         <div className="footer-column">
@@ -47,7 +57,7 @@ export function Footer() {
           <a href="/en/" lang="en">
             English
           </a>
-          <a href="/fr-fr/" lang="fr">
+          <a href="/fr/" lang="fr">
             Français
           </a>
           <a href="/es/" lang="es">

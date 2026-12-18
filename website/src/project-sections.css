@@ -12,7 +12,7 @@
 .project-about,
 .project-features,
 .project-get {
-  width: min(100% - 96px, 1320px);
+  width: min(100% - 64px, 1320px);
   margin-inline: auto;
 }
 
@@ -149,7 +149,7 @@
   justify-content: space-between;
   align-items: end;
   gap: 40px;
-  padding: clamp(48px, 7vw, 88px);
+  padding: clamp(40px, 6vw, 72px);
   margin-bottom: clamp(56px, 8vw, 100px);
   background: var(--surface);
 }
@@ -179,7 +179,7 @@
   .project-about,
   .project-features,
   .project-get {
-    width: calc(100% - 40px);
+    width: calc(100% - 32px);
   }
   .project-about {
     grid-template-columns: 1fr;
@@ -197,7 +197,7 @@
   .project-get {
     align-items: flex-start;
     flex-direction: column;
-    padding: 32px 24px;
+    padding: 28px 20px;
   }
 }
 
