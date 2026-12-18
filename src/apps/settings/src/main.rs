@@ -22,6 +22,7 @@ mod net;
 mod rows;
 mod services;
 mod setup;
+mod speaker_test;
 mod storage;
 mod storage_page;
 mod tailscale;
@@ -39,6 +40,7 @@ use matte_settings::{
     SubtitleBackground, SubtitleColour, SubtitleHdrBrightness, SubtitleSize, SurroundMode,
     ToneMapping,
 };
+use matte_settings::speakers::{Speaker, SpeakerKind, SpeakerLayout, SpeakerPosition};
 use nav::*;
 use net::*;
 use rows::*;
@@ -273,6 +275,12 @@ pub struct Settings {
     /// Setup decided Wi-Fi's switch already (off on Ethernet), or the
     /// viewer did: it isn't touched again.
     setup_wifi_decided: bool,
+    /// The audio device whose setup is on screen (decision 0066): `setup`
+    /// holds its step.
+    speaker_setup: Option<String>,
+    /// A test sound asked for or playing: the speaker, its channel and the
+    /// stream's channels.
+    tone: Option<speaker_test::Tone>,
     m_rows: Rc<VecModel<SettingRow>>,
     m_choice: Rc<VecModel<ChoiceRow>>,
 }
@@ -432,6 +440,8 @@ fn main() {
         text: None,
         setup: None,
         setup_wifi_decided: false,
+        speaker_setup: None,
+        tone: None,
         m_rows,
         m_choice,
     };
@@ -470,9 +480,18 @@ impl Settings {
     fn event(&mut self, e: Event) {
         match e {
             Event::Open(uri) if uri.as_deref() == Some(setup::URI) => {
+                self.speaker_setup = None;
                 self.setup_go(setup::Step::Welcome)
             }
+            Event::Open(Some(uri))
+                if uri.starts_with(matte_settings::speakers::SETUP_URI) =>
+            {
+                let id = uri[matte_settings::speakers::SETUP_URI.len()..].to_string();
+                self.speaker_setup_go(id)
+            }
             Event::Open(uri) => {
+                self.tone_stop();
+                self.speaker_setup = None;
                 self.setup = None;
                 self.nav.setup = false;
                 let category = uri.as_deref().map_or(CAT_DISPLAY, category_of);
@@ -542,10 +561,10 @@ impl Settings {
                     log::error!("settings: can't save: {e}");
                 }
             }
+            Event::Audio(e) => self.tone_event(e),
             Event::Visible(_)
             | Event::PlaybackProgress(_)
             | Event::PlaybackEnded(_)
-            | Event::Audio(_)
             | Event::Music(_)
             | Event::ResolveChannel { .. }
             | Event::RefreshLineup { .. } => {}

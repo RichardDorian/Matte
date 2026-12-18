@@ -375,6 +375,23 @@ fn quick_notifications_sit_between_tiles_and_buttons() {
 }
 
 #[test]
+fn ok_on_a_notification_opens_what_it_is_about() {
+    // A new audio device's: OK asks the shell, which opens its setup and
+    // closes Quick settings (decision 0066).
+    let c = counts(); // 3 notifications
+    let mut n = booted();
+    n.handle(Action::Menu, &c);
+    n.handle(Action::Down, &c);
+    n.handle(Action::Down, &c);
+    n.handle(Action::Down, &c);
+    n.handle(Action::Down, &c);
+    assert_eq!(n.handle(Action::Ok, &c), vec![Effect::OpenNotification(1)]);
+    n.close_quick();
+    assert!(!n.quick_open);
+    assert_eq!(n.quick_notif, None);
+}
+
+#[test]
 fn quick_timer_list_chooses_and_closes() {
     let c = counts(); // 8 choices
     let mut n = booted();

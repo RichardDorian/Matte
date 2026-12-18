@@ -58,6 +58,8 @@ export struct NotificationRow {
     // The icon of the app that sent it, in place of the tone's.
     has-icon: bool,
     icon: image,
+    // What OK on it does ("Set up"); empty: nothing.
+    action: string,
 }
 
 // One row of a player list (audio, subtitles, chapters): "English" with

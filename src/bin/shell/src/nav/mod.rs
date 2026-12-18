@@ -317,6 +317,8 @@ pub enum Effect {
     BridgeAnswer { allow: bool, remember: bool },
     /// "Clear all" in the quick settings' notifications.
     ClearNotifications,
+    /// OK on notification `i` (newest first): what it opens, if anything.
+    OpenNotification(usize),
     /// Play if paused, pause if playing (OK, the Play/Pause key).
     PlayPause,
     /// The Play key: play (never pauses).
@@ -482,6 +484,12 @@ impl Nav {
         self.tab = Tab::Home;
         self.home_zone = HomeZone::Apps;
         self.home_moving = false;
+    }
+
+    /// Quick settings closes, focus back where it was under it.
+    pub fn close_quick(&mut self) {
+        self.quick_open = false;
+        self.quick_notif = None;
     }
 
     /// Tab `tab` on the Home screen, focus on it in the top bar.

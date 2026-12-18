@@ -9,6 +9,9 @@ headset, DAC or speaker. Each device keeps its own
   wherever the device is named (lists, Audio output, "Sound on", the
   volume, the player's information panel); clearing it brings its own
   back. Diagnostics shows the device's own;
+- **what it is in the room** (decision 0066): headphones, or speakers in
+  a layout (2.0, 2.1, 5.1, 7.1) with where each one is. Guessed the first
+  time the device is connected, which offers a short setup to say;
 - **Surround sound**: Auto (pass through the formats it decodes, decode
   the rest), Decode to PCM (multichannel PCM, never a bitstream), Stereo;
 - **passthrough formats**: each format the device advertises (and

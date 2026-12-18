@@ -274,6 +274,8 @@ impl Nav {
                     self.quick = QS_NETWORK;
                     vec![Effect::ClearNotifications]
                 }
+                // The shell closes Quick settings if it opens something.
+                Action::Ok => vec![Effect::OpenNotification(f - 1)],
                 Action::Back | Action::Menu => {
                     self.quick_notif = None;
                     self.quick_open = false;

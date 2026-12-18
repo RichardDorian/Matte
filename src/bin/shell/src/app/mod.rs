@@ -81,6 +81,9 @@ struct Notification {
     read: bool,
     /// The icon of the app that sent it.
     icon: Option<slint::Image>,
+    /// What OK on it in Quick settings opens, with the words that say so
+    /// ("Set up"); None: nothing to do.
+    open: Option<(String, String)>,
 }
 
 /// Local time, in the zone chosen (decision 0035).
@@ -556,16 +559,39 @@ impl Shell {
 
     /// `toast`, with the icon of the app that sent it.
     fn toast_with(&mut self, text: String, tone: i32, icon: Option<slint::Image>) {
+        self.notify_with(text.clone(), tone, icon.clone(), None);
+        self.flash_with(text, tone, icon);
+    }
+
+    /// A notification with something to open: OK on it in Quick settings
+    /// opens `uri`, as `action` says ("Set up"). The toast says `flash`,
+    /// which tells where to find it; none during the first setup, which
+    /// has the screen (the notification waits in Quick settings).
+    pub fn toast_to_open(&mut self, text: String, flash: String, uri: String, action: &str) {
+        self.notify_with(text, 1, None, Some((uri, action.into())));
+        if self.store.get().setup_done() {
+            self.flash_with(flash, 1, None);
+        }
+    }
+
+    /// Keep a notification in the history.
+    fn notify_with(
+        &mut self,
+        text: String,
+        tone: i32,
+        icon: Option<slint::Image>,
+        open: Option<(String, String)>,
+    ) {
         self.notifications.push_front(Notification {
-            text: text.clone(),
+            text,
             tone,
             at: unix_now(),
             read: false,
-            icon: icon.clone(),
+            icon,
+            open,
         });
         self.notifications.truncate(NOTIFICATIONS_KEPT);
         self.notifications_version += 1;
-        self.flash_with(text, tone, icon);
     }
 
     /// Show a toast only, not kept in the history: routine news the
@@ -709,6 +735,17 @@ impl Shell {
             Effect::ClearNotifications => {
                 self.notifications.clear();
                 self.notifications_version += 1;
+            }
+            Effect::OpenNotification(i) => {
+                // Done once opened: it leaves the list.
+                if self.notifications.get(i).is_some_and(|n| n.open.is_some()) {
+                    let n = self.notifications.remove(i).expect("there");
+                    self.notifications_version += 1;
+                    self.nav.close_quick();
+                    if let Some((uri, _)) = n.open {
+                        self.open_uri(&uri);
+                    }
+                }
             }
             Effect::QuickAudioOpen => {
                 // Focus the device in use; a remembered one that isn't
@@ -1480,6 +1517,7 @@ impl Shell {
                     unread: !x.read,
                     has_icon: x.icon.is_some(),
                     icon: x.icon.clone().unwrap_or_default(),
+                    action: x.open.as_ref().map(|o| o.1.as_str()).unwrap_or("").into(),
                 })
                 .collect();
             update_model(&self.m_notifications, rows);

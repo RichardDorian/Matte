@@ -3,9 +3,15 @@
 //! so every setting still lives in one place (decision 0019); OK on them
 //! opens the same sub-pages and Choice screens. The shell opens Settings on
 //! `settings:setup` and keeps Home away until `setup_version` is saved.
+//!
+//! An audio device's setup (decision 0066) has the same screen: what the
+//! device is, its speakers, where they are, a sound on each. The shell's
+//! notification for a device connected for the first time opens it, on
+//! `settings:speakers/<device id>`.
 
 use crate::nav::*;
 use crate::{icon, BtPage, SettingRow, Settings, SettingsWindow, SystemPage};
+use matte_settings::speakers::SpeakerKind;
 use matte_settings::SETUP_VERSION;
 
 /// What opens setup.
@@ -34,6 +40,16 @@ pub enum Step {
     Updates,
     /// What was chosen; then Home.
     Done,
+    /// An audio device's setup: speakers or headphones.
+    SpeakerKind,
+    /// How many speakers.
+    SpeakerLayout,
+    /// Where each one is.
+    SpeakerPlaces,
+    /// A sound on each, one at a time.
+    SpeakerTest,
+    /// What it is now; then back to what was on screen.
+    SpeakerDone,
 }
 
 impl Step {
@@ -62,6 +78,11 @@ impl Step {
             Step::Sound => "Sound",
             Step::Updates => "Updates",
             Step::Done => "Done",
+            Step::SpeakerKind => "Device",
+            Step::SpeakerLayout => "Speakers",
+            Step::SpeakerPlaces => "Places",
+            Step::SpeakerTest => "Test",
+            Step::SpeakerDone => "Done",
         }
     }
 
@@ -77,6 +98,11 @@ impl Step {
             Step::Sound => "Your sound",
             Step::Updates => "Stay up to date",
             Step::Done => "All set",
+            Step::SpeakerKind => "What is it?",
+            Step::SpeakerLayout => "How many speakers?",
+            Step::SpeakerPlaces => "Where are they?",
+            Step::SpeakerTest => "Hear each one",
+            Step::SpeakerDone => "All set",
         }
     }
 
@@ -90,7 +116,10 @@ impl Step {
             Step::Display => "tv",
             Step::Sound => "volume",
             Step::Updates => "download",
-            Step::Done => "check-circle",
+            Step::Done | Step::SpeakerDone => "check-circle",
+            Step::SpeakerKind | Step::SpeakerLayout | Step::SpeakerPlaces | Step::SpeakerTest => {
+                "volume"
+            }
         }
     }
 
@@ -102,7 +131,12 @@ impl Step {
             Step::Network => CAT_NETWORK,
             Step::Name | Step::TimeZone | Step::Updates | Step::Done => CAT_SYSTEM,
             Step::Display => CAT_DISPLAY,
-            Step::Sound => CAT_SOUND,
+            Step::Sound
+            | Step::SpeakerKind
+            | Step::SpeakerLayout
+            | Step::SpeakerPlaces
+            | Step::SpeakerTest
+            | Step::SpeakerDone => CAT_SOUND,
         }
     }
 }
@@ -111,6 +145,19 @@ impl Settings {
     /// The steps this box goes through: Keyboard only with a keyboard
     /// connected (or the desktop window's), and always the one on screen.
     pub fn setup_steps(&self) -> Vec<Step> {
+        if let Some(id) = &self.speaker_setup {
+            // Headphones: nothing to place, nothing to hear apart.
+            return match self.store.get().audio_device(id).speakers().kind {
+                SpeakerKind::Headphones => vec![Step::SpeakerKind, Step::SpeakerDone],
+                SpeakerKind::Speakers => vec![
+                    Step::SpeakerKind,
+                    Step::SpeakerLayout,
+                    Step::SpeakerPlaces,
+                    Step::SpeakerTest,
+                    Step::SpeakerDone,
+                ],
+            };
+        }
         let keyboard = match &self.input_devices {
             None => true,
             Some(list) => list
@@ -162,14 +209,33 @@ impl Settings {
         }
     }
 
-    /// Back on a step's own rows: the step before (none before the first).
+    /// Back on a step's own rows: the step before (none before the first
+    /// of the first setup; a device's setup closes, its guess kept).
     pub fn setup_back(&mut self) {
         let Some(now) = self.setup else { return };
         let steps = self.setup_steps();
         let i = steps.iter().position(|s| *s == now).unwrap_or(0);
         if i > 0 {
             self.setup_go(steps[i - 1]);
+        } else if self.speaker_setup.is_some() {
+            self.speaker_setup_leave();
         }
+    }
+
+    /// Open audio device `id`'s setup (decision 0066), on its first step.
+    pub fn speaker_setup_go(&mut self, id: String) {
+        log::info!("speakers: setup of {id}");
+        self.speaker_setup = Some(id);
+        self.setup_go(Step::SpeakerKind);
+    }
+
+    /// Leave a device's setup: Settings closes, back to what was on screen.
+    fn speaker_setup_leave(&mut self) {
+        self.tone_stop();
+        self.speaker_setup = None;
+        self.setup = None;
+        self.nav.setup = false;
+        self.app.close();
     }
 
     /// The question's side of the screen: the step's icon, what the page
@@ -224,7 +290,19 @@ impl Settings {
     }
 
     /// Setup is done: saved, so the shell shows Home once Settings closes.
+    /// A device's setup: what it is now is the viewer's (`confirmed`).
     fn setup_finish(&mut self) {
+        if self.speaker_setup.is_some() {
+            if let Err(e) = self.update_audio_device(|d| {
+                let mut sp = d.speakers();
+                sp.confirmed = true;
+                d.speakers = Some(sp);
+            }) {
+                return self.save_failed(e);
+            }
+            log::info!("speakers: setup done");
+            return self.speaker_setup_leave();
+        }
         if let Err(e) = self.store.update(|s| s.setup_version = SETUP_VERSION) {
             return self.save_failed(e);
         }
