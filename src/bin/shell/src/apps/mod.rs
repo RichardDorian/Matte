@@ -53,6 +53,13 @@ pub struct Registry {
 }
 
 impl Registry {
+    /// Show the apps' names in `language`, those that give one.
+    pub fn localize(&mut self, language: &str) {
+        for e in &mut self.apps {
+            e.manifest.localize(language);
+        }
+    }
+
     /// The apps in the policy's folders.
     pub fn load(policy: &AppsPolicy) -> Self {
         Self::scan(&policy.app_dirs(), policy)
@@ -205,6 +212,7 @@ impl Registry {
                 manifest: Manifest {
                     id: m.id.clone(),
                     name: m.name.clone(),
+                    names: m.names(),
                     version: m.version.clone(),
                     exec: PathBuf::new(),
                     args: Vec::new(),
@@ -221,6 +229,9 @@ impl Registry {
                 source: AppSource::Sandboxed,
                 sandboxed: true,
             });
+            if let Some(e) = self.apps.last_mut() {
+                e.manifest.localize(matte_i18n::language());
+            }
         }
     }
 

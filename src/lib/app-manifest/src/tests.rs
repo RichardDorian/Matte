@@ -223,7 +223,7 @@ fn json_schema_is_valid_json_and_names_every_key() {
     let props = schema["properties"].as_object().unwrap();
     let m = parse(PLAN_EXAMPLE.as_bytes()).unwrap();
     let mut full = serde_json::to_value(&m).unwrap();
-    for k in ["color", "mono", "handles"] {
+    for k in ["color", "mono", "handles", "translations"] {
         full[k] = serde_json::Value::Null;
     }
     for k in full.as_object().unwrap().keys() {
@@ -255,4 +255,19 @@ fn permission_names_are_the_manifests() {
         assert_eq!(serde_json::to_value(p).unwrap(), p.name());
     }
     assert!(Permission::Ui.implicit() && !Permission::Network.implicit());
+}
+
+#[test]
+fn names_come_in_other_languages() {
+    let m = parse(&with("translations", serde_json::json!({ "fr": { "name": "Lecteur" } }))).unwrap();
+    let names = m.names();
+    assert_eq!(names[""], m.name);
+    assert_eq!(names["fr"], "Lecteur");
+    for bad in [
+        serde_json::json!({ "français": { "name": "Lecteur" } }),
+        serde_json::json!({ "fr": { "name": "" } }),
+        serde_json::json!({ "fr": { "name": "x", "summary": "y" } }),
+    ] {
+        assert!(parse(&with("translations", bad)).is_err());
+    }
 }

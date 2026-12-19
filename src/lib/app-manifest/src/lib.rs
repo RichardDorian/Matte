@@ -61,6 +61,16 @@ pub struct Manifest {
     pub mono: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub handles: Vec<String>,
+    /// Its name in other languages: `{"fr": {"name": "Fichiers"}}`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub translations: BTreeMap<String, Translation>,
+}
+
+/// An app's text in one language.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Translation {
+    pub name: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -177,6 +187,15 @@ pub enum Access {
 }
 
 impl Manifest {
+    /// Its names by language (BCP 47 tags), and as written under "".
+    pub fn names(&self) -> BTreeMap<String, String> {
+        let mut names = BTreeMap::from([(String::new(), self.name.clone())]);
+        for (tag, t) in &self.translations {
+            names.insert(tag.clone(), t.name.clone());
+        }
+        names
+    }
+
     pub fn has(&self, p: Permission) -> bool {
         self.permissions.contains(&p)
     }
@@ -363,6 +382,18 @@ fn validate(m: &Manifest) -> Result<(), Error> {
     let name_len = m.name.chars().count();
     if !(1..=64).contains(&name_len) || m.name.chars().any(char::is_control) {
         return Err(invalid("`name` must be 1 to 64 printable characters"));
+    }
+    if m.translations.len() > 64 {
+        return Err(invalid("`translations` has more than 64 languages"));
+    }
+    for (tag, t) in &m.translations {
+        let len = t.name.chars().count();
+        if !matte_i18n::is_tag(tag) || !(1..=64).contains(&len) || t.name.chars().any(char::is_control)
+        {
+            return Err(invalid(format!(
+                "`translations` {tag:?}: a language tag (\"fr\", \"pt-BR\") and a name of 1 to 64 printable characters"
+            )));
+        }
     }
     match m.entrypoint.first() {
         None => return Err(invalid("`entrypoint` is empty")),

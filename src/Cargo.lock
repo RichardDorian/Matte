@@ -2979,6 +2979,7 @@ dependencies = [
 name = "matte-app-manifest"
 version = "0.0.0-dev"
 dependencies = [
+ "matte-i18n",
  "serde",
  "serde_json",
 ]

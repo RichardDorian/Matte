@@ -1066,6 +1066,15 @@ impl Store {
                 if let Some(ui) = self.ui.upgrade() {
                     ui.set_reduce_motion(p.reduce_motion);
                 }
+                // The SDK chose the language already: the apps' own text
+                // in it too.
+                let language = matte_i18n::language();
+                for repo in &mut self.repos {
+                    for a in repo.index.iter_mut().flat_map(|i| i.apps.iter_mut()) {
+                        a.localize(language);
+                    }
+                }
+                self.tiles.borrow_mut().clear();
             }
             _ => {}
         }

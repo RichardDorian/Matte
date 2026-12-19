@@ -30,6 +30,7 @@ provides = ["live-tv"]
 | `mono` | | Two letters on its colour, on the tile, if the banner can't be shown; the name's first two by default. |
 | `handles` | | The [URIs](uri.md) it opens. |
 | `provides` | | What it offers the system: `"live-tv"`, live channels and their guide for Home's Live tab ([Live TV](live-tv.md)). |
+| `translations` | | Its name in other languages, by BCP 47 tag: `[translations.fr]` then `name = "Bonjour"`. The viewer's language is used, else its base language (`pt-BR`, then `pt`), else `name`. |
 
 Unknown keys are refused: a typo doesn't go unnoticed. The system makes
 each picture at the size it is drawn at, so any size works; it fills its

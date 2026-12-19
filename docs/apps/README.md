@@ -22,6 +22,7 @@ this workspace.
 | [The repository](repository.md) | `matte-repo.toml`: the catalog the App Store installs from |
 | [Releasing an app](package.md) | The old package and `matte-package.toml`, no longer installed |
 | [UI and input](ui-and-input.md) | `start`, `run`, events, actions, focus, the design system, text entry |
+| [Translating an app](translating.md) | `@tr`, `tr!`, the viewer's language, the name in other languages |
 | [Video player](player.md) | `play`, `PlaybackProgress`, `PlaybackEnded`, resuming, servers |
 | [Music player](music.md) | `play_music`, its queue, `MusicEvent` |
 | [Sound](audio.md) | `audio_start`: sound the app makes itself, played while it stays on screen |

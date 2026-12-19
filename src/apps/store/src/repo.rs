@@ -5,7 +5,7 @@
 //! a wrong `[[apps]]` entry is skipped with why, and the rest loads.
 
 use serde::Deserialize;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 /// The newest `format` this store reads: 2 adds apps published as signed
 /// OCI artifacts (`oci` and `keys`, decision 0036) next to format 1's
@@ -44,14 +44,14 @@ pub fn locate(text: &str) -> Result<String, String> {
         return Ok(t.to_string());
     }
     if t.starts_with("http://") {
-        return Err(tr!("A repository is read over https only").into());
+        return Err(tr!("A repository is read over https only"));
     }
     let (repo, git_ref) = match t.split_once('@') {
         Some((r, g)) => (r, Some(g)),
         None => (t, None),
     };
     let Some((owner, name)) = repo.split_once('/') else {
-        return Err(tr!("Type owner/repository, owner/repository@branch, or an https link").into());
+        return Err(tr!("Type owner/repository, owner/repository@branch, or an https link"));
     };
     if !github_name(owner) || !github_name(name) {
         return Err(tr!("{} isn't a GitHub repository's name", repo));
@@ -140,6 +140,45 @@ pub struct StoreApp {
     pub categories: Vec<String>,
     pub prerelease: bool,
     pub min_os: Option<String>,
+    /// Its name, summary and description by language (BCP 47 tags), and
+    /// as written under "": the fields above are in the viewer's
+    /// ([`StoreApp::localize`]).
+    pub texts: BTreeMap<String, AppText>,
+}
+
+/// An app's name, summary and description in one language: `[apps.
+/// translations.fr]` in the repository's file. What it leaves out is shown
+/// as written.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppText {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+}
+
+impl StoreApp {
+    /// Show it in `language`: what its repository translates, the rest as
+    /// written.
+    pub fn localize(&mut self, language: &str) {
+        let written = self.texts.get("").cloned().unwrap_or_default();
+        let t = matte_i18n::pick(&self.texts, language);
+        let field = |f: fn(&AppText) -> &Option<String>| {
+            t.and_then(|t| f(t).clone()).or_else(|| f(&written).clone())
+        };
+        if let Some(v) = field(|t| &t.name) {
+            self.name = v;
+        }
+        if let Some(v) = field(|t| &t.summary) {
+            self.summary = v;
+        }
+        if let Some(v) = field(|t| &t.description) {
+            self.description = v;
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -184,6 +223,8 @@ struct RawApp {
     channel: Option<String>,
     #[serde(default)]
     min_os: Option<String>,
+    #[serde(default)]
+    translations: BTreeMap<String, AppText>,
 }
 
 /// Read a repository's file, fetched from `url`. `system` holds the ids of
@@ -196,7 +237,7 @@ pub fn parse(url: &str, text: &str, system: &HashSet<String>) -> Result<Index, S
         .get("format")
         .and_then(|f| f.as_integer());
     match format {
-        None => return Err(tr!("it isn't a repository file (no format)").into()),
+        None => return Err(tr!("it isn't a repository file (no format)")),
         Some(f) if f > FORMAT as i64 => {
             return Err(tr!("it is format {}, and this version of Matte reads format {}: update Matte", f, FORMAT))
         }
@@ -207,7 +248,7 @@ pub fn parse(url: &str, text: &str, system: &HashSet<String>) -> Result<Index, S
         toml::from_str(text).map_err(|e| tr!("its header is wrong ({})", e.message()))?;
     let _ = raw.format;
     if raw.name.trim().is_empty() {
-        return Err(tr!("it has no name").into());
+        return Err(tr!("it has no name"));
     }
     if let Some(h) = raw
         .homepage
@@ -310,11 +351,11 @@ fn app(url: &str, a: RawApp, format: i64) -> Result<StoreApp, String> {
             }
             Source::Oci(oci.clone())
         }
-        (Some(_), Some(_)) => return Err(tr!("source and oci: one or the other").into()),
-        (None, None) => return Err(tr!("source or oci: where its releases are").into()),
+        (Some(_), Some(_)) => return Err(tr!("source and oci: one or the other")),
+        (None, None) => return Err(tr!("source or oci: where its releases are")),
     };
     if a.name.trim().is_empty() {
-        return Err(tr!("name is empty").into());
+        return Err(tr!("name is empty"));
     }
     if a.color.len() != 7
         || !a.color.starts_with('#')
@@ -341,7 +382,19 @@ fn app(url: &str, a: RawApp, format: i64) -> Result<StoreApp, String> {
         .mono
         .filter(|m| !m.trim().is_empty())
         .unwrap_or_else(|| a.name.chars().take(2).collect());
-    Ok(StoreApp {
+    if let Some(tag) = a.translations.keys().find(|t| !matte_i18n::is_tag(t)) {
+        return Err(format!("translations.{tag}: a language tag, like fr or pt-BR"));
+    }
+    let mut texts = a.translations;
+    texts.insert(
+        String::new(),
+        AppText {
+            name: Some(a.name.clone()),
+            summary: Some(a.summary.clone()),
+            description: Some(a.description.clone()),
+        },
+    );
+    let mut app = StoreApp {
         icon: a.icon.as_deref().map(|p| resolve(url, p)).transpose()?,
         screenshots: a
             .screenshots
@@ -358,7 +411,10 @@ fn app(url: &str, a: RawApp, format: i64) -> Result<StoreApp, String> {
         categories: a.categories,
         prerelease,
         min_os: a.min_os,
-    })
+        texts,
+    };
+    app.localize(matte_i18n::language());
+    Ok(app)
 }
 
 /// An entry that can't be installed (`why`), as the store shows it all
@@ -420,6 +476,7 @@ fn unavailable(url: &str, value: &toml::Value, why: &str) -> Option<StoreApp> {
             .collect(),
         prerelease: false,
         min_os: None,
+        texts: BTreeMap::new(),
     })
 }
 
@@ -571,9 +628,18 @@ screenshots = ["shots/hello-1.png", "https://cdn.example.org/2.png"]
 categories = ["tools"]
 channel = "prerelease"
 min_os = "0.4"
+
+[apps.translations.fr]
+summary = "Dit bonjour."
 "##;
         let i = parse(URL, text, &system()).unwrap();
         let a = &i.apps[0];
+        // French: what it translates, the rest as written.
+        let mut fr = a.clone();
+        fr.localize("fr");
+        assert_eq!((fr.name.as_str(), fr.summary.as_str()), ("Hello", "Dit bonjour."));
+        fr.localize("de");
+        assert_eq!(fr.summary, "Says hello.");
         assert_eq!(
             (a.mono.as_str(), a.prerelease, a.min_os.as_deref()),
             ("He", true, Some("0.4"))

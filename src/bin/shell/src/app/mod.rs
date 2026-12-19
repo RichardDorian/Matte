@@ -578,6 +578,7 @@ impl Shell {
     fn language_changed(&mut self) {
         let language = self.store.get().language.clone().unwrap_or_default();
         matte_app::set_language(&language);
+        self.apps.registry.localize(matte_i18n::language());
         self.notifications_shown = None;
     }
 
@@ -877,13 +878,13 @@ impl Shell {
         };
         match kind {
             DialogKind::Power => (
-                tr!("Power").into(),
+                tr!("Power"),
                 "".into(),
                 vec![
-                    opt(tr!("Sleep").into(), false),
-                    opt(tr!("Restart").into(), false),
-                    opt(tr!("Power off").into(), true),
-                    opt(tr!("Cancel").into(), false),
+                    opt(tr!("Sleep"), false),
+                    opt(tr!("Restart"), false),
+                    opt(tr!("Power off"), true),
+                    opt(tr!("Cancel"), false),
                 ],
             ),
             DialogKind::AppOptions {
@@ -904,16 +905,16 @@ impl Shell {
                 (
                     tr!("Keep {}?", mode_change_label(c.previous, c.new_mode)),
                     tr!("Going back to {} in {} s.", mode_change_label(c.new_mode, c.previous), left),
-                    vec![opt(tr!("Keep").into(), false), opt(tr!("Go back").into(), false)],
+                    vec![opt(tr!("Keep"), false), opt(tr!("Go back"), false)],
                 )
             }
             DialogKind::Bridge { remember } => self.bridge_content(remember),
             DialogKind::SleepSoon => (
-                tr!("Sleep timer").into(),
+                tr!("Sleep timer"),
                 tr!("Going to sleep in {} s. The TV turns off too.", self.sleep_timer_seconds_left()),
                 vec![
-                    opt(tr!("Keep watching").into(), false),
-                    opt(tr!("Sleep now").into(), false),
+                    opt(tr!("Keep watching"), false),
+                    opt(tr!("Sleep now"), false),
                 ],
             ),
         }
@@ -1211,8 +1212,8 @@ impl Shell {
                     self.toast(tr!("Playback stopped: the player exited"), 2);
                     self.player.state = None;
                     self.nav.leave_player();
-                    self.music_over(Some(tr!("The player stopped").into()));
-                    self.playback_ended(false, Some(tr!("The player stopped").into()));
+                    self.music_over(Some(tr!("The player stopped")));
+                    self.playback_ended(false, Some(tr!("The player stopped")));
                 }
             }
             Update::Player(ev) => self.player_event(*ev),
@@ -1437,7 +1438,7 @@ impl Shell {
             .options
             .get(audio.current)
             .map(|o| o.label.clone())
-            .unwrap_or_else(|| tr!("None").into());
+            .unwrap_or_else(|| tr!("None"));
         let tile = |label: String, value: String, ic: &str, active: bool| QuickTileData {
             label: label.into(),
             value: value.into(),

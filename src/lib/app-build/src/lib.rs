@@ -24,9 +24,14 @@ pub fn design_system_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../app/ui")
 }
 
-/// The system's catalogues, `po/<language>.po` (docs/i18n-plan.md).
+/// The catalogues, `po/<language>.po`: the system's (docs/i18n-plan.md),
+/// or an app's own with `MATTE_PO_DIR`, which `matte-i18n` reads too
+/// (docs/apps/translating.md).
 pub fn po_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../po")
+    println!("cargo:rerun-if-env-changed=MATTE_PO_DIR");
+    std::env::var_os("MATTE_PO_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../po"))
 }
 
 /// The configuration apps (and the shell) compile their UI with: the

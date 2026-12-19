@@ -68,6 +68,7 @@ mod tests {
             categories: categories.iter().map(|c| c.to_string()).collect(),
             prerelease: false,
             min_os: None,
+            texts: Default::default(),
         }
     }
 

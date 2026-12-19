@@ -14,6 +14,7 @@
 
 use crate::uri::Pattern;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The manifest as written.
@@ -41,6 +42,15 @@ struct Raw {
     handles: Vec<String>,
     #[serde(default)]
     provides: Vec<String>,
+    /// `[translations.fr] name = "Fichiers"`.
+    #[serde(default)]
+    translations: BTreeMap<String, RawTranslation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawTranslation {
+    name: String,
 }
 
 /// What an app can offer the system besides its own screens.
@@ -64,8 +74,11 @@ pub struct Manifest {
     /// Unique on the system: lowercase letters, digits, dots and dashes,
     /// reverse domain style ("org.example.player").
     pub id: String,
-    /// On its tile and in Settings > Apps.
+    /// On its tile and in Settings > Apps: in the viewer's language, if
+    /// the app gives it ([`Manifest::localize`]).
     pub name: String,
+    /// Its name by language (BCP 47 tags), and as written under "".
+    pub names: BTreeMap<String, String>,
     pub version: String,
     /// The program, with its arguments.
     pub exec: PathBuf,
@@ -181,9 +194,19 @@ pub fn parse(dir: &Path, text: &str) -> Result<Manifest, String> {
     let mono = raw
         .mono
         .unwrap_or_else(|| raw.name.chars().take(2).collect());
-    Ok(Manifest {
+    let mut names = BTreeMap::from([(String::new(), raw.name.clone())]);
+    for (tag, t) in raw.translations {
+        if !matte_i18n::is_tag(&tag) || t.name.trim().is_empty() {
+            return Err(format!(
+                "translations.{tag}: a language tag (\"fr\", \"pt-BR\") and a name"
+            ));
+        }
+        names.insert(tag, t.name);
+    }
+    let mut m = Manifest {
         id: raw.id,
         name: raw.name,
+        names,
         version: raw.version,
         exec,
         args: raw.args,
@@ -194,10 +217,20 @@ pub fn parse(dir: &Path, text: &str) -> Result<Manifest, String> {
         handles,
         provides,
         dir: dir.to_path_buf(),
-    })
+    };
+    m.localize(matte_i18n::language());
+    Ok(m)
 }
 
 impl Manifest {
+    /// Show it in `language`: its name there if it has one, else as
+    /// written.
+    pub fn localize(&mut self, language: &str) {
+        if let Some(n) = matte_i18n::pick(&self.names, language).or_else(|| self.names.get("")) {
+            self.name = n.clone();
+        }
+    }
+
     /// It publishes live channels (`provides = ["live-tv"]`).
     pub fn live_tv(&self) -> bool {
         self.provides.contains(&Provides::LiveTv)
@@ -219,6 +252,18 @@ banner = "banner.png"
 icon = "icon.png"
 handles = ["file"]
 "##;
+
+    #[test]
+    fn names_in_other_languages() {
+        let text = format!("{FILES}\n[translations.fr]\nname = \"Fichiers\"\n");
+        let mut m = parse(Path::new("/usr/share/matte/apps/files"), &text).unwrap();
+        m.localize("fr-CA");
+        assert_eq!(m.name, "Fichiers");
+        m.localize("de");
+        assert_eq!(m.name, "Files");
+        let bad = format!("{FILES}\n[translations.french]\nname = \"Fichiers\"\n");
+        assert!(parse(Path::new("/x"), &bad).is_err());
+    }
 
     #[test]
     fn a_system_app() {

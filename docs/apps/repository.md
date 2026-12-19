@@ -61,6 +61,7 @@ then empty.
 | `categories` | | From the fixed list: `video`, `music`, `games`, `tools`, `other`. |
 | `channel` | | `stable` (default): the latest release. `prerelease`: the latest, prereleases included. |
 | `min_os` | | The oldest Matte it works on; older systems show it greyed out. |
+| `translations` | | Its `name`, `summary` and `description` in other languages, by BCP 47 tag: `[apps.translations.fr]` then `summary = "Dit bonjour."`. What a language leaves out is shown as written; the viewer's language is used, else its base language. |
 
 `icon` and `screenshots` are a path or an `https` URL. A path is relative
 to the repository file's URL, so a repository keeps its pictures next to

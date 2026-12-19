@@ -23,6 +23,7 @@ mod plural;
 pub use format::fill;
 pub use plural::Rule;
 
+use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
@@ -209,6 +210,29 @@ macro_rules! tr_noop {
     ($text:literal) => {
         $text
     };
+}
+
+/// The entry of `by_language` (keys are BCP 47 tags) for `language`: its
+/// own, else its base language's (`pt-BR` → `pt`). For text that comes
+/// with its translations, like an app's name in its manifest.
+pub fn pick<'a, T>(by_language: &'a BTreeMap<String, T>, language: &str) -> Option<&'a T> {
+    let norm = |t: &str| t.replace('_', "-").to_ascii_lowercase();
+    let want = norm(language);
+    let base = want.split('-').next().unwrap_or("").to_string();
+    by_language
+        .iter()
+        .find(|(k, _)| !k.is_empty() && norm(k) == want)
+        .or_else(|| by_language.iter().find(|(k, _)| !k.is_empty() && norm(k) == base))
+        .map(|(_, v)| v)
+}
+
+/// Whether `tag` reads as a BCP 47 language tag: "fr", "pt-BR", "zh-Hant".
+pub fn is_tag(tag: &str) -> bool {
+    let mut parts = tag.split('-');
+    let lang = parts.next().unwrap_or("");
+    (2..=3).contains(&lang.len())
+        && lang.bytes().all(|c| c.is_ascii_alphabetic())
+        && parts.all(|p| (2..=8).contains(&p.len()) && p.bytes().all(|c| c.is_ascii_alphanumeric()))
 }
 
 /// The pseudo-language's version of `text`: letters accented, a third
@@ -412,6 +436,22 @@ mod tests {
         set_language(None);
         assert_eq!(decimal(44.1, 1), "44.1");
         assert!(!clock_24h());
+    }
+
+    #[test]
+    fn translations_are_picked_by_tag_then_base() {
+        let m: BTreeMap<String, &str> = [("", "Files"), ("fr", "Fichiers"), ("pt-BR", "Arquivos")]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+        assert_eq!(pick(&m, "fr"), Some(&"Fichiers"));
+        assert_eq!(pick(&m, "fr-CA"), Some(&"Fichiers"));
+        assert_eq!(pick(&m, "pt_BR"), Some(&"Arquivos"));
+        assert_eq!(pick(&m, "pt"), None);
+        assert_eq!(pick(&m, "de"), None);
+        assert_eq!(pick(&m, ""), None);
+        assert!(is_tag("fr") && is_tag("pt-BR") && is_tag("zh-Hant"));
+        assert!(!is_tag("") && !is_tag("f") && !is_tag("fr_FR") && !is_tag("français"));
     }
 
     #[test]
