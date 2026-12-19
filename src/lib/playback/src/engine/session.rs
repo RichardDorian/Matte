@@ -16,6 +16,8 @@ pub(super) struct Session {
     pub(super) threads: Vec<JoinHandle<()>>,
     pub(super) info: MediaInfo,
     pub(super) duration_us: Option<i64>,
+    /// The length of a recording still growing, as it grows (µs).
+    pub(super) grows: Option<Arc<std::sync::atomic::AtomicI64>>,
     pub(super) ended: bool,
     /// Tracks in use at open (later changes come from the decode thread).
     pub(super) selected: (Option<usize>, Option<usize>),
@@ -62,7 +64,11 @@ impl Session {
         // HLS plays as live (from its first picture, seeking only in what
         // is kept), unless it is a recording.
         let mut live = matches!(input, PlayerInput::Container { live: true, .. });
-        let (mut media, timeshift) = open_media(input, uri, &closed, &keep, &mut live)?;
+        let Opened {
+            mut media,
+            timeshift,
+            grows,
+        } = open_media(input, uri, &closed, &keep, &mut live)?;
         start_tracks(&mut media, input);
         let policy = matte_policy::AudioPolicy::load().ok();
         let volume_policy = policy.as_ref().map(|p| p.volume.clone());
@@ -174,6 +180,7 @@ impl Session {
             threads,
             info,
             duration_us,
+            grows,
             ended: false,
             selected,
             title: 0,
@@ -191,10 +198,26 @@ impl Session {
         Some((spec, self.sh.closed.clone()))
     }
 
+    /// Its length (µs), as it grows if it does.
+    pub(super) fn duration_us(&self) -> Option<i64> {
+        let grown = self.grows.as_ref().map(|g| g.load(Ordering::Relaxed));
+        match (self.duration_us, grown) {
+            (Some(d), Some(g)) => Some(d.max(g)),
+            (d, _) => d,
+        }
+    }
+
+    pub(super) fn duration_ms(&self) -> u64 {
+        match self.grows {
+            Some(_) => self.duration_us().map_or(0, |d| d as u64 / 1000),
+            None => self.info.duration_ms,
+        }
+    }
+
     pub(super) fn position_ms(&self) -> u64 {
         let base = self.sh.base_us.load(Ordering::Relaxed);
         let p = (self.sh.now_us() - base).max(0) as u64 / 1000;
-        match self.duration_us {
+        match self.duration_us() {
             Some(d) => p.min(d as u64 / 1000),
             None => p,
         }
@@ -278,7 +301,7 @@ impl Session {
             log::info!("live: seeks by time behind live only");
             return;
         }
-        let to = match self.duration_us {
+        let to = match self.duration_us() {
             Some(d) => (ms as i64 * 1000).min(d),
             None => ms as i64 * 1000,
         } + self.sh.base_us.load(Ordering::Relaxed);
@@ -483,6 +506,7 @@ impl Session {
         self.sh.base_us.store(at, Ordering::Relaxed);
         self.info = d.info;
         self.duration_us = d.duration_us;
+        self.grows = None;
         self.selected = d.selected;
         self.title = d.title;
         self.sh.title.store(d.title, Ordering::Relaxed);

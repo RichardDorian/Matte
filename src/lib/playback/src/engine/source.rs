@@ -468,8 +468,16 @@ pub(super) fn open_next(
     Ok(NextTitle { media, about })
 }
 
-/// The pipeline for `input` (at `uri`), and a live channel's time-shift
-/// buffer. `keep`: how a live channel is kept to be paused (None: it
+/// A title, opened.
+pub(super) struct Opened {
+    pub(super) media: Pipeline,
+    /// The buffer a live channel is kept in.
+    pub(super) timeshift: Option<Arc<Timeshift>>,
+    /// The length of a recording still growing, as it grows (µs).
+    pub(super) grows: Option<Arc<AtomicI64>>,
+}
+
+/// Open `input` (at `uri`). `keep`: how a live channel is kept to be paused (None: it
 /// can't be). `live` becomes true for an HLS playlist, unless it is a
 /// recording.
 pub(super) fn open_media(
@@ -478,13 +486,14 @@ pub(super) fn open_media(
     closed: &Cancel,
     keep: &Option<timeshift::Config>,
     live: &mut bool,
-) -> Result<(Pipeline, Option<Arc<Timeshift>>), String> {
+) -> Result<Opened, String> {
     let remote = is_remote(uri);
     let path = uri.strip_prefix("file://").unwrap_or(uri);
     // How a live channel is kept: enough to be paused, unless it is a
     // preview or the policy says no (then a little, as any stream).
     let kept = keep.clone().unwrap_or_default();
     let mut timeshift = None;
+    let mut grows = None;
     // Video decoded in hardware when it can, by the CPU when the
     // settings let it.
     let hwaccel = || matte_av::OpenOptions {
@@ -495,7 +504,15 @@ pub(super) fn open_media(
     let media = match input {
         PlayerInput::Container { headers, .. } => {
             let media = if remote {
-                let source = remote_source(uri, headers, closed, kept, live, &mut timeshift)?;
+                let source = remote_source(
+                    uri,
+                    headers,
+                    closed,
+                    kept,
+                    live,
+                    &mut timeshift,
+                    &mut grows,
+                )?;
                 Media::open_source_with(source, &hwaccel())?
             } else if let Some(at) = matte_disc::Location::parse(uri) {
                 open_disc(&at)?
@@ -508,12 +525,17 @@ pub(super) fn open_media(
         }
         PlayerInput::Custom(c) => Pipeline::custom(c.clone(), closed.clone())?,
     };
-    Ok((media, timeshift))
+    Ok(Opened {
+        media,
+        timeshift,
+        grows,
+    })
 }
 
 /// What a title on a server is read from: an HLS recording, as a file, an
 /// HLS playlist's segments, a live stream (buffered first), or a file.
-/// `timeshift`: live, the buffer it is kept in.
+/// `timeshift`: live, the buffer it is kept in. `grows`: a recording's
+/// length, as it grows.
 fn remote_source(
     uri: &str,
     headers: &[(String, String)],
@@ -521,6 +543,7 @@ fn remote_source(
     kept: timeshift::Config,
     live: &mut bool,
     timeshift: &mut Option<Arc<Timeshift>>,
+    grows: &mut Option<Arc<AtomicI64>>,
 ) -> Result<Box<dyn matte_av::Source>, String> {
     use matte_http::vod::{Opened, Vod};
     let (vod, read) = if matte_http::hls::is_playlist_url(uri) && !*live {
@@ -532,6 +555,7 @@ fn remote_source(
         (None, None)
     };
     let source: Box<dyn matte_av::Source> = if let Some(vod) = vod {
+        *grows = Some(vod.duration());
         Box::new(RemoteVod {
             vod: *vod,
             error: None,
