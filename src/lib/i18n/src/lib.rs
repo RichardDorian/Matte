@@ -430,6 +430,28 @@ mod tests {
         assert_eq!(TEST.plural(&rule, "", "{n} file", 2), None);
     }
 
+    /// The system's catalogues (po/), as every program has them.
+    #[test]
+    fn the_shipped_catalogues_translate() {
+        let _l = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(languages().starts_with(&["en"]));
+        assert!(languages().contains(&"fr") && languages().contains(&"de"));
+        assert_eq!(set_language(Some("fr-CA")), "fr");
+        assert_eq!(tr!("Settings"), "Réglages");
+        assert_eq!(tr!("Month" => "May"), "mai");
+        assert_eq!(tr!("Month, short" => "May"), "mai");
+        // French: 0 and 1 take the singular.
+        assert_eq!(trn!("{n} app" | "{n} apps" % 0), "0 app");
+        assert_eq!(trn!("{n} app" | "{n} apps" % 2), "2 apps");
+        assert_eq!(decimal(44.1, 1), "44,1");
+        assert!(clock_24h());
+        // Not in the catalogue: English.
+        assert_eq!(tr!("A text no catalogue has"), "A text no catalogue has");
+        set_language(Some("de"));
+        assert_eq!(tr!("Settings"), "Einstellungen");
+        set_language(None);
+    }
+
     #[test]
     fn decimals_follow_the_language() {
         let _l = LOCK.lock().unwrap_or_else(|e| e.into_inner());

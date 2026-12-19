@@ -1,0 +1,5888 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Matte\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/apps/discs/src/cd.rs
+#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/tracks.rs
+msgid "Track {}"
+msgstr "Piste {}"
+
+#: src/apps/discs/src/cd.rs
+#: src/apps/discs/src/main.rs
+#: src/bin/devd/src/storage.rs
+msgid "Audio CD"
+msgstr "CD audio"
+
+#: src/apps/discs/src/main.rs
+#: src/apps/settings/src/vpn.rs
+#: src/bin/shell/src/app/sleep_timer.rs
+#: src/bin/shell/src/app/tracks.rs
+msgid "{} min"
+msgstr "{} min"
+
+#: src/apps/discs/src/main.rs
+#: src/apps/settings/src/vpn.rs
+msgid "{} h {} min"
+msgstr "{} h {} min"
+
+#: src/apps/discs/src/main.rs
+#: src/bin/shell/src/app/music.rs
+msgid "Disc"
+msgstr "Disque"
+
+#: src/apps/discs/src/main.rs
+msgid "Drive"
+msgstr "Lecteur"
+
+#: src/apps/discs/src/main.rs
+msgid "This disc is copy-protected: Matte can't play it"
+msgstr "Ce disque est protégé contre la copie : Matte ne peut pas le lire"
+
+#: src/apps/discs/src/main.rs
+msgid "{} · Title {}"
+msgstr "{} · Titre {}"
+
+#: src/apps/discs/src/main.rs
+msgid "Copper Coast"
+msgstr "Copper Coast"
+
+#: src/apps/discs/src/main.rs
+msgid "Resume"
+msgstr "Reprendre"
+
+#: src/apps/discs/src/main.rs
+msgid "from {}"
+msgstr "à {}"
+
+#: src/apps/discs/src/main.rs
+msgid "Play from the beginning"
+msgstr "Lire depuis le début"
+
+#: src/apps/discs/src/main.rs
+msgid "Play"
+msgstr "Lire"
+
+#: src/apps/discs/src/main.rs
+msgid "OTHER TITLES"
+msgstr "AUTRES TITRES"
+
+#: src/apps/discs/src/main.rs
+msgid "Title {}"
+msgstr "Titre {}"
+
+#: src/apps/discs/src/main.rs
+msgid "TRACKS"
+msgstr "PISTES"
+
+#: src/apps/discs/src/main.rs
+msgid "Eject"
+msgstr "Éjecter"
+
+#: src/apps/discs/src/main.rs
+msgid "No disc"
+msgstr "Aucun disque"
+
+#: src/apps/discs/src/main.rs
+msgid "Insert a CD, a DVD or a Blu-ray, or plug in a copy."
+msgstr "Insérez un CD, un DVD ou un Blu-ray, ou branchez-en une copie."
+
+#: src/apps/discs/src/main.rs
+msgid "Reading the disc…"
+msgstr "Lecture du disque…"
+
+#: src/apps/discs/src/main.rs
+msgid "No film on this disc: its files are in Files."
+msgstr "Pas de film sur ce disque : ses fichiers sont dans Fichiers."
+
+#: src/apps/discs/src/main.rs
+msgid "{n} track"
+msgid_plural "{n} tracks"
+msgstr[0] "{n} piste"
+msgstr[1] "{n} pistes"
+
+#: src/apps/discs/src/main.rs
+msgid "Looking it up online…"
+msgstr "Recherche en ligne…"
+
+#: src/apps/discs/src/main.rs
+msgid "Names can be looked up online: Settings › Sound"
+msgstr "Les noms peuvent être cherchés en ligne : Réglages › Son"
+
+#: src/apps/discs/src/main.rs
+msgid "This disc can't be read"
+msgstr "Ce disque est illisible"
+
+#: src/apps/discs/src/main.rs
+msgid "{} · Copy-protected: Matte can't play protected discs yet."
+msgstr "{} · Protégé contre la copie : Matte ne lit pas encore les disques protégés."
+
+#: src/apps/discs/src/main.rs
+msgid "{n} chapter"
+msgid_plural "{n} chapters"
+msgstr[0] "{n} chapitre"
+msgstr[1] "{n} chapitres"
+
+#: src/apps/discs/src/main.rs
+msgid "{} · No titles to play"
+msgstr "{} · Aucun titre à lire"
+
+#: src/apps/discs/src/main.rs
+msgid "The disc can't be ejected now"
+msgstr "Le disque ne peut pas être éjecté pour l'instant"
+
+#: src/apps/discs/ui/screen.slint
+#: src/apps/files/ui/screen.slint
+#: src/apps/iptv/ui/screen.slint
+#: src/apps/settings/ui/screen.slint
+#: src/apps/store/ui/screen.slint
+#: src/ui/topbar.slint
+msgid "Home"
+msgstr "Accueil"
+
+#: src/apps/discs/ui/screen.slint
+msgid "CD/DVD/Blu-ray"
+msgstr "CD/DVD/Blu-ray"
+
+#: src/apps/files/src/fs.rs
+#: src/lib/settings/src/labels.rs
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] "{n} octet"
+msgstr[1] "{n} octets"
+
+#: src/apps/files/src/fs.rs
+msgid "{} drive"
+msgstr "Disque de {}"
+
+#: src/apps/files/src/fs.rs
+msgid "{} · {} · {} free{}"
+msgstr "{} · {} · {} libres{}"
+
+#: src/apps/files/src/fs.rs
+msgid "This is an audio CD: the CD/DVD/Blu-ray app plays it."
+msgstr "C'est un CD audio : l'app CD/DVD/Blu-ray le lit."
+
+#: src/apps/files/src/fs.rs
+msgid "This drive is formatted as {}, which Matte doesn't read. Supported formats: {}."
+msgstr "Ce disque est formaté en {}, que Matte ne lit pas. Formats pris en charge : {}."
+
+#: src/apps/files/src/fs.rs
+msgid "Drives aren't mounted in development mode (devd runs without --manage)."
+msgstr "Les disques ne sont pas montés en mode développement (devd tourne sans --manage)."
+
+#: src/apps/files/src/fs.rs
+msgid "This drive couldn't be opened"
+msgstr "Ce disque n'a pas pu être ouvert"
+
+#: src/apps/files/src/main.rs
+msgid "Viewing photos isn't in this build"
+msgstr "L'affichage des photos n'est pas dans cette version"
+
+#: src/apps/files/src/main.rs
+msgid "Matte can't open this kind of file"
+msgstr "Matte ne peut pas ouvrir ce type de fichier"
+
+#: src/apps/files/src/main.rs
+msgid "Files can't open this link"
+msgstr "Fichiers ne peut pas ouvrir ce lien"
+
+#: src/apps/files/src/main.rs
+msgid "The drive with this video isn't plugged in"
+msgstr "Le disque de cette vidéo n'est pas branché"
+
+#: src/apps/files/src/main.rs
+msgid "This video isn't on the drive any more"
+msgstr "Cette vidéo n'est plus sur le disque"
+
+#: src/apps/files/src/main.rs
+msgid "No drives"
+msgstr "Aucun disque"
+
+#: src/apps/files/src/main.rs
+msgid "Plug in a USB drive."
+msgstr "Branchez une clé USB."
+
+#: src/apps/files/src/main.rs
+msgid "This folder couldn't be read"
+msgstr "Ce dossier n'a pas pu être lu"
+
+#: src/apps/files/src/main.rs
+msgid "Reading the folder…"
+msgstr "Lecture du dossier…"
+
+#: src/apps/files/src/main.rs
+msgid "This drive is empty."
+msgstr "Ce disque est vide."
+
+#: src/apps/files/src/main.rs
+msgid "This folder is empty."
+msgstr "Ce dossier est vide."
+
+#: src/apps/files/src/main.rs
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} élément"
+msgstr[1] "{n} éléments"
+
+#: src/apps/files/src/progress.rs
+#: src/bin/shell/src/app/apps_view.rs
+msgid "Continue watching"
+msgstr "Reprendre la lecture"
+
+#: src/apps/files/ui/screen.slint
+msgid "Files"
+msgstr "Fichiers"
+
+#: src/apps/files/ui/screen.slint
+msgid "Back to Home"
+msgstr "Retour à l'accueil"
+
+#: src/apps/iptv/src/main.rs
+msgid "This channel's address is in its playlist"
+msgstr "L'adresse de cette chaîne est dans sa playlist"
+
+#: src/apps/iptv/src/main.rs
+msgid "The playlists couldn't be saved"
+msgstr "Les playlists n'ont pas pu être enregistrées"
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+msgid "USB drive"
+msgstr "Clé USB"
+
+#: src/apps/iptv/src/main.rs
+msgid "Couldn't copy the playlist"
+msgstr "Impossible de copier la playlist"
+
+#: src/apps/iptv/src/main.rs
+msgid "{} added: its channels are coming"
+msgstr "{} ajoutée : ses chaînes arrivent"
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+msgid "{} removed"
+msgstr "{} supprimée"
+
+#: src/apps/iptv/src/main.rs
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Playlist address"
+msgstr "Adresse de la playlist"
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/store/src/main.rs
+msgid "Add"
+msgstr "Ajouter"
+
+#: src/apps/iptv/src/main.rs
+msgid "Guide address"
+msgstr "Adresse du guide"
+
+#: src/apps/iptv/src/main.rs
+msgid "An XMLTV file: what is on each channel. Empty: the playlist's own."
+msgstr "Un fichier XMLTV : ce qui passe sur chaque chaîne. Vide : celui de la playlist."
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/apps/iptv/src/main.rs
+msgid "Empty: the playlist's own guide"
+msgstr "Vide : le guide de la playlist"
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Name"
+msgstr "Nom"
+
+#: src/apps/iptv/src/main.rs
+msgid "Updating the channels"
+msgstr "Mise à jour des chaînes"
+
+#: src/apps/iptv/src/main.rs
+msgid "Getting its channels…"
+msgstr "Récupération de ses chaînes…"
+
+#: src/apps/iptv/src/main.rs
+msgid "Not read yet"
+msgstr "Pas encore lue"
+
+#: src/apps/iptv/src/main.rs
+#: src/lib/settings/src/labels.rs
+msgid "{n} channel"
+msgid_plural "{n} channels"
+msgstr[0] "{n} chaîne"
+msgstr[1] "{n} chaînes"
+
+#: src/apps/iptv/src/main.rs
+msgid "Updated {} {}"
+msgstr "Mise à jour {} {}"
+
+#: src/apps/iptv/src/main.rs
+msgid "{} with a guide"
+msgstr "{} avec un guide"
+
+#: src/apps/iptv/src/main.rs
+msgid "{} that can't play here"
+msgstr "{} illisibles ici"
+
+#: src/apps/iptv/src/main.rs
+msgid "Update now"
+msgstr "Mettre à jour"
+
+#: src/apps/iptv/src/main.rs
+msgid "Updating…"
+msgstr "Mise à jour…"
+
+#: src/apps/iptv/src/main.rs
+msgid "From the drive"
+msgstr "Depuis le disque"
+
+#: src/apps/iptv/src/main.rs
+msgid "The playlist's own"
+msgstr "Celui de la playlist"
+
+#: src/apps/iptv/src/main.rs
+msgid "Guide"
+msgstr "Guide"
+
+#: src/apps/iptv/src/main.rs
+msgid "An XMLTV address: what is on each channel"
+msgstr "Une adresse XMLTV : ce qui passe sur chaque chaîne"
+
+#: src/apps/iptv/src/main.rs
+msgid "Remove: OK again to remove it"
+msgstr "Supprimer : OK à nouveau pour la supprimer"
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+#: src/ui/home.slint
+msgid "Remove"
+msgstr "Supprimer"
+
+#: src/apps/iptv/src/main.rs
+msgid "An M3U playlist from an IPTV service or a tuner"
+msgstr "Une playlist M3U d'un service IPTV ou d'un tuner"
+
+#: src/apps/iptv/src/main.rs
+msgid "ON A USB DRIVE"
+msgstr "SUR UNE CLÉ USB"
+
+#: src/apps/iptv/src/main.rs
+msgid "Add a playlist"
+msgstr "Ajouter une playlist"
+
+#: src/apps/iptv/src/main.rs
+msgid "Playlist from {}"
+msgstr "Playlist de {}"
+
+#: src/apps/iptv/src/main.rs
+msgid "Playlist copied from a USB drive"
+msgstr "Playlist copiée depuis une clé USB"
+
+#: src/apps/iptv/src/main.rs
+msgid "Type its address, or plug in a USB drive with an .m3u file."
+msgstr "Tapez son adresse, ou branchez une clé USB avec un fichier .m3u."
+
+#: src/apps/iptv/src/main.rs
+msgid "Type its address, or pick a file on a USB drive."
+msgstr "Tapez son adresse, ou choisissez un fichier sur une clé USB."
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't load the playlist"
+msgstr "Impossible de charger la playlist"
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't read the playlist's copy"
+msgstr "Impossible de lire la copie de la playlist"
+
+#: src/apps/iptv/src/sources.rs
+msgid "This playlist has no address"
+msgstr "Cette playlist n'a pas d'adresse"
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't read the guide's copy"
+msgstr "Impossible de lire la copie du guide"
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't load the guide"
+msgstr "Impossible de charger le guide"
+
+#: src/apps/iptv/src/sources.rs
+msgid "No channels in this playlist"
+msgstr "Aucune chaîne dans cette playlist"
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't read the guide"
+msgstr "Impossible de lire le guide"
+
+#: src/apps/iptv/src/sources.rs
+msgid "the file is too large"
+msgstr "le fichier est trop gros"
+
+#: src/apps/iptv/src/xmltv.rs
+msgid "the guide isn't valid XML (at byte {}): {}"
+msgstr "le guide n'est pas du XML valide (à l'octet {}) : {}"
+
+#: src/apps/settings/src/app_page.rs
+msgid "The internet and your network"
+msgstr "Internet et votre réseau"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Your drives (read)"
+msgstr "Vos disques (lecture)"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Your drives (read and change)"
+msgstr "Vos disques (lecture et modification)"
+
+#: src/apps/settings/src/app_page.rs
+#: src/apps/store/src/main.rs
+msgid "Installs and uninstalls apps"
+msgstr "Installe et désinstalle des apps"
+
+#: src/apps/settings/src/app_page.rs
+msgid "{} is back to version {}"
+msgstr "{} est revenue à la version {}"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Couldn't go back"
+msgstr "Impossible de revenir en arrière"
+
+#: src/apps/settings/src/app_page.rs
+#: src/bin/shell/src/app/installs.rs
+msgid "{} is uninstalled"
+msgstr "{} est désinstallée"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Couldn't uninstall {}: {}"
+msgstr "Impossible de désinstaller {} : {}"
+
+#: src/apps/settings/src/app_page.rs
+msgid "{}'s cache cleared"
+msgstr "Cache de {} vidé"
+
+#: src/apps/settings/src/app_page.rs
+msgid "{}'s local storage cleared"
+msgstr "Stockage local de {} vidé"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Couldn't clear {}'s data. Try again."
+msgstr "Impossible d'effacer les données de {}. Réessayez."
+
+#: src/apps/settings/src/app_page.rs
+msgid "Not installed"
+msgstr "Non installée"
+
+#: src/apps/settings/src/app_page.rs
+msgid "This app was removed."
+msgstr "Cette app a été supprimée."
+
+#: src/apps/settings/src/app_page.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/apps/store/src/main.rs
+msgid "Version {}"
+msgstr "Version {}"
+
+#: src/apps/settings/src/app_page.rs
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/ui/player.slint
+msgid "ABOUT"
+msgstr "À PROPOS"
+
+#: src/apps/settings/src/app_page.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Source"
+msgstr "Source"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Comes with Matte"
+msgstr "Fournie avec Matte"
+
+#: src/apps/settings/src/app_page.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/apps/store/src/main.rs
+msgid "Installed"
+msgstr "Installée"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Signed, sandboxed"
+msgstr "Signée, isolée"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Id"
+msgstr "Id"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Permissions"
+msgstr "Autorisations"
+
+#: src/apps/settings/src/app_page.rs
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/player.rs
+#: src/lib/playback/src/display.rs
+msgid "None"
+msgstr "Aucune"
+
+#: src/apps/settings/src/app_page.rs
+msgid "It reaches nothing outside its own folders."
+msgstr "Elle n'accède à rien en dehors de ses propres dossiers."
+
+#: src/apps/settings/src/app_page.rs
+msgid "From"
+msgstr "Depuis"
+
+#: src/apps/settings/src/app_page.rs
+msgid "{} (chosen in apps.toml)"
+msgstr "{} (choisie dans apps.toml)"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Opens links"
+msgstr "Ouvre les liens"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Rows on Home"
+msgstr "Rangées sur l'accueil"
+
+#: src/apps/settings/src/app_page.rs
+#: src/apps/settings/src/rows/devices.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Status"
+msgstr "État"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Open now"
+msgstr "Ouverte"
+
+#: src/apps/settings/src/app_page.rs
+#: src/apps/settings/src/storage_page.rs
+msgid "Measuring…"
+msgstr "Mesure…"
+
+#: src/apps/settings/src/app_page.rs
+msgid "App"
+msgstr "App"
+
+#: src/apps/settings/src/app_page.rs
+msgid "STORAGE"
+msgstr "STOCKAGE"
+
+#: src/apps/settings/src/app_page.rs
+msgid "The app itself."
+msgstr "L'app elle-même."
+
+#: src/apps/settings/src/app_page.rs
+msgid "Local storage"
+msgstr "Stockage local"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Sign-ins, settings, where you stopped."
+msgstr "Connexions, réglages, où vous vous êtes arrêté."
+
+#: src/apps/settings/src/app_page.rs
+msgid "Cache"
+msgstr "Cache"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Emptied by itself when space runs short."
+msgstr "Vidé tout seul quand la place manque."
+
+#: src/apps/settings/src/app_page.rs
+msgid "Total"
+msgstr "Total"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Press OK again to uninstall"
+msgstr "OK à nouveau pour désinstaller"
+
+#: src/apps/settings/src/app_page.rs
+#: src/apps/store/ui/screen.slint
+#: src/bin/shell/src/app/home_apps.rs
+#: src/bin/shell/src/app/installs.rs
+#: src/ui/home.slint
+msgid "Uninstall"
+msgstr "Désinstaller"
+
+#: src/apps/settings/src/app_page.rs
+msgid "UNINSTALL"
+msgstr "DÉSINSTALLER"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Removes {} from the box, with everything it kept."
+msgstr "Retire {} de la box, avec tout ce qu'elle a gardé."
+
+#: src/apps/settings/src/app_page.rs
+msgid "Close it first"
+msgstr "Fermez-la d'abord"
+
+#: src/apps/settings/src/app_page.rs
+msgid "{} is open. Leave it (Home) to clear its data."
+msgstr "{} est ouverte. Quittez-la (Accueil) pour effacer ses données."
+
+#: src/apps/settings/src/app_page.rs
+msgid "Clear cache"
+msgstr "Vider le cache"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Clear local storage"
+msgstr "Vider le stockage local"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Go back to version {}"
+msgstr "Revenir à la version {}"
+
+#: src/apps/settings/src/app_page.rs
+msgid "VERSION"
+msgstr "VERSION"
+
+#: src/apps/settings/src/app_page.rs
+msgid "If this version of {} misbehaves. Its data stays as it is."
+msgstr "Si cette version de {} pose problème. Ses données restent telles quelles."
+
+#: src/apps/settings/src/app_page.rs
+msgid "{} fetches or makes again what it needs, the next time it is opened."
+msgstr "{} récupère ou refait ce dont elle a besoin à sa prochaine ouverture."
+
+#: src/apps/settings/src/app_page.rs
+msgid "Press OK again to clear local storage"
+msgstr "OK à nouveau pour vider le stockage local"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Removes everything {} kept. It starts as new."
+msgstr "Efface tout ce que {} a gardé. Elle repart à neuf."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/system.rs
+msgid "Auto · {}"
+msgstr "Auto · {}"
+
+#: src/apps/settings/src/choice.rs
+msgid "Picked from what your TV offers, by display-modes.toml."
+msgstr "Choisie parmi ce que propose votre TV, selon display-modes.toml."
+
+#: src/apps/settings/src/choice.rs
+msgid "{} × {}, up to {}"
+msgstr "{} × {}, jusqu'à {}"
+
+#: src/apps/settings/src/choice.rs
+msgid "Up to {}"
+msgstr "Jusqu'à {}"
+
+#: src/apps/settings/src/choice.rs
+msgid "Your TV's native resolution. {}"
+msgstr "La résolution native de votre TV. {}"
+
+#: src/apps/settings/src/choice.rs
+msgid "Menus animate less smoothly at this rate."
+msgstr "Les menus sont moins fluides à cette fréquence."
+
+#: src/apps/settings/src/choice.rs
+msgid "the Refresh rate setting"
+msgstr "le réglage Fréquence d'affichage"
+
+#: src/apps/settings/src/choice.rs
+msgid "Whether the TV is switched to HDR for HDR video."
+msgstr "Si la TV passe en HDR pour les vidéos HDR."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/system.rs
+#: src/lib/settings/src/lib.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "HDR only while HDR video plays. Menus stay SDR."
+msgstr "HDR seulement pendant les vidéos HDR. Les menus restent en SDR."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/search.rs
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/sleep_timer.rs
+#: src/bin/shell/src/app/tracks.rs
+#: src/lib/settings/src/lib.rs
+msgid "Off"
+msgstr "Désactivé"
+
+#: src/apps/settings/src/choice.rs
+msgid "Never switches the TV to HDR. HDR video is tone-mapped to SDR."
+msgstr "Ne passe jamais la TV en HDR. Les vidéos HDR sont converties en SDR."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Tone mapping"
+msgstr "Conversion HDR"
+
+#: src/apps/settings/src/choice.rs
+msgid "How HDR video looks on a TV that isn't in HDR."
+msgstr "L'aspect des vidéos HDR sur une TV qui n'est pas en HDR."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Software video decoding"
+msgstr "Décodage vidéo logiciel"
+
+#: src/apps/settings/src/choice.rs
+msgid "Whether the processor decodes video the hardware can't. It can't keep up with every video."
+msgstr "Si le processeur décode les vidéos que le matériel ne sait pas décoder. Il ne suit pas toutes les vidéos."
+
+#: src/apps/settings/src/choice.rs
+msgid "Update channel"
+msgstr "Canal de mise à jour"
+
+#: src/apps/settings/src/choice.rs
+msgid "Which updates this box takes. It never goes back to an older version."
+msgstr "Les mises à jour que prend cette box. Elle ne revient jamais à une version plus ancienne."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Match content frame rate"
+msgstr "Adapter à la fréquence du contenu"
+
+#: src/apps/settings/src/choice.rs
+msgid "How the output follows the frame rate of the video you watch."
+msgstr "Comment la sortie suit la fréquence d'images de la vidéo regardée."
+
+#: src/apps/settings/src/choice.rs
+#: src/lib/settings/src/lib.rs
+msgid "Always"
+msgstr "Toujours"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "The TV follows the video. It blanks for a moment."
+msgstr "La TV suit la vidéo. L'écran devient noir un instant."
+
+#: src/apps/settings/src/choice.rs
+#: src/lib/settings/src/lib.rs
+msgid "Seamless only"
+msgstr "Sans coupure seulement"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Follows the video with VRR, without blanking."
+msgstr "Suit la vidéo avec le VRR, sans écran noir."
+
+#: src/apps/settings/src/choice.rs
+msgid "Video plays at {}, the Refresh rate setting."
+msgstr "La vidéo est lue à {}, le réglage Fréquence d'affichage."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Surround sound"
+msgstr "Son surround"
+
+#: src/apps/settings/src/choice.rs
+msgid "For surround sound, on this device."
+msgstr "Pour le son surround, sur cet appareil."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Audio delay"
+msgstr "Décalage audio"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Sound later (+) or earlier (−), for lip sync."
+msgstr "Son plus tard (+) ou plus tôt (−), pour la synchro labiale."
+
+#: src/apps/settings/src/choice.rs
+msgid "In step with the picture, as the device reports it."
+msgstr "Calé sur l'image, comme l'indique l'appareil."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Sample rate"
+msgstr "Fréquence d'échantillonnage"
+
+#: src/apps/settings/src/choice.rs
+msgid "When sound is decoded here."
+msgstr "Quand le son est décodé ici."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Bit depth"
+msgstr "Profondeur"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Channels"
+msgstr "Canaux"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "As many as the content has, up to {}."
+msgstr "Autant que le contenu, jusqu'à {}."
+
+#: src/apps/settings/src/choice.rs
+msgid "Surround is mixed down to two channels."
+msgstr "Le surround est réduit à deux canaux."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Up to {}: content with more channels is mixed down."
+msgstr "Jusqu'à {} : un contenu avec plus de canaux est réduit."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Codec"
+msgstr "Codec"
+
+#: src/apps/settings/src/choice.rs
+msgid "How sound travels to it. Sound stops a moment on a change."
+msgstr "Comment le son lui parvient. Le son s'interrompt un instant au changement."
+
+#: src/apps/settings/src/choice.rs
+msgid "The best this device takes: {} now. Order and codecs: bluetooth.toml."
+msgstr "Le meilleur que prend cet appareil : {} actuellement. Ordre et codecs : bluetooth.toml."
+
+#: src/apps/settings/src/choice.rs
+msgid "The best this device takes, in the order bluetooth.toml gives."
+msgstr "Le meilleur que prend cet appareil, dans l'ordre de bluetooth.toml."
+
+#: src/apps/settings/src/choice.rs
+msgid "The device plugged in last."
+msgstr "Le dernier appareil branché."
+
+#: src/apps/settings/src/choice.rs
+msgid "Bluetooth · Connecting…"
+msgstr "Bluetooth · Connexion…"
+
+#: src/apps/settings/src/choice.rs
+msgid "Bluetooth · Not connected: choosing it connects it"
+msgstr "Bluetooth · Non connecté : le choisir le connecte"
+
+#: src/apps/settings/src/choice.rs
+#: src/bin/shell/src/app/system.rs
+msgid "Not connected. Plug it in to choose it."
+msgstr "Non connecté. Branchez-le pour le choisir."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Audio output"
+msgstr "Sortie audio"
+
+#: src/apps/settings/src/choice.rs
+msgid "Where sound goes. Each device keeps its own settings."
+msgstr "Où va le son. Chaque appareil garde ses propres réglages."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Screen saver"
+msgstr "Économiseur d'écran"
+
+#: src/apps/settings/src/choice.rs
+msgid "Screen off when idle. Not while video plays."
+msgstr "Écran éteint en cas d'inactivité. Pas pendant une vidéo."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Never"
+msgstr "Jamais"
+
+#: src/apps/settings/src/choice.rs
+msgid "The screen stays on."
+msgstr "L'écran reste allumé."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "After {} min"
+msgstr "Après {} min"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Power button"
+msgstr "Bouton d'alimentation"
+
+#: src/apps/settings/src/choice.rs
+msgid "Asleep, any button wakes the box."
+msgstr "En veille, n'importe quel bouton réveille la box."
+
+#: src/apps/settings/src/choice.rs
+msgid "The screen and the TV turn off; the box stays ready."
+msgstr "L'écran et la TV s'éteignent ; la box reste prête."
+
+#: src/apps/settings/src/choice.rs
+msgid "The box shuts down at once."
+msgstr "La box s'éteint aussitôt."
+
+#: src/apps/settings/src/choice.rs
+msgid "Choose Sleep, Restart or Power off each time."
+msgstr "Choisir Veille, Redémarrer ou Éteindre à chaque fois."
+
+#: src/apps/settings/src/choice.rs
+msgid "Subtitle size"
+msgstr "Taille des sous-titres"
+
+#: src/apps/settings/src/choice.rs
+msgid "From the next title you play."
+msgstr "À partir du prochain titre lu."
+
+#: src/apps/settings/src/choice.rs
+msgid "Subtitle colour"
+msgstr "Couleur des sous-titres"
+
+#: src/apps/settings/src/choice.rs
+msgid "Plain text subtitles, from the next title."
+msgstr "Sous-titres en texte simple, à partir du prochain titre."
+
+#: src/apps/settings/src/choice.rs
+msgid "Subtitle background"
+msgstr "Fond des sous-titres"
+
+#: src/apps/settings/src/choice.rs
+msgid "A thin black edge around the letters."
+msgstr "Un fin contour noir autour des lettres."
+
+#: src/apps/settings/src/choice.rs
+msgid "A soft shadow under the letters."
+msgstr "Une ombre douce sous les lettres."
+
+#: src/apps/settings/src/choice.rs
+msgid "A dark box; the picture shows through."
+msgstr "Un cadre sombre ; l'image transparaît."
+
+#: src/apps/settings/src/choice.rs
+msgid "Easiest to read; covers more of the picture."
+msgstr "Le plus lisible ; couvre davantage l'image."
+
+#: src/apps/settings/src/choice.rs
+msgid "Subtitle brightness in HDR"
+msgstr "Luminosité des sous-titres en HDR"
+
+#: src/apps/settings/src/choice.rs
+msgid "Every subtitle, disc ones too, while the TV is in HDR. From the next title."
+msgstr "Tous les sous-titres, ceux des disques aussi, quand la TV est en HDR. À partir du prochain titre."
+
+#: src/apps/settings/src/choice.rs
+msgid "Half as bright: for a dark room."
+msgstr "Deux fois moins lumineux : pour une pièce sombre."
+
+#: src/apps/settings/src/choice.rs
+msgid "A little softer."
+msgstr "Un peu plus doux."
+
+#: src/apps/settings/src/choice.rs
+msgid "As bright as the TV shows SDR white."
+msgstr "Aussi lumineux que le blanc SDR de la TV."
+
+#: src/apps/settings/src/choice.rs
+msgid "Easier to read over bright scenes."
+msgstr "Plus lisible sur les scènes claires."
+
+#: src/apps/settings/src/choice.rs
+msgid "{} {} nits."
+msgstr "{} {} nits."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Keyboard layout"
+msgstr "Disposition du clavier"
+
+#: src/apps/settings/src/choice.rs
+msgid "Layout for physical USB and Bluetooth keyboards."
+msgstr "Disposition des claviers USB et Bluetooth."
+
+#: src/apps/settings/src/choice.rs
+msgid "What this keyboard types. Each keyboard keeps its own."
+msgstr "Ce que tape ce clavier. Chaque clavier garde la sienne."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Language"
+msgstr "Langue"
+
+#: src/apps/settings/src/choice.rs
+msgid "The language of the menus and messages. Apps that offer it follow it."
+msgstr "La langue des menus et des messages. Les apps qui la proposent la suivent."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Resolution"
+msgstr "Résolution"
+
+#: src/apps/settings/src/choice.rs
+msgid "You'll confirm a new one. A black screen comes back by itself."
+msgstr "Vous confirmerez la nouvelle. Un écran noir revient tout seul."
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Refresh rate"
+msgstr "Fréquence d'affichage"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/main.rs
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/system.rs
+msgid "Connecting to {}…"
+msgstr "Connexion à {}…"
+
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "{} forgotten"
+msgstr "{} oublié"
+
+#: src/apps/settings/src/decoders.rs
+#: src/bin/shell/src/app/player.rs
+msgid "VA-API"
+msgstr "VA-API"
+
+#: src/apps/settings/src/decoders.rs
+msgid "Up to {} × {}"
+msgstr "Jusqu'à {} × {}"
+
+#: src/apps/settings/src/decoders.rs
+#: src/apps/settings/src/diagnostics.rs
+msgid "Yes"
+msgstr "Oui"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/bin/shell/src/app/player.rs
+msgid "No"
+msgstr "Non"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{} kHz"
+msgstr "{} kHz"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/bin/shell/src/app/player.rs
+msgid "{}-bit"
+msgstr "{} bits"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "Display"
+msgstr "Affichage"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Matte doesn't own a display in this mode."
+msgstr "Matte ne gère pas d'écran dans ce mode."
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Connection"
+msgstr "Connexion"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "GPU driver: {}"
+msgstr "Pilote GPU : {}"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "UI drawn by"
+msgstr "Interface dessinée par"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "EDID"
+msgstr "EDID"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Native resolution"
+msgstr "Résolution native"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Current mode"
+msgstr "Mode actuel"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Menus"
+msgstr "Menus"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{} ch · Atmos"
+msgstr "{} canaux · Atmos"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "up to {} kbit/s"
+msgstr "jusqu'à {} kbit/s"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Speakers"
+msgstr "Haut-parleurs"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Output signal"
+msgstr "Signal de sortie"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "The driver allows up to {} bits per colour on this output."
+msgstr "Le pilote permet jusqu'à {} bits par couleur sur cette sortie."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "The driver has no bit depth setting for this output."
+msgstr "Le pilote n'a pas de réglage de profondeur pour cette sortie."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "The TV sent no EDID: what it takes isn't known."
+msgstr "La TV n'a pas envoyé d'EDID : ce qu'elle accepte est inconnu."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{n} rate"
+msgid_plural "{n} rates"
+msgstr[0] "{n} fréquence"
+msgstr[1] "{n} fréquences"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{} Hz"
+msgstr "{} Hz"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Manufacturer"
+msgstr "Fabricant"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{} · product {}"
+msgstr "{} · produit {}"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Serial number"
+msgstr "Numéro de série"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Model year {}"
+msgstr "Année du modèle {}"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Week {} of {}"
+msgstr "Semaine {} de {}"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Manufactured"
+msgstr "Fabriqué"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Screen size"
+msgstr "Taille d'écran"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "CTA-861 rev {}"
+msgstr "CTA-861 rév. {}"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "WHAT THE TV TAKES"
+msgstr "CE QUE LA TV ACCEPTE"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "max"
+msgstr "max"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "frame average"
+msgstr "moyenne par image"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "min"
+msgstr "min"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Luminance: {}."
+msgstr "Luminance : {}."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "HDR video switches the TV to HDR."
+msgstr "Les vidéos HDR passent la TV en HDR."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "The driver can't send HDR metadata on this output."
+msgstr "Le pilote ne peut pas envoyer de métadonnées HDR sur cette sortie."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Deep colour in RGB and YCbCr 4:4:4."
+msgstr "Couleurs profondes en RVB et YCbCr 4:4:4."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Deep colour in RGB."
+msgstr "Couleurs profondes en RVB."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "YCbCr 4:2:0: {}."
+msgstr "YCbCr 4:2:0 : {}."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Colour formats"
+msgstr "Formats de couleur"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Colorimetry"
+msgstr "Colorimétrie"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{}–{} Hz · {}"
+msgstr "{}–{} Hz · {}"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "From {} Hz · {}"
+msgstr "À partir de {} Hz · {}"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "The GPU driver can drive VRR on this output."
+msgstr "Le pilote GPU peut gérer le VRR sur cette sortie."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "The GPU driver can't drive VRR on this output."
+msgstr "Le pilote GPU ne peut pas gérer le VRR sur cette sortie."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Refresh range"
+msgstr "Plage de fréquences"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{}–{} Hz"
+msgstr "{}–{} Hz"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "TMDS {} MHz"
+msgstr "TMDS {} MHz"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "FRL {} × {} Gbit/s"
+msgstr "FRL {} × {} Gbit/s"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Auto low-latency mode"
+msgstr "Mode faible latence automatique"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "CEC physical address"
+msgstr "Adresse physique CEC"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Underscans by default"
+msgstr "Sous-balayage par défaut"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Audio"
+msgstr "Audio"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/display.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Service not running"
+msgstr "Service arrêté"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Audio devices"
+msgstr "Appareils audio"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "State"
+msgstr "État"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "In use"
+msgstr "Utilisé"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Connected"
+msgstr "Connecté"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Not connected"
+msgstr "Non connecté"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Codecs offered"
+msgstr "Codecs proposés"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Both take these, in Auto's order."
+msgstr "Les deux les acceptent, dans l'ordre d'Auto."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Sample formats"
+msgstr "Formats d'échantillons"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Reported latency"
+msgstr "Latence annoncée"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Passthrough"
+msgstr "Passthrough"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Off with this device's settings."
+msgstr "Désactivé avec les réglages de cet appareil."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "On with this device's settings: {}."
+msgstr "Activé avec les réglages de cet appareil : {}."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "PCM channels"
+msgstr "Canaux PCM"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{} (device) · {} with its settings"
+msgstr "{} (appareil) · {} avec ses réglages"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Lip-sync delay"
+msgstr "Décalage de synchro labiale"
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Hardware decoders"
+msgstr "Décodeurs matériels"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Video decodes on the CPU."
+msgstr "La vidéo est décodée par le processeur."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Codecs"
+msgstr "Codecs"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{n} profile"
+msgid_plural "{n} profiles"
+msgstr[0] "{n} profil"
+msgstr[1] "{n} profils"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Adapter"
+msgstr "Adaptateur"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Powered"
+msgstr "Allumé"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Paired"
+msgstr "Appairé"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Found"
+msgstr "Trouvé"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "A2DP sink"
+msgstr "Récepteur A2DP"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "battery {}%"
+msgstr "batterie {} %"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{} dBm"
+msgstr "{} dBm"
+
+#: src/apps/settings/src/main.rs
+msgid "Linux {}"
+msgstr "Linux {}"
+
+#: src/apps/settings/src/main.rs
+msgid "Linux"
+msgstr "Linux"
+
+#: src/apps/settings/src/main.rs
+msgid " · development build"
+msgstr " · version de développement"
+
+#: src/apps/settings/src/main.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Couldn't save the change. Try again."
+msgstr "Impossible d'enregistrer le changement. Réessayez."
+
+#: src/apps/settings/src/main.rs
+msgid "restart that service"
+msgstr "redémarrer ce service"
+
+#: src/apps/settings/src/main.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "do that"
+msgstr "faire cela"
+
+#: src/apps/settings/src/main.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "The box couldn't {}. Try again."
+msgstr "La box n'a pas pu {}. Réessayez."
+
+#: src/apps/settings/src/main.rs
+msgid "A name has 1 to 40 letters"
+msgstr "Un nom a de 1 à 40 lettres"
+
+#: src/apps/settings/src/main.rs
+msgid "{} isn't a server's name or address"
+msgstr "{} n'est pas un nom ou une adresse de serveur"
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Game controller"
+msgstr "Manette de jeu"
+
+#: src/apps/settings/src/net.rs
+msgid "Headphones"
+msgstr "Casque"
+
+#: src/apps/settings/src/net.rs
+msgid "Speaker"
+msgstr "Enceinte"
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Keyboard"
+msgstr "Clavier"
+
+#: src/apps/settings/src/net.rs
+msgid "Mouse"
+msgstr "Souris"
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Remote"
+msgstr "Télécommande"
+
+#: src/apps/settings/src/net.rs
+msgid "Phone"
+msgstr "Téléphone"
+
+#: src/apps/settings/src/net.rs
+msgid "Computer"
+msgstr "Ordinateur"
+
+#: src/apps/settings/src/net.rs
+msgid "Bluetooth device"
+msgstr "Appareil Bluetooth"
+
+#: src/apps/settings/src/net.rs
+msgid "Excellent signal"
+msgstr "Signal excellent"
+
+#: src/apps/settings/src/net.rs
+msgid "Good signal"
+msgstr "Bon signal"
+
+#: src/apps/settings/src/net.rs
+msgid "Fair signal"
+msgstr "Signal moyen"
+
+#: src/apps/settings/src/net.rs
+msgid "Weak signal"
+msgstr "Signal faible"
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/vpn.rs
+msgid "The network service isn't responding. Try again."
+msgstr "Le service réseau ne répond pas. Réessayez."
+
+#: src/apps/settings/src/net.rs
+#: src/bin/shell/src/app/system.rs
+msgid "The Bluetooth service isn't responding. Try again."
+msgstr "Le service Bluetooth ne répond pas. Réessayez."
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/rows/devices.rs
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+#: src/apps/settings/src/net.rs
+msgid "Stays saved: join it again from the list."
+msgstr "Reste enregistré : rejoignez-le à nouveau depuis la liste."
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/rows/devices.rs
+msgid "Connect"
+msgstr "Se connecter"
+
+#: src/apps/settings/src/net.rs
+msgid "Uses the saved password."
+msgstr "Utilise le mot de passe enregistré."
+
+#: src/apps/settings/src/net.rs
+msgid "Forget this network"
+msgstr "Oublier ce réseau"
+
+#: src/apps/settings/src/net.rs
+msgid "Deletes its saved password. The box won't join it by itself again."
+msgstr "Supprime son mot de passe enregistré. La box ne le rejoindra plus d'elle-même."
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/rows/network.rs
+msgid "Connected · {}"
+msgstr "Connecté · {}"
+
+#: src/apps/settings/src/net.rs
+msgid "Saved · {}"
+msgstr "Enregistré · {}"
+
+#: src/apps/settings/src/net.rs
+msgid "Saved · out of range"
+msgstr "Enregistré · hors de portée"
+
+#: src/apps/settings/src/net.rs
+#: src/bin/netd/src/wifi.rs
+msgid "{} is out of range"
+msgstr "{} est hors de portée"
+
+#: src/apps/settings/src/net.rs
+msgid "Wi-Fi password"
+msgstr "Mot de passe Wi-Fi"
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "for {}"
+msgstr "pour {}"
+
+#: src/apps/settings/src/net.rs
+msgid "Join"
+msgstr "Rejoindre"
+
+#: src/apps/settings/src/net.rs
+msgid "Enterprise (802.1X) networks aren't supported yet"
+msgstr "Les réseaux d'entreprise (802.1X) ne sont pas encore pris en charge"
+
+#: src/apps/settings/src/net.rs
+msgid "WEP networks aren't supported: WEP is no longer secure"
+msgstr "Les réseaux WEP ne sont pas pris en charge : le WEP n'est plus sûr"
+
+#: src/apps/settings/src/search.rs
+#: src/apps/store/src/main.rs
+#: src/apps/store/ui/screen.slint
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/apps/settings/src/search.rs
+msgid "Find a setting by its name or what it does."
+msgstr "Trouvez un réglage par son nom ou ce qu'il fait."
+
+#: src/apps/settings/src/search.rs
+msgid "Nothing matches “{}”."
+msgstr "Aucun résultat pour « {} »."
+
+#: src/apps/settings/src/search.rs
+#: src/apps/settings/ui/screen.slint
+msgid "Search settings"
+msgstr "Rechercher un réglage"
+
+#: src/apps/settings/src/search.rs
+msgid "A setting's name, or what it does"
+msgstr "Le nom d'un réglage, ou ce qu'il fait"
+
+#: src/apps/settings/src/search.rs
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/bin/shell/src/app/live_view.rs
+#: src/bin/shell/src/app/player.rs
+msgid "On"
+msgstr "Activé"
+
+#: src/apps/settings/src/setup.rs
+msgid "Welcome"
+msgstr "Bienvenue"
+
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Network"
+msgstr "Réseau"
+
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "Sound"
+msgstr "Son"
+
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Updates"
+msgstr "Mises à jour"
+
+#: src/apps/settings/src/setup.rs
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Done"
+msgstr "Terminé"
+
+#: src/apps/settings/src/setup.rs
+msgid "Choose your language"
+msgstr "Choisissez votre langue"
+
+#: src/apps/settings/src/setup.rs
+msgid "Welcome to Matte"
+msgstr "Bienvenue dans Matte"
+
+#: src/apps/settings/src/setup.rs
+msgid "Connect to a network"
+msgstr "Connectez-vous à un réseau"
+
+#: src/apps/settings/src/setup.rs
+msgid "Where are you?"
+msgstr "Où êtes-vous ?"
+
+#: src/apps/settings/src/setup.rs
+msgid "Your keyboard"
+msgstr "Votre clavier"
+
+#: src/apps/settings/src/setup.rs
+msgid "Name this TV"
+msgstr "Nommez cette TV"
+
+#: src/apps/settings/src/setup.rs
+msgid "Your TV"
+msgstr "Votre TV"
+
+#: src/apps/settings/src/setup.rs
+msgid "Your sound"
+msgstr "Votre son"
+
+#: src/apps/settings/src/setup.rs
+msgid "Stay up to date"
+msgstr "Restez à jour"
+
+#: src/apps/settings/src/setup.rs
+msgid "All set"
+msgstr "C'est prêt"
+
+#: src/apps/settings/src/setup.rs
+msgid "Put it in pairing mode, then OK."
+msgstr "Mettez-le en mode appairage, puis OK."
+
+#: src/apps/settings/src/setup.rs
+msgid "The city whose time you keep."
+msgstr "La ville dont vous suivez l'heure."
+
+#: src/apps/settings/src/storage.rs
+msgid "Internal storage"
+msgstr "Stockage interne"
+
+#: src/apps/settings/src/storage.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/bin/shell/src/app/player.rs
+msgid "System"
+msgstr "Système"
+
+#: src/apps/settings/src/storage.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/ui/home.slint
+#: src/ui/topbar.slint
+msgid "Apps"
+msgstr "Apps"
+
+#: src/apps/settings/src/storage.rs
+msgid "Free"
+msgstr "Libre"
+
+#: src/apps/settings/src/storage.rs
+msgid "Used"
+msgstr "Utilisé"
+
+#: src/apps/settings/src/storage.rs
+msgid "{} free of {}"
+msgstr "{} libres sur {}"
+
+#: src/apps/settings/src/storage.rs
+msgid "USB drive {}"
+msgstr "Clé USB {}"
+
+#: src/apps/settings/src/storage_page.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "No apps"
+msgstr "Aucune app"
+
+#: src/apps/settings/src/storage_page.rs
+msgid "APPS"
+msgstr "APPS"
+
+#: src/apps/settings/src/storage_page.rs
+msgid "USB DRIVES"
+msgstr "CLÉS USB"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Added"
+msgstr "Ajouté"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "TAILSCALE"
+msgstr "TAILSCALE"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Already added."
+msgstr "Déjà ajouté."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Your own devices. About {}, once."
+msgstr "Vos propres appareils. Environ {}, une fois."
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Not available"
+msgstr "Indisponible"
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/vpn.rs
+msgid "The network service isn't running."
+msgstr "Le service réseau ne tourne pas."
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/vpn.rs
+msgid "Use this VPN"
+msgstr "Utiliser ce VPN"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Waiting for you to sign in."
+msgstr "En attente de votre connexion."
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/vpn.rs
+msgid "One VPN is used at a time."
+msgstr "Un seul VPN est utilisé à la fois."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Scan the code with your phone"
+msgstr "Scannez le code avec votre téléphone"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "SIGN IN"
+msgstr "CONNEXION"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Or open {} on any device."
+msgstr "Ou ouvrez {} sur n'importe quel appareil."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Account"
+msgstr "Compte"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "YOUR TAILNET"
+msgstr "VOTRE TAILNET"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Tailnet"
+msgstr "Tailnet"
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/rows/devices.rs
+msgid "This box"
+msgstr "Cette box"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Also {}."
+msgstr "Aussi {}."
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "DEVICES"
+msgstr "APPAREILS"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Online"
+msgstr "En ligne"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Offline"
+msgstr "Hors ligne"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "No other devices"
+msgstr "Aucun autre appareil"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Devices on your account show here."
+msgstr "Les appareils de votre compte apparaissent ici."
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Version"
+msgstr "Version"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Downloading the update…"
+msgstr "Téléchargement de la mise à jour…"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Update to {}"
+msgstr "Mettre à jour vers {}"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Couldn't update Tailscale. Try again later."
+msgstr "Impossible de mettre Tailscale à jour. Réessayez plus tard."
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/vpn.rs
+msgid "It reconnects if in use."
+msgstr "Il se reconnecte s'il est utilisé."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Sign out"
+msgstr "Se déconnecter"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Until you sign in again."
+msgstr "Jusqu'à votre prochaine connexion."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Remove Tailscale"
+msgstr "Supprimer Tailscale"
+
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/vpn.rs
+msgid "Signs out, and deletes Tailscale."
+msgstr "Vous déconnecte et supprime Tailscale."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Downloading Tailscale…"
+msgstr "Téléchargement de Tailscale…"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "About {}, once."
+msgstr "Environ {}, une fois."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Try again"
+msgstr "Réessayer"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Download Tailscale"
+msgstr "Télécharger Tailscale"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Couldn't download Tailscale. Try again later."
+msgstr "Impossible de télécharger Tailscale. Réessayez plus tard."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "About {}. Then sign in with your phone."
+msgstr "Environ {}. Ensuite, connectez-vous avec votre téléphone."
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Signed out"
+msgstr "Déconnecté"
+
+#: src/apps/settings/src/tailscale.rs
+msgid "Tailscale added"
+msgstr "Tailscale ajouté"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Private key"
+msgstr "Clé privée"
+
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Address"
+msgstr "Adresse"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Server's public key"
+msgstr "Clé publique du serveur"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Server"
+msgstr "Serveur"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Networks"
+msgstr "Réseaux"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Preshared key"
+msgstr "Clé prépartagée"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Persistent keepalive"
+msgstr "Keepalive persistant"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Listen port"
+msgstr "Port d'écoute"
+
+#: src/apps/settings/src/vpn.rs
+msgid "What to call this VPN."
+msgstr "Comment appeler ce VPN."
+
+#: src/apps/settings/src/vpn.rs
+msgid "PrivateKey in the box's configuration: 44 characters, ending with =."
+msgstr "PrivateKey dans la configuration de la box : 44 caractères, se termine par =."
+
+#: src/apps/settings/src/vpn.rs
+msgid "The box's address in the VPN, like 10.8.0.2/32."
+msgstr "L'adresse de la box dans le VPN, comme 10.8.0.2/32."
+
+#: src/apps/settings/src/vpn.rs
+msgid "PublicKey of the server: 44 characters, ending with =."
+msgstr "PublicKey du serveur : 44 caractères, se termine par =."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Endpoint: the server's address and port, like vpn.example.org:51820."
+msgstr "Endpoint : l'adresse et le port du serveur, comme vpn.example.org:51820."
+
+#: src/apps/settings/src/vpn.rs
+msgid "AllowedIPs: what goes through the VPN, like 192.168.1.0/24. 0.0.0.0/0 is everything."
+msgstr "AllowedIPs : ce qui passe par le VPN, comme 192.168.1.0/24. 0.0.0.0/0 est tout."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Empty: the network's own."
+msgstr "Vide : ceux du réseau."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Only if the server asks for one."
+msgstr "Seulement si le serveur en demande une."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Auto is 1420. Try 1280 if things hang."
+msgstr "Auto vaut 1420. Essayez 1280 si ça bloque."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Auto is 25 seconds."
+msgstr "Auto vaut 25 secondes."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Auto is any free port."
+msgstr "Auto prend n'importe quel port libre."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Needs an IPv4 address"
+msgstr "Une adresse IPv4 est nécessaire"
+
+#: src/apps/settings/src/vpn.rs
+msgid "A number from {} to {}"
+msgstr "Un nombre de {} à {}"
+
+#: src/apps/settings/src/vpn.rs
+msgid "DNS servers are IPv4 addresses, like 10.8.0.1"
+msgstr "Les serveurs DNS sont des adresses IPv4, comme 10.8.0.1"
+
+#: src/apps/settings/src/vpn.rs
+msgid "{} Mbit/s"
+msgstr "{} Mbit/s"
+
+#: src/apps/settings/src/vpn.rs
+msgid "The file couldn't be read"
+msgstr "Le fichier n'a pas pu être lu"
+
+#: src/apps/settings/src/vpn.rs
+msgid "This isn't a WireGuard configuration"
+msgstr "Ce n'est pas une configuration WireGuard"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Everything"
+msgstr "Tout"
+
+#: src/apps/settings/src/vpn.rs
+msgid "{}, {}, {} and {} more"
+msgstr "{}, {}, {} et {} autres"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Statistics"
+msgstr "Statistiques"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Edit"
+msgstr "Modifier"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Edit {}"
+msgstr "Modifier {}"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Add a VPN"
+msgstr "Ajouter un VPN"
+
+#: src/apps/settings/src/vpn.rs
+msgid "From a USB drive"
+msgstr "Depuis une clé USB"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Type it in"
+msgstr "Le saisir"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Its networks are blocked until it connects."
+msgstr "Ses réseaux sont bloqués jusqu'à sa connexion."
+
+#: src/apps/settings/src/vpn.rs
+msgid "The internet is blocked until it connects."
+msgstr "Internet est bloqué jusqu'à sa connexion."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Sign-in needed"
+msgstr "Connexion requise"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Scan the code on Tailscale's page with your phone."
+msgstr "Scannez le code sur la page de Tailscale avec votre téléphone."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Disconnecting…"
+msgstr "Déconnexion…"
+
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/network.rs
+msgid "Connecting…"
+msgstr "Connexion…"
+
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "No network"
+msgstr "Pas de réseau"
+
+#: src/apps/settings/src/vpn.rs
+msgid "It connects once Ethernet or Wi-Fi does."
+msgstr "Il se connecte dès qu'Ethernet ou le Wi-Fi l'est."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Blocked"
+msgstr "Bloqué"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Couldn't connect{}. {} The box keeps trying."
+msgstr "Impossible de se connecter{}. {} La box continue d'essayer."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Couldn't connect{}. The box keeps trying; meanwhile nothing goes through the VPN."
+msgstr "Impossible de se connecter{}. La box continue d'essayer ; en attendant rien ne passe par le VPN."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Reach a private network from this box."
+msgstr "Accédez à un réseau privé depuis cette box."
+
+#: src/apps/settings/src/vpn.rs
+msgid "SAVED"
+msgstr "ENREGISTRÉS"
+
+#: src/apps/settings/src/vpn.rs
+msgid " · Connects at startup"
+msgstr " · Se connecte au démarrage"
+
+#: src/apps/settings/src/vpn.rs
+msgid "WireGuard · {}{}"
+msgstr "WireGuard · {}{}"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Tailscale · {}{}"
+msgstr "Tailscale · {}{}"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Tailscale · Signed out{}"
+msgstr "Tailscale · Déconnecté{}"
+
+#: src/apps/settings/src/vpn.rs
+msgid "WireGuard or Tailscale."
+msgstr "WireGuard ou Tailscale."
+
+#: src/apps/settings/src/vpn.rs
+msgid "WIREGUARD"
+msgstr "WIREGUARD"
+
+#: src/apps/settings/src/vpn.rs
+msgid "A .conf file, at the top of the drive or in a folder named wireguard."
+msgstr "Un fichier .conf, à la racine du disque ou dans un dossier nommé wireguard."
+
+#: src/apps/settings/src/vpn.rs
+msgid "The keys and addresses, with the remote or a keyboard plugged in."
+msgstr "Les clés et les adresses, avec la télécommande ou un clavier branché."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Not supported yet"
+msgstr "Pas encore pris en charge"
+
+#: src/apps/settings/src/vpn.rs
+msgid "OTHER VPNS"
+msgstr "AUTRES VPN"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Looking for files…"
+msgstr "Recherche de fichiers…"
+
+#: src/apps/settings/src/vpn.rs
+msgid "No configuration found"
+msgstr "Aucune configuration trouvée"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Plug in a drive with a .conf file."
+msgstr "Branchez un disque avec un fichier .conf."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Save changes"
+msgstr "Enregistrer les modifications"
+
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/setup.rs
+msgid "Continue"
+msgstr "Continuer"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Shows what this VPN does before it is added."
+msgstr "Montre ce que fait ce VPN avant de l'ajouter."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Add and connect"
+msgstr "Ajouter et se connecter"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Unchanged"
+msgstr "Inchangé"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Required"
+msgstr "Obligatoire"
+
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/setup.rs
+msgid "Optional"
+msgstr "Facultatif"
+
+#: src/apps/settings/src/vpn.rs
+msgid "ADVANCED"
+msgstr "AVANCÉ"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Remove the preshared key"
+msgstr "Supprimer la clé prépartagée"
+
+#: src/apps/settings/src/vpn.rs
+msgid "If the server no longer asks for one."
+msgstr "Si le serveur n'en demande plus."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Removed"
+msgstr "Supprimé"
+
+#: src/apps/settings/src/vpn.rs
+msgid "This VPN is no longer saved."
+msgstr "Ce VPN n'est plus enregistré."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Its name, server, networks, DNS and keys."
+msgstr "Son nom, son serveur, ses réseaux, ses DNS et ses clés."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Data received and sent, speed, time connected."
+msgstr "Données reçues et envoyées, débit, durée de connexion."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Remove this VPN"
+msgstr "Supprimer ce VPN"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Deletes its keys from the box."
+msgstr "Efface ses clés de la box."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Connect at startup"
+msgstr "Se connecter au démarrage"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Used each time the box starts, even if it was off before."
+msgstr "Utilisé à chaque démarrage de la box, même s'il était désactivé avant."
+
+#: src/apps/settings/src/vpn.rs
+msgid "{} connects at startup now; this one would instead."
+msgstr "{} se connecte au démarrage actuellement ; celui-ci le remplacerait."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Off: after a restart, it is used only once you turn it on."
+msgstr "Désactivé : après un redémarrage, il n'est utilisé qu'une fois activé."
+
+#: src/apps/settings/src/vpn.rs
+msgid "the internet is blocked"
+msgstr "internet est bloqué"
+
+#: src/apps/settings/src/vpn.rs
+msgid "its networks are blocked"
+msgstr "ses réseaux sont bloqués"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Kill switch"
+msgstr "Coupe-circuit"
+
+#: src/apps/settings/src/vpn.rs
+msgid "The box couldn't set it: traffic may go out directly."
+msgstr "La box n'a pas pu l'activer : le trafic peut sortir directement."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Off: if the VPN drops, the box goes out directly."
+msgstr "Désactivé : si le VPN tombe, la box sort directement."
+
+#: src/apps/settings/src/vpn.rs
+msgid "If the VPN drops, {} until it's back. Your local network still works."
+msgstr "Si le VPN tombe, {} jusqu'à son retour. Votre réseau local fonctionne toujours."
+
+#: src/apps/settings/src/vpn.rs
+msgid "If the VPN drops, {} until it's back. After a restart, only once you use this VPN."
+msgstr "Si le VPN tombe, {} jusqu'à son retour. Après un redémarrage, seulement une fois ce VPN utilisé."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Statistics are counted while this VPN is connected."
+msgstr "Les statistiques sont comptées tant que ce VPN est connecté."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Connected for"
+msgstr "Connecté depuis"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Received"
+msgstr "Reçu"
+
+#: src/apps/settings/src/vpn.rs
+msgid "DATA"
+msgstr "DONNÉES"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Since this connection began."
+msgstr "Depuis le début de cette connexion."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Sent"
+msgstr "Envoyé"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Download"
+msgstr "Réception"
+
+#: src/apps/settings/src/vpn.rs
+msgid "SPEED NOW"
+msgstr "DÉBIT ACTUEL"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Upload"
+msgstr "Envoi"
+
+#: src/apps/settings/src/vpn.rs
+msgid "SERVER"
+msgstr "SERVEUR"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Last handshake"
+msgstr "Dernier handshake"
+
+#: src/apps/settings/src/vpn.rs
+msgid "{} ago"
+msgstr "Il y a {}"
+
+#: src/apps/settings/src/vpn.rs
+msgid "New keys every 2 to 3 minutes."
+msgstr "De nouvelles clés toutes les 2 à 3 minutes."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Its keys are deleted."
+msgstr "Ses clés sont effacées."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Remove {}?"
+msgstr "Supprimer {} ?"
+
+#: src/apps/settings/src/vpn.rs
+#: src/apps/store/ui/screen.slint
+#: src/bin/shell/src/app/home_apps.rs
+#: src/bin/shell/src/app/installs.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/apps/settings/src/vpn.rs
+msgid "{} is missing or wrong"
+msgstr "{} manque ou est incorrect"
+
+#: src/apps/settings/src/vpn.rs
+msgid "{} added"
+msgstr "{} ajouté"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Changes saved"
+msgstr "Modifications enregistrées"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Through the VPN"
+msgstr "Par le VPN"
+
+#: src/apps/settings/src/vpn.rs
+msgid "DETAILS"
+msgstr "DÉTAILS"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Your local network is always reached directly."
+msgstr "Votre réseau local est toujours joint directement."
+
+#: src/apps/settings/src/vpn.rs
+msgid "Address in the VPN"
+msgstr "Adresse dans le VPN"
+
+#: src/apps/settings/src/vpn.rs
+msgid "The network's own"
+msgstr "Ceux du réseau"
+
+#: src/apps/settings/src/vpn.rs
+msgid "Not used"
+msgstr "Non utilisé"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "{} · charging"
+msgstr "{} · en charge"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "BATTERIES"
+msgstr "BATTERIES"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Not paired"
+msgstr "Non appairé"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Forgotten. Pair it again to use it."
+msgstr "Oublié. Appairez-le à nouveau pour l'utiliser."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Connected · battery {}"
+msgstr "Connecté · batterie {}"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "DEVICE"
+msgstr "APPAREIL"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Auto connect"
+msgstr "Connexion automatique"
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/network.rs
+msgid "CONNECTION"
+msgstr "CONNEXION"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Connects when it's on and near."
+msgstr "Se connecte quand il est allumé et à proximité."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Connects by itself when it's on and in range."
+msgstr "Se connecte tout seul quand il est allumé et à portée."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Connects only when you choose Connect here."
+msgstr "Se connecte seulement quand vous choisissez Se connecter ici."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Stays paired."
+msgstr "Reste appairé."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Stays paired. It connects again when you choose Connect."
+msgstr "Reste appairé. Il se reconnecte quand vous choisissez Se connecter."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Switch the device on first."
+msgstr "Allumez d'abord l'appareil."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Plays the box's sound."
+msgstr "Joue le son de la box."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Calls & microphone"
+msgstr "Appels et micro"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Also gives most headphones' battery level."
+msgstr "Donne aussi le niveau de batterie de la plupart des casques."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Remote control"
+msgstr "Télécommande"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Its play, pause and track buttons (AVRCP)."
+msgstr "Ses boutons lecture, pause et piste (AVRCP)."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Off: disconnected whenever it connects. {}"
+msgstr "Désactivé : déconnecté dès qu'il se connecte. {}"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "PROFILES"
+msgstr "PROFILS"
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Forget this device"
+msgstr "Oublier cet appareil"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "PAIRING"
+msgstr "APPAIRAGE"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Removes the pairing."
+msgstr "Supprime l'appairage."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Type {} on {}"
+msgstr "Tapez {} sur {}"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Then press Enter on it to finish pairing."
+msgstr "Puis appuyez sur Entrée dessus pour terminer l'appairage."
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth is off"
+msgstr "Le Bluetooth est désactivé"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Turn Bluetooth on in Remotes & devices to pair a device."
+msgstr "Activez le Bluetooth dans Télécommandes et appareils pour appairer un appareil."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Pairing…"
+msgstr "Appairage…"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "DEVICES FOUND"
+msgstr "APPAREILS TROUVÉS"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Search for devices"
+msgstr "Rechercher des appareils"
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/network.rs
+msgid "Searching…"
+msgstr "Recherche…"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Put the device in pairing mode first: on an Xbox controller, hold the pair button until the logo flashes fast; on a PlayStation controller, hold Create (or Share) and PS; headphones: see their manual."
+msgstr "Mettez d'abord l'appareil en mode appairage : sur une manette Xbox, maintenez le bouton d'appairage jusqu'à ce que le logo clignote vite ; sur une manette PlayStation, maintenez Create (ou Share) et PS ; pour un casque, voyez son manuel."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "NOT IN THE LIST?"
+msgstr "PAS DANS LA LISTE ?"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "BLUETOOTH"
+msgstr "BLUETOOTH"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "btd isn't reachable, so Bluetooth devices can't be paired."
+msgstr "btd est injoignable : les appareils Bluetooth ne peuvent pas être appairés."
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/network.rs
+msgid "No adapter"
+msgstr "Pas d'adaptateur"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "This box has no Bluetooth adapter that Matte supports."
+msgstr "Cette box n'a pas d'adaptateur Bluetooth pris en charge par Matte."
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/network.rs
+msgid "Turning on…"
+msgstr "Activation…"
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/network.rs
+msgid "Turning off…"
+msgstr "Désactivation…"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Off. Paired devices are kept, but can't connect."
+msgstr "Désactivé. Les appareils appairés sont gardés, mais ne peuvent pas se connecter."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "On · 1 device connected"
+msgstr "Activé · 1 appareil connecté"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "On · {} devices connected"
+msgstr "Activé · {} appareils connectés"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "PAIRED DEVICES"
+msgstr "APPAREILS APPAIRÉS"
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "Pair a new device"
+msgstr "Appairer un nouvel appareil"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Remotes, controllers, keyboards, headphones and speakers."
+msgstr "Télécommandes, manettes, claviers, casques et enceintes."
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Bluetooth address {}"
+msgstr "Adresse Bluetooth {}"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Debug bridge"
+msgstr "Pont de débogage"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Resolutions"
+msgstr "Résolutions"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Signal"
+msgstr "Signal"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Batteries"
+msgstr "Batteries"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Services"
+msgstr "Services"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Show UI frame rate"
+msgstr "Afficher la fréquence de l'interface"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Frames per second, on screen."
+msgstr "Images par seconde, à l'écran."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Show system stats"
+msgstr "Afficher les statistiques système"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Show error details"
+msgstr "Afficher le détail des erreurs"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Why something failed, in technical terms: for developers."
+msgstr "Pourquoi quelque chose a échoué, en termes techniques : pour les développeurs."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "DEVELOPMENT"
+msgstr "DÉVELOPPEMENT"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} computer connected."
+msgid_plural "{n} computers connected."
+msgstr[0] "{n} ordinateur connecté."
+msgstr[1] "{n} ordinateurs connectés."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "A root shell for a computer on this network."
+msgstr "Un shell root pour un ordinateur sur ce réseau."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "WHAT THE DEVICES REPORT"
+msgstr "CE QUE DISENT LES APPAREILS"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "The TV, the mode it runs and the sound it declares."
+msgstr "La TV, son mode actuel et le son qu'elle déclare."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "What the box sends, and the HDR, colour and rates the TV takes."
+msgstr "Ce que la box envoie, et le HDR, les couleurs et les fréquences que la TV accepte."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Looking…"
+msgstr "Recherche…"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "The video decoders in the hardware, and their codecs."
+msgstr "Les décodeurs vidéo matériels, et leurs codecs."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/network.rs
+msgid "Not running"
+msgstr "Arrêté"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} device"
+msgid_plural "{n} devices"
+msgstr[0] "{n} appareil"
+msgstr[1] "{n} appareils"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "What each audio device reports: formats, rates, channels."
+msgstr "Ce que déclare chaque appareil audio : formats, fréquences, canaux."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "The adapter, and every device it knows."
+msgstr "L'adaptateur, et chaque appareil qu'il connaît."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} battery"
+msgid_plural "{n} batteries"
+msgstr[0] "{n} batterie"
+msgstr[1] "{n} batteries"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Not reachable"
+msgstr "Injoignable"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} running"
+msgid_plural "{n} running"
+msgstr[0] "{n} en marche"
+msgstr[1] "{n} en marche"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{} stopped"
+msgstr "{} arrêtés"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "init's services, each restartable."
+msgstr "Les services d'init, chacun redémarrable."
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} mode"
+msgid_plural "{n} modes"
+msgstr[0] "{n} mode"
+msgstr[1] "{n} modes"
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "Every mode the TV offers, by resolution."
+msgstr "Chaque mode que propose la TV, par résolution."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "PICTURE"
+msgstr "IMAGE"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "From the ones your TV offers."
+msgstr "Parmi celles que propose votre TV."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Video may switch to its own rate, then back."
+msgstr "La vidéo peut passer à sa propre fréquence, puis revenir."
+
+#: src/apps/settings/src/rows/display.rs
+#: src/bin/shell/src/app/player.rs
+msgid "VIDEO"
+msgstr "VIDÉO"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Never switch the TV to HDR; HDR video is tone-mapped."
+msgstr "Ne jamais passer la TV en HDR ; les vidéos HDR sont converties."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "the refresh rate above"
+msgstr "la fréquence d'affichage ci-dessus"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Video plays at {}, the refresh rate above."
+msgstr "La vidéo est lue à {}, la fréquence d'affichage ci-dessus."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "SDR only"
+msgstr "SDR seulement"
+
+#: src/apps/settings/src/rows/display.rs
+msgid " · VRR {}–{} Hz"
+msgstr " · VRR {}–{} Hz"
+
+#: src/apps/settings/src/rows/display.rs
+msgid " · VRR {}–{} Hz (not usable with this GPU)"
+msgstr " · VRR {}–{} Hz (inutilisable avec ce GPU)"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "{0} · {n} mode offered · {1}{2}"
+msgid_plural "{0} · {n} modes offered · {1}{2}"
+msgstr[0] "{0} · {n} mode proposé · {1}{2}"
+msgstr[1] "{0} · {n} modes proposés · {1}{2}"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "No CEC adapter"
+msgstr "Pas d'adaptateur CEC"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "The link that lets the TV's remote and power reach the box."
+msgstr "Le lien qui permet à la télécommande et à l'alimentation de la TV d'atteindre la box."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Wake switches TV input"
+msgstr "Le réveil change l'entrée de la TV"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "When the box wakes, also switch the TV to this input."
+msgstr "Quand la box se réveille, passer aussi la TV sur cette entrée."
+
+#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Advanced"
+msgstr "Avancé"
+
+#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "MORE"
+msgstr "PLUS"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Tone mapping, refresh rate multiples, software decoding, sleep with the TV"
+msgstr "Conversion HDR, multiples de fréquence, décodage logiciel, veille avec la TV"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Prefer refresh rate multiples"
+msgstr "Préférer les multiples de fréquence"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Needs Match content frame rate."
+msgstr "Nécessite Adapter à la fréquence du contenu."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "24 fps plays at 72 or 120 Hz if the TV offers it: menus stay smooth."
+msgstr "Le 24 i/s est lu à 72 ou 120 Hz si la TV le propose : les menus restent fluides."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Video plays at its own rate, even 24 Hz, where menus stutter."
+msgstr "La vidéo est lue à sa propre fréquence, même 24 Hz, où les menus saccadent."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Sleep when the TV turns off"
+msgstr "Veille quand la TV s'éteint"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "When the TV goes to standby, the box goes to sleep too."
+msgstr "Quand la TV se met en veille, la box aussi."
+
+#: src/apps/settings/src/rows/display.rs
+msgid "DECODING"
+msgstr "DÉCODAGE"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "SOFTWARE DECODING"
+msgstr "DÉCODAGE LOGICIEL"
+
+#: src/apps/settings/src/rows/display.rs
+msgid "Off: plays only when the hardware decodes it."
+msgstr "Désactivé : lit seulement ce que le matériel décode."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Network & internet"
+msgstr "Réseau et internet"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Remotes & devices"
+msgstr "Télécommandes et appareils"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Accessibility"
+msgstr "Accessibilité"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Storage"
+msgstr "Stockage"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Every device takes it. Most delay, lowest quality."
+msgstr "Tous les appareils l'acceptent. Le plus de latence, la moins bonne qualité."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Apple's headphones and many others. Better than SBC at the same rate."
+msgstr "Les casques Apple et bien d'autres. Meilleur que le SBC au même débit."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Qualcomm-based headphones. Close to CD quality, less delay than SBC."
+msgstr "Casques à puce Qualcomm. Proche de la qualité CD, moins de latence que le SBC."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "aptX at 24 bits, for headphones that take it."
+msgstr "aptX en 24 bits, pour les casques qui l'acceptent."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Sony's, up to 990 kbps."
+msgstr "Celui de Sony, jusqu'à 990 kbit/s."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Low delay (some gaming headsets), about SBC's quality."
+msgstr "Faible latence (certains casques de jeu), qualité proche du SBC."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Opus, for the few devices that take it."
+msgstr "Opus, pour les rares appareils qui l'acceptent."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "A codec this device and the box both take."
+msgstr "Un codec que cet appareil et la box acceptent tous deux."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Passes through what it decodes."
+msgstr "Transmet ce qu'il décode."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Decodes everything here and sends multichannel PCM. Never a bitstream."
+msgstr "Décode tout ici et envoie du PCM multicanal. Jamais un flux brut."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Decodes everything to two channels."
+msgstr "Décode tout en deux canaux."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Stable"
+msgstr "Stable"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Beta"
+msgstr "Bêta"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Nightly"
+msgstr "Nightly"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Tested releases."
+msgstr "Versions testées."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Release candidates, a few weeks early."
+msgstr "Versions candidates, quelques semaines en avance."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Built every night. May break."
+msgstr "Compilées chaque nuit. Peuvent casser."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "The processor decodes what the hardware can't. It may stutter."
+msgstr "Le processeur décode ce que le matériel ne sait pas décoder. Peut saccader."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "The processor decodes what the hardware can't."
+msgstr "Le processeur décode ce que le matériel ne sait pas décoder."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Not {}: too much for the processor."
+msgstr "Pas {} : trop lourd pour le processeur."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Only video the hardware decodes plays."
+msgstr "Seules les vidéos que le matériel décode sont lues."
+
+#: src/apps/settings/src/rows/mod.rs
+#: src/bin/shell/src/app/system.rs
+msgid "{} and {}"
+msgstr "{} et {}"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "As mastered, highlights rolled off."
+msgstr "Comme à l'étalonnage, hautes lumières adoucies."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Brighter, for a bright room."
+msgstr "Plus lumineux, pour une pièce claire."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "A film-like curve for HDR video: deeper shadows, soft highlights."
+msgstr "Une courbe cinéma pour la vidéo HDR : ombres plus profondes, hautes lumières douces."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Exact, highlights clipped."
+msgstr "Exact, hautes lumières écrêtées."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "The content's own rate where the device takes it, else 48 kHz."
+msgstr "La fréquence du contenu si l'appareil l'accepte, sinon 48 kHz."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Everything is resampled to {}."
+msgstr "Tout est rééchantillonné à {}."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "24-bit for high-resolution and decoded surround sound, 16-bit for 16-bit content."
+msgstr "24 bits pour le son haute résolution et le surround décodé, 16 bits pour le contenu 16 bits."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Finer sound is dithered down to 16 bits."
+msgstr "Le son plus fin est réduit à 16 bits avec dithering."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Sent with {} bits. 16-bit content is padded, without loss."
+msgstr "Envoyé en {} bits. Le contenu 16 bits est complété, sans perte."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Passthrough needs Surround sound set to Auto"
+msgstr "Le passthrough nécessite Son surround sur Auto"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "{} disabled"
+msgstr "{} désactivé"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Empty: called {} again"
+msgstr "Vide : de nouveau appelé {}"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Turn on Match content frame rate first"
+msgstr "Activez d'abord Adapter à la fréquence du contenu"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "What phones, apps and the router call this box"
+msgstr "Comment les téléphones, les apps et la box internet appellent cette box"
+
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Time server"
+msgstr "Serveur de temps"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "A name or an IPv4 address, with its port if it isn't 123"
+msgstr "Un nom ou une adresse IPv4, avec son port s'il n'est pas 123"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Empty: Auto"
+msgstr "Vide : Auto"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "DNS servers"
+msgstr "Serveurs DNS"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "One or two IPv4 or IPv6 addresses, separated by a comma"
+msgstr "Une ou deux adresses IPv4 ou IPv6, séparées par une virgule"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Empty: Automatic"
+msgstr "Vide : Automatique"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Pairing with {}…"
+msgstr "Appairage avec {}…"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Display settings aren't available here"
+msgstr "Les réglages d'affichage ne sont pas disponibles ici"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "The debug bridge isn't responding ({})."
+msgstr "Le pont de débogage ne répond pas ({})."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "{} forgotten: asked again next time"
+msgstr "{} oublié : redemandé la prochaine fois"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Restarting {}"
+msgstr "Redémarrage de {}"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Restarting"
+msgstr "Redémarrage"
+
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Diagnostics"
+msgstr "Diagnostic"
+
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disabled devices"
+msgstr "Appareils désactivés"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Size"
+msgstr "Taille"
+
+#: src/apps/settings/src/rows/mod.rs
+#: src/ui/player.slint
+msgid "SUBTITLES"
+msgstr "SOUS-TITRES"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Text colour"
+msgstr "Couleur du texte"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Background"
+msgstr "Fond"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "From the next title. Not disc subtitles."
+msgstr "À partir du prochain titre. Pas les sous-titres des disques."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Brightness in HDR"
+msgstr "Luminosité en HDR"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Every subtitle, while the TV is in HDR."
+msgstr "Tous les sous-titres, quand la TV est en HDR."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Reduce motion"
+msgstr "Réduire les animations"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "MOTION"
+msgstr "ANIMATIONS"
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Crossfades only: no scaling or sliding."
+msgstr "Fondus seulement : ni zoom ni glissement."
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Network service"
+msgstr "Service réseau"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "netd isn't reachable, so no network is configured."
+msgstr "netd est injoignable : aucun réseau n'est configuré."
+
+#: src/apps/settings/src/rows/network.rs
+msgid "IP address"
+msgstr "Adresse IP"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Router"
+msgstr "Routeur"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "MAC address"
+msgstr "Adresse MAC"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Lease"
+msgstr "Bail"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Getting an address…"
+msgstr "Obtention d'une adresse…"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "No cable"
+msgstr "Pas de câble"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "No DHCP server answered"
+msgstr "Aucun serveur DHCP n'a répondu"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Ethernet {}"
+msgstr "Ethernet {}"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "ETHERNET"
+msgstr "ETHERNET"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "WI-FI"
+msgstr "WI-FI"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "This box has no Wi-Fi adapter that Matte supports."
+msgstr "Cette box n'a pas d'adaptateur Wi-Fi pris en charge par Matte."
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Off. Saved networks are kept."
+msgstr "Désactivé. Les réseaux enregistrés sont gardés."
+
+#: src/apps/settings/src/rows/network.rs
+#: src/bin/shell/src/app/system.rs
+msgid "Connected to {}"
+msgstr "Connecté à {}"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Ethernet is used first"
+msgstr "Ethernet est utilisé en premier"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Both are connected: while the cable is plugged in, everything goes over Ethernet. Wi-Fi stays connected and takes over if the cable is unplugged."
+msgstr "Les deux sont connectés : tant que le câble est branché, tout passe par Ethernet. Le Wi-Fi reste connecté et prend le relais si le câble est débranché."
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Saved"
+msgstr "Enregistré"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Open network (no password)"
+msgstr "Réseau ouvert (sans mot de passe)"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Password protected"
+msgstr "Protégé par mot de passe"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Enterprise (802.1X), not supported yet"
+msgstr "Entreprise (802.1X), pas encore pris en charge"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "WEP, not supported"
+msgstr "WEP, non pris en charge"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "NETWORKS"
+msgstr "RÉSEAUX"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Search for networks"
+msgstr "Rechercher des réseaux"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "No networks in range yet."
+msgstr "Aucun réseau à portée pour l'instant."
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Automatic: the network's own. OK to type others."
+msgstr "Automatique : ceux du réseau. OK pour en saisir d'autres."
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Instead of the network's. Empty: Automatic."
+msgstr "À la place de ceux du réseau. Vide : Automatique."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Start"
+msgstr "Commencer"
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "A few questions. Change any later in Settings."
+msgstr "Quelques questions. Tout se change ensuite dans Réglages."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Pair a Bluetooth remote"
+msgstr "Appairer une télécommande Bluetooth"
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "USB and the TV's remote need nothing."
+msgstr "L'USB et la télécommande de la TV n'ont besoin de rien."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Connected using {}"
+msgstr "Connecté par {}"
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Wi-Fi is off: the cable does the work."
+msgstr "Le Wi-Fi est désactivé : le câble fait le travail."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "The box is online through {}."
+msgstr "La box est en ligne par {}."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Skip for now"
+msgstr "Passer pour l'instant"
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Drives and discs play without one."
+msgstr "Les disques et clés se lisent sans réseau."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "The clock shows {}'s time."
+msgstr "L'horloge affiche l'heure de {}."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "The clock shows UTC until you choose."
+msgstr "L'horloge affiche l'heure UTC jusqu'à votre choix."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "The menus and messages are in it. Settings > System changes it later."
+msgstr "Les menus et les messages sont dans cette langue. Réglages > Système la change plus tard."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Choose the layout printed on your keyboard's keys."
+msgstr "Choisissez la disposition imprimée sur les touches de votre clavier."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Phones, apps and your router see this box as “{}”."
+msgstr "Les téléphones, les apps et votre box internet voient cette box sous le nom « {} »."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "The TV shows {} at {}. If the picture looks wrong, change it below."
+msgstr "La TV affiche {} à {}. Si l'image semble incorrecte, changez-la ci-dessous."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "If the picture looks wrong, change it below."
+msgstr "Si l'image semble incorrecte, changez-la ci-dessous."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Waking the box also switches the TV to it."
+msgstr "Réveiller la box fait aussi passer la TV sur elle."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Sound goes to the device plugged in last. Choose another below."
+msgstr "Le son va vers le dernier appareil branché. Choisissez-en un autre ci-dessous."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "No sound device yet. Plug in or pair one: Settings > Sound has them."
+msgstr "Pas encore d'appareil audio. Branchez-en ou appairez-en un : Réglages > Son les liste."
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "New versions of Matte bring fixes and features. Keep the box up to date on its own?"
+msgstr "Les nouvelles versions de Matte apportent corrections et nouveautés. Garder la box à jour toute seule ?"
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "Go to Home"
+msgstr "Aller à l'accueil"
+
+#: src/apps/settings/src/rows/setup.rs
+msgid "More apps are in the App Store, on Home."
+msgstr "D'autres apps sont dans l'App Store, sur l'accueil."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "No audio device"
+msgstr "Aucun appareil audio"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Connect a TV, receiver, headset or DAC."
+msgstr "Branchez une TV, un ampli, un casque ou un DAC."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "All of them are disabled."
+msgstr "Ils sont tous désactivés."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "{} (not connected)"
+msgstr "{} (non connecté)"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Where sound goes. Auto: the device plugged in last."
+msgstr "Où va le son. Auto : le dernier appareil branché."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Devices you disabled. Open one to use it again."
+msgstr "Les appareils que vous avez désactivés. Ouvrez-en un pour le réutiliser."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Look up music info online"
+msgstr "Chercher les infos musicales en ligne"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "MUSIC"
+msgstr "MUSIQUE"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Names and covers that a file or a CD doesn't have, from musicbrainz.org and coverartarchive.org. They are sent what is known of it: title and artist, or the CD's identifier. Off: nothing is sent."
+msgstr "Les noms et pochettes qu'un fichier ou un CD n'a pas, depuis musicbrainz.org et coverartarchive.org. On leur envoie ce qu'on en sait : titre et artiste, ou l'identifiant du CD. Désactivé : rien n'est envoyé."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Look up lyrics online"
+msgstr "Chercher les paroles en ligne"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Lyrics that a file doesn't have, from lrclib.net. It is sent the title, artist, album and length. Off: nothing is sent."
+msgstr "Les paroles qu'un fichier n'a pas, depuis lrclib.net. On lui envoie le titre, l'artiste, l'album et la durée. Désactivé : rien n'est envoyé."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "No disabled device"
+msgstr "Aucun appareil désactivé"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Every device is in use again."
+msgstr "Tous les appareils sont de nouveau utilisés."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "passes through {}"
+msgstr "transmet {}"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "up to {}"
+msgstr "jusqu'à {}"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "delay {}"
+msgstr "décalage {}"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Analog"
+msgstr "Analogique"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "{} · in use"
+msgstr "{} · utilisé"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "{} · connected"
+msgstr "{} · connecté"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Takes up to {} channels of PCM."
+msgstr "Accepte jusqu'à {} canaux PCM."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "These settings apply when it's plugged in again."
+msgstr "Ces réglages s'appliquent quand il est rebranché."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Its own name: {}"
+msgstr "Son propre nom : {}"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Give it a name of your own."
+msgstr "Donnez-lui votre propre nom."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "SOUND"
+msgstr "SON"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "In use: {}. This device takes {}."
+msgstr "Utilisé : {}. Cet appareil accepte {}."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "PASSTHROUGH"
+msgstr "PASSTHROUGH"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Off while Surround sound is {}."
+msgstr "Désactivé tant que Son surround est sur {}."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "On: sent untouched for the device to decode. Off: decoded here."
+msgstr "Activé : envoyé tel quel, l'appareil le décode. Désactivé : décodé ici."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Everything is decoded here."
+msgstr "Tout est décodé ici."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Shown when connected"
+msgstr "Affiché une fois connecté"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "The formats come from the device itself."
+msgstr "Les formats viennent de l'appareil lui-même."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Use this device again"
+msgstr "Réutiliser cet appareil"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disabled: never used, hidden elsewhere."
+msgstr "Désactivé : jamais utilisé, masqué ailleurs."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disable this device"
+msgstr "Désactiver cet appareil"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Never used, hidden elsewhere."
+msgstr "Jamais utilisé, masqué ailleurs."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Back to defaults next time it's plugged in."
+msgstr "Réglages par défaut au prochain branchement."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "The only one this device takes."
+msgstr "Le seul que cet appareil accepte."
+
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/tracks.rs
+#: src/lib/settings/src/labels.rs
+#: src/lib/settings/src/lib.rs
+msgid "Stereo"
+msgstr "Stéréo"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Set by Surround sound."
+msgstr "Défini par Son surround."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "On the network: {}."
+msgstr "Sur le réseau : {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Matte {}"
+msgstr "Matte {}"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Kernel"
+msgstr "Noyau"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Uptime"
+msgstr "Temps de fonctionnement"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "CLOCK"
+msgstr "HORLOGE"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Choose yours for the right time here."
+msgstr "Choisissez le vôtre pour avoir l'heure juste ici."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Set from the network"
+msgstr "Réglée par le réseau"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "The last try didn't work{}."
+msgstr "La dernière tentative a échoué{}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Not checked yet"
+msgstr "Pas encore vérifiée"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "If it is wrong, apps can't use secure (HTTPS) servers."
+msgstr "Si elle est fausse, les apps ne peuvent pas utiliser les serveurs sécurisés (HTTPS)."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Time"
+msgstr "Heure"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "STANDBY"
+msgstr "VEILLE"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "POWER"
+msgstr "ALIMENTATION"
+
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/mod.rs
+#: src/ui/quick.slint
+msgid "Restart"
+msgstr "Redémarrer"
+
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/mod.rs
+#: src/lib/settings/src/lib.rs
+#: src/ui/quick.slint
+msgid "Power off"
+msgstr "Éteindre"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "What the TV and the devices report, the services, the debug bridge"
+msgstr "Ce que déclarent la TV et les appareils, les services, le pont de débogage"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "The update service isn't running."
+msgstr "Le service de mise à jour ne tourne pas."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Last update"
+msgstr "Dernière mise à jour"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Didn't start"
+msgstr "N'a pas démarré"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "{} went back to {}."
+msgstr "{} est revenue à {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Up to date"
+msgstr "À jour"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Checking…"
+msgstr "Vérification…"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Downloading {}%"
+msgstr "Téléchargement {} %"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Ready"
+msgstr "Prête"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Starting the new version"
+msgstr "Démarrage de la nouvelle version"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Didn't work"
+msgstr "N'a pas fonctionné"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Check now"
+msgstr "Vérifier maintenant"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "MATTE {}"
+msgstr "MATTE {}"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Couldn't update. Try again later."
+msgstr "Impossible de mettre à jour. Réessayez plus tard."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Matte {}."
+msgstr "Matte {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Last checked {}."
+msgstr "Dernière vérification {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Restart to update"
+msgstr "Redémarrer pour mettre à jour"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Or it updates on its own while the TV is off."
+msgstr "Ou elle se fait toute seule pendant que la TV est éteinte."
+
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/live_view.rs
+msgid "Channel"
+msgstr "Canal"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "CHANNEL"
+msgstr "CANAL"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Automatic updates"
+msgstr "Mises à jour automatiques"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Updates download on their own and install while the TV is off."
+msgstr "Les mises à jour se téléchargent toutes seules et s'installent pendant que la TV est éteinte."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Updates come only when you choose Check now."
+msgstr "Les mises à jour ne viennent que quand vous choisissez Vérifier maintenant."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "NAMES"
+msgstr "NOMS"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Another name"
+msgstr "Un autre nom"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Type the name you want."
+msgstr "Tapez le nom que vous voulez."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "REGIONS"
+msgstr "RÉGIONS"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "The only one asked for the time."
+msgstr "Le seul interrogé pour l'heure."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "The router's if it gives one, else public ones."
+msgstr "Ceux de la box internet si elle en donne, sinon des serveurs publics."
+
+#: src/apps/settings/src/rows/system.rs
+msgid " The last try didn't work{}."
+msgstr " La dernière tentative a échoué{}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid " Set by {}."
+msgstr " Défini par {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid " Not answered yet."
+msgstr " Pas encore de réponse."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "The system hasn't listed any app yet."
+msgstr "Le système n'a encore listé aucune app."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "INSTALLED APPS"
+msgstr "APPS INSTALLÉES"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "SYSTEM APPS"
+msgstr "APPS DU SYSTÈME"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "None installed"
+msgstr "Aucune installée"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "The apps you install from the App Store show here."
+msgstr "Les apps que vous installez depuis l'App Store apparaissent ici."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Not loaded"
+msgstr "Non chargé"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Running"
+msgstr "En marche"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Running · restarted {}×"
+msgstr "En marche · redémarré {}×"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Stopped"
+msgstr "Arrêté"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "OK restarts this service."
+msgstr "OK redémarre ce service."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "init isn't reachable"
+msgstr "init est injoignable"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "On a computer: matte-bridge connect {}"
+msgstr "Sur un ordinateur : matte-bridge connect {}"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Connect this box to a network first."
+msgstr "Connectez d'abord cette box à un réseau."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "A root shell for a computer on this network, once you allow it here."
+msgstr "Un shell root pour un ordinateur sur ce réseau, une fois autorisé ici."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "This box's key: {}."
+msgstr "La clé de cette box : {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "{} · connected {}"
+msgstr "{} · connecté {}"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Always allowed"
+msgstr "Toujours autorisé"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "COMPUTERS ALWAYS ALLOWED"
+msgstr "ORDINATEURS TOUJOURS AUTORISÉS"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Last connected {}. OK forgets it."
+msgstr "Dernière connexion {}. OK l'oublie."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Desktop window"
+msgstr "Fenêtre de bureau"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Keyboard · host layout"
+msgstr "Clavier · disposition de l'hôte"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Keys come from the window, typed in the computer's own layout."
+msgstr "Les touches viennent de la fenêtre, tapées dans la disposition de l'ordinateur."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "No devices"
+msgstr "Aucun appareil"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Plug one in, or pair one above."
+msgstr "Branchez-en un, ou appairez-en un ci-dessus."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Controller buttons"
+msgstr "Boutons de manette"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Remote buttons"
+msgstr "Boutons de télécommande"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Built in"
+msgstr "Intégré"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Virtual"
+msgstr "Virtuel"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Other connection"
+msgstr "Autre connexion"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "TV remote"
+msgstr "Télécommande de la TV"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Remote over HDMI-CEC"
+msgstr "Télécommande par HDMI-CEC"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Keys the TV forwards, through {}."
+msgstr "Les touches que la TV transmet, par {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "LANGUAGE"
+msgstr "LANGUE"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Use the {} keyboard layout"
+msgstr "Utiliser la disposition de clavier {}"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "For keyboards without their own. Now: {}."
+msgstr "Pour les claviers sans la leur. Actuellement : {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Remotes"
+msgstr "Télécommandes"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "BUTTONS"
+msgstr "BOUTONS"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "From policy/keymaps/evdev.toml."
+msgstr "Depuis policy/keymaps/evdev.toml."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Game controllers"
+msgstr "Manettes de jeu"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "From policy/keymaps/gamepad.toml."
+msgstr "Depuis policy/keymaps/gamepad.toml."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "KEYBOARD"
+msgstr "CLAVIER"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "For keyboards without their own, chosen under Devices."
+msgstr "Pour les claviers sans la leur, choisie dans Appareils."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Matte {} is ready: restart to update."
+msgstr "Matte {} est prête : redémarrez pour mettre à jour."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Downloading Matte {}."
+msgstr "Téléchargement de Matte {}."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "The last update didn't start."
+msgstr "La dernière mise à jour n'a pas démarré."
+
+#: src/apps/settings/src/rows/system.rs
+msgid "just now"
+msgstr "à l'instant"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "{} min ago"
+msgstr "il y a {} min"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "{} h ago"
+msgstr "il y a {} h"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "{} days ago"
+msgstr "il y a {} jours"
+
+#: src/apps/settings/ui/screen.slint
+msgid "Subtitles look like this."
+msgstr "Les sous-titres ressemblent à ceci."
+
+#: src/apps/settings/ui/screen.slint
+msgid "Storage usage unavailable"
+msgstr "Utilisation du stockage indisponible"
+
+#: src/apps/settings/ui/screen.slint
+#: src/apps/store/ui/screen.slint
+#: src/ui/quick.slint
+msgid "Settings"
+msgstr "Réglages"
+
+#: src/apps/store/src/fetch.rs
+msgid "there is no such file (404)"
+msgstr "ce fichier n'existe pas (404)"
+
+#: src/apps/store/src/main.rs
+msgid "it is {}, not {}"
+msgstr "c'est {}, pas {}"
+
+#: src/apps/store/src/main.rs
+msgid "Uses the internet"
+msgstr "Utilise internet"
+
+#: src/apps/store/src/main.rs
+msgid "Reaches servers on the internet and on your network"
+msgstr "Accède aux serveurs sur internet et sur votre réseau"
+
+#: src/apps/store/src/main.rs
+msgid "Reads your drives"
+msgstr "Lit vos disques"
+
+#: src/apps/store/src/main.rs
+msgid "Sees the files of the USB drives and disks plugged in"
+msgstr "Voit les fichiers des clés USB et disques branchés"
+
+#: src/apps/store/src/main.rs
+msgid "Reads and changes your drives"
+msgstr "Lit et modifie vos disques"
+
+#: src/apps/store/src/main.rs
+msgid "Adds, changes and deletes files on the drives plugged in"
+msgstr "Ajoute, modifie et supprime des fichiers sur les disques branchés"
+
+#: src/apps/store/src/main.rs
+msgid "Asks the system for apps, and removes the ones it installed"
+msgstr "Demande des apps au système, et supprime celles qu'elle a installées"
+
+#: src/apps/store/src/main.rs
+msgid "Sign in"
+msgstr "Se connecter"
+
+#: src/apps/store/src/main.rs
+msgid "Where: github.com for private GitHub repositories and their packages, or a registry such as registry.example.org"
+msgstr "Où : github.com pour les dépôts GitHub privés et leurs paquets, ou un registre comme registry.example.org"
+
+#: src/apps/store/src/main.rs
+msgid "Next"
+msgstr "Suivant"
+
+#: src/apps/store/src/main.rs
+msgid "User name"
+msgstr "Nom d'utilisateur"
+
+#: src/apps/store/src/main.rs
+msgid "For {}. Empty with a GitHub token."
+msgstr "Pour {}. Vide avec un jeton GitHub."
+
+#: src/apps/store/src/main.rs
+msgid "Password or token"
+msgstr "Mot de passe ou jeton"
+
+#: src/apps/store/src/main.rs
+msgid "For {}. A GitHub token needs read access to the repository and its packages."
+msgstr "Pour {}. Un jeton GitHub doit pouvoir lire le dépôt et ses paquets."
+
+#: src/apps/store/src/main.rs
+msgid "Signed in to {}"
+msgstr "Connecté à {}"
+
+#: src/apps/store/src/main.rs
+msgid "Couldn't sign in to {}. Try again later."
+msgstr "Impossible de se connecter à {}. Réessayez plus tard."
+
+#: src/apps/store/src/main.rs
+msgid "Signed out of {}"
+msgstr "Déconnecté de {}"
+
+#: src/apps/store/src/main.rs
+msgid "Couldn't sign out of {}. Try again later."
+msgstr "Impossible de se déconnecter de {}. Réessayez plus tard."
+
+#: src/apps/store/src/main.rs
+msgid "The apps of every repository"
+msgstr "Les apps de tous les dépôts"
+
+#: src/apps/store/src/main.rs
+msgid "Empty: every app again"
+msgstr "Vide : de nouveau toutes les apps"
+
+#: src/apps/store/src/main.rs
+msgid "Add a repository"
+msgstr "Ajouter un dépôt"
+
+#: src/apps/store/src/main.rs
+msgid "{} is already there"
+msgstr "{} est déjà là"
+
+#: src/apps/store/src/main.rs
+msgid "This one comes with Matte"
+msgstr "Celui-ci est fourni avec Matte"
+
+#: src/apps/store/src/main.rs
+msgid "{} was removed: its installed apps stay"
+msgstr "{} a été supprimé : ses apps installées restent"
+
+#: src/apps/store/src/main.rs
+#: src/bin/shell/src/app/installs.rs
+msgid "it failed"
+msgstr "ça a échoué"
+
+#: src/apps/store/src/main.rs
+msgid "Couldn't update {}"
+msgstr "Impossible de mettre à jour {}"
+
+#: src/apps/store/src/main.rs
+msgid "Couldn't remove {}"
+msgstr "Impossible de supprimer {}"
+
+#: src/apps/store/src/main.rs
+msgid "Couldn't install {}"
+msgstr "Impossible d'installer {}"
+
+#: src/apps/store/src/main.rs
+#: src/bin/shell/src/app/installs.rs
+#: src/lib/settings/src/errors.rs
+msgid "{}: {}"
+msgstr "{} : {}"
+
+#: src/apps/store/src/main.rs
+#: src/bin/shell/src/app/installs.rs
+msgid "{}. Try again later."
+msgstr "{}. Réessayez plus tard."
+
+#: src/apps/store/src/main.rs
+msgid "{} was removed"
+msgstr "{} a été supprimé"
+
+#: src/apps/store/src/main.rs
+msgid "Removing…"
+msgstr "Suppression…"
+
+#: src/apps/store/src/main.rs
+msgid "Updating · {}%"
+msgstr "Mise à jour · {} %"
+
+#: src/apps/store/src/main.rs
+msgid "Installing · {}%"
+msgstr "Installation · {} %"
+
+#: src/apps/store/src/main.rs
+msgid "Part of the system"
+msgstr "Fait partie du système"
+
+#: src/apps/store/src/main.rs
+msgid "Installed from {}"
+msgstr "Installée depuis {}"
+
+#: src/apps/store/src/main.rs
+msgid "Update available"
+msgstr "Mise à jour disponible"
+
+#: src/apps/store/src/main.rs
+msgid "Needs Matte {}"
+msgstr "Nécessite Matte {}"
+
+#: src/apps/store/src/main.rs
+msgid "Its repository doesn't list it any more"
+msgstr "Son dépôt ne la liste plus"
+
+#: src/apps/store/src/main.rs
+msgid "{} for “{}”  ·  in {}"
+msgstr "{} pour « {} »  ·  dans {}"
+
+#: src/apps/store/src/main.rs
+msgid "{}  ·  {} installed"
+msgstr "{}  ·  {} installées"
+
+#: src/apps/store/src/main.rs
+msgid "No app matches “{}”. Back shows every app again."
+msgstr "Aucune app ne correspond à « {} ». Retour affiche de nouveau toutes les apps."
+
+#: src/apps/store/src/main.rs
+msgid "Reading the repositories…"
+msgstr "Lecture des dépôts…"
+
+#: src/apps/store/src/main.rs
+msgid "{} can't be read{}. Try again later."
+msgstr "{} est illisible{}. Réessayez plus tard."
+
+#: src/apps/store/src/main.rs
+msgid "No repository lists an app yet. Add one in Settings, at the top right."
+msgstr "Aucun dépôt ne liste encore d'app. Ajoutez-en un dans Réglages, en haut à droite."
+
+#: src/apps/store/src/main.rs
+msgid "Reading…"
+msgstr "Lecture…"
+
+#: src/apps/store/src/main.rs
+msgid "Can't be read{}"
+msgstr "Illisible{}"
+
+#: src/apps/store/src/main.rs
+msgid "Couldn't refresh{}: showing the copy kept"
+msgstr "Impossible d'actualiser{} : copie gardée affichée"
+
+#: src/apps/store/src/main.rs
+msgid "{n} app"
+msgid_plural "{n} apps"
+msgstr[0] "{n} app"
+msgstr[1] "{n} apps"
+
+#: src/apps/store/src/main.rs
+msgid "{} · {} skipped{}"
+msgstr "{} · {} ignorées{}"
+
+#: src/apps/store/src/main.rs
+msgid "comes with Matte"
+msgstr "fourni avec Matte"
+
+#: src/apps/store/src/main.rs
+msgid "added by you"
+msgstr "ajouté par vous"
+
+#: src/apps/store/src/main.rs
+msgid "Remove {}? OK again"
+msgstr "Supprimer {} ? OK à nouveau"
+
+#: src/apps/store/src/main.rs
+msgid "Sign out of {}? OK again"
+msgstr "Se déconnecter de {} ? OK à nouveau"
+
+#: src/apps/store/src/main.rs
+msgid "{}  ·  signed in"
+msgstr "{}  ·  connecté"
+
+#: src/apps/store/src/main.rs
+msgid "With a token"
+msgstr "Avec un jeton"
+
+#: src/apps/store/src/main.rs
+msgid "As {}"
+msgstr "En tant que {}"
+
+#: src/apps/store/src/main.rs
+msgid "For private repositories and registries"
+msgstr "Pour les dépôts et registres privés"
+
+#: src/apps/store/src/main.rs
+#: src/bin/shell/src/app/live_tab.rs
+msgid "From {}"
+msgstr "Depuis {}"
+
+#: src/apps/store/src/main.rs
+msgid "Installed from another repository: its updates come from there"
+msgstr "Installée depuis un autre dépôt : ses mises à jour viennent de là-bas"
+
+#: src/apps/store/src/main.rs
+msgid "Version {} is out  ·  {} is installed"
+msgstr "La version {} est sortie  ·  {} est installée"
+
+#: src/apps/store/src/main.rs
+msgid "Version {} is installed  ·  couldn't look for updates{}"
+msgstr "La version {} est installée  ·  impossible de chercher des mises à jour{}"
+
+#: src/apps/store/src/main.rs
+msgid "Version {} is installed  ·  looking for updates…"
+msgstr "La version {} est installée  ·  recherche de mises à jour…"
+
+#: src/apps/store/src/main.rs
+msgid "Version {} is installed and up to date"
+msgstr "La version {} est installée et à jour"
+
+#: src/apps/store/src/main.rs
+msgid "Can't be installed. {}"
+msgstr "Ne peut pas être installée. {}"
+
+#: src/apps/store/src/main.rs
+msgid "Needs Matte {} or later: this is {}"
+msgstr "Nécessite Matte {} ou plus récent : celle-ci est {}"
+
+#: src/apps/store/src/main.rs
+msgid "Looking for its latest release…"
+msgstr "Recherche de sa dernière version…"
+
+#: src/apps/store/src/main.rs
+msgid "Can't install it{}"
+msgstr "Impossible de l'installer{}"
+
+#: src/apps/store/src/main.rs
+msgid "Installed  ·  no updates: its repository doesn't list it any more"
+msgstr "Installée  ·  pas de mises à jour : son dépôt ne la liste plus"
+
+#: src/apps/store/src/main.rs
+msgid "Installing…"
+msgstr "Installation…"
+
+#: src/apps/store/src/main.rs
+msgid "Asking the system…"
+msgstr "Demande au système…"
+
+#: src/apps/store/src/main.rs
+msgid "Downloading  ·  {} of {}"
+msgstr "Téléchargement  ·  {} sur {}"
+
+#: src/apps/store/src/main.rs
+msgid "Wait until the other app is installed"
+msgstr "Attendez que l'autre app soit installée"
+
+#: src/apps/store/src/main.rs
+msgid "Install"
+msgstr "Installer"
+
+#: src/apps/store/src/main.rs
+msgid "Update"
+msgstr "Mettre à jour"
+
+#: src/apps/store/src/main.rs
+#: src/apps/store/ui/screen.slint
+#: src/ui/allapps.slint
+msgid "Open"
+msgstr "Ouvrir"
+
+#: src/apps/store/src/main.rs
+#: src/bin/shell/src/app/installs.rs
+msgid "Uninstall {}?"
+msgstr "Désinstaller {} ?"
+
+#: src/apps/store/src/repo.rs
+msgid "A repository is read over https only"
+msgstr "Un dépôt se lit en https uniquement"
+
+#: src/apps/store/src/repo.rs
+msgid "Type owner/repository, owner/repository@branch, or an https link"
+msgstr "Tapez propriétaire/dépôt, propriétaire/dépôt@branche, ou un lien https"
+
+#: src/apps/store/src/repo.rs
+msgid "{} isn't a GitHub repository's name"
+msgstr "{} n'est pas un nom de dépôt GitHub"
+
+#: src/apps/store/src/repo.rs
+msgid "{} isn't a branch or a tag"
+msgstr "{} n'est ni une branche ni un tag"
+
+#: src/apps/store/src/repo.rs
+msgid "it isn't a repository file ({})"
+msgstr "ce n'est pas un fichier de dépôt ({})"
+
+#: src/apps/store/src/repo.rs
+msgid "it isn't a repository file (no format)"
+msgstr "ce n'est pas un fichier de dépôt (pas de format)"
+
+#: src/apps/store/src/repo.rs
+msgid "it is format {}, and this version of Matte reads format {}: update Matte"
+msgstr "il est au format {}, et cette version de Matte lit le format {} : mettez Matte à jour"
+
+#: src/apps/store/src/repo.rs
+msgid "its header is wrong ({})"
+msgstr "son en-tête est incorrect ({})"
+
+#: src/apps/store/src/repo.rs
+msgid "it has no name"
+msgstr "il n'a pas de nom"
+
+#: src/apps/store/src/repo.rs
+msgid "its homepage {} isn't https"
+msgstr "sa page d'accueil {} n'est pas en https"
+
+#: src/apps/store/src/repo.rs
+msgid "{}: listed twice"
+msgstr "{} : listée deux fois"
+
+#: src/apps/store/src/repo.rs
+msgid "{}: a system app has this id"
+msgstr "{} : une app du système a cet id"
+
+#: src/apps/store/src/repo.rs
+msgid "source {}: packages aren't installed any more, only signed OCI artifacts (oci = …)"
+msgstr "source {} : les paquets ne s'installent plus, seulement les artefacts OCI signés (oci = …)"
+
+#: src/apps/store/src/repo.rs
+msgid "oci {}: a registry and a repository, like ghcr.io/owner/app"
+msgstr "oci {} : un registre et un dépôt, comme ghcr.io/owner/app"
+
+#: src/apps/store/src/repo.rs
+msgid "source and oci: one or the other"
+msgstr "source et oci : l'un ou l'autre"
+
+#: src/apps/store/src/repo.rs
+msgid "source or oci: where its releases are"
+msgstr "source ou oci : où sont ses versions"
+
+#: src/apps/store/src/repo.rs
+msgid "name is empty"
+msgstr "le nom est vide"
+
+#: src/apps/store/src/repo.rs
+msgid "category {}: one of {}"
+msgstr "catégorie {} : une parmi {}"
+
+#: src/apps/store/src/repo.rs
+msgid "channel {}: stable or prerelease"
+msgstr "canal {} : stable ou prerelease"
+
+#: src/apps/store/src/repo.rs
+msgid "Its maker still publishes it as an old package: Matte now installs only signed, sandboxed apps."
+msgstr "Son auteur la publie encore comme ancien paquet : Matte n'installe plus que des apps signées et isolées."
+
+#: src/apps/store/src/repo.rs
+msgid "Its repository lists it wrong{}."
+msgstr "Son dépôt la liste mal{}."
+
+#: src/apps/store/src/repo.rs
+msgid "{}: a path next to the repository file, or an https URL"
+msgstr "{} : un chemin à côté du fichier du dépôt, ou une URL https"
+
+#: src/apps/store/ui/screen.slint
+msgid "App Store"
+msgstr "App Store"
+
+#: src/apps/store/ui/screen.slint
+msgid "Search apps"
+msgstr "Rechercher des apps"
+
+#: src/apps/store/ui/screen.slint
+msgid "Every app"
+msgstr "Toutes les apps"
+
+#: src/apps/store/ui/screen.slint
+#: src/ui/allapps.slint
+msgid "Back"
+msgstr "Retour"
+
+#: src/apps/store/ui/screen.slint
+msgid "PERMISSIONS"
+msgstr "AUTORISATIONS"
+
+#: src/apps/store/ui/screen.slint
+msgid "None: it sees only its own data"
+msgstr "Aucune : elle ne voit que ses propres données"
+
+#: src/apps/store/ui/screen.slint
+msgid "Choose"
+msgstr "Choisir"
+
+#: src/apps/store/ui/screen.slint
+msgid "Its sign-ins, settings and Home rows go with it."
+msgstr "Ses connexions, réglages et rangées de l'accueil partent avec elle."
+
+#: src/apps/store/ui/screen.slint
+msgid "The repositories the store lists apps from, and your sign-ins. Only add repositories you trust."
+msgstr "Les dépôts dont la boutique liste les apps, et vos connexions. N'ajoutez que des dépôts de confiance."
+
+#: src/apps/store/ui/screen.slint
+msgid "Add, or remove one you added"
+msgstr "Ajouter, ou supprimer un dépôt ajouté"
+
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth couldn't do that{}."
+msgstr "Le Bluetooth n'a pas pu faire cela{}."
+
+#: src/bin/btd/src/commands.rs
+msgid "Pairing failed. Put the device in pairing mode and try again."
+msgstr "L'appairage a échoué. Mettez l'appareil en mode appairage et réessayez."
+
+#: src/bin/btd/src/commands.rs
+msgid "Pairing was cancelled."
+msgstr "L'appairage a été annulé."
+
+#: src/bin/btd/src/commands.rs
+msgid "The device didn't answer. Make sure it's on, nearby and in pairing mode."
+msgstr "L'appareil n'a pas répondu. Vérifiez qu'il est allumé, proche et en mode appairage."
+
+#: src/bin/btd/src/commands.rs
+msgid "Already in progress."
+msgstr "Déjà en cours."
+
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth isn't ready yet."
+msgstr "Le Bluetooth n'est pas encore prêt."
+
+#: src/bin/btd/src/commands.rs
+msgid "This device isn't supported."
+msgstr "Cet appareil n'est pas pris en charge."
+
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth isn't available (no system bus)"
+msgstr "Le Bluetooth n'est pas disponible (pas de bus système)"
+
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth isn't available (bluetoothd isn't running)"
+msgstr "Le Bluetooth n'est pas disponible (bluetoothd ne tourne pas)"
+
+#: src/bin/btd/src/commands.rs
+msgid "No Bluetooth adapter"
+msgstr "Pas d'adaptateur Bluetooth"
+
+#: src/bin/btd/src/commands.rs
+msgid "{} isn't in range"
+msgstr "{} n'est pas à portée"
+
+#: src/bin/cecd/src/main.rs
+msgid "No HDMI-CEC adapter"
+msgstr "Pas d'adaptateur HDMI-CEC"
+
+#: src/bin/devd/src/battery.rs
+msgid "Wireless device"
+msgstr "Appareil sans fil"
+
+#: src/bin/devd/src/main.rs
+msgid "USB device {}"
+msgstr "Appareil USB {}"
+
+#: src/bin/devd/src/storage.rs
+msgid "There's no disc here"
+msgstr "Il n'y a pas de disque ici"
+
+#: src/bin/devd/src/storage.rs
+msgid "Only discs can be ejected"
+msgstr "Seuls les disques peuvent être éjectés"
+
+#: src/bin/devd/src/storage.rs
+msgid "devd doesn't manage drives here"
+msgstr "devd ne gère pas les disques ici"
+
+#: src/bin/devd/src/storage.rs
+msgid "Something is still reading the disc"
+msgstr "Quelque chose lit encore le disque"
+
+#: src/bin/devd/src/storage.rs
+msgid "The drive didn't open: {}"
+msgstr "Le lecteur ne s'est pas ouvert : {}"
+
+#: src/bin/netd/src/sntp.rs
+msgid "The clock couldn't be set"
+msgstr "L'horloge n'a pas pu être réglée"
+
+#: src/bin/netd/src/sntp.rs
+msgid "No answer from {}"
+msgstr "Pas de réponse de {}"
+
+#: src/bin/netd/src/sntp.rs
+msgid "No time server answered"
+msgstr "Aucun serveur de temps n'a répondu"
+
+#: src/bin/netd/src/vpn.rs
+msgid "Too many VPNs are saved. Remove one first."
+msgstr "Trop de VPN enregistrés. Supprimez-en un d'abord."
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN couldn't be saved. Try again."
+msgstr "Le VPN n'a pas pu être enregistré. Réessayez."
+
+#: src/bin/netd/src/vpn.rs
+msgid "This VPN isn't saved"
+msgstr "Ce VPN n'est pas enregistré"
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN couldn't be removed. Try again."
+msgstr "Le VPN n'a pas pu être supprimé. Réessayez."
+
+#: src/bin/netd/src/vpn.rs
+msgid "VPNs aren't available here"
+msgstr "Les VPN ne sont pas disponibles ici"
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN isn't connected"
+msgstr "Le VPN n'est pas connecté"
+
+#: src/bin/netd/src/vpn.rs
+msgid "The box couldn't set up the VPN"
+msgstr "La box n'a pas pu configurer le VPN"
+
+#: src/bin/netd/src/vpn.rs
+msgid "The network connection was lost"
+msgstr "La connexion réseau a été perdue"
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN server's name wasn't found"
+msgstr "Le nom du serveur VPN est introuvable"
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN server has no IPv4 address"
+msgstr "Le serveur VPN n'a pas d'adresse IPv4"
+
+#: src/bin/netd/src/wifi.rs
+msgid "Couldn't connect{}."
+msgstr "Impossible de se connecter{}."
+
+#: src/bin/netd/src/wifi.rs
+msgid "Couldn't connect. Check the password."
+msgstr "Impossible de se connecter. Vérifiez le mot de passe."
+
+#: src/bin/netd/src/wifi.rs
+msgid "Couldn't connect."
+msgstr "Impossible de se connecter."
+
+#: src/bin/netd/src/wifi.rs
+msgid "The password is needed again."
+msgstr "Le mot de passe est de nouveau nécessaire."
+
+#: src/bin/netd/src/wifi.rs
+msgid "This kind of network isn't supported."
+msgstr "Ce type de réseau n'est pas pris en charge."
+
+#: src/bin/netd/src/wifi.rs
+msgid "Already connecting."
+msgstr "Connexion déjà en cours."
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi is busy; try again in a moment."
+msgstr "Le Wi-Fi est occupé ; réessayez dans un instant."
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi isn't available (iwd isn't running)"
+msgstr "Le Wi-Fi n'est pas disponible (iwd ne tourne pas)"
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi isn't available (no system bus)"
+msgstr "Le Wi-Fi n'est pas disponible (pas de bus système)"
+
+#: src/bin/netd/src/wifi.rs
+msgid "No Wi-Fi adapter"
+msgstr "Pas d'adaptateur Wi-Fi"
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi is off"
+msgstr "Le Wi-Fi est désactivé"
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi couldn't do that"
+msgstr "Le Wi-Fi n'a pas pu faire cela"
+
+#: src/bin/shell/src/app/app_stream.rs
+msgid "Only the app on screen can play"
+msgstr "Seule l'app à l'écran peut lire"
+
+#: src/bin/shell/src/app/app_stream.rs
+#: src/bin/shell/src/app/apps_view.rs
+#: src/bin/shell/src/app/audio_stream.rs
+#: src/bin/shell/src/app/live_view.rs
+#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/player.rs
+msgid "The player service isn't running"
+msgstr "Le service de lecture ne tourne pas"
+
+#: src/bin/shell/src/app/app_stream.rs
+#: src/bin/shell/src/app/audio_stream.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Something else is playing"
+msgstr "Autre chose est en cours de lecture"
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "{} isn't installed"
+msgstr "{} n'est pas installée"
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "{} couldn't start"
+msgstr "{} n'a pas pu démarrer"
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "No app opens {} links"
+msgstr "Aucune app n'ouvre les liens {}"
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "{} stopped unexpectedly{}"
+msgstr "{} s'est arrêtée de façon inattendue{}"
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "Up next"
+msgstr "À suivre"
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "Trending"
+msgstr "Tendances"
+
+#: src/bin/shell/src/app/audio_stream.rs
+msgid "Only the app on screen can play sound"
+msgstr "Seule l'app à l'écran peut jouer du son"
+
+#: src/bin/shell/src/app/audio_stream.rs
+msgid "This sound format can't be played"
+msgstr "Ce format audio ne peut pas être lu"
+
+#: src/bin/shell/src/app/audio_stream.rs
+msgid "The sound couldn't start"
+msgstr "Le son n'a pas pu démarrer"
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "{} has a shell on this box ({})"
+msgstr "{} a un shell sur cette box ({})"
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Debug bridge: {}"
+msgstr "Pont de débogage : {}"
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Allow this computer?"
+msgstr "Autoriser cet ordinateur ?"
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Always allow this computer"
+msgstr "Toujours autoriser cet ordinateur"
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Allow"
+msgstr "Autoriser"
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Don't allow"
+msgstr "Ne pas autoriser"
+
+#: src/bin/shell/src/app/featured_view.rs
+msgid "No app has this title yet"
+msgstr "Aucune app n'a encore ce titre"
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "It stays in Apps."
+msgstr "Elle reste dans Apps."
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "Move"
+msgstr "Déplacer"
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "Remove from Home"
+msgstr "Retirer de l'accueil"
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "It stays here, in Apps."
+msgstr "Elle reste ici, dans Apps."
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "Back on Home, at the end of the row."
+msgstr "De retour sur l'accueil, en fin de rangée."
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "Add to Home"
+msgstr "Ajouter à l'accueil"
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "{} removed from Home. It's still in Apps."
+msgstr "{} retirée de l'accueil. Elle est toujours dans Apps."
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "{} added to Home"
+msgstr "{} ajoutée à l'accueil"
+
+#: src/bin/shell/src/app/installs.rs
+msgid "The app"
+msgstr "L'app"
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} is up to date"
+msgstr "{} est à jour"
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} is installed"
+msgstr "{} est installée"
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} couldn't be updated"
+msgstr "{} n'a pas pu être mise à jour"
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} couldn't be installed"
+msgstr "{} n'a pas pu être installée"
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} is being installed"
+msgstr "{} est en cours d'installation"
+
+#: src/bin/shell/src/app/installs.rs
+msgid "What it keeps on the box goes with it."
+msgstr "Ce qu'elle garde sur la box part avec elle."
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} couldn't be uninstalled"
+msgstr "{} n'a pas pu être désinstallée"
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Clear"
+msgstr "Effacer"
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Hide"
+msgstr "Masquer"
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Show"
+msgstr "Afficher"
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "At least {} characters"
+msgstr "Au moins {} caractères"
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "{} of {} characters"
+msgstr "{} caractères sur {}"
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "{n} character"
+msgid_plural "{n} characters"
+msgstr[0] "{n} caractère"
+msgstr[1] "{n} caractères"
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "This needs at least {} characters."
+msgstr "Il faut au moins {} caractères."
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "All channels"
+msgstr "Toutes les chaînes"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "Favourites"
+msgstr "Favoris"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "{} is a favourite"
+msgstr "{} est en favori"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "{} isn't a favourite any more"
+msgstr "{} n'est plus en favori"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "On at {} · {}"
+msgstr "À {} · {}"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "No information"
+msgstr "Pas d'information"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "Your channel apps are publishing their channels…"
+msgstr "Vos apps de chaînes publient leurs chaînes…"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "No channels yet. Add some in IPTV or the App Store."
+msgstr "Pas encore de chaînes. Ajoutez-en dans IPTV ou l'App Store."
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "Open IPTV"
+msgstr "Ouvrir IPTV"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "No channels yet. Install a channel app from the App Store."
+msgstr "Pas encore de chaînes. Installez une app de chaînes depuis l'App Store."
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "OK  Watch"
+msgstr "OK  Regarder"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "No programme information for this channel."
+msgstr "Pas d'information de programme pour cette chaîne."
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "OK  Remove from favourites"
+msgstr "OK  Retirer des favoris"
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "OK  Add to favourites"
+msgstr "OK  Ajouter aux favoris"
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "The channel's app gave no stream"
+msgstr "L'app de la chaîne n'a donné aucun flux"
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "The channel's app didn't answer"
+msgstr "L'app de la chaîne n'a pas répondu"
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "The channel's app stopped"
+msgstr "L'app de la chaîne s'est arrêtée"
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "This channel isn't available any more"
+msgstr "Cette chaîne n'est plus disponible"
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "The channel's app can't be started"
+msgstr "L'app de la chaîne ne peut pas démarrer"
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "Couldn't play this channel."
+msgstr "Impossible de lire cette chaîne."
+
+#: src/bin/shell/src/app/live_view.rs
+#: src/ui/topbar.slint
+msgid "Live"
+msgstr "Direct"
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "Next  {}  {}"
+msgstr "Ensuite  {}  {}"
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "Tuning…"
+msgstr "Réglage…"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "day, short month, time"
+msgid "{0} {1} {2}"
+msgstr "{0} {1} {2}"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Jan"
+msgstr "janv."
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Feb"
+msgstr "févr."
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Mar"
+msgstr "mars"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Apr"
+msgstr "avr."
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "May"
+msgstr "mai"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Jun"
+msgstr "juin"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Jul"
+msgstr "juil."
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Aug"
+msgstr "août"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Sep"
+msgstr "sept."
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Oct"
+msgstr "oct."
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Nov"
+msgstr "nov."
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Dec"
+msgstr "déc."
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "January"
+msgstr "janvier"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "February"
+msgstr "février"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "March"
+msgstr "mars"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "April"
+msgstr "avril"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "May"
+msgstr "mai"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "June"
+msgstr "juin"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "July"
+msgstr "juillet"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "August"
+msgstr "août"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "September"
+msgstr "septembre"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "October"
+msgstr "octobre"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "November"
+msgstr "novembre"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "December"
+msgstr "décembre"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Sunday"
+msgstr "Dimanche"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Monday"
+msgstr "Lundi"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Tuesday"
+msgstr "Mardi"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Wednesday"
+msgstr "Mercredi"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Thursday"
+msgstr "Jeudi"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Friday"
+msgstr "Vendredi"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Saturday"
+msgstr "Samedi"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Refresh rate not kept"
+msgstr "Fréquence non conservée"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Power"
+msgstr "Alimentation"
+
+#: src/bin/shell/src/app/mod.rs
+#: src/lib/settings/src/lib.rs
+#: src/ui/quick.slint
+msgid "Sleep"
+msgstr "Veille"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Keep {}?"
+msgstr "Garder {} ?"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Going back to {} in {} s."
+msgstr "Retour à {} dans {} s."
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Keep"
+msgstr "Garder"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Go back"
+msgstr "Revenir"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Sleep timer"
+msgstr "Minuteur de veille"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Going to sleep in {} s. The TV turns off too."
+msgstr "Mise en veille dans {} s. La TV s'éteint aussi."
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Keep watching"
+msgstr "Continuer à regarder"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Sleep now"
+msgstr "Mettre en veille"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Couldn't reach the TV over HDMI-CEC."
+msgstr "Impossible de joindre la TV par HDMI-CEC."
+
+#: src/bin/shell/src/app/mod.rs
+msgid "No HDMI-CEC connection to the TV"
+msgstr "Pas de connexion HDMI-CEC avec la TV"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "restart"
+msgstr "redémarrer"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "power off"
+msgstr "s'éteindre"
+
+#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/system.rs
+msgid "{} connected"
+msgstr "{} connecté"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Couldn't eject the drive"
+msgstr "Impossible d'éjecter le disque"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Playback stopped: the player exited"
+msgstr "Lecture arrêtée : le lecteur s'est fermé"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "The player stopped"
+msgstr "Le lecteur s'est arrêté"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "no answer"
+msgstr "pas de réponse"
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Blocked by VPN"
+msgstr "Bloqué par le VPN"
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "weekday, day, month"
+msgid "{0} {1} {2}"
+msgstr "{0} {1} {2}"
+
+#: src/bin/shell/src/app/music.rs
+#: src/lib/playback/src/engine/session.rs
+msgid "Untitled"
+msgstr "Sans titre"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Artists"
+msgstr "Artistes"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Artist"
+msgstr "Artiste"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Album"
+msgstr "Album"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Album artist"
+msgstr "Artiste de l'album"
+
+#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Track"
+msgstr "Piste"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Date"
+msgstr "Date"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Genre"
+msgstr "Genre"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Composer"
+msgstr "Compositeur"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Label"
+msgstr "Label"
+
+#: src/bin/shell/src/app/music.rs
+msgid "ISRC"
+msgstr "ISRC"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Track gain"
+msgstr "Gain de la piste"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Album gain"
+msgstr "Gain de l'album"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Comment"
+msgstr "Commentaire"
+
+#: src/bin/shell/src/app/music.rs
+msgid "LOSSLESS"
+msgstr "SANS PERTE"
+
+#: src/bin/shell/src/app/music.rs
+msgid "MONO"
+msgstr "MONO"
+
+#: src/bin/shell/src/app/music.rs
+msgid "Nothing to play"
+msgstr "Rien à lire"
+
+#: src/bin/shell/src/app/music.rs
+msgid "This isn't music"
+msgstr "Ce n'est pas de la musique"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Raw video"
+msgstr "Vidéo brute"
+
+#: src/bin/shell/src/app/player.rs
+msgid "TrueHD"
+msgstr "TrueHD"
+
+#: src/bin/shell/src/app/player.rs
+msgid "FLAC"
+msgstr "FLAC"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Opus"
+msgstr "Opus"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Vorbis"
+msgstr "Vorbis"
+
+#: src/bin/shell/src/app/player.rs
+msgid "WebVTT"
+msgstr "WebVTT"
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} Mb/s"
+msgstr "{} Mb/s"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Skipped"
+msgstr "Passé"
+
+#: src/bin/shell/src/app/player.rs
+msgid "The channel stopped broadcasting"
+msgstr "La chaîne a cessé d'émettre"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Couldn't play this piece."
+msgstr "Impossible de lire ce morceau."
+
+#: src/bin/shell/src/app/player.rs
+msgid "Couldn't play this video."
+msgstr "Impossible de lire cette vidéo."
+
+#: src/bin/shell/src/app/player.rs
+msgid "VRR · {} Hz · each frame ×{}"
+msgstr "VRR · {} Hz · chaque image ×{}"
+
+#: src/bin/shell/src/app/player.rs
+msgid "VRR failed{}"
+msgstr "Échec du VRR{}"
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} · 10-bit BT.2020 RGB, as the video is"
+msgstr "{} · RVB 10 bits BT.2020, comme la vidéo"
+
+#: src/bin/shell/src/app/player.rs
+msgid "SDR · 8-bit RGB · HDR video tone-mapped: switching to {} failed{}"
+msgstr "SDR · RVB 8 bits · vidéo HDR convertie : passage à {} échoué{}"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Switched to {}"
+msgstr "Passé à {}"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Switch to {} failed{}"
+msgstr "Passage à {} échoué{}"
+
+#: src/bin/shell/src/app/player.rs
+msgid "PLAYBACK"
+msgstr "LECTURE"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Waiting for the player"
+msgstr "En attente du lecteur"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Picture"
+msgstr "Image"
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} × {} · {} fps"
+msgstr "{} × {} · {} i/s"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Format"
+msgstr "Format"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Bitrate"
+msgstr "Débit"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Software · 1 thread"
+msgstr "Logiciel · 1 thread"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Software · {} threads"
+msgstr "Logiciel · {} threads"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Decoder"
+msgstr "Décodeur"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Conversion"
+msgstr "Conversion"
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} on a display plane, to {} × {} by the display (no copy)"
+msgstr "{} sur un plan d'affichage, en {} × {} par l'écran (sans copie)"
+
+#: src/bin/shell/src/app/player.rs
+msgid " · the display refused its plane: {}"
+msgstr " · l'écran a refusé son plan : {}"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Tone-mapped to SDR · {}"
+msgstr "Converti en SDR · {}"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Frames"
+msgstr "Images"
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} shown · {} dropped · {} queued"
+msgstr "{} affichées · {} perdues · {} en attente"
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} shown · {} dropped · {} skipped (late) · {} queued"
+msgstr "{} affichées · {} perdues · {} sautées (en retard) · {} en attente"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Lateness"
+msgstr "Retard"
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} ms average"
+msgstr "{} ms en moyenne"
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} decoded"
+msgstr "{} décodées"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Video"
+msgstr "Vidéo"
+
+#: src/bin/shell/src/app/player.rs
+msgid "DISPLAY"
+msgstr "ÉCRAN"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Output"
+msgstr "Sortie"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Mode"
+msgstr "Mode"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Rate match"
+msgstr "Adaptation de fréquence"
+
+#: src/bin/shell/src/app/player.rs
+msgid "On · {}–{} Hz"
+msgstr "Activé · {}–{} Hz"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Off · {}–{} Hz available"
+msgstr "Désactivé · {}–{} Hz disponible"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Off · not supported by the GPU driver"
+msgstr "Désactivé · non pris en charge par le pilote GPU"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Off · not supported by the TV"
+msgstr "Désactivé · non pris en charge par la TV"
+
+#: src/bin/shell/src/app/player.rs
+msgid "TV HDR"
+msgstr "HDR de la TV"
+
+#: src/bin/shell/src/app/player.rs
+#: src/ui/player.slint
+msgid "AUDIO"
+msgstr "AUDIO"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Device"
+msgstr "Appareil"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Decoding"
+msgstr "Décodage"
+
+#: src/bin/shell/src/app/player.rs
+msgid "None: sent as is, {} · {} ch · {}"
+msgstr "Aucun : envoyé tel quel, {} · {} canaux · {}"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Software → PCM {} · {} ch · {}"
+msgstr "Logiciel → PCM {} · {} canaux · {}"
+
+#: src/bin/shell/src/app/player.rs
+msgid " · downmix from {} ch"
+msgstr " · réduit depuis {} canaux"
+
+#: src/bin/shell/src/app/player.rs
+msgid "n/a"
+msgstr "n/d"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Yes: the device decodes it"
+msgstr "Oui : l'appareil le décode"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Starting"
+msgstr "Démarrage"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Off in device settings"
+msgstr "Désactivé dans les réglages de l'appareil"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Not supported by the device"
+msgstr "Non pris en charge par l'appareil"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Buffer"
+msgstr "Tampon"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Lip-sync"
+msgstr "Synchro labiale"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Clock"
+msgstr "Horloge"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Container"
+msgstr "Conteneur"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Subtitles"
+msgstr "Sous-titres"
+
+#: src/bin/shell/src/app/player.rs
+msgid "Ends at {}:{}"
+msgstr "Se termine à {}:{}"
+
+#: src/bin/shell/src/app/setup.rs
+msgid "Setup couldn't finish. Settings has every step."
+msgstr "La configuration n'a pas pu se terminer. Réglages contient chaque étape."
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "When this ends"
+msgstr "À la fin de ce programme"
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "Sleep timer off"
+msgstr "Minuteur de veille désactivé"
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "Sleeping in {}"
+msgstr "Veille dans {}"
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "Sleeping when this ends"
+msgstr "Veille à la fin de ce programme"
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "{} left"
+msgstr "{} restantes"
+
+#: src/bin/shell/src/app/system.rs
+msgid "The VPN isn't connected: its kill switch blocks the internet"
+msgstr "Le VPN n'est pas connecté : son coupe-circuit bloque internet"
+
+#: src/bin/shell/src/app/system.rs
+msgid "{} disconnected"
+msgstr "{} déconnecté"
+
+#: src/bin/shell/src/app/system.rs
+msgid "Type {} on {}, then press Enter"
+msgstr "Tapez {} sur {}, puis appuyez sur Entrée"
+
+#: src/bin/shell/src/app/system.rs
+msgid "Sound on {}"
+msgstr "Son sur {}"
+
+#: src/bin/shell/src/app/system.rs
+msgid "{} inserted"
+msgstr "{} inséré"
+
+#: src/bin/shell/src/app/system.rs
+msgid "{0} was removed"
+msgid_plural "{0} were removed"
+msgstr[0] "{0} a été retiré"
+msgstr[1] "{0} ont été retirés"
+
+#: src/bin/shell/src/app/system.rs
+msgid "{0} was ejected"
+msgid_plural "{0} were ejected"
+msgstr[0] "{0} a été éjecté"
+msgstr[1] "{0} ont été éjectés"
+
+#: src/bin/shell/src/app/system.rs
+msgid "{}: {} discs aren't supported"
+msgstr "{} : les disques {} ne sont pas pris en charge"
+
+#: src/bin/shell/src/app/system.rs
+msgid "{}: {} drives aren't supported"
+msgstr "{} : les disques au format {} ne sont pas pris en charge"
+
+#: src/bin/shell/src/app/system.rs
+msgid "No display is owned here"
+msgstr "Aucun écran n'est géré ici"
+
+#: src/bin/shell/src/app/system.rs
+msgid "The TV couldn't switch to {}"
+msgstr "La TV n'a pas pu passer à {}"
+
+#: src/bin/shell/src/app/system.rs
+msgid "not kept"
+msgstr "non conservé"
+
+#: src/bin/shell/src/app/system.rs
+msgid "Now {}"
+msgstr "Maintenant {}"
+
+#: src/bin/shell/src/app/system.rs
+msgid "Back to {}"
+msgstr "Retour à {}"
+
+#: src/bin/shell/src/app/system.rs
+msgid "Couldn't go back to {}"
+msgstr "Impossible de revenir à {}"
+
+#: src/bin/shell/src/app/tracks.rs
+msgid "Forced"
+msgstr "Forcés"
+
+#: src/bin/shell/src/app/tracks.rs
+#: src/lib/settings/src/labels.rs
+msgid "Mono"
+msgstr "Mono"
+
+#: src/bin/shell/src/app/tracks.rs
+msgid "Chapter {}"
+msgstr "Chapitre {}"
+
+#: src/bin/shell/src/app/tracks.rs
+msgid "Off · {} available"
+msgstr "Désactivé · {} disponible"
+
+#: src/bin/shell/src/app/tracks.rs
+msgid "DOLBY ATMOS"
+msgstr "DOLBY ATMOS"
+
+#: src/bin/shell/src/app/volume.rs
+msgid "The volume can't be changed on this device"
+msgstr "Le volume ne peut pas être changé sur cet appareil"
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "Very low"
+msgstr "Très faible"
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "Low"
+msgstr "Faible"
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "Medium"
+msgstr "Moyen"
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "High"
+msgstr "Élevé"
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "Full"
+msgstr "Pleine"
+
+#: src/lib/media/src/lang.rs
+msgid "English"
+msgstr "Anglais"
+
+#: src/lib/media/src/lang.rs
+msgid "French"
+msgstr "Français"
+
+#: src/lib/media/src/lang.rs
+msgid "German"
+msgstr "Allemand"
+
+#: src/lib/media/src/lang.rs
+msgid "Spanish"
+msgstr "Espagnol"
+
+#: src/lib/media/src/lang.rs
+msgid "Italian"
+msgstr "Italien"
+
+#: src/lib/media/src/lang.rs
+msgid "Portuguese"
+msgstr "Portugais"
+
+#: src/lib/media/src/lang.rs
+msgid "Dutch"
+msgstr "Néerlandais"
+
+#: src/lib/media/src/lang.rs
+msgid "Swedish"
+msgstr "Suédois"
+
+#: src/lib/media/src/lang.rs
+msgid "Norwegian"
+msgstr "Norvégien"
+
+#: src/lib/media/src/lang.rs
+msgid "Danish"
+msgstr "Danois"
+
+#: src/lib/media/src/lang.rs
+msgid "Finnish"
+msgstr "Finnois"
+
+#: src/lib/media/src/lang.rs
+msgid "Polish"
+msgstr "Polonais"
+
+#: src/lib/media/src/lang.rs
+msgid "Czech"
+msgstr "Tchèque"
+
+#: src/lib/media/src/lang.rs
+msgid "Hungarian"
+msgstr "Hongrois"
+
+#: src/lib/media/src/lang.rs
+msgid "Romanian"
+msgstr "Roumain"
+
+#: src/lib/media/src/lang.rs
+msgid "Greek"
+msgstr "Grec"
+
+#: src/lib/media/src/lang.rs
+msgid "Turkish"
+msgstr "Turc"
+
+#: src/lib/media/src/lang.rs
+msgid "Russian"
+msgstr "Russe"
+
+#: src/lib/media/src/lang.rs
+msgid "Ukrainian"
+msgstr "Ukrainien"
+
+#: src/lib/media/src/lang.rs
+msgid "Arabic"
+msgstr "Arabe"
+
+#: src/lib/media/src/lang.rs
+msgid "Hebrew"
+msgstr "Hébreu"
+
+#: src/lib/media/src/lang.rs
+msgid "Hindi"
+msgstr "Hindi"
+
+#: src/lib/media/src/lang.rs
+msgid "Thai"
+msgstr "Thaï"
+
+#: src/lib/media/src/lang.rs
+msgid "Vietnamese"
+msgstr "Vietnamien"
+
+#: src/lib/media/src/lang.rs
+msgid "Indonesian"
+msgstr "Indonésien"
+
+#: src/lib/media/src/lang.rs
+msgid "Japanese"
+msgstr "Japonais"
+
+#: src/lib/media/src/lang.rs
+msgid "Korean"
+msgstr "Coréen"
+
+#: src/lib/media/src/lang.rs
+msgid "Chinese"
+msgstr "Chinois"
+
+#: src/lib/playback/src/display.rs
+msgid " (seamless: the TV declares no VRR range)"
+msgstr " (sans coupure : la TV ne déclare pas de plage VRR)"
+
+#: src/lib/playback/src/display.rs
+msgid " (seamless: the GPU driver can't do VRR on this output)"
+msgstr " (sans coupure : le pilote GPU ne gère pas le VRR sur cette sortie)"
+
+#: src/lib/playback/src/display.rs
+msgid "None (setting Off)"
+msgstr "Aucune (réglage désactivé)"
+
+#: src/lib/playback/src/display.rs
+msgid "SDR · 8-bit RGB · HDR video tone-mapped: {}"
+msgstr "SDR · RVB 8 bits · vidéo HDR convertie : {}"
+
+#: src/lib/playback/src/display.rs
+msgid "HDR is Off"
+msgstr "HDR désactivé"
+
+#: src/lib/playback/src/display.rs
+msgid "the TV doesn't accept {}"
+msgstr "la TV n'accepte pas {}"
+
+#: src/lib/playback/src/engine/decode.rs
+msgid "Can't switch tracks: {}"
+msgstr "Impossible de changer de piste : {}"
+
+#: src/lib/playback/src/engine/decode.rs
+msgid "Can't seek here: {}"
+msgstr "Impossible de se déplacer ici : {}"
+
+#: src/lib/playback/src/engine/session.rs
+msgid "This {} is copy-protected: Matte can't play it"
+msgstr "Ce {} est protégé contre la copie : Matte ne peut pas le lire"
+
+#: src/lib/playback/src/engine/session.rs
+msgid "This {} has no title {}"
+msgstr "Ce {} n'a pas de titre {}"
+
+#: src/lib/playback/src/engine/sound.rs
+msgid "No sound: {}"
+msgstr "Pas de son : {}"
+
+#: src/lib/settings/src/batteries.rs
+msgid "{} · battery {}"
+msgstr "{} · batterie {}"
+
+#: src/lib/settings/src/batteries.rs
+msgid "{}: battery almost empty ({}%). Charge it soon."
+msgstr "{} : batterie presque vide ({} %). Rechargez-la bientôt."
+
+#: src/lib/settings/src/batteries.rs
+msgid "{}: battery almost empty. Charge it soon."
+msgstr "{} : batterie presque vide. Rechargez-la bientôt."
+
+#: src/lib/settings/src/batteries.rs
+msgid "{}: battery low ({}%)"
+msgstr "{} : batterie faible ({} %)"
+
+#: src/lib/settings/src/batteries.rs
+msgid "{}: battery low"
+msgstr "{} : batterie faible"
+
+#: src/lib/settings/src/errors.rs
+msgid " ({})"
+msgstr " ({})"
+
+#: src/lib/settings/src/labels.rs
+msgid "Headphone jack / speakers"
+msgstr "Prise casque / haut-parleurs"
+
+#: src/lib/settings/src/labels.rs
+msgid "KB"
+msgstr "Ko"
+
+#: src/lib/settings/src/labels.rs
+msgid "MB"
+msgstr "Mo"
+
+#: src/lib/settings/src/labels.rs
+msgid "GB"
+msgstr "Go"
+
+#: src/lib/settings/src/labels.rs
+msgid "TB"
+msgstr "To"
+
+#: src/lib/settings/src/lib.rs
+msgid "Natural"
+msgstr "Naturel"
+
+#: src/lib/settings/src/lib.rs
+msgid "Bright"
+msgstr "Lumineux"
+
+#: src/lib/settings/src/lib.rs
+msgid "Filmic"
+msgstr "Cinéma"
+
+#: src/lib/settings/src/lib.rs
+msgid "Reference"
+msgstr "Référence"
+
+#: src/lib/settings/src/lib.rs
+msgid "Decode to PCM"
+msgstr "Décoder en PCM"
+
+#: src/lib/settings/src/lib.rs
+msgid "US (QWERTY)"
+msgstr "Américain (QWERTY)"
+
+#: src/lib/settings/src/lib.rs
+msgid "French (AZERTY)"
+msgstr "Français (AZERTY)"
+
+#: src/lib/settings/src/lib.rs
+msgid "German (QWERTZ)"
+msgstr "Allemand (QWERTZ)"
+
+#: src/lib/settings/src/lib.rs
+msgid "Show menu"
+msgstr "Afficher le menu"
+
+#: src/lib/settings/src/lib.rs
+msgid "Small"
+msgstr "Petite"
+
+#: src/lib/settings/src/lib.rs
+msgid "Default"
+msgstr "Par défaut"
+
+#: src/lib/settings/src/lib.rs
+msgid "Large"
+msgstr "Grande"
+
+#: src/lib/settings/src/lib.rs
+msgid "Extra large"
+msgstr "Très grande"
+
+#: src/lib/settings/src/lib.rs
+msgid "White"
+msgstr "Blanc"
+
+#: src/lib/settings/src/lib.rs
+msgid "Yellow"
+msgstr "Jaune"
+
+#: src/lib/settings/src/lib.rs
+msgid "Cyan"
+msgstr "Cyan"
+
+#: src/lib/settings/src/lib.rs
+msgid "Green"
+msgstr "Vert"
+
+#: src/lib/settings/src/lib.rs
+msgid "Outline"
+msgstr "Contour"
+
+#: src/lib/settings/src/lib.rs
+msgid "Drop shadow"
+msgstr "Ombre portée"
+
+#: src/lib/settings/src/lib.rs
+msgid "Semi-transparent box"
+msgstr "Cadre semi-transparent"
+
+#: src/lib/settings/src/lib.rs
+msgid "Black box"
+msgstr "Cadre noir"
+
+#: src/lib/settings/src/lib.rs
+msgid "Dim"
+msgstr "Atténuée"
+
+#: src/lib/settings/src/lib.rs
+msgid "Slightly dim"
+msgstr "Légèrement atténuée"
+
+#: src/lib/settings/src/lib.rs
+msgid "Allowed"
+msgstr "Autorisé"
+
+#: src/lib/settings/src/lib.rs
+msgid "Partially allowed"
+msgstr "Partiellement autorisé"
+
+#: src/lib/settings/src/lib.rs
+msgid "Disallowed"
+msgstr "Interdit"
+
+#: src/lib/settings/src/lib.rs
+msgid "{} isn't an IPv4 or IPv6 address"
+msgstr "{} n'est pas une adresse IPv4 ou IPv6"
+
+#: src/lib/settings/src/lib.rs
+msgid "{} can't be a DNS server"
+msgstr "{} ne peut pas être un serveur DNS"
+
+#: src/lib/settings/src/lib.rs
+msgid "At most {} DNS servers"
+msgstr "{} serveurs DNS au maximum"
+
+#: src/lib/settings/src/outputs.rs
+msgid "Not connected, and Bluetooth is off."
+msgstr "Non connecté, et le Bluetooth est désactivé."
+
+#: src/lib/settings/src/outputs.rs
+msgid "Not paired any more. Pair it again in Remotes & devices."
+msgstr "N'est plus appairé. Appairez-le à nouveau dans Télécommandes et appareils."
+
+#: src/ui/allapps.slint
+msgid "Hold OK"
+msgstr "Maintenir OK"
+
+#: src/ui/allapps.slint
+msgid "On Home or not"
+msgstr "Sur l'accueil ou non"
+
+#: src/ui/app.slint
+msgid "Muted"
+msgstr "Muet"
+
+#: src/ui/app.slint
+msgid " UI FPS"
+msgstr " i/s de l'interface"
+
+#: src/ui/home.slint
+msgid "Watch"
+msgstr "Regarder"
+
+#: src/ui/live.slint
+#: src/ui/player.slint
+msgid "LIVE"
+msgstr "DIRECT"
+
+#: src/ui/live.slint
+msgid "Live TV"
+msgstr "TV en direct"
+
+#: src/ui/live.slint
+msgid "Updating channels…"
+msgstr "Mise à jour des chaînes…"
+
+#: src/ui/live.slint
+msgid "On now"
+msgstr "En ce moment"
+
+#: src/ui/live.slint
+msgid "No channels here."
+msgstr "Aucune chaîne ici."
+
+#: src/ui/player.slint
+msgid "CHAPTERS"
+msgstr "CHAPITRES"
+
+#: src/ui/player.slint
+msgid "INFO"
+msgstr "INFOS"
+
+#: src/ui/player.slint
+msgid "GO TO LIVE"
+msgstr "ALLER AU DIRECT"
+
+#: src/ui/player.slint
+msgid "PREVIOUS"
+msgstr "PRÉCÉDENT"
+
+#: src/ui/player.slint
+msgid "NEXT"
+msgstr "SUIVANT"
+
+#: src/ui/player.slint
+msgid "SHUFFLE"
+msgstr "ALÉATOIRE"
+
+#: src/ui/player.slint
+msgid "REPEAT"
+msgstr "RÉPÉTER"
+
+#: src/ui/player.slint
+msgid "QUEUE"
+msgstr "FILE D'ATTENTE"
+
+#: src/ui/player.slint
+msgid "LYRICS"
+msgstr "PAROLES"
+
+#: src/ui/player.slint
+msgid "CHANNELS"
+msgstr "CHAÎNES"
+
+#: src/ui/player.slint
+msgid "No programme information"
+msgstr "Pas d'information de programme"
+
+#: src/ui/player.slint
+msgid "Channel + and Channel − for another channel"
+msgstr "Chaîne + et Chaîne − pour une autre chaîne"
+
+#: src/ui/quick.slint
+msgid "Notifications"
+msgstr "Notifications"
+
+#: src/ui/quick.slint
+msgid "Clear all"
+msgstr "Tout effacer"
+
+#: src/ui/quick.slint
+msgid "No notifications"
+msgstr "Aucune notification"
+
+#: src/ui/topbar.slint
+msgid "Internet blocked"
+msgstr "Internet bloqué"
