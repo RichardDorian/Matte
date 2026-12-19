@@ -223,10 +223,10 @@ pub(super) fn update_channel_description(c: matte_api::update::Channel) -> Strin
 pub(super) fn software_decoding_description(m: SoftwareDecoding, no_software: &[String]) -> String {
     match m {
         SoftwareDecoding::Allowed => {
-            tr!("The processor decodes what the hardware can't. It may stutter.").into()
+            tr!("The processor decodes what the hardware can't. It may stutter.")
         }
         SoftwareDecoding::Partial if no_software.is_empty() => {
-            tr!("The processor decodes what the hardware can't.").into()
+            tr!("The processor decodes what the hardware can't.")
         }
         SoftwareDecoding::Partial => {
             let labels: Vec<String> = no_software
@@ -235,7 +235,7 @@ pub(super) fn software_decoding_description(m: SoftwareDecoding, no_software: &[
                 .collect();
             tr!("Not {}: too much for the processor.", and_list(&labels))
         }
-        SoftwareDecoding::Disallowed => tr!("Only video the hardware decodes plays.").into(),
+        SoftwareDecoding::Disallowed => tr!("Only video the hardware decodes plays."),
     }
 }
 
@@ -244,7 +244,7 @@ fn and_list(items: &[String]) -> String {
     match items {
         [] => String::new(),
         [one] => one.clone(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+        [rest @ .., last] => tr!("{} and {}", rest.join(", "), last),
     }
 }
 
@@ -294,7 +294,7 @@ pub(super) fn pcm_effective(saved: u32, choices: &[u32]) -> u32 {
 
 pub(super) fn pcm_rate_label(r: u32) -> String {
     if r == 0 {
-        tr!("Auto").into()
+        tr!("Auto")
     } else {
         matte_settings::labels::rate(r)
     }
@@ -302,15 +302,15 @@ pub(super) fn pcm_rate_label(r: u32) -> String {
 
 pub(super) fn pcm_bits_label(b: u32) -> String {
     if b == 0 {
-        tr!("Auto").into()
+        tr!("Auto")
     } else {
-        format!("{b}-bit")
+        tr!("{}-bit", b)
     }
 }
 
 pub(super) fn pcm_channels_label(c: u32) -> String {
     if c == 0 {
-        tr!("Auto").into()
+        tr!("Auto")
     } else {
         matte_settings::labels::channels(c)
     }
@@ -318,16 +318,15 @@ pub(super) fn pcm_channels_label(c: u32) -> String {
 
 pub(super) fn pcm_rate_description(r: u32) -> String {
     match r {
-        0 => tr!("The content's own rate where the device takes it, else 48 kHz.").into(),
+        0 => tr!("The content's own rate where the device takes it, else 48 kHz."),
         r => tr!("Everything is resampled to {}.", matte_settings::labels::rate(r)),
     }
 }
 
 pub(super) fn pcm_bits_description(b: u32) -> String {
     match b {
-        0 => tr!("24-bit for high-resolution and decoded surround sound, 16-bit for 16-bit content.")
-            .into(),
-        16 => tr!("Finer sound is dithered down to 16 bits.").into(),
+        0 => tr!("24-bit for high-resolution and decoded surround sound, 16-bit for 16-bit content."),
+        16 => tr!("Finer sound is dithered down to 16 bits."),
         b => tr!("Sent with {} bits. 16-bit content is padded, without loss.", b),
     }
 }
@@ -460,7 +459,7 @@ impl Settings {
                     }
                 });
                 if disable {
-                    self.flash(format!("{name} disabled"), 1);
+                    self.flash(tr!("{} disabled", name), 1);
                 }
                 r
             }
@@ -476,11 +475,11 @@ impl Settings {
                 let reported = self.audio_reported_name(&id);
                 let given = self.store.get().audio_device(&id).display_name;
                 let request = TextRequest {
-                    title: tr!("Name").into(),
-                    subtitle: format!("for {reported}"),
+                    title: tr!("Name"),
+                    subtitle: tr!("for {}", reported),
                     initial: given.unwrap_or_default(),
                     max_len: crate::MAX_NAME,
-                    done_label: tr!("Save").into(),
+                    done_label: tr!("Save"),
                     empty_hint: tr!("Empty: called {} again", reported),
                     ..Default::default()
                 };
@@ -499,7 +498,7 @@ impl Settings {
                     }
                 });
                 self.nav.close_sub_page();
-                self.flash(format!("{name} forgotten"), 1);
+                self.flash(tr!("{} forgotten", name), 1);
                 r
             }
             // btd applies it at its next poll (within a second).
@@ -561,7 +560,7 @@ impl Settings {
                     address: address.clone(),
                 });
                 self.nav.close_sub_page();
-                self.flash(format!("{name} forgotten"), 1);
+                self.flash(tr!("{} forgotten", name), 1);
                 self.store
                     .update(move |s| s.bt_auto_connect_off.retain(|a| *a != address))
             }
@@ -699,12 +698,12 @@ impl Settings {
             }
             RowId::DeviceName(None) => {
                 let request = TextRequest {
-                    title: tr!("Name").into(),
-                    subtitle: tr!("What phones, apps and the router call this box").into(),
+                    title: tr!("Name"),
+                    subtitle: tr!("What phones, apps and the router call this box"),
                     initial: self.store.get().device_name().into(),
                     max_len: matte_settings::MAX_DEVICE_NAME as u32,
                     min_len: 1,
-                    done_label: tr!("Save").into(),
+                    done_label: tr!("Save"),
                     ..Default::default()
                 };
                 self.ask_text(request, TextFor::DeviceName);
@@ -712,12 +711,12 @@ impl Settings {
             }
             RowId::TimeServer => {
                 let request = TextRequest {
-                    title: tr!("Time server").into(),
-                    subtitle: tr!("A name or an IPv4 address, with its port if it isn't 123").into(),
+                    title: tr!("Time server"),
+                    subtitle: tr!("A name or an IPv4 address, with its port if it isn't 123"),
                     initial: self.store.get().time_server.clone().unwrap_or_default(),
                     max_len: 260,
-                    done_label: tr!("Save").into(),
-                    empty_hint: tr!("Empty: Auto").into(),
+                    done_label: tr!("Save"),
+                    empty_hint: tr!("Empty: Auto"),
                     layout: TextLayout::Address,
                     ..Default::default()
                 };
@@ -733,12 +732,12 @@ impl Settings {
                     .map(|s| s.join(", "))
                     .unwrap_or_default();
                 let request = TextRequest {
-                    title: tr!("DNS servers").into(),
-                    subtitle: tr!("One or two IPv4 or IPv6 addresses, separated by a comma").into(),
+                    title: tr!("DNS servers"),
+                    subtitle: tr!("One or two IPv4 or IPv6 addresses, separated by a comma"),
                     initial,
                     max_len: 100,
-                    done_label: tr!("Save").into(),
-                    empty_hint: tr!("Empty: Automatic").into(),
+                    done_label: tr!("Save"),
+                    empty_hint: tr!("Empty: Automatic"),
                     layout: TextLayout::Address,
                     ..Default::default()
                 };
@@ -879,14 +878,14 @@ impl Settings {
                 .bt_device(&address)
                 .map(|d| d.name.clone())
                 .unwrap_or(address),
-            (_, Some(BtPage::Pair)) => tr!("Pair a new device").into(),
+            (_, Some(BtPage::Pair)) => tr!("Pair a new device"),
             _ if cat == CAT_SYSTEM && self.system_page().is_some() => match self.system_page() {
                 Some(SystemPage::Region(r)) => r,
-                Some(SystemPage::Zones) => tr!("Time zone").into(),
-                Some(SystemPage::Name) => tr!("Name").into(),
-                Some(SystemPage::Diagnostics) => tr!("Diagnostics").into(),
-                Some(SystemPage::Diag(p)) => p.title().into(),
-                _ => tr!("Advanced").into(),
+                Some(SystemPage::Zones) => tr!("Time zone"),
+                Some(SystemPage::Name) => tr!("Name"),
+                Some(SystemPage::Diagnostics) => tr!("Diagnostics"),
+                Some(SystemPage::Diag(p)) => p.title(),
+                _ => tr!("Advanced"),
             },
             _ if matches!(cat, CAT_APPS | CAT_STORAGE) && self.app_sub_page().is_some() => self
                 .app_sub_page()
@@ -900,8 +899,8 @@ impl Settings {
             _ if cat == CAT_NETWORK && self.vpn_page().is_some() => {
                 self.vpn_title(self.vpn_page().expect("open"))
             }
-            _ if cat == CAT_DISPLAY && self.display_advanced_open() => tr!("Advanced").into(),
-            _ if cat == CAT_SOUND && self.disabled_list_open() => tr!("Disabled devices").into(),
+            _ if cat == CAT_DISPLAY && self.display_advanced_open() => tr!("Advanced"),
+            _ if cat == CAT_SOUND && self.disabled_list_open() => tr!("Disabled devices"),
             _ => category_title(cat),
         };
         let Some(ui) = self.ui.upgrade() else {

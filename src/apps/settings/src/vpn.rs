@@ -134,7 +134,7 @@ impl Field {
             Field::Endpoint => Endpoint::parse(text).map(drop),
             Field::Dns => match matte_wireguard::parse_dns(text) {
                 (_, 0) => Ok(()),
-                _ => Err(tr!("DNS servers are IPv4 addresses, like 10.8.0.1").into()),
+                _ => Err(tr!("DNS servers are IPv4 addresses, like 10.8.0.1")),
             },
         }
     }
@@ -193,8 +193,8 @@ fn speed_label(bytes: f64) -> String {
 fn time_label(secs: u64) -> String {
     match (secs / 86_400, secs / 3600 % 24, secs / 60 % 60) {
         (0, 0, 0) => format!("{secs} s"),
-        (0, 0, m) => format!("{m} min"),
-        (0, h, m) => format!("{h} h {m:02} min"),
+        (0, 0, m) => tr!("{} min", m),
+        (0, h, m) => tr!("{} h {} min", h, format!("{:02}", m)),
         (d, h, _) => format!("{d} d {h} h"),
     }
 }
@@ -364,7 +364,7 @@ fn find_files(volumes: &[Volume]) -> Vec<UsbFile> {
         let VolumeState::Mounted { path, .. } = &v.state else {
             continue;
         };
-        let drive = v.label.clone().unwrap_or_else(|| tr!("USB drive").into());
+        let drive = v.label.clone().unwrap_or_else(|| tr!("USB drive"));
         for dir in [PathBuf::from(path), Path::new(path).join("wireguard")] {
             for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
                 let p = e.path();
@@ -402,18 +402,18 @@ fn read_file(path: &Path) -> Result<String, String> {
             log::warn!("vpn: {}: {e}", path.display());
             tr!("The file couldn't be read")
         })?;
-    String::from_utf8(b).map_err(|_| tr!("This isn't a WireGuard configuration").into())
+    String::from_utf8(b).map_err(|_| tr!("This isn't a WireGuard configuration"))
 }
 
 /// "Everything", or the networks.
 fn routes_label(routes: &[String]) -> String {
     let has = |n: &str| routes.iter().any(|r| r == n);
     if has("0.0.0.0/0") || (has("0.0.0.0/1") && has("128.0.0.0/1")) {
-        return tr!("Everything").into();
+        return tr!("Everything");
     }
     match routes {
         [a, b, c, rest @ ..] if !rest.is_empty() => {
-            format!("{a}, {b}, {c} and {} more", rest.len())
+            tr!("{}, {}, {} and {} more", a, b, c, rest.len())
         }
         r => r.join(", "),
     }
@@ -484,15 +484,15 @@ impl Settings {
             VpnPage::Saved(id) => self
                 .vpn_profile(id)
                 .map_or_else(|| "VPN".into(), |p| p.name.clone()),
-            VpnPage::Stats(_) => tr!("Statistics").into(),
+            VpnPage::Stats(_) => tr!("Statistics"),
             VpnPage::Edit(id) => self
                 .vpn_profile(id)
-                .map_or_else(|| tr!("Edit").into(), |p| tr!("Edit {}", p.name)),
+                .map_or_else(|| tr!("Edit"), |p| tr!("Edit {}", p.name)),
             VpnPage::List => "VPN".into(),
             VpnPage::Tailscale => "Tailscale".into(),
-            VpnPage::Add => tr!("Add a VPN").into(),
-            VpnPage::Usb => tr!("From a USB drive").into(),
-            VpnPage::Type => tr!("Type it in").into(),
+            VpnPage::Add => tr!("Add a VPN"),
+            VpnPage::Usb => tr!("From a USB drive"),
+            VpnPage::Type => tr!("Type it in"),
             VpnPage::Review => self
                 .vpn
                 .draft
@@ -520,17 +520,17 @@ impl Settings {
             (true, Some(VpnState::Connecting)) if id == TAILSCALE && sign_in => (
                 tr!("Sign-in needed"),
                 tone::WARNING,
-                Some(tr!("Scan the code on Tailscale's page with your phone.").into()),
+                Some(tr!("Scan the code on Tailscale's page with your phone.")),
             ),
             (false, None | Some(VpnState::Off)) => (tr!("Off"), tone::NORMAL, None),
             (false, _) => (tr!("Disconnecting…"), tone::NORMAL, None),
             (true, None | Some(VpnState::Off | VpnState::Connecting)) => {
-                (tr!("Connecting…"), tone::NORMAL, blocked.map(Into::into))
+                (tr!("Connecting…"), tone::NORMAL, blocked)
             }
             (true, Some(VpnState::NoNetwork)) => (
                 tr!("No network"),
                 tone::WARNING,
-                Some(tr!("It connects once Ethernet or Wi-Fi does.").into()),
+                Some(tr!("It connects once Ethernet or Wi-Fi does.")),
             ),
             (true, Some(VpnState::Connected)) => (tr!("Connected"), tone::SUCCESS, None),
             (true, Some(VpnState::Failed { message })) => (
@@ -566,7 +566,7 @@ impl Settings {
         r.description = match (used, why) {
             (_, Some(why)) => why,
             (Some((_, name)), None) => name.clone(),
-            (None, None) => tr!("Reach a private network from this box.").into(),
+            (None, None) => tr!("Reach a private network from this box."),
         }
         .into();
     }
@@ -590,7 +590,7 @@ impl Settings {
                 _ => String::new(),
             };
             r.description = why
-                .unwrap_or_else(|| format!("WireGuard · {}{start}", p.endpoint))
+                .unwrap_or_else(|| tr!("WireGuard · {}{}", p.endpoint, start))
                 .into();
         }
         if let Some(t) = s.tailscale.version.as_ref().map(|_| &s.tailscale) {
@@ -606,7 +606,7 @@ impl Settings {
             };
             r.description = why
                 .unwrap_or_else(|| match &t.account {
-                    Some(a) => format!("Tailscale · {a}{start}"),
+                    Some(a) => tr!("Tailscale · {}{}", a, start),
                     None => tr!("Tailscale · Signed out{}", start),
                 })
                 .into();
@@ -712,9 +712,9 @@ impl Settings {
             let text = self.vpn.field(f);
             let value = match (text.is_empty(), f.secret()) {
                 (true, _) if self.vpn.keeps(f) => tr!("Unchanged"),
-                (true, _) if f.required() => tr!("Required").into(),
-                (true, _) if f.advanced() => tr!("Auto").into(),
-                (true, _) => tr!("Optional").into(),
+                (true, _) if f.required() => tr!("Required"),
+                (true, _) if f.advanced() => tr!("Auto"),
+                (true, _) => tr!("Optional"),
                 (false, true) => "••••••••".into(),
                 (false, false) => text.into(),
             };
@@ -749,8 +749,8 @@ impl Settings {
         r.on = self.store.get().vpn_active.as_deref() == Some(id);
         r.description = why
             .unwrap_or_else(|| match value.clone() {
-                v if v == tr!("Off") => tr!("One VPN is used at a time.").into(),
-                v => v.into(),
+                v if v == tr!("Off") => tr!("One VPN is used at a time."),
+                v => v,
             })
             .into();
         r.tone = t;
@@ -782,9 +782,9 @@ impl Settings {
         r.kind = kind::SWITCH;
         r.on = start == Some(id);
         r.description = match other {
-            _ if r.on => tr!("Used each time the box starts, even if it was off before.").into(),
+            _ if r.on => tr!("Used each time the box starts, even if it was off before."),
             Some(o) => tr!("{} connects at startup now; this one would instead.", o),
-            None => tr!("Off: after a restart, it is used only once you turn it on.").into(),
+            None => tr!("Off: after a restart, it is used only once you turn it on."),
         }
         .into();
         r.on
@@ -806,8 +806,8 @@ impl Settings {
         r.kind = kind::SWITCH;
         r.on = on;
         r.description = match (on, at_startup) {
-            _ if missing => tr!("The box couldn't set it: traffic may go out directly.").into(),
-            (false, _) => tr!("Off: if the VPN drops, the box goes out directly.").into(),
+            _ if missing => tr!("The box couldn't set it: traffic may go out directly."),
+            (false, _) => tr!("Off: if the VPN drops, the box goes out directly."),
             (true, true) => {
                 tr!("If the VPN drops, {} until it's back. Your local network still works.", what)
             }
@@ -843,7 +843,7 @@ impl Settings {
         rows.info(tr!("Address"), value(&|s| s.server.clone())).header = tr!("SERVER").into();
         rows.info(
             tr!("Last handshake"),
-            value(&|s| format!("{} ago", time_label(s.handshake_secs))),
+            value(&|s| tr!("{} ago", time_label(s.handshake_secs))),
         )
         .description = tr!("New keys every 2 to 3 minutes.").into();
     }
@@ -915,14 +915,14 @@ impl Settings {
             _ => tr!("Its keys are deleted."),
         };
         let opt = |label: String, description: &str, value| ChoiceOption {
-            label: label.into(),
+            label,
             description: description.into(),
             unavailable: None,
             value,
         };
         ChoicePage {
             title: tr!("Remove {}?", name),
-            intro: intro.into(),
+            intro,
             options: vec![
                 opt(tr!("Cancel"), "", ChoiceValue::Cancel),
                 opt(tr!("Remove"), "", ChoiceValue::VpnRemove),
@@ -1001,8 +1001,8 @@ impl Settings {
                     Field::PrivateKey | Field::PublicKey | Field::PresharedKey
                 );
                 let request = TextRequest {
-                    title: f.label().into(),
-                    subtitle: f.description().into(),
+                    title: f.label(),
+                    subtitle: f.description(),
                     initial: self.vpn.field(f).into(),
                     secret: f.secret(),
                     max_len: match f {
@@ -1011,7 +1011,7 @@ impl Settings {
                         _ if f.advanced() => 5,
                         _ => 400,
                     },
-                    done_label: tr!("Save").into(),
+                    done_label: tr!("Save"),
                     layout: if key || f == Field::Name || f.advanced() {
                         TextLayout::Text
                     } else {
@@ -1077,7 +1077,7 @@ impl Settings {
         services::request("netd", req, move |r: Result<NetResponse, String>| {
             later(move |s| match r {
                 Ok(NetResponse::VpnAdded { id }) => {
-                    s.flash(format!("{name} added"), 0);
+                    s.flash(tr!("{} added", name), 0);
                     if connect {
                         // Also at startup, unless another one is chosen.
                         let r = s.store.update(move |s| {
@@ -1148,7 +1148,7 @@ impl Settings {
             _ => NetRequest::VpnRemove { id: id.clone() },
         });
         self.back_to_vpn_list();
-        self.flash(format!("{name} removed"), 1);
+        self.flash(tr!("{} removed", name), 1);
         self.store.update(move |s| {
             if s.vpn_active.as_ref() == Some(&id) {
                 s.vpn_active = None;
@@ -1194,7 +1194,7 @@ fn details(rows: &mut Rows, p: &VpnProfile) {
     rows.info(
         "DNS",
         if p.dns.is_empty() {
-            tr!("The network's own").into()
+            tr!("The network's own")
         } else {
             p.dns.join(", ")
         },

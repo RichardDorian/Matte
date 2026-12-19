@@ -19,7 +19,7 @@ impl Settings {
         let r = rows.push(
             RowId::System(SystemPage::Updates),
             tr!("Version"),
-            format!("Matte {version}"),
+            tr!("Matte {}", version),
         );
         r.description = summary.into();
         rows.info(tr!("Kernel"), self.kernel.as_str());
@@ -54,7 +54,7 @@ impl Settings {
                 ),
                 (None, _) => (
                     tr!("Not checked yet"),
-                    tr!("If it is wrong, apps can't use secure (HTTPS) servers.").into(),
+                    tr!("If it is wrong, apps can't use secure (HTTPS) servers."),
                 ),
             };
             rows.info(tr!("Time"), value).description = what.into();
@@ -111,11 +111,11 @@ impl Settings {
         }
         let (value, tone_now) = match u.state {
             State::Idle => (tr!("Up to date"), tone::SUCCESS),
-            State::Checking => (tr!("Checking…").into(), 0),
+            State::Checking => (tr!("Checking…"), 0),
             State::Downloading => (tr!("Downloading {}%", u.progress.unwrap_or(0) / 10), 0),
-            State::Ready => (tr!("Ready").into(), tone::SUCCESS),
-            State::Trial => (tr!("Starting the new version").into(), 0),
-            State::Failed => (tr!("Didn't work").into(), tone::WARNING),
+            State::Ready => (tr!("Ready"), tone::SUCCESS),
+            State::Trial => (tr!("Starting the new version"), 0),
+            State::Failed => (tr!("Didn't work"), tone::WARNING),
         };
         let r = rows.push(RowId::UpdateCheck, tr!("Check now"), value);
         r.header = tr!("MATTE {}", u.version).into();
@@ -125,7 +125,7 @@ impl Settings {
             (State::Failed, Some(why), _) => {
                 matte_settings::reason_or(format!("{why}."), tr!("Couldn't update. Try again later."))
             }
-            (State::Downloading | State::Ready, _, Some(v)) => format!("Matte {v}."),
+            (State::Downloading | State::Ready, _, Some(v)) => tr!("Matte {}.", v),
             _ => u
                 .checked_at
                 .map(|t| tr!("Last checked {}.", ago(t)))
@@ -242,7 +242,7 @@ impl Settings {
             return rows.finish();
         };
         for z in all.iter().filter(|z| z.region() == region) {
-            let r = rows.push(RowId::Zone(Some(z.id.clone())), &z.city(), "");
+            let r = rows.push(RowId::Zone(Some(z.id.clone())), z.city(), "");
             r.kind = kind::ACTION;
             r.description = z.country.as_str().into();
             if used.as_ref() == Some(&z.id) {
@@ -275,7 +275,7 @@ impl Settings {
             Some(ClockStatus {
                 server: Some(s), ..
             }) => tr!(" Set by {}.", s),
-            Some(_) => tr!(" Not answered yet.").into(),
+            Some(_) => tr!(" Not answered yet."),
             None => String::new(),
         };
         r.description = format!("{which}{result}").into();
@@ -409,22 +409,22 @@ impl Settings {
                 e.clone()
             }
             (_, true, Some(a)) => tr!("On a computer: matte-bridge connect {}", a),
-            (_, true, None) => tr!("Connect this box to a network first.").into(),
-            _ => tr!("A root shell for a computer on this network, once you allow it here.").into(),
+            (_, true, None) => tr!("Connect this box to a network first."),
+            _ => tr!("A root shell for a computer on this network, once you allow it here."),
         }
         .into();
         if b.listening {
             let r = rows.info(
                 tr!("Address"),
                 ip.as_ref()
-                    .map_or_else(|| tr!("No network").into(), |ip| format!("{ip}:{}", b.port)),
+                    .map_or_else(|| tr!("No network"), |ip| format!("{ip}:{}", b.port)),
             );
             r.description = tr!("This box's key: {}.", b.fingerprint).into();
         }
         for s in &b.sessions {
             let r = rows.info(&s.name, tr!("Connected"));
             r.tone = tone::SUCCESS;
-            r.description = format!("{} · connected {}", s.address, ago(s.since)).into();
+            r.description = tr!("{} · connected {}", s.address, ago(s.since)).into();
         }
         let mut computers = b.computers.clone();
         computers.sort_by_key(|c| std::cmp::Reverse(c.last_seen));
@@ -486,8 +486,8 @@ impl Settings {
                     let layout = self.store.get().keyboard_layout_of(Some(&d.key));
                     let profile = match d.kind {
                         DeviceKind::Keyboard => layout.label().to_string(),
-                        DeviceKind::Gamepad => tr!("Controller buttons").into(),
-                        DeviceKind::Remote => tr!("Remote buttons").into(),
+                        DeviceKind::Gamepad => tr!("Controller buttons"),
+                        DeviceKind::Remote => tr!("Remote buttons"),
                     };
                     let bus = match d.bus {
                         Bus::Usb => "USB".into(),
@@ -579,7 +579,7 @@ fn update_summary(u: &matte_api::update::Status) -> String {
     match (u.state, &u.available) {
         (State::Ready, Some(v)) => tr!("Matte {} is ready: restart to update.", v),
         (State::Downloading, Some(v)) => tr!("Downloading Matte {}.", v),
-        _ if u.rolled_back.is_some() => tr!("The last update didn't start.").into(),
+        _ if u.rolled_back.is_some() => tr!("The last update didn't start."),
         _ => String::new(),
     }
 }
@@ -592,9 +592,9 @@ fn ago(t: i64) -> String {
         .unwrap_or(t);
     let s = (now - t).max(0);
     match s {
-        0..=59 => tr!("just now").into(),
+        0..=59 => tr!("just now"),
         60..=3599 => tr!("{} min ago", s / 60),
-        3600..=86399 => format!("{} h ago", s / 3600),
+        3600..=86399 => tr!("{} h ago", s / 3600),
         _ => tr!("{} days ago", s / 86400),
     }
 }

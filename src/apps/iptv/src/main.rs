@@ -209,7 +209,7 @@ impl Iptv {
             // Every channel of a playlist has its stream: nothing to ask.
             Event::ResolveChannel { id, .. } => self
                 .app
-                .channel_resolved(id, Err(tr!("This channel's address is in its playlist").into())),
+                .channel_resolved(id, Err(tr!("This channel's address is in its playlist"))),
             Event::Action { action, .. } => self.action(action),
             Event::TextEntered { id, text } => self.text_entered(id, text),
             Event::Preferences(p) => {
@@ -296,7 +296,7 @@ impl Iptv {
             .filter_map(|v| match v.state {
                 VolumeState::Mounted { path, .. } => Some((
                     PathBuf::from(path),
-                    v.label.unwrap_or_else(|| tr!("USB drive").into()),
+                    v.label.unwrap_or_else(|| tr!("USB drive")),
                 )),
                 _ => None,
             })
@@ -406,7 +406,7 @@ impl Iptv {
         }
         let s = self.sources.remove(i);
         sources::forget(self.app.data_dir(), &s.id);
-        self.app.flash(format!("{} removed", s.name), Tone::Info);
+        self.app.flash(tr!("{} removed", s.name), Tone::Info);
         self.save();
         self.in_list = false;
         self.row = 0;
@@ -418,28 +418,27 @@ impl Iptv {
     fn ask(&mut self, what: Ask) {
         let request = match what {
             Ask::Address => TextRequest {
-                title: tr!("Playlist address").into(),
+                title: tr!("Playlist address"),
                 subtitle: "An M3U playlist of channels: http://… or https://…".into(),
-                done_label: tr!("Add").into(),
+                done_label: tr!("Add"),
                 layout: TextLayout::Address,
                 ..Default::default()
             },
             Ask::Guide(i) => TextRequest {
-                title: tr!("Guide address").into(),
-                subtitle: tr!("An XMLTV file: what is on each channel. Empty: the playlist's own.")
-                    .into(),
+                title: tr!("Guide address"),
+                subtitle: tr!("An XMLTV file: what is on each channel. Empty: the playlist's own."),
                 initial: self.sources[i].guide_url.clone().unwrap_or_default(),
-                done_label: tr!("Save").into(),
-                empty_hint: tr!("Empty: the playlist's own guide").into(),
+                done_label: tr!("Save"),
+                empty_hint: tr!("Empty: the playlist's own guide"),
                 layout: TextLayout::Address,
                 ..Default::default()
             },
             Ask::Rename(i) => TextRequest {
-                title: tr!("Name").into(),
+                title: tr!("Name"),
                 initial: self.sources[i].name.clone(),
                 min_len: 1,
                 max_len: 60,
-                done_label: tr!("Save").into(),
+                done_label: tr!("Save"),
                 ..Default::default()
             },
         };
@@ -561,12 +560,12 @@ impl Iptv {
                 } else {
                     status.label = match s.channels {
                         1 => "1 channel".to_string(),
-                        n => format!("{n} channels"),
+                        n => trn!("{n} channel" | "{n} channels" % n),
                     }
                     .into();
                     let mut parts = vec![tr!("Updated {} {}", time::day(s.updated_at, now).to_lowercase(), time::hm(s.updated_at))];
                     if s.channels > 0 {
-                        parts.push(format!("{} with a guide", s.with_guide));
+                        parts.push(tr!("{} with a guide", s.with_guide));
                     }
                     if s.skipped > 0 {
                         parts.push(tr!("{} that can't play here", s.skipped));
@@ -581,7 +580,7 @@ impl Iptv {
                 // A card: not focusable.
                 rows.push(status);
                 actions.push(None);
-                let mut update = row(tr!("Update now").into(), String::new(), icons.get_restart(), 3);
+                let mut update = row(tr!("Update now"), String::new(), icons.get_restart(), 3);
                 if self.refreshing {
                     update.value = tr!("Updating…").into();
                     update.busy = true;
@@ -590,20 +589,20 @@ impl Iptv {
                 actions.push(Some(RowAction::Update));
                 let guide = match (&s.guide_url, &s.guide_file) {
                     (Some(u), _) => sources::name_of(u),
-                    (None, Some(_)) => tr!("From the drive").into(),
-                    (None, None) => tr!("The playlist's own").into(),
+                    (None, Some(_)) => tr!("From the drive"),
+                    (None, None) => tr!("The playlist's own"),
                 };
-                let mut g = row(tr!("Guide").into(), guide, icons.get_chapters(), 0);
+                let mut g = row(tr!("Guide"), guide, icons.get_chapters(), 0);
                 g.description = tr!("An XMLTV address: what is on each channel").into();
                 rows.push(g);
                 actions.push(Some(RowAction::Guide));
-                rows.push(row(tr!("Name").into(), s.name.clone(), icons.get_info(), 0));
+                rows.push(row(tr!("Name"), s.name.clone(), icons.get_info(), 0));
                 actions.push(Some(RowAction::Rename));
                 let mut r = row(
                     if self.confirm_remove {
-                        tr!("Remove: OK again to remove it").into()
+                        tr!("Remove: OK again to remove it")
                     } else {
-                        tr!("Remove").into()
+                        tr!("Remove")
                     },
                     String::new(),
                     icons.get_alert(),
@@ -615,7 +614,7 @@ impl Iptv {
             }
             None => {
                 let mut a = row(
-                    tr!("Playlist address").into(),
+                    tr!("Playlist address"),
                     String::new(),
                     icons.get_link(),
                     3,
@@ -683,14 +682,14 @@ impl Iptv {
                     .clone()
                     .map(|u| sources::name_of(&u))
                     .map(|h| tr!("Playlist from {}", h))
-                    .unwrap_or_else(|| tr!("Playlist copied from a USB drive").into()),
+                    .unwrap_or_else(|| tr!("Playlist copied from a USB drive")),
             ),
             None => (
-                tr!("Add a playlist").into(),
+                tr!("Add a playlist"),
                 if self.found.is_empty() {
-                    tr!("Type its address, or plug in a USB drive with an .m3u file.").into()
+                    tr!("Type its address, or plug in a USB drive with an .m3u file.")
                 } else {
-                    tr!("Type its address, or pick a file on a USB drive.").into()
+                    tr!("Type its address, or pick a file on a USB drive.")
                 },
             ),
         };

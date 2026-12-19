@@ -24,7 +24,7 @@ pub(super) enum SleepTimer {
 
 fn duration_label(minutes: u64) -> String {
     match (minutes / 60, minutes % 60) {
-        (0, m) => format!("{m} min"),
+        (0, m) => tr!("{} min", m),
         (h, 0) => format!("{h} h"),
         (h, m) => format!("{h} h {m:02}"),
     }
@@ -46,14 +46,14 @@ impl Shell {
             .iter()
             .map(|&m| {
                 if m == 0 {
-                    tr!("Off").into()
+                    tr!("Off")
                 } else {
                     duration_label(m)
                 }
             })
             .collect();
         if self.sleep_timer_can_wait_for_end() {
-            labels.push(tr!("When this ends").into());
+            labels.push(tr!("When this ends"));
         }
         let current = match self.sleep_timer {
             None => 0,
@@ -105,13 +105,13 @@ impl Shell {
     /// The Sleep timer tile's value, and whether a timer runs.
     pub(super) fn sleep_timer_label(&self) -> (String, bool) {
         match self.sleep_timer {
-            None => (tr!("Off").into(), false),
+            None => (tr!("Off"), false),
             Some(SleepTimer::At { deadline, .. }) => {
                 let left = deadline.saturating_duration_since(Instant::now());
                 let minutes = left.as_secs().div_ceil(60).max(1);
-                (format!("{} left", duration_label(minutes)), true)
+                (tr!("{} left", duration_label(minutes)), true)
             }
-            Some(SleepTimer::WhenEnds) => (tr!("When this ends").into(), true),
+            Some(SleepTimer::WhenEnds) => (tr!("When this ends"), true),
         }
     }
 

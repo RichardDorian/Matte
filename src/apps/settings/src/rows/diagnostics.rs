@@ -20,15 +20,6 @@ impl DiagPage {
     }
 }
 
-/// "1 device", "3 devices".
-fn count(n: usize, one: &str, many: &str) -> String {
-    if n == 1 {
-        format!("1 {one}")
-    } else {
-        format!("{n} {many}")
-    }
-}
-
 /// Lines as rows that only show a value.
 fn push_lines(rows: &mut Rows, lines: Vec<Line>) {
     for l in lines {
@@ -67,8 +58,8 @@ impl Settings {
             );
             r.header = tr!("DEVELOPMENT").into();
             r.description = match (on, b.sessions.len()) {
-                (true, n) if n > 0 => format!("{} connected.", count(n, "computer", "computers")),
-                _ => tr!("A root shell for a computer on this network.").into(),
+                (true, n) if n > 0 => trn!("{n} computer connected." | "{n} computers connected." % n),
+                _ => tr!("A root shell for a computer on this network."),
             }
             .into();
         }
@@ -77,7 +68,7 @@ impl Settings {
         let r = rows.push(
             RowId::System(SystemPage::Diag(DiagPage::Display)),
             DiagPage::Display.title(),
-            display.as_ref().map_or(tr!("None").into(), |d| {
+            display.as_ref().map_or(tr!("None"), |d| {
                 d.tv_name.clone().unwrap_or_else(|| d.connector.clone())
             }),
         );
@@ -92,7 +83,7 @@ impl Settings {
 
         let value = match self.decoders.as_deref() {
             None => tr!("Looking…"),
-            Some([]) => tr!("None").into(),
+            Some([]) => tr!("None"),
             Some(list) => {
                 let mut apis: Vec<String> = list.iter().map(|d| d.api.label()).collect();
                 apis.dedup();
@@ -108,7 +99,7 @@ impl Settings {
 
         let (value, t) = match &self.audio {
             None => (tr!("Not running"), tone::WARNING),
-            Some(a) => (count(a.outputs.len(), "device", "devices"), tone::NORMAL),
+            Some(a) => (trn!("{n} device" | "{n} devices" % a.outputs.len()), tone::NORMAL),
         };
         let r = rows.push(
             RowId::System(SystemPage::Diag(DiagPage::Audio)),
@@ -120,8 +111,8 @@ impl Settings {
 
         let (value, t) = match &self.bt {
             None => (tr!("Not running"), tone::WARNING),
-            Some(b) if b.adapter.is_none() => (tr!("No adapter").into(), tone::NORMAL),
-            Some(b) => (count(b.devices.len(), "device", "devices"), tone::NORMAL),
+            Some(b) if b.adapter.is_none() => (tr!("No adapter"), tone::NORMAL),
+            Some(b) => (trn!("{n} device" | "{n} devices" % b.devices.len()), tone::NORMAL),
         };
         let r = rows.push(
             RowId::System(SystemPage::Diag(DiagPage::Bluetooth)),
@@ -136,15 +127,15 @@ impl Settings {
             rows.push(
                 RowId::System(SystemPage::Diag(DiagPage::Batteries)),
                 DiagPage::Batteries.title(),
-                count(batteries, "battery", "batteries"),
+                trn!("{n} battery" | "{n} batteries" % batteries),
             );
         }
 
         let (value, t) = match &self.init_services {
             None => (tr!("Not reachable"), tone::WARNING),
             Some(list) => match list.iter().filter(|s| !s.running).count() {
-                0 => (count(list.len(), "running", "running"), tone::NORMAL),
-                n => (format!("{n} stopped"), tone::DANGER),
+                0 => (trn!("{n} running" | "{n} running" % list.len()), tone::NORMAL),
+                n => (tr!("{} stopped", n), tone::DANGER),
             },
         };
         let r = rows.push(
@@ -178,7 +169,7 @@ impl Settings {
                     let r = rows.push(
                         RowId::System(SystemPage::Diag(DiagPage::Resolutions)),
                         DiagPage::Resolutions.title(),
-                        count(d.offered.len(), "mode", "modes"),
+                        trn!("{n} mode" | "{n} modes" % d.offered.len()),
                     );
                     r.description = tr!("Every mode the TV offers, by resolution.").into();
                 }

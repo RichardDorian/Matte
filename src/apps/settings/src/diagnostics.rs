@@ -52,7 +52,7 @@ fn bits_label(bits: &[u32]) -> String {
         return String::new();
     }
     let b: Vec<String> = bits.iter().map(u32::to_string).collect();
-    format!("{}-bit", b.join(", "))
+    tr!("{}-bit", b.join(", "))
 }
 
 fn join(parts: &[String]) -> String {
@@ -88,7 +88,7 @@ pub fn modes_by_size(offered: &[Mode]) -> Vec<((u32, u32), Vec<Mode>)> {
 /// Without a display of Matte's own (a desktop window, a script).
 fn no_display() -> Vec<Line> {
     let mut l = line(tr!("Display"), tr!("None"));
-    l.description = tr!("Matte doesn't own a display in this mode.").into();
+    l.description = tr!("Matte doesn't own a display in this mode.");
     vec![l]
 }
 
@@ -137,7 +137,7 @@ pub fn display_lines(d: Option<&DisplayState>) -> Vec<Line> {
         tr!("Native resolution"),
         d.native
             .map(|(w, h)| format!("{w} × {h}"))
-            .unwrap_or_else(|| tr!("Unknown").into()),
+            .unwrap_or_else(|| tr!("Unknown")),
     ));
     out.push(line(
         tr!("Current mode"),
@@ -197,14 +197,14 @@ pub fn signal_page_lines(d: Option<&DisplayState>) -> Vec<Line> {
     let mut l = line(tr!("Output signal"), "8-bit RGB · SDR");
     l.description = match d.max_bpc {
         Some((_, max)) => tr!("The driver allows up to {} bits per colour on this output.", max),
-        None => tr!("The driver has no bit depth setting for this output.").into(),
+        None => tr!("The driver has no bit depth setting for this output."),
     };
     let mut out = vec![l];
     match &d.edid {
         Some(e) => out.extend(signal_lines(e, d)),
         None => {
             let mut l = line("TV", tr!("Unknown"));
-            l.description = tr!("The TV sent no EDID: what it takes isn't known.").into();
+            l.description = tr!("The TV sent no EDID: what it takes isn't known.");
             out.push(l);
         }
     }
@@ -224,7 +224,7 @@ pub fn resolution_lines(d: Option<&DisplayState>) -> Vec<Line> {
                 .iter()
                 .map(|m| m.rate_label().trim_end_matches(" Hz").to_string())
                 .collect();
-            let mut l = line(&format!("{w} × {h}"), format!("{} rates", modes.len()));
+            let mut l = line(format!("{w} × {h}"), trn!("{n} rate" | "{n} rates" % modes.len()));
             if modes.len() == 1 {
                 l.value = "1 rate".into();
             }
@@ -242,7 +242,7 @@ fn identity_lines(e: &Edid) -> Vec<Line> {
     let mut out = Vec::new();
     out.push(line(
         tr!("Manufacturer"),
-        format!("{} · product {:04X}", e.manufacturer, e.product_code),
+        tr!("{} · product {}", e.manufacturer, format!("{:04X}", e.product_code)),
     ));
     if let Some(s) = &e.serial {
         out.push(line(tr!("Serial number"), s.clone()));
@@ -263,7 +263,7 @@ fn identity_lines(e: &Edid) -> Vec<Line> {
     let cta = e
         .cta
         .as_ref()
-        .map(|c| format!("CTA-861 rev {}", c.revision))
+        .map(|c| tr!("CTA-861 rev {}", c.revision))
         .unwrap_or_default();
     out.push(line(
         tr!("EDID"),
@@ -292,12 +292,12 @@ fn signal_lines(e: &Edid, d: &DisplayState) -> Vec<Line> {
     let mut l = line(
         "HDR",
         if formats.is_empty() {
-            tr!("None").into()
+            tr!("None")
         } else {
             formats.join(" · ")
         },
     );
-    l.header = tr!("WHAT THE TV TAKES").into();
+    l.header = tr!("WHAT THE TV TAKES");
     let lum = |v: Option<f32>, what: String| {
         v.map(|v| {
             format!(
@@ -327,8 +327,7 @@ fn signal_lines(e: &Edid, d: &DisplayState) -> Vec<Line> {
             tr!("HDR video switches the TV to HDR.")
         } else {
             tr!("The driver can't send HDR metadata on this output.")
-        }
-        .into(),
+        },
     );
     l.description = desc.join(" ");
     out.push(l);
@@ -402,7 +401,7 @@ fn signal_lines(e: &Edid, d: &DisplayState) -> Vec<Line> {
                     None => tr!("From {} Hz · {}", v.min_hz, src),
                 }
             }
-            None => tr!("None").into(),
+            None => tr!("None"),
         },
     );
     if e.vrr.is_some() {
@@ -410,8 +409,7 @@ fn signal_lines(e: &Edid, d: &DisplayState) -> Vec<Line> {
             tr!("The GPU driver can drive VRR on this output.")
         } else {
             tr!("The GPU driver can't drive VRR on this output.")
-        }
-        .into();
+        };
         if !d.vrr_capable {
             l.tone = 2;
         }
@@ -512,7 +510,7 @@ fn device_lines(o: &AudioOutput, active: bool) -> Vec<Line> {
         // The codec in use is the format above (with its rate and bits);
         // bluez-alsa doesn't report the bit rate.
         let mut l = line(tr!("Codecs offered"), o.codecs.join(", "));
-        l.description = tr!("Both take these, in Auto's order.").into();
+        l.description = tr!("Both take these, in Auto's order.");
         out.push(l);
     }
     if !d.sample_formats.is_empty() {
@@ -532,7 +530,7 @@ fn device_lines(o: &AudioOutput, active: bool) -> Vec<Line> {
     let mut l = line(
         tr!("Passthrough"),
         if supported.is_empty() {
-            tr!("None").into()
+            tr!("None")
         } else {
             supported.join(" · ")
         },
@@ -544,7 +542,7 @@ fn device_lines(o: &AudioOutput, active: bool) -> Vec<Line> {
             .map(|f| matte_settings::labels::passthrough_short(f))
             .collect();
         l.description = if on.is_empty() {
-            tr!("Off with this device's settings.").into()
+            tr!("Off with this device's settings.")
         } else {
             tr!("On with this device's settings: {}.", on.join(", "))
         };
@@ -574,7 +572,7 @@ pub fn decoder_lines(devices: Option<&[crate::decoders::Device]>) -> Vec<Line> {
     };
     if devices.is_empty() {
         let mut l = line(tr!("Hardware decoders"), tr!("None"));
-        l.description = tr!("Video decodes on the CPU.").into();
+        l.description = tr!("Video decodes on the CPU.");
         return vec![l];
     }
     let mut out = Vec::new();
@@ -605,7 +603,7 @@ pub fn decoder_lines(devices: Option<&[crate::decoders::Device]>) -> Vec<Line> {
                     &c.name,
                     match profiles {
                         1 => "1 profile".to_string(),
-                        n => format!("{n} profiles"),
+                        n => trn!("{n} profile" | "{n} profiles" % n),
                     },
                 );
                 l.description = c.detail.clone();
@@ -640,12 +638,12 @@ pub fn bt_lines(status: Option<&matte_ipc::BtStatus>) -> Vec<Line> {
             d.address.clone(),
             format!("{:?}", d.kind),
             if d.audio {
-                tr!("A2DP sink").into()
+                tr!("A2DP sink")
             } else {
                 String::new()
             },
             d.battery
-                .map(|b| format!("battery {b}%"))
+                .map(|b| tr!("battery {}%", b))
                 .unwrap_or_default(),
             d.rssi.map(|r| tr!("{} dBm", r)).unwrap_or_default(),
         ]);
@@ -657,7 +655,7 @@ pub fn bt_lines(status: Option<&matte_ipc::BtStatus>) -> Vec<Line> {
 pub fn battery_lines(list: &[matte_ipc::Battery]) -> Vec<Line> {
     list.iter()
         .map(|b| {
-            let level = b.level.map_or(tr!("Unknown").into(), |l| l.label());
+            let level = b.level.map_or(tr!("Unknown"), |l| l.label());
             let mut l = line(&b.name, level);
             l.description = join(&[
                 b.id.clone(),

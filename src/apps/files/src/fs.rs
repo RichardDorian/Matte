@@ -145,7 +145,7 @@ pub fn list_dir(dir: &Path) -> std::io::Result<Vec<Entry>> {
 pub fn fmt_size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["bytes", "KB", "MB", "GB", "TB"];
     if bytes < 1000 {
-        return format!("{bytes} bytes");
+        return trn!("{n} byte" | "{n} bytes" % bytes);
     }
     let mut v = bytes as f64;
     let mut u = 0;
@@ -163,7 +163,7 @@ pub fn fmt_size(bytes: u64) -> String {
 pub fn volume_name(v: &Volume) -> String {
     match &v.label {
         Some(l) => l.clone(),
-        None => format!("{} drive", fmt_size(v.size_bytes)),
+        None => tr!("{} drive", fmt_size(v.size_bytes)),
     }
 }
 
@@ -174,13 +174,7 @@ pub fn volume_info(v: &Volume) -> String {
             free_bytes,
             read_only,
             ..
-        } => format!(
-            "{} · {} · {} free{}",
-            v.format,
-            fmt_size(v.size_bytes),
-            fmt_size(*free_bytes),
-            if *read_only { " · Read-only" } else { "" }
-        ),
+        } => tr!("{} · {} · {} free{}", v.format, fmt_size(v.size_bytes), fmt_size(*free_bytes), if *read_only { " · Read-only" } else { "" }),
         _ => format!("{} · {}", v.format, fmt_size(v.size_bytes)),
     }
 }
@@ -189,11 +183,11 @@ pub fn volume_info(v: &Volume) -> String {
 pub fn unavailable_reason(v: &Volume, supported: &str) -> Option<String> {
     match &v.state {
         VolumeState::Mounted { .. } => None,
-        VolumeState::AudioCd { .. } => Some(tr!("This is an audio CD: the CD/DVD/Blu-ray app plays it.").into()),
+        VolumeState::AudioCd { .. } => Some(tr!("This is an audio CD: the CD/DVD/Blu-ray app plays it.")),
         VolumeState::Unsupported => {
             Some(tr!("This drive is formatted as {}, which Matte doesn't read. Supported formats: {}.", v.format, supported))
         }
-        VolumeState::NotMounted => Some(tr!("Drives aren't mounted in development mode (devd runs without --manage).").into()),
+        VolumeState::NotMounted => Some(tr!("Drives aren't mounted in development mode (devd runs without --manage).")),
         VolumeState::Failed { message } => {
             let what = matte_settings::failure(tr!("This drive couldn't be opened"), message);
             Some(format!("{what}."))

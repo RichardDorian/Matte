@@ -92,8 +92,8 @@ impl Settings {
             .and_then(|w| w.networks.iter().find(|n| n.ssid == ssid));
         let connected = net.is_some_and(|n| n.connected);
         let opt = |label: String, description: String, value: ChoiceValue| ChoiceOption {
-            label: label.into(),
-            description: description.into(),
+            label,
+            description,
             unavailable: None,
             value,
         };
@@ -119,7 +119,7 @@ impl Settings {
         let intro = match net {
             Some(n) if n.connected => tr!("Connected · {}", signal_label(n.signal_dbm)),
             Some(n) => tr!("Saved · {}", signal_label(n.signal_dbm)),
-            None => tr!("Saved · out of range").into(),
+            None => tr!("Saved · out of range"),
         };
         ChoicePage {
             title: ssid.into(),
@@ -151,12 +151,12 @@ impl Settings {
             }
             WifiSecurity::Psk => {
                 let request = TextRequest {
-                    title: tr!("Wi-Fi password").into(),
-                    subtitle: format!("for {ssid}"),
+                    title: tr!("Wi-Fi password"),
+                    subtitle: tr!("for {}", ssid),
                     secret: true,
                     min_len: crate::MIN_PASSPHRASE,
                     max_len: crate::MAX_PASSPHRASE,
-                    done_label: tr!("Join").into(),
+                    done_label: tr!("Join"),
                     ..Default::default()
                 };
                 self.ask_text(request, TextFor::WifiPassword { ssid: ssid.into() });

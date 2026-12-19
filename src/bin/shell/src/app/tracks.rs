@@ -22,7 +22,7 @@ pub(super) fn track_label(t: &Track, n: usize) -> String {
         .and_then(matte_media::lang::name)
         .unwrap_or_else(|| tr!("Track {}", n))];
     if t.forced {
-        parts.push(tr!("Forced").into());
+        parts.push(tr!("Forced"));
     }
     if t.hearing_impaired {
         parts.push("SDH".into());
@@ -37,8 +37,8 @@ pub(super) fn track_detail(t: &Track, audio: bool) -> String {
     if audio {
         if let Some(ch) = t.channels {
             parts.push(match ch {
-                1 => tr!("Mono").into(),
-                2 => tr!("Stereo").into(),
+                1 => tr!("Mono"),
+                2 => tr!("Stereo"),
                 6 => "5.1".into(),
                 8 => "7.1".into(),
                 n => format!("{n} ch"),
@@ -99,7 +99,7 @@ pub(super) fn about_details(a: &PlayAbout) -> String {
     }
     match a.runtime_min {
         Some(m) if m >= 60 => parts.push(format!("{}h {:02}m", m / 60, m % 60)),
-        Some(m) if m > 0 => parts.push(format!("{m} min")),
+        Some(m) if m > 0 => parts.push(tr!("{} min", m)),
         _ => {}
     }
     if let Some(s) = a.score.filter(|s| *s > 0.0) {
@@ -199,7 +199,7 @@ impl Shell {
                 .unwrap_or_default(),
             PlayerButton::Subtitles => {
                 let mut out = vec![PanelLine {
-                    label: tr!("Off").into(),
+                    label: tr!("Off"),
                     detail: String::new(),
                     selected: sub.is_none(),
                 }];
@@ -427,7 +427,7 @@ impl Shell {
         if let Some(t) = track {
             let title = t.title.as_deref().unwrap_or_default().to_ascii_lowercase();
             if title.contains("atmos") {
-                out.push(tr!("DOLBY ATMOS").into());
+                out.push(tr!("DOLBY ATMOS"));
             } else if title.contains("dts:x") || title.contains("dts-x") {
                 out.push("DTS:X".into());
             } else {

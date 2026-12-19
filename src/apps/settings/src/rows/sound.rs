@@ -123,7 +123,7 @@ impl Settings {
             let name_of = |id: &str| list.iter().find(|d| d.0 == id).map(|d| d.1.clone());
             let value = match (&s.audio_output, &active) {
                 (None, Some(a)) => tr!("Auto · {}", name_of(a).unwrap_or_default()),
-                (None, None) => tr!("Auto").into(),
+                (None, None) => tr!("Auto"),
                 (Some(p), a) if a.as_ref() == Some(p) => name_of(p).unwrap_or_default(),
                 (Some(p), _) => tr!("{} (not connected)", name_of(p).unwrap_or_else(|| "A device".into())),
             };
@@ -225,7 +225,7 @@ impl Settings {
             summary.push(tr!("up to {}", matte_settings::labels::channels(dev.pcm_channels)));
         }
         if dev.delay_ms != 0 {
-            summary.push(format!("delay {}", delay_label(dev.delay_ms)));
+            summary.push(tr!("delay {}", delay_label(dev.delay_ms)));
         }
         let r = rows.push(RowId::AudioDevice(id.clone()), name, status);
         r.icon = icon(
@@ -269,19 +269,19 @@ impl Settings {
         };
         let value = match (out, in_use) {
             (Some(_), true) => tr!("{} · in use", connection),
-            (Some(_), false) => format!("{connection} · connected"),
-            (None, _) => tr!("Not connected").into(),
+            (Some(_), false) => tr!("{} · connected", connection),
+            (None, _) => tr!("Not connected"),
         };
         rows.info(tr!("Connection"), value).description = match out {
             Some(o) => tr!("Takes up to {} channels of PCM.", o.device_max_channels),
-            None => tr!("These settings apply when it's plugged in again.").into(),
+            None => tr!("These settings apply when it's plugged in again."),
         }
         .into();
         let reported = self.audio_reported_name(id);
         let r = rows.push(RowId::DeviceRename, tr!("Name"), s.audio_name(id, &reported));
         r.description = match &dev.display_name {
             Some(_) => tr!("Its own name: {}", reported),
-            None => tr!("Give it a name of your own.").into(),
+            None => tr!("Give it a name of your own."),
         }
         .into();
 

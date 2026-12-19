@@ -243,10 +243,10 @@ impl Shell {
                 match (was.map(|o| o.connected), d.connected) {
                     // Kept: a device dropping out is worth finding later.
                     (Some(false) | None, true) => {
-                        toasts.push((format!("{} connected", d.name), 0, false))
+                        toasts.push((tr!("{} connected", d.name), 0, false))
                     }
                     (Some(true), false) => {
-                        toasts.push((format!("{} disconnected", d.name), 1, true))
+                        toasts.push((tr!("{} disconnected", d.name), 1, true))
                     }
                     _ => {}
                 }
@@ -390,7 +390,7 @@ impl Shell {
             // One stick can carry several partitions: one toast for all.
             let names = |v: Vec<String>| match v.len() {
                 1 => v[0].clone(),
-                _ => format!("{} and {}", v[..v.len() - 1].join(", "), v[v.len() - 1]),
+                _ => tr!("{} and {}", v[..v.len() - 1].join(", "), v[v.len() - 1]),
             };
             let added: Vec<&Volume> = volumes
                 .iter()
@@ -409,31 +409,28 @@ impl Shell {
             let (discs, ok): (Vec<&Volume>, Vec<&Volume>) = ok.into_iter().partition(|v| v.optical);
             if !discs.is_empty() {
                 self.flash(
-                    format!(
-                        "{} inserted",
-                        names(discs.iter().map(|v| name(v)).collect())
-                    ),
+                    tr!("{} inserted", names(discs.iter().map(|v| name(v)).collect())),
                     0,
                 );
             }
             if !removed.is_empty() {
                 let verb = if removed.len() == 1 { "was" } else { "were" };
-                self.flash(format!("{} {verb} removed", names(removed)), 1);
+                self.flash(tr!("{} {} removed", names(removed), verb), 1);
             }
             if !ejected.is_empty() {
                 let verb = if ejected.len() == 1 { "was" } else { "were" };
-                self.flash(format!("{} {verb} ejected", names(ejected)), 1);
+                self.flash(tr!("{} {} ejected", names(ejected), verb), 1);
             }
             if let Some(v) = bad.first() {
                 let what = if v.optical { "discs" } else { "drives" };
                 self.toast(
-                    format!("{}: {} {what} aren't supported", name(v), v.format),
+                    tr!("{}: {} {} aren't supported", name(v), v.format, what),
                     2,
                 );
             }
             if !ok.is_empty() {
                 self.flash(
-                    format!("{} connected", names(ok.iter().map(|v| name(v)).collect())),
+                    tr!("{} connected", names(ok.iter().map(|v| name(v)).collect())),
                     0,
                 );
             }

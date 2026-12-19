@@ -311,7 +311,7 @@ impl Shell {
         let current = t.filters.get(t.filter).map(|f| f.0.clone());
         let mut filters = vec![(Filter::All, tr!("All channels"))];
         if !t.favourites.is_empty() {
-            filters.push((Filter::Favourites, tr!("Favourites").into()));
+            filters.push((Filter::Favourites, tr!("Favourites")));
         }
         let with_channels: Vec<&String> = ids
             .iter()
@@ -517,7 +517,7 @@ impl Shell {
                     Err(e) => return self.save_failed(e),
                 }
                 if on {
-                    self.flash(format!("{name} is a favourite"), 0);
+                    self.flash(tr!("{} is a favourite", name), 0);
                 } else {
                     self.flash(tr!("{} isn't a favourite any more", name), 1);
                 }

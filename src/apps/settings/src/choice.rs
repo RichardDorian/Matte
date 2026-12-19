@@ -211,7 +211,7 @@ impl Settings {
         if let Some((hz, mode)) = at(d.auto_mode.size()) {
             v.push(ChoiceOption {
                 label: tr!("Auto · {}", d.auto_mode.size_label()),
-                description: tr!("Picked from what your TV offers, by display-modes.toml.").into(),
+                description: tr!("Picked from what your TV offers, by display-modes.toml."),
                 unavailable: None,
                 value: ChoiceValue::UiMode {
                     size: None,
@@ -262,7 +262,7 @@ impl Settings {
         if let Some(auto) = Self::auto_at(&d, size) {
             v.push(ChoiceOption {
                 label: tr!("Auto · {}", auto.rate_label()),
-                description: tr!("Picked from what your TV offers, by display-modes.toml.").into(),
+                description: tr!("Picked from what your TV offers, by display-modes.toml."),
                 unavailable: None,
                 value: ChoiceValue::UiMode {
                     size: saved_size,
@@ -282,7 +282,7 @@ impl Settings {
             };
             v.push(ChoiceOption {
                 label: mode.rate_label(),
-                description: description.into(),
+                description,
                 unavailable: None,
                 value: ChoiceValue::UiMode {
                     size: saved_size,
@@ -306,7 +306,7 @@ impl Settings {
         let at = self
             .display()
             .map(|d| d.ui_mode.rate_label())
-            .unwrap_or_else(|| tr!("the Refresh rate setting").into());
+            .unwrap_or_else(|| tr!("the Refresh rate setting"));
         fn opt(
             label: impl AsRef<str>,
             description: String,
@@ -338,13 +338,13 @@ impl Settings {
                 vec![
                     opt(
                         tr!("Auto"),
-                        tr!("HDR only while HDR video plays. Menus stay SDR.").into(),
+                        tr!("HDR only while HDR video plays. Menus stay SDR."),
                         self.hdr_unavailable(),
                         ChoiceValue::Hdr(HdrMode::Auto),
                     ),
                     opt(
                         tr!("Off"),
-                        tr!("Never switches the TV to HDR. HDR video is tone-mapped to SDR.").into(),
+                        tr!("Never switches the TV to HDR. HDR video is tone-mapped to SDR."),
                         None,
                         ChoiceValue::Hdr(HdrMode::Off),
                     ),
@@ -358,7 +358,7 @@ impl Settings {
                     .map(|t| {
                         opt(
                             t.label(),
-                            tone_mapping_description(t).into(),
+                            tone_mapping_description(t),
                             None,
                             ChoiceValue::ToneMapping(t),
                         )
@@ -391,7 +391,7 @@ impl Settings {
                     .map(|c| {
                         opt(
                             update_channel_label(c),
-                            update_channel_description(c).into(),
+                            update_channel_description(c),
                             None,
                             ChoiceValue::UpdateChannel(c),
                         )
@@ -404,13 +404,13 @@ impl Settings {
                 vec![
                     opt(
                         tr!("Always"),
-                        tr!("The TV follows the video. It blanks for a moment.").into(),
+                        tr!("The TV follows the video. It blanks for a moment."),
                         self.frame_rate_unavailable(FrameRateMatching::Always),
                         ChoiceValue::FrameRate(FrameRateMatching::Always),
                     ),
                     opt(
                         tr!("Seamless only"),
-                        tr!("Follows the video with VRR, without blanking.").into(),
+                        tr!("Follows the video with VRR, without blanking."),
                         self.frame_rate_unavailable(FrameRateMatching::SeamlessOnly),
                         ChoiceValue::FrameRate(FrameRateMatching::SeamlessOnly),
                     ),
@@ -430,7 +430,7 @@ impl Settings {
                     .map(|m| {
                         opt(
                             m.label(),
-                            surround_description(m).into(),
+                            surround_description(m),
                             None,
                             ChoiceValue::Surround(m),
                         )
@@ -448,8 +448,8 @@ impl Settings {
                             _ => String::new(),
                         };
                         opt(
-                            &delay_label(ms),
-                            d.into(),
+                            delay_label(ms),
+                            d,
                             None,
                             ChoiceValue::AudioDelay(ms),
                         )
@@ -463,7 +463,7 @@ impl Settings {
                     .chain(pcm.map(|o| o.pcm_rates.clone()).unwrap_or_default())
                     .map(|r| {
                         opt(
-                            &pcm_rate_label(r),
+                            pcm_rate_label(r),
                             pcm_rate_description(r),
                             None,
                             ChoiceValue::PcmRate(r),
@@ -478,7 +478,7 @@ impl Settings {
                     .chain(pcm.map(|o| o.pcm_bits.clone()).unwrap_or_default())
                     .map(|b| {
                         opt(
-                            &pcm_bits_label(b),
+                            pcm_bits_label(b),
                             pcm_bits_description(b),
                             None,
                             ChoiceValue::PcmBits(b),
@@ -497,10 +497,10 @@ impl Settings {
                         .map(|c| {
                             let d = match c {
                                 0 => tr!("As many as the content has, up to {}.", max),
-                                2 => tr!("Surround is mixed down to two channels.").into(),
+                                2 => tr!("Surround is mixed down to two channels."),
                                 c => tr!("Up to {}: content with more channels is mixed down.", matte_settings::labels::channels(c)),
                             };
-                            opt(&pcm_channels_label(c), d, None, ChoiceValue::PcmChannels(c))
+                            opt(pcm_channels_label(c), d, None, ChoiceValue::PcmChannels(c))
                         })
                         .collect(),
                 )
@@ -515,12 +515,12 @@ impl Settings {
                         tr!("Auto"),
                         match &auto {
                             Some(c) => tr!("The best this device takes: {} now. Order and codecs: bluetooth.toml.", c),
-                            None => tr!("The best this device takes, in the order bluetooth.toml gives.").into(),
+                            None => tr!("The best this device takes, in the order bluetooth.toml gives."),
                         },
                         None,
                         ChoiceValue::Codec(None),
                     ))
-                    .chain(codecs.iter().enumerate().map(|(i, c)| opt(c, codec_description(c).into(), None, ChoiceValue::Codec(Some(i)))))
+                    .chain(codecs.iter().enumerate().map(|(i, c)| opt(c, codec_description(c), None, ChoiceValue::Codec(Some(i)))))
                     .collect(),
                 )
             }
@@ -539,9 +539,9 @@ impl Settings {
                 let mut v = vec![opt(
                     &match auto_name {
                         Some(n) => tr!("Auto · {}", n),
-                        None => tr!("Auto").into(),
+                        None => tr!("Auto"),
                     },
-                    tr!("The device plugged in last.").into(),
+                    tr!("The device plugged in last."),
                     None,
                     ChoiceValue::AudioOutput(None),
                 )];
@@ -594,12 +594,12 @@ impl Settings {
                     .map(|&m| match m {
                         0 => opt(
                             tr!("Never"),
-                            tr!("The screen stays on.").into(),
+                            tr!("The screen stays on."),
                             None,
                             ChoiceValue::ScreenSaver(0),
                         ),
                         m => opt(
-                            &tr!("After {} min", m),
+                            tr!("After {} min", m),
                             String::new(),
                             None,
                             ChoiceValue::ScreenSaver(m),
@@ -622,7 +622,7 @@ impl Settings {
                         };
                         opt(
                             b.label(),
-                            description.into(),
+                            description,
                             None,
                             ChoiceValue::PowerButton(b),
                         )
@@ -670,7 +670,7 @@ impl Settings {
                         };
                         opt(
                             v.label(),
-                            description.into(),
+                            description,
                             None,
                             ChoiceValue::SubtitleBackground(v),
                         )
@@ -693,7 +693,7 @@ impl Settings {
                         };
                         opt(
                             v.label(),
-                            format!("{description} {} nits.", v.nits()),
+                            tr!("{} {} nits.", description, v.nits()),
                             None,
                             ChoiceValue::SubtitleHdrBrightness(v),
                         )
@@ -862,8 +862,8 @@ impl Settings {
                 .unwrap_or(0),
         };
         ChoicePage {
-            title: title.into(),
-            intro: intro.into(),
+            title,
+            intro,
             options,
             current,
         }
@@ -981,7 +981,7 @@ impl Settings {
                 self.net_request(NetRequest::WifiForget {
                     ssid: target.clone(),
                 });
-                self.flash(format!("{target} forgotten"), 1);
+                self.flash(tr!("{} forgotten", target), 1);
                 Ok(())
             }
             ChoiceValue::VpnRemove => self.vpn_remove(target),

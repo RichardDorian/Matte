@@ -11,7 +11,7 @@ impl Settings {
         let value = match (&disp, s.ui_resolution) {
             (Some(d), None) => tr!("Auto · {}", d.ui_mode.size_label()),
             (Some(d), Some(_)) => d.ui_mode.size_label(),
-            (None, None) => tr!("Auto").into(),
+            (None, None) => tr!("Auto"),
             (None, Some((w, h))) => Mode::new(w, h, 0.0).size_label(),
         };
         let r = rows.push(RowId::Resolution, tr!("Resolution"), value);
@@ -21,7 +21,7 @@ impl Settings {
         let value = match (&disp, s.ui_refresh_hz) {
             (Some(d), None) => tr!("Auto · {}", d.ui_mode.rate_label()),
             (Some(d), Some(_)) => d.ui_mode.rate_label(),
-            (None, None) => tr!("Auto").into(),
+            (None, None) => tr!("Auto"),
             (None, Some(hz)) => Mode::new(0, 0, hz).rate_label(),
         };
         rows.push(RowId::RefreshRate, tr!("Refresh rate"), value)
@@ -40,7 +40,7 @@ impl Settings {
         let at = disp
             .as_ref()
             .map(|d| d.ui_mode.rate_label())
-            .unwrap_or_else(|| tr!("the refresh rate above").into());
+            .unwrap_or_else(|| tr!("the refresh rate above"));
         rows.push(
             RowId::Choice(ChoiceKind::FrameRate),
             tr!("Match content frame rate"),
@@ -75,7 +75,12 @@ impl Settings {
                 d.tv_name.clone().unwrap_or_else(|| d.connector.clone()),
             );
             r.header = "TV".into();
-            r.description = tr!("{} · {} modes offered · {}{}", d.connector, d.offered.len(), hdr, vrr)
+            r.description = trn!(
+                "{0} · {n} mode offered · {1}{2}" | "{0} · {n} modes offered · {1}{2}" % d.offered.len(),
+                d.connector,
+                hdr,
+                vrr
+            )
             .into();
         }
 
@@ -94,8 +99,8 @@ impl Settings {
                             .unwrap_or_else(|| "no address".into())
                     )
                 }
-                Some(_) => tr!("No CEC adapter").into(),
-                None => tr!("Service not running").into(),
+                Some(_) => tr!("No CEC adapter"),
+                None => tr!("Service not running"),
             },
         );
         if disp.is_none() {

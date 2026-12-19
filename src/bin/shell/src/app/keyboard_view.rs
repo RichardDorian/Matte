@@ -76,9 +76,9 @@ impl Shell {
                     Key::Erase => (String::new(), 3),
                     // Text that isn't secret is always shown: that key
                     // clears it instead.
-                    Key::Reveal if !password => (tr!("Clear").into(), 1),
-                    Key::Reveal => (if kb.reveal { tr!("Hide") } else { tr!("Show") }.into(), 1),
-                    Key::Done if kb.request.done_label.is_empty() => (tr!("Done").into(), 2),
+                    Key::Reveal if !password => (tr!("Clear"), 1),
+                    Key::Reveal => (if kb.reveal { tr!("Hide") } else { tr!("Show") }, 1),
+                    Key::Done if kb.request.done_label.is_empty() => (tr!("Done"), 2),
                     Key::Done => (kb.request.done_label.clone(), 2),
                 };
                 caps.push(KeyCap {
@@ -110,8 +110,8 @@ impl Shell {
                 (kb.request.empty_hint.clone(), false)
             }
             None if n == 0 && min > 0 => (tr!("At least {} characters", min), false),
-            None if max > 0 => (format!("{n} of {max} characters"), false),
-            None => (format!("{n} characters"), false),
+            None if max > 0 => (tr!("{} of {} characters", n, max), false),
+            None => (trn!("{n} character" | "{n} characters" % n), false),
         };
         ui.set_kb_hint(hint.into());
         ui.set_kb_hint_warn(warn);
@@ -199,7 +199,7 @@ impl Shell {
     pub fn keyboard_demo(&mut self) {
         self.keyboard = KeyboardView {
             request: matte_ipc::app::TextRequest {
-                title: tr!("Playlist address").into(),
+                title: tr!("Playlist address"),
                 subtitle: "for IPTV".into(),
                 ..Default::default()
             },

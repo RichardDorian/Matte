@@ -123,15 +123,15 @@ pub(super) fn codec_name(c: &str) -> String {
         "mpeg2video" => "MPEG-2".into(),
         "mpeg4" => "MPEG-4".into(),
         "vc1" => "VC-1".into(),
-        "wrapped_avframe" | "rawvideo" => tr!("Raw video").into(),
+        "wrapped_avframe" | "rawvideo" => tr!("Raw video"),
         "aac" => "AAC".into(),
         "ac3" => "AC-3".into(),
         "eac3" => "E-AC-3".into(),
-        "truehd" | "mlp" => tr!("TrueHD").into(),
+        "truehd" | "mlp" => tr!("TrueHD"),
         "dts" => "DTS".into(),
-        "flac" => tr!("FLAC").into(),
-        "opus" => tr!("Opus").into(),
-        "vorbis" => tr!("Vorbis").into(),
+        "flac" => tr!("FLAC"),
+        "opus" => tr!("Opus"),
+        "vorbis" => tr!("Vorbis"),
         "mp3" => "MP3".into(),
         c if c.starts_with("pcm_") => "PCM".into(),
         "hdmv_pgs_subtitle" => "PGS".into(),
@@ -139,7 +139,7 @@ pub(super) fn codec_name(c: &str) -> String {
         "dvb_subtitle" => "DVB".into(),
         "subrip" | "srt" => "SRT".into(),
         "ass" | "ssa" => "ASS".into(),
-        "webvtt" => tr!("WebVTT").into(),
+        "webvtt" => tr!("WebVTT"),
         "mov_text" => "MP4 text".into(),
         other => other.to_uppercase(),
     }
@@ -214,8 +214,8 @@ impl Shell {
         // Full screen now: the preview gives up the player.
         self.preview_yield();
         // One player: an app's sound stops for this.
-        self.audio_stop(Some(tr!("Something else is playing").into()));
-        self.stream_stop(Some(tr!("Something else is playing").into()), false);
+        self.audio_stop(Some(tr!("Something else is playing")));
+        self.stream_stop(Some(tr!("Something else is playing")), false);
         self.load_poster(now.about.as_ref().and_then(|a| a.poster.clone()));
         self.player.now = Some(now);
         self.player.stats = None;
@@ -530,7 +530,7 @@ impl Shell {
             }
             PlayerEvent::State { state } => {
                 if state == PlaybackState::Ended
-                    && self.live_player_failed(tr!("The channel stopped broadcasting").into(), None)
+                    && self.live_player_failed(tr!("The channel stopped broadcasting"), None)
                 {
                     return;
                 }
@@ -772,7 +772,7 @@ impl Shell {
         };
         let p = &self.player;
         let Some(st) = &p.stats else {
-            line(tr_noop!("PLAYBACK"), tr_noop!("Status"), tr!("Waiting for the player").into(), false);
+            line(tr_noop!("PLAYBACK"), tr_noop!("Status"), tr!("Waiting for the player"), false);
             return out;
         };
         let disp = self.display();
@@ -790,7 +790,7 @@ impl Shell {
                 line(
                     tr_noop!("VIDEO"),
                     tr_noop!("Picture"),
-                    format!("{} × {} · {:.3} fps", v.width, v.height, v.frame_rate)
+                    tr!("{} × {} · {} fps", v.width, v.height, format!("{:.3}", v.frame_rate))
                         .replace(".000 fps", " fps"),
                     false,
                 );
@@ -800,7 +800,7 @@ impl Shell {
                     "" => "",
                     t => t,
                 };
-                let mut fmt = vec![format!("{}-bit", v.bit_depth), v.pixel_format.clone()];
+                let mut fmt = vec![tr!("{}-bit", v.bit_depth), v.pixel_format.clone()];
                 if !v.primaries.is_empty() {
                     fmt.push(v.primaries.to_uppercase().replace("BT", "BT."));
                 }
@@ -870,14 +870,8 @@ impl Shell {
                             tr_noop!("VIDEO"),
                             tr_noop!("Frames"),
                             match v.frames_skipped {
-                                0 => format!(
-                                    "{} shown · {} dropped · {} queued",
-                                    t.shown, t.dropped, v.frames_queued
-                                ),
-                                s => format!(
-                                    "{} shown · {} dropped · {s} skipped (late) · {} queued",
-                                    t.shown, t.dropped, v.frames_queued
-                                ),
+                                0 => tr!("{} shown · {} dropped · {} queued", t.shown, t.dropped, v.frames_queued),
+                                s => tr!("{} shown · {} dropped · {} skipped (late) · {} queued", t.shown, t.dropped, s, v.frames_queued),
                             },
                             t.dropped + v.frames_skipped > t.shown / 100,
                         );
@@ -887,19 +881,19 @@ impl Shell {
                     None => line(
                         tr_noop!("VIDEO"),
                         tr_noop!("Frames"),
-                        format!("{} decoded", v.frames_decoded),
+                        tr!("{} decoded", v.frames_decoded),
                         false,
                     ),
                 }
             }
             None if music => {}
-            None => line(tr_noop!("VIDEO"), tr_noop!("Video"), tr!("None").into(), false),
+            None => line(tr_noop!("VIDEO"), tr_noop!("Video"), tr!("None"), false),
         }
 
         if music {
             // Music has nothing to do with the display.
         } else if let Some(d) = &disp {
-            let tv = d.tv_name.clone().unwrap_or_else(|| tr!("Unknown").into());
+            let tv = d.tv_name.clone().unwrap_or_else(|| tr!("Unknown"));
             line(
                 tr_noop!("DISPLAY"),
                 tr_noop!("Output"),
@@ -912,10 +906,10 @@ impl Shell {
             }
             let vrr = match (self.vrr_on, d.tv_vrr, d.vrr_capable) {
                 (true, Some((lo, hi)), _) => tr!("On · {}–{} Hz", format!("{:.0}", lo), format!("{:.0}", hi)),
-                (true, None, _) => tr!("On").into(),
+                (true, None, _) => tr!("On"),
                 (false, Some((lo, hi)), true) => tr!("Off · {}–{} Hz available", format!("{:.0}", lo), format!("{:.0}", hi)),
-                (false, Some(_), false) => tr!("Off · not supported by the GPU driver").into(),
-                (false, None, _) => tr!("Off · not supported by the TV").into(),
+                (false, Some(_), false) => tr!("Off · not supported by the GPU driver"),
+                (false, None, _) => tr!("Off · not supported by the TV"),
             };
             line(tr_noop!("DISPLAY"), "VRR", vrr, false);
             let signal = if p.signal_note.is_empty() {
@@ -930,9 +924,9 @@ impl Shell {
                 (false, true) => "HLG".into(),
                 _ => tr!("None"),
             };
-            line(tr_noop!("DISPLAY"), tr_noop!("TV HDR"), tv_hdr.into(), false);
+            line(tr_noop!("DISPLAY"), tr_noop!("TV HDR"), tv_hdr, false);
         } else {
-            line(tr_noop!("DISPLAY"), tr_noop!("Output"), tr!("None").into(), false);
+            line(tr_noop!("DISPLAY"), tr_noop!("Output"), tr!("None"), false);
         }
 
         match &st.audio {
@@ -954,7 +948,7 @@ impl Shell {
                     line(tr_noop!("AUDIO"), tr_noop!("Language"), which, false);
                 }
                 if let Some(i) = p.info.as_ref().filter(|i| i.sample_bits > 0) {
-                    t.push(format!("{}-bit", i.sample_bits));
+                    t.push(tr!("{}-bit", i.sample_bits));
                 }
                 line(tr_noop!("AUDIO"), tr_noop!("Track"), t.join(" · "), false);
                 let out = self.audio.as_ref().and_then(|s| {
@@ -976,7 +970,7 @@ impl Shell {
                         )
                     }
                     (Some(dev), None) => line(tr_noop!("AUDIO"), tr_noop!("Device"), dev.clone(), false),
-                    (None, _) => line(tr_noop!("AUDIO"), tr_noop!("Device"), tr!("None").into(), true),
+                    (None, _) => line(tr_noop!("AUDIO"), tr_noop!("Device"), tr!("None"), true),
                 }
                 let passing = a.output_format.starts_with("IEC 61937");
                 if passing {
@@ -1004,7 +998,7 @@ impl Shell {
                     (Some(_), Some(_)) => tr!("Not supported by the device"),
                 };
                 if !music || pass != "n/a" {
-                    line(tr_noop!("AUDIO"), tr_noop!("Passthrough"), pass.into(), false);
+                    line(tr_noop!("AUDIO"), tr_noop!("Passthrough"), pass, false);
                 }
                 if a.device.is_some() {
                     line(
@@ -1018,7 +1012,7 @@ impl Shell {
                     }
                 }
             }
-            None => line(tr_noop!("AUDIO"), tr_noop!("Track"), tr!("None").into(), false),
+            None => line(tr_noop!("AUDIO"), tr_noop!("Track"), tr!("None"), false),
         }
 
         line(
@@ -1028,8 +1022,7 @@ impl Shell {
                 tr!("Audio")
             } else {
                 tr!("System")
-            }
-            .into(),
+            },
             false,
         );
         let source = p

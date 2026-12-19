@@ -582,14 +582,14 @@ impl Files {
                 } else if let Some((_, since)) = self.loading {
                     loading = since.elapsed() > Duration::from_millis(200);
                     if loading {
-                        tr!("Reading the folder…").into()
+                        tr!("Reading the folder…")
                     } else {
                         String::new()
                     }
                 } else if self.path.is_empty() {
-                    tr!("This drive is empty.").into()
+                    tr!("This drive is empty.")
                 } else {
-                    tr!("This folder is empty.").into()
+                    tr!("This folder is empty.")
                 };
                 (fs::volume_name(v), fs::volume_info(v), empty)
             }
@@ -597,7 +597,7 @@ impl Files {
         let count = match self.entries.len() {
             0 => String::new(),
             1 => "1 item".into(),
-            n => format!("{n} items"),
+            n => trn!("{n} item" | "{n} items" % n),
         };
         let path = if self.path.is_empty() {
             count

@@ -25,7 +25,7 @@ impl Settings {
         let details = |rows: &mut Rows, iface: &Interface| {
             let Some(c) = &iface.ipv4 else { return };
             rows.info(tr!("IP address"), format!("{}/{}", c.address, c.prefix_len));
-            rows.info(tr!("Router"), c.gateway.clone().unwrap_or_else(|| tr!("None").into()));
+            rows.info(tr!("Router"), c.gateway.clone().unwrap_or_else(|| tr!("None")));
             self.dns_row(rows, iface);
             rows.info(tr!("MAC address"), iface.mac.clone());
             if c.lease_secs > 0 {
@@ -53,13 +53,13 @@ impl Settings {
                                 .unwrap_or("")),
                         tone::SUCCESS,
                     ),
-                    LinkState::Configuring => (tr!("Getting an address…").into(), tone::NORMAL),
-                    LinkState::NoCarrier => (tr!("No cable").into(), tone::NORMAL),
-                    LinkState::Disabled => (tr!("Off").into(), tone::NORMAL),
-                    LinkState::Failed => (tr!("No DHCP server answered").into(), tone::WARNING),
+                    LinkState::Configuring => (tr!("Getting an address…"), tone::NORMAL),
+                    LinkState::NoCarrier => (tr!("No cable"), tone::NORMAL),
+                    LinkState::Disabled => (tr!("Off"), tone::NORMAL),
+                    LinkState::Failed => (tr!("No DHCP server answered"), tone::WARNING),
                 };
                 let name = if ethernet.len() > 1 {
-                    format!("Ethernet {}", n + 1)
+                    tr!("Ethernet {}", n + 1)
                 } else {
                     "Ethernet".into()
                 };
@@ -106,14 +106,14 @@ impl Settings {
                     want != w.enabled || (want && matches!(w.state, WifiState::Connecting { .. }));
                 r.description = match (want, w.enabled, &w.state) {
                     (true, false, _) => tr!("Turning on…"),
-                    (false, true, _) => tr!("Turning off…").into(),
-                    (false, false, _) => tr!("Off. Saved networks are kept.").into(),
+                    (false, true, _) => tr!("Turning off…"),
+                    (false, false, _) => tr!("Off. Saved networks are kept."),
                     (true, true, WifiState::Connected { ssid }) => tr!("Connected to {}", ssid),
                     (true, true, WifiState::Connecting { ssid }) if !ssid.is_empty() => {
                         tr!("Connecting to {}…", ssid)
                     }
-                    (true, true, WifiState::Connecting { .. }) => tr!("Connecting…").into(),
-                    (true, true, _) => tr!("Not connected").into(),
+                    (true, true, WifiState::Connecting { .. }) => tr!("Connecting…"),
+                    (true, true, _) => tr!("Not connected"),
                 }
                 .into();
                 if want && w.enabled {
@@ -227,7 +227,7 @@ impl Settings {
             RowId::Dns(iface.name.clone()),
             "DNS",
             if shown.is_empty() {
-                tr!("None").into()
+                tr!("None")
             } else {
                 shown.join(", ")
             },

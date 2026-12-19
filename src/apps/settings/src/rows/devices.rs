@@ -6,7 +6,7 @@ use super::*;
 fn battery_label(b: &Battery) -> Option<String> {
     let level = b.level?.label();
     Some(if b.charging {
-        format!("{level} · charging")
+        tr!("{} · charging", level)
     } else {
         level
     })
@@ -69,10 +69,10 @@ impl Settings {
         } else if d.connected {
             match self.bt_battery(&d.address) {
                 Some(b) => tr!("Connected · battery {}", b.to_lowercase()),
-                None => tr!("Connected").into(),
+                None => tr!("Connected"),
             }
         } else {
-            tr!("Not connected").into()
+            tr!("Not connected")
         };
         let r = rows.info(tr!("Status"), state);
         r.busy = d.busy;
@@ -160,7 +160,7 @@ impl Settings {
         let Some(p) = self.bt.as_ref().and_then(|b| b.prompt.as_ref()) else {
             return;
         };
-        let r = rows.info(&tr!("Type {} on {}", p.code, p.name), "");
+        let r = rows.info(tr!("Type {} on {}", p.code, p.name), "");
         r.header = tr!("PAIRING").into();
         r.tone = tone::SUCCESS;
         r.description = tr!("Then press Enter on it to finish pairing.").into();
@@ -195,7 +195,7 @@ impl Settings {
             r.busy = d.busy;
             r.description = match d.rssi {
                 Some(dbm) => format!("{} · {}", bt_kind_label(d.kind), signal_label(dbm)),
-                None => bt_kind_label(d.kind).into(),
+                None => bt_kind_label(d.kind),
             }
             .into();
             if found == 0 {
@@ -266,11 +266,11 @@ impl Settings {
         r.busy = want != adapter.powered;
         r.description = match (want, adapter.powered) {
             (true, false) => tr!("Turning on…"),
-            (false, true) => tr!("Turning off…").into(),
-            (false, false) => tr!("Off. Paired devices are kept, but can't connect.").into(),
-            (true, true) if connected == 1 => tr!("On · 1 device connected").into(),
+            (false, true) => tr!("Turning off…"),
+            (false, false) => tr!("Off. Paired devices are kept, but can't connect."),
+            (true, true) if connected == 1 => tr!("On · 1 device connected"),
             (true, true) if connected > 1 => tr!("On · {} devices connected", connected),
-            (true, true) => tr!("On").into(),
+            (true, true) => tr!("On"),
         }
         .into();
         if !(want && adapter.powered) {

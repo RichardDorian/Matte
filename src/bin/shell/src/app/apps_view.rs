@@ -363,7 +363,7 @@ impl Shell {
             return;
         }
         let Some(entry) = self.apps.registry.get(id).cloned() else {
-            return self.toast(format!("{id} isn't installed"), 2);
+            return self.toast(tr!("{} isn't installed", id), 2);
         };
         // Started already without a screen (a channel provider asked
         // something): that run comes on screen.
@@ -406,7 +406,7 @@ impl Shell {
             }
             Err(e) => {
                 log::error!("apps: can't start {id}: {e}");
-                self.toast(format!("{} couldn't start", entry.manifest.name), 2);
+                self.toast(tr!("{} couldn't start", entry.manifest.name), 2);
             }
         }
     }
@@ -821,7 +821,7 @@ impl Shell {
                 skip,
             },
         ) {
-            self.playback_ended(false, Some(tr!("The player service isn't running").into()));
+            self.playback_ended(false, Some(tr!("The player service isn't running")));
         }
     }
 

@@ -1863,26 +1863,18 @@ impl Store {
                 String::new()
             } else if searching {
                 let n = self.repos.iter().filter(|r| r.index.is_some()).count();
-                format!(
-                    "{} for “{}”  ·  in {}",
-                    match n_apps {
+                tr!("{} for “{}”  ·  in {}", match n_apps {
                         1 => "1 app".to_string(),
                         n => format!("{n} apps"),
-                    },
-                    self.query,
-                    match n {
+                    }, self.query, match n {
                         1 => "1 repository".to_string(),
                         n => format!("{n} repositories"),
-                    }
-                )
+                    })
             } else {
-                format!(
-                    "{}  ·  {n_installed} installed",
-                    match n_apps {
+                tr!("{}  ·  {} installed", match n_apps {
                         1 => "1 app".to_string(),
                         n => format!("{n} apps"),
-                    }
-                )
+                    }, n_installed)
             }
             .into(),
         );
@@ -1917,10 +1909,10 @@ impl Store {
                     (Some(ix), None) => {
                         let n = match ix.apps.len() {
                             1 => "1 app".to_string(),
-                            n => format!("{n} apps"),
+                            n => trn!("{n} app" | "{n} apps" % n),
                         };
                         match ix.skipped.first() {
-                            Some(s) => (format!("{n} · {} skipped{}", ix.skipped.len(), why(s)), 2),
+                            Some(s) => (tr!("{} · {} skipped{}", n, ix.skipped.len(), why(s)), 2),
                             None => (n, 0),
                         }
                     }

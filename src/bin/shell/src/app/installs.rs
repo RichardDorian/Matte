@@ -141,7 +141,7 @@ impl Shell {
                 let what = if update { "updated" } else { "installed" };
                 log::warn!("apps: {name} couldn't be {what}: {why}");
                 let text = if matte_settings::error_details() {
-                    format!("{name} couldn't be {what}: {why}")
+                    tr!("{} couldn't be {}: {}", name, what, why)
                 } else {
                     tr!("{} couldn't be {}. Try again later.", name, what)
                 };

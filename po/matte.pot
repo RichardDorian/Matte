@@ -19,6 +19,18 @@ msgid "Audio CD"
 msgstr ""
 
 #: src/apps/discs/src/main.rs
+#: src/apps/settings/src/vpn.rs
+#: src/bin/shell/src/app/sleep_timer.rs
+#: src/bin/shell/src/app/tracks.rs
+msgid "{} min"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+#: src/apps/settings/src/vpn.rs
+msgid "{} h {} min"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
 #: src/bin/shell/src/app/music.rs
 msgid "Disc"
 msgstr ""
@@ -41,6 +53,10 @@ msgstr ""
 
 #: src/apps/discs/src/main.rs
 msgid "Resume"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "from {}"
 msgstr ""
 
 #: src/apps/discs/src/main.rs
@@ -84,6 +100,12 @@ msgid "No film on this disc: its files are in Files."
 msgstr ""
 
 #: src/apps/discs/src/main.rs
+msgid "{n} track"
+msgid_plural "{n} tracks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/discs/src/main.rs
 msgid "Looking it up online…"
 msgstr ""
 
@@ -98,6 +120,12 @@ msgstr ""
 #: src/apps/discs/src/main.rs
 msgid "{} · Copy-protected: Matte can't play protected discs yet."
 msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "{n} chapter"
+msgid_plural "{n} chapters"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/apps/discs/src/main.rs
 msgid "{} · No titles to play"
@@ -118,6 +146,21 @@ msgstr ""
 
 #: src/apps/discs/ui/screen.slint
 msgid "CD/DVD/Blu-ray"
+msgstr ""
+
+#: src/apps/files/src/fs.rs
+#: src/lib/settings/src/labels.rs
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/files/src/fs.rs
+msgid "{} drive"
+msgstr ""
+
+#: src/apps/files/src/fs.rs
+msgid "{} · {} · {} free{}"
 msgstr ""
 
 #: src/apps/files/src/fs.rs
@@ -180,6 +223,12 @@ msgstr ""
 msgid "This folder is empty."
 msgstr ""
 
+#: src/apps/files/src/main.rs
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/apps/files/src/progress.rs
 #: src/bin/shell/src/app/apps_view.rs
 msgid "Continue watching"
@@ -212,6 +261,11 @@ msgstr ""
 
 #: src/apps/iptv/src/main.rs
 msgid "{} added: its channels are coming"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+msgid "{} removed"
 msgstr ""
 
 #: src/apps/iptv/src/main.rs
@@ -265,7 +319,18 @@ msgid "Not read yet"
 msgstr ""
 
 #: src/apps/iptv/src/main.rs
+#: src/lib/settings/src/labels.rs
+msgid "{n} channel"
+msgid_plural "{n} channels"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/iptv/src/main.rs
 msgid "Updated {} {}"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "{} with a guide"
 msgstr ""
 
 #: src/apps/iptv/src/main.rs
@@ -936,6 +1001,10 @@ msgid "Easier to read over bright scenes."
 msgstr ""
 
 #: src/apps/settings/src/choice.rs
+msgid "{} {} nits."
+msgstr ""
+
+#: src/apps/settings/src/choice.rs
 #: src/apps/settings/src/rows/system.rs
 msgid "Keyboard layout"
 msgstr ""
@@ -982,6 +1051,11 @@ msgstr ""
 msgid "Connecting to {}…"
 msgstr ""
 
+#: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "{} forgotten"
+msgstr ""
+
 #: src/apps/settings/src/decoders.rs
 #: src/bin/shell/src/app/player.rs
 msgid "VA-API"
@@ -1003,6 +1077,12 @@ msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
 msgid "{} kHz"
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/bin/shell/src/app/player.rs
+msgid "{}-bit"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
@@ -1081,11 +1161,21 @@ msgid "The TV sent no EDID: what it takes isn't known."
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
+msgid "{n} rate"
+msgid_plural "{n} rates"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/settings/src/diagnostics.rs
 msgid "{} Hz"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
 msgid "Manufacturer"
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "{} · product {}"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
@@ -1106,6 +1196,10 @@ msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
 msgid "Screen size"
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "CTA-861 rev {}"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
@@ -1303,6 +1397,12 @@ msgid "Codecs"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
+msgid "{n} profile"
+msgid_plural "{n} profiles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/settings/src/diagnostics.rs
 msgid "Adapter"
 msgstr ""
 
@@ -1320,6 +1420,10 @@ msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
 msgid "A2DP sink"
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "battery {}%"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
@@ -1477,6 +1581,11 @@ msgstr ""
 
 #: src/apps/settings/src/net.rs
 msgid "Wi-Fi password"
+msgstr ""
+
+#: src/apps/settings/src/net.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "for {}"
 msgstr ""
 
 #: src/apps/settings/src/net.rs
@@ -1920,6 +2029,10 @@ msgid "Everything"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
+msgid "{}, {}, {} and {} more"
+msgstr ""
+
+#: src/apps/settings/src/vpn.rs
 msgid "Statistics"
 msgstr ""
 
@@ -2000,6 +2113,14 @@ msgstr ""
 
 #: src/apps/settings/src/vpn.rs
 msgid " · Connects at startup"
+msgstr ""
+
+#: src/apps/settings/src/vpn.rs
+msgid "WireGuard · {}{}"
+msgstr ""
+
+#: src/apps/settings/src/vpn.rs
+msgid "Tailscale · {}{}"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
@@ -2197,6 +2318,10 @@ msgid "Last handshake"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
+msgid "{} ago"
+msgstr ""
+
+#: src/apps/settings/src/vpn.rs
 msgid "New keys every 2 to 3 minutes."
 msgstr ""
 
@@ -2218,6 +2343,10 @@ msgstr ""
 
 #: src/apps/settings/src/vpn.rs
 msgid "{} is missing or wrong"
+msgstr ""
+
+#: src/apps/settings/src/vpn.rs
+msgid "{} added"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
@@ -2246,6 +2375,10 @@ msgstr ""
 
 #: src/apps/settings/src/vpn.rs
 msgid "Not used"
+msgstr ""
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "{} · charging"
 msgstr ""
 
 #: src/apps/settings/src/rows/devices.rs
@@ -2489,6 +2622,12 @@ msgid "DEVELOPMENT"
 msgstr ""
 
 #: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} computer connected."
+msgid_plural "{n} computers connected."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/settings/src/rows/diagnostics.rs
 msgid "A root shell for a computer on this network."
 msgstr ""
 
@@ -2518,6 +2657,12 @@ msgid "Not running"
 msgstr ""
 
 #: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} device"
+msgid_plural "{n} devices"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/settings/src/rows/diagnostics.rs
 msgid "What each audio device reports: formats, rates, channels."
 msgstr ""
 
@@ -2526,12 +2671,34 @@ msgid "The adapter, and every device it knows."
 msgstr ""
 
 #: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} battery"
+msgid_plural "{n} batteries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/settings/src/rows/diagnostics.rs
 msgid "Not reachable"
+msgstr ""
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} running"
+msgid_plural "{n} running"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{} stopped"
 msgstr ""
 
 #: src/apps/settings/src/rows/diagnostics.rs
 msgid "init's services, each restartable."
 msgstr ""
+
+#: src/apps/settings/src/rows/diagnostics.rs
+msgid "{n} mode"
+msgid_plural "{n} modes"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/apps/settings/src/rows/diagnostics.rs
 msgid "Every mode the TV offers, by resolution."
@@ -2579,8 +2746,10 @@ msgid " · VRR {}–{} Hz (not usable with this GPU)"
 msgstr ""
 
 #: src/apps/settings/src/rows/display.rs
-msgid "{} · {} modes offered · {}{}"
-msgstr ""
+msgid "{0} · {n} mode offered · {1}{2}"
+msgid_plural "{0} · {n} modes offered · {1}{2}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/apps/settings/src/rows/display.rs
 msgid "No CEC adapter"
@@ -2750,6 +2919,11 @@ msgid "Only video the hardware decodes plays."
 msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
+#: src/bin/shell/src/app/system.rs
+msgid "{} and {}"
+msgstr ""
+
+#: src/apps/settings/src/rows/mod.rs
 msgid "As mastered, highlights rolled off."
 msgstr ""
 
@@ -2787,6 +2961,10 @@ msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
 msgid "Passthrough needs Surround sound set to Auto"
+msgstr ""
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "{} disabled"
 msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
@@ -2935,6 +3113,10 @@ msgstr ""
 
 #: src/apps/settings/src/rows/network.rs
 msgid "No DHCP server answered"
+msgstr ""
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Ethernet {}"
 msgstr ""
 
 #: src/apps/settings/src/rows/network.rs
@@ -3155,11 +3337,19 @@ msgid "up to {}"
 msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
+msgid "delay {}"
+msgstr ""
+
+#: src/apps/settings/src/rows/sound.rs
 msgid "Analog"
 msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
 msgid "{} · in use"
+msgstr ""
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "{} · connected"
 msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
@@ -3247,6 +3437,10 @@ msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
 msgid "On the network: {}."
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Matte {}"
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
@@ -3360,6 +3554,10 @@ msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
 msgid "Couldn't update. Try again later."
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Matte {}."
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
@@ -3492,6 +3690,10 @@ msgid "This box's key: {}."
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
+msgid "{} · connected {}"
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
 msgid "Always allowed"
 msgstr ""
 
@@ -3613,6 +3815,10 @@ msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
 msgid "{} min ago"
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
+msgid "{} h ago"
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
@@ -3787,6 +3993,14 @@ msgid "Its repository doesn't list it any more"
 msgstr ""
 
 #: src/apps/store/src/main.rs
+msgid "{} for “{}”  ·  in {}"
+msgstr ""
+
+#: src/apps/store/src/main.rs
+msgid "{}  ·  {} installed"
+msgstr ""
+
+#: src/apps/store/src/main.rs
 msgid "No app matches “{}”. Back shows every app again."
 msgstr ""
 
@@ -3812,6 +4026,16 @@ msgstr ""
 
 #: src/apps/store/src/main.rs
 msgid "Couldn't refresh{}: showing the copy kept"
+msgstr ""
+
+#: src/apps/store/src/main.rs
+msgid "{n} app"
+msgid_plural "{n} apps"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/apps/store/src/main.rs
+msgid "{} · {} skipped{}"
 msgstr ""
 
 #: src/apps/store/src/main.rs
@@ -4251,6 +4475,14 @@ msgid "Something else is playing"
 msgstr ""
 
 #: src/bin/shell/src/app/apps_view.rs
+msgid "{} isn't installed"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "{} couldn't start"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view.rs
 msgid "No app opens {} links"
 msgstr ""
 
@@ -4351,6 +4583,10 @@ msgid "{} is installed"
 msgstr ""
 
 #: src/bin/shell/src/app/installs.rs
+msgid "{} couldn't be {}: {}"
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
 msgid "{} couldn't be {}. Try again later."
 msgstr ""
 
@@ -4383,6 +4619,16 @@ msgid "At least {} characters"
 msgstr ""
 
 #: src/bin/shell/src/app/keyboard_view.rs
+msgid "{} of {} characters"
+msgstr ""
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "{n} character"
+msgid_plural "{n} characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/bin/shell/src/app/keyboard_view.rs
 msgid "This needs at least {} characters."
 msgstr ""
 
@@ -4392,6 +4638,10 @@ msgstr ""
 
 #: src/bin/shell/src/app/live_tab.rs
 msgid "Favourites"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "{} is a favourite"
 msgstr ""
 
 #: src/bin/shell/src/app/live_tab.rs
@@ -4698,6 +4948,11 @@ msgid "power off"
 msgstr ""
 
 #: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/system.rs
+msgid "{} connected"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
 msgid "Couldn't eject the drive"
 msgstr ""
 
@@ -4877,6 +5132,10 @@ msgid "Picture"
 msgstr ""
 
 #: src/bin/shell/src/app/player.rs
+msgid "{} × {} · {} fps"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
 msgid "Format"
 msgstr ""
 
@@ -4917,11 +5176,23 @@ msgid "Frames"
 msgstr ""
 
 #: src/bin/shell/src/app/player.rs
+msgid "{} shown · {} dropped · {} queued"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} shown · {} dropped · {} skipped (late) · {} queued"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
 msgid "Lateness"
 msgstr ""
 
 #: src/bin/shell/src/app/player.rs
 msgid "{} ms average"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} decoded"
 msgstr ""
 
 #: src/bin/shell/src/app/player.rs
@@ -5053,8 +5324,16 @@ msgstr ""
 msgid "Sleeping when this ends"
 msgstr ""
 
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "{} left"
+msgstr ""
+
 #: src/bin/shell/src/app/system.rs
 msgid "The VPN isn't connected: its kill switch blocks the internet"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "{} disconnected"
 msgstr ""
 
 #: src/bin/shell/src/app/system.rs
@@ -5063,6 +5342,22 @@ msgstr ""
 
 #: src/bin/shell/src/app/system.rs
 msgid "Sound on {}"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "{} inserted"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "{} {} removed"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "{} {} ejected"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "{}: {} {} aren't supported"
 msgstr ""
 
 #: src/bin/shell/src/app/system.rs
@@ -5328,12 +5623,6 @@ msgid "Headphone jack / speakers"
 msgstr ""
 
 #: src/lib/settings/src/labels.rs
-msgid "{n} channel"
-msgid_plural "{n} channels"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/lib/settings/src/labels.rs
 msgid "KB"
 msgstr ""
 
@@ -5348,12 +5637,6 @@ msgstr ""
 #: src/lib/settings/src/labels.rs
 msgid "TB"
 msgstr ""
-
-#: src/lib/settings/src/labels.rs
-msgid "{n} byte"
-msgid_plural "{n} bytes"
-msgstr[0] ""
-msgstr[1] ""
 
 #: src/lib/settings/src/lib.rs
 msgid "Natural"

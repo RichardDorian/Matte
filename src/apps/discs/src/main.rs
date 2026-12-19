@@ -234,8 +234,8 @@ fn duration(ms: u64) -> String {
     let s = ms / 1000;
     match s {
         0..=59 => format!("{s} s"),
-        60..=3599 => format!("{} min", s / 60),
-        _ => format!("{} h {:02} min", s / 3600, s / 60 % 60),
+        60..=3599 => tr!("{} min", s / 60),
+        _ => tr!("{} h {} min", s / 3600, format!("{:02}", s / 60 % 60)),
     }
 }
 
@@ -283,21 +283,15 @@ impl Entry {
             Some(l) if matches!(self.volume.state, VolumeState::AudioCd { .. }) => l.clone(),
             None if matches!(self.volume.state, VolumeState::AudioCd { .. }) => "Audio CD".into(),
             Some(l) => pretty_label(l),
-            None if self.volume.optical => tr!("Disc").into(),
-            None => tr!("Drive").into(),
+            None if self.volume.optical => tr!("Disc"),
+            None => tr!("Drive"),
         }
     }
 
     /// Where the position in `title` is kept: the disc (its label, kind,
     /// the title and its length) rather than the drive it is in.
     fn resume_key(&self, kind: Kind, title: &Title) -> String {
-        format!(
-            "resume:{}:{}:{}:{}",
-            kind.scheme(),
-            self.volume.label.as_deref().unwrap_or(""),
-            title.id,
-            title.duration_ms
-        )
+        format!("resume:{}:{}:{}:{}", kind.scheme(), self.volume.label.as_deref().unwrap_or(""), title.id, title.duration_ms)
     }
 }
 
@@ -596,7 +590,7 @@ impl Discs {
                 id: "sr0".into(),
                 label: None,
                 fstype: "cdda".into(),
-                format: tr!("Audio CD").into(),
+                format: tr!("Audio CD"),
                 size_bytes: 115_000_000,
                 state: VolumeState::AudioCd {
                     device: "/dev/sr0".into(),
@@ -638,7 +632,7 @@ impl Discs {
             root: "/run/media/sr0".into(),
             content: Content::Video(Disc {
                 kind: Kind::Bluray,
-                name: Some(tr!("Copper Coast").into()),
+                name: Some(tr!("Copper Coast")),
                 encrypted: false,
                 titles: vec![t(800, 112, 24), t(1, 3, 1), t(2, 24, 4)],
                 main: Some(0),
@@ -671,19 +665,19 @@ impl Discs {
                     let at = self.resume_at(&entry.resume_key(disc.kind, main));
                     if at > 0 {
                         rows.push(row(
-                            tr!("Resume").into(),
-                            format!("from {}", clock(at)),
+                            tr!("Resume"),
+                            tr!("from {}", clock(at)),
                             icons.get_play(),
                         ));
                         actions.push(RowAction::Resume);
                         rows.push(row(
-                            tr!("Play from the beginning").into(),
+                            tr!("Play from the beginning"),
                             duration(main.duration_ms),
                             icons.get_restart(),
                         ));
                     } else {
                         rows.push(row(
-                            tr!("Play").into(),
+                            tr!("Play"),
                             duration(main.duration_ms),
                             icons.get_play(),
                         ));
@@ -709,7 +703,7 @@ impl Discs {
         }
         if let Content::Music(cd) = &entry.content {
             let play = row(
-                tr!("Play").into(),
+                tr!("Play"),
                 duration(cd.toc.duration_ms()),
                 icons.get_play(),
             );
@@ -729,7 +723,7 @@ impl Discs {
             }
         }
         if entry.volume.optical {
-            rows.push(row(tr!("Eject").into(), String::new(), icons.get_eject()));
+            rows.push(row(tr!("Eject"), String::new(), icons.get_eject()));
             actions.push(RowAction::Eject);
         }
         (rows, actions)
@@ -778,14 +772,14 @@ impl Discs {
                 (String::new(), String::new(), String::new())
             }
             None => (
-                tr!("No disc").into(),
+                tr!("No disc"),
                 String::new(),
-                tr!("Insert a CD, a DVD or a Blu-ray, or plug in a copy.").into(),
+                tr!("Insert a CD, a DVD or a Blu-ray, or plug in a copy."),
             ),
             Some(e) => {
                 let info = match &e.content {
-                    Content::Reading => tr!("Reading the disc…").into(),
-                    Content::NotVideo => tr!("No film on this disc: its files are in Files.").into(),
+                    Content::Reading => tr!("Reading the disc…"),
+                    Content::NotVideo => tr!("No film on this disc: its files are in Files."),
                     Content::Music(cd) => {
                         let mut parts: Vec<String> = cd.artist().map(String::from).into_iter().collect();
                         if let Some(y) = cd.found.as_ref().and_then(|f| f.date.get(..4)) {
@@ -793,12 +787,12 @@ impl Discs {
                         }
                         parts.push(match cd.toc.tracks.len() {
                             1 => "1 track".into(),
-                            n => format!("{n} tracks"),
+                            n => trn!("{n} track" | "{n} tracks" % n),
                         });
                         if cd.asking {
-                            parts.push(tr!("Looking it up online…").into());
+                            parts.push(tr!("Looking it up online…"));
                         } else if !cd.named() && !matte_lookup::info_allowed() {
-                            parts.push(tr!("Names can be looked up online: Settings › Sound").into());
+                            parts.push(tr!("Names can be looked up online: Settings › Sound"));
                         }
                         parts.join("  ·  ")
                     }
@@ -826,7 +820,7 @@ impl Discs {
                                 parts.push(langs.join(", "));
                             }
                             if m.chapters_ms.len() > 1 {
-                                parts.push(format!("{} chapters", m.chapters_ms.len()));
+                                parts.push(trn!("{n} chapter" | "{n} chapters" % m.chapters_ms.len()));
                             }
                             parts.join("  ·  ")
                         }

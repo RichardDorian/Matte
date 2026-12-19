@@ -1162,7 +1162,7 @@ impl Shell {
             Update::Jobs { jobs, all } => self.jobs_changed(jobs, all),
             Update::SettingsFile => self.settings_file_changed(),
             Update::Dev(ev) => match ev {
-                DevEvent::Connected { name, .. } => self.flash(format!("{name} connected"), 0),
+                DevEvent::Connected { name, .. } => self.flash(tr!("{} connected", name), 0),
                 DevEvent::Removed { .. } | DevEvent::Ejected { error: None, .. } => {}
                 // Asked by an app or by the drive's button: said here
                 // either way.
