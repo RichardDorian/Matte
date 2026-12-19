@@ -112,7 +112,7 @@ impl Shell {
         let mut options = vec![AudioOption {
             label: match auto_name {
                 Some(n) => tr!("Auto · {}", n),
-                None => tr!("Auto").into(),
+                None => tr!("Auto"),
             },
             unavailable: None,
             device: None,
@@ -414,19 +414,20 @@ impl Shell {
                 );
             }
             if !removed.is_empty() {
-                let verb = if removed.len() == 1 { "was" } else { "were" };
-                self.flash(tr!("{} {} removed", names(removed), verb), 1);
+                let n = removed.len();
+                self.flash(trn!("{0} was removed" | "{0} were removed" % n, names(removed)), 1);
             }
             if !ejected.is_empty() {
-                let verb = if ejected.len() == 1 { "was" } else { "were" };
-                self.flash(tr!("{} {} ejected", names(ejected), verb), 1);
+                let n = ejected.len();
+                self.flash(trn!("{0} was ejected" | "{0} were ejected" % n, names(ejected)), 1);
             }
             if let Some(v) = bad.first() {
-                let what = if v.optical { "discs" } else { "drives" };
-                self.toast(
-                    tr!("{}: {} {} aren't supported", name(v), v.format, what),
-                    2,
-                );
+                let text = if v.optical {
+                    tr!("{}: {} discs aren't supported", name(v), v.format)
+                } else {
+                    tr!("{}: {} drives aren't supported", name(v), v.format)
+                };
+                self.toast(text, 2);
             }
             if !ok.is_empty() {
                 self.flash(
@@ -474,7 +475,7 @@ impl Shell {
             (self.display().map(|d| d.ui_mode), self.mode_for(size, hz))
         else {
             log::warn!("display: no mode for {size:?} at {hz:?} Hz");
-            return self.mode_result(app, false, tr!("No display is owned here").into());
+            return self.mode_result(app, false, tr!("No display is owned here"));
         };
         if mode == previous {
             // Same signal (e.g. Auto is 60 Hz and 60 Hz was picked): nothing

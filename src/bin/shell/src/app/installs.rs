@@ -28,7 +28,7 @@ fn colour(hex: Option<&str>) -> u32 {
 }
 
 fn name_of(j: &Job) -> String {
-    j.name.clone().unwrap_or_else(|| tr!("The app").into())
+    j.name.clone().unwrap_or_else(|| tr!("The app"))
 }
 
 impl Shell {
@@ -137,13 +137,17 @@ impl Shell {
             }
             matte_api::apps::State::Done => self.toast_with(tr!("{} is installed", name), 0, icon),
             _ => {
-                let why = j.error.clone().unwrap_or_else(|| tr!("it failed").into());
-                let what = if update { "updated" } else { "installed" };
-                log::warn!("apps: {name} couldn't be {what}: {why}");
-                let text = if matte_settings::error_details() {
-                    tr!("{} couldn't be {}: {}", name, what, why)
+                let why = j.error.clone().unwrap_or_else(|| tr!("it failed"));
+                log::warn!("apps: {name} couldn't be installed or updated: {why}");
+                let failed = if update {
+                    tr!("{} couldn't be updated", name)
                 } else {
-                    tr!("{} couldn't be {}. Try again later.", name, what)
+                    tr!("{} couldn't be installed", name)
+                };
+                let text = if matte_settings::error_details() {
+                    tr!("{}: {}", failed, why)
+                } else {
+                    tr!("{}. Try again later.", failed)
                 };
                 self.toast_with(text, 2, icon)
             }
@@ -234,7 +238,7 @@ impl Shell {
             .unwrap_or_default();
         (
             tr!("Uninstall {}?", name),
-            tr!("What it keeps on the box goes with it.").into(),
+            tr!("What it keeps on the box goes with it."),
             vec![
                 DialogOption {
                     label: tr!("Uninstall").into(),

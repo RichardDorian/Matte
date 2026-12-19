@@ -3949,11 +3949,26 @@ msgid "it failed"
 msgstr ""
 
 #: src/apps/store/src/main.rs
-msgid "Couldn't {} {}: {}"
+msgid "Couldn't update {}"
 msgstr ""
 
 #: src/apps/store/src/main.rs
-msgid "Couldn't {} {}. Try again later."
+msgid "Couldn't remove {}"
+msgstr ""
+
+#: src/apps/store/src/main.rs
+msgid "Couldn't install {}"
+msgstr ""
+
+#: src/apps/store/src/main.rs
+#: src/bin/shell/src/app/installs.rs
+#: src/lib/settings/src/errors.rs
+msgid "{}: {}"
+msgstr ""
+
+#: src/apps/store/src/main.rs
+#: src/bin/shell/src/app/installs.rs
+msgid "{}. Try again later."
 msgstr ""
 
 #: src/apps/store/src/main.rs
@@ -4583,11 +4598,11 @@ msgid "{} is installed"
 msgstr ""
 
 #: src/bin/shell/src/app/installs.rs
-msgid "{} couldn't be {}: {}"
+msgid "{} couldn't be updated"
 msgstr ""
 
 #: src/bin/shell/src/app/installs.rs
-msgid "{} couldn't be {}. Try again later."
+msgid "{} couldn't be installed"
 msgstr ""
 
 #: src/bin/shell/src/app/installs.rs
@@ -5349,15 +5364,23 @@ msgid "{} inserted"
 msgstr ""
 
 #: src/bin/shell/src/app/system.rs
-msgid "{} {} removed"
+msgid "{0} was removed"
+msgid_plural "{0} were removed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "{0} was ejected"
+msgid_plural "{0} were ejected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "{}: {} discs aren't supported"
 msgstr ""
 
 #: src/bin/shell/src/app/system.rs
-msgid "{} {} ejected"
-msgstr ""
-
-#: src/bin/shell/src/app/system.rs
-msgid "{}: {} {} aren't supported"
+msgid "{}: {} drives aren't supported"
 msgstr ""
 
 #: src/bin/shell/src/app/system.rs
@@ -5608,10 +5631,6 @@ msgstr ""
 
 #: src/lib/settings/src/batteries.rs
 msgid "{}: battery low"
-msgstr ""
-
-#: src/lib/settings/src/errors.rs
-msgid "{}: {}"
 msgstr ""
 
 #: src/lib/settings/src/errors.rs
