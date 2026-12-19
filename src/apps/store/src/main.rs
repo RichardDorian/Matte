@@ -17,6 +17,9 @@
 //! app is in place, the shell reads the apps' folders again and Home shows
 //! it. Everything that waits on the network runs on a thread.
 
+#[macro_use]
+extern crate matte_i18n;
+
 mod fetch;
 mod repo;
 mod search;
@@ -194,7 +197,7 @@ fn oci_latest(oci: &str, id: &str) -> Result<Found, String> {
         apps::call(apps::INSPECT, &apps::Reference { reference }).map_err(|e| apps::reason(&e))?;
     let m = matte_app_manifest::parse(r.manifest.as_bytes()).map_err(|e| e.to_string())?;
     if m.id != id {
-        return Err(format!("it is {}, not {id}", m.id));
+        return Err(tr!("it is {}, not {}", m.id, id));
     }
     Ok(Found {
         version: m.version.clone(),
@@ -485,26 +488,26 @@ fn info(id: &str, version: &str) -> AppInfo {
 fn permission(p: &str, icons: &Icons) -> PermissionRow {
     let (title, detail, icon) = match p {
         "network" => (
-            "Uses the internet",
-            "Reaches servers on the internet and on your network",
+            tr!("Uses the internet"),
+            tr!("Reaches servers on the internet and on your network"),
             icons.get_wifi(),
         ),
         "storage.shared.media:ro" => (
-            "Reads your drives",
-            "Sees the files of the USB drives and disks plugged in",
+            tr!("Reads your drives"),
+            tr!("Sees the files of the USB drives and disks plugged in"),
             icons.get_drive(),
         ),
         "storage.shared.media:rw" => (
-            "Reads and changes your drives",
-            "Adds, changes and deletes files on the drives plugged in",
+            tr!("Reads and changes your drives"),
+            tr!("Adds, changes and deletes files on the drives plugged in"),
             icons.get_drive(),
         ),
         "apps.install" => (
-            "Installs and uninstalls apps",
-            "Asks the system for apps, and removes the ones it installed",
+            tr!("Installs and uninstalls apps"),
+            tr!("Asks the system for apps, and removes the ones it installed"),
             icons.get_download(),
         ),
-        p => (p, "", icons.get_lock()),
+        p => (p.to_string(), String::new(), icons.get_lock()),
     };
     PermissionRow {
         title: title.into(),
@@ -1281,28 +1284,28 @@ impl Store {
     fn ask_sign_in(&mut self, what: Ask) {
         let (title, subtitle, secret, min_len, layout, done) = match &what {
             Ask::Host => (
-                "Sign in".to_string(),
-                "Where: github.com for private GitHub repositories and their packages, or a registry such as registry.example.org".to_string(),
+                tr!("Sign in"),
+                tr!("Where: github.com for private GitHub repositories and their packages, or a registry such as registry.example.org"),
                 false,
                 3,
                 TextLayout::Address,
-                "Next",
+                tr!("Next"),
             ),
             Ask::User(host) => (
-                "User name".into(),
-                format!("For {host}. Empty with a GitHub token."),
+                tr!("User name").into(),
+                tr!("For {}. Empty with a GitHub token.", host),
                 false,
                 0,
                 TextLayout::Address,
-                "Next",
+                tr!("Next"),
             ),
             Ask::Secret(host, _) => (
-                "Password or token".into(),
-                format!("For {host}. A GitHub token needs read access to the repository and its packages."),
+                tr!("Password or token").into(),
+                tr!("For {}. A GitHub token needs read access to the repository and its packages.", host),
                 true,
                 1,
                 TextLayout::Text,
-                "Sign in",
+                tr!("Sign in"),
             ),
             Ask::Repository => return self.ask(),
             Ask::Search => return self.ask_search(),
@@ -1339,11 +1342,11 @@ impl Store {
                     );
                     later(move |s| {
                         match r {
-                            Ok(_) => s.app.flash(format!("Signed in to {name}"), Tone::Success),
+                            Ok(_) => s.app.flash(tr!("Signed in to {}", name), Tone::Success),
                             Err(e) => {
                                 let e = appd::reason(&e);
                                 log::warn!("store: signing in to {name}: {e}");
-                                let plain = format!("Couldn't sign in to {name}. Try again later.");
+                                let plain = tr!("Couldn't sign in to {}. Try again later.", name);
                                 s.app
                                     .flash(matte_settings::reason_or(e, plain), Tone::Warning)
                             }
@@ -1381,11 +1384,11 @@ impl Store {
             );
             later(move |s| {
                 match r {
-                    Ok(_) => s.app.flash(format!("Signed out of {host}"), Tone::Success),
+                    Ok(_) => s.app.flash(tr!("Signed out of {}", host), Tone::Success),
                     Err(e) => {
                         let e = appd::reason(&e);
                         log::warn!("store: signing out of {host}: {e}");
-                        let plain = format!("Couldn't sign out of {host}. Try again later.");
+                        let plain = tr!("Couldn't sign out of {}. Try again later.", host);
                         s.app
                             .flash(matte_settings::reason_or(e, plain), Tone::Warning)
                     }
@@ -1400,12 +1403,12 @@ impl Store {
     fn ask_search(&mut self) {
         self.ask_for = Ask::Search;
         self.asking = Some(self.app.text_input(TextRequest {
-            title: "Search".into(),
-            subtitle: "The apps of every repository".into(),
+            title: tr!("Search").into(),
+            subtitle: tr!("The apps of every repository").into(),
             initial: self.query.clone(),
             max_len: 100,
-            done_label: "Search".into(),
-            empty_hint: "Empty: every app again".into(),
+            done_label: tr!("Search").into(),
+            empty_hint: tr!("Empty: every app again").into(),
             ..Default::default()
         }));
     }
@@ -1423,12 +1426,12 @@ impl Store {
     fn ask(&mut self) {
         self.ask_for = Ask::Repository;
         self.asking = Some(self.app.text_input(TextRequest {
-            title: "Add a repository".into(),
+            title: tr!("Add a repository").into(),
             subtitle:
                 "owner/repository on GitHub, owner/repository@branch, or an https link".into(),
             min_len: 3,
             max_len: 300,
-            done_label: "Add".into(),
+            done_label: tr!("Add").into(),
             layout: TextLayout::Address,
             ..Default::default()
         }));
@@ -1446,7 +1449,7 @@ impl Store {
         };
         if self.repos.iter().any(|r| r.url.as_ref() == Ok(&url)) {
             self.app
-                .flash(format!("{location} is already there"), Tone::Info);
+                .flash(tr!("{} is already there", location), Tone::Info);
             return;
         }
         log::info!("store: adding repository {location}");
@@ -1463,7 +1466,7 @@ impl Store {
     fn remove_repo(&mut self, i: usize) {
         let Some(r) = self.repos.get(i) else { return };
         if r.builtin {
-            self.app.flash("This one comes with Matte", Tone::Info);
+            self.app.flash(tr!("This one comes with Matte"), Tone::Info);
             return;
         }
         if !self.confirm {
@@ -1475,7 +1478,7 @@ impl Store {
         log::info!("store: removing repository {}", r.location);
         self.save_repos();
         self.app.flash(
-            format!("{} was removed: its installed apps stay", r.name()),
+            tr!("{} was removed: its installed apps stay", r.name()),
             Tone::Success,
         );
     }
@@ -1639,7 +1642,7 @@ impl Store {
         match j.state {
             apps::State::Done => self.done(&id, Ok(())),
             apps::State::Failed => {
-                self.done(&id, Err(j.error.unwrap_or_else(|| "it failed".into())))
+                self.done(&id, Err(j.error.unwrap_or_else(|| tr!("it failed").into())))
             }
             _ => {}
         }
@@ -1662,9 +1665,9 @@ impl Store {
                     _ => "install",
                 };
                 let text = if matte_settings::error_details() {
-                    format!("Couldn't {verb} {name}: {e}")
+                    tr!("Couldn't {} {}: {}", verb, name, e)
                 } else {
-                    format!("Couldn't {verb} {name}. Try again later.")
+                    tr!("Couldn't {} {}. Try again later.", verb, name)
                 };
                 self.app.notify(text, Tone::Warning);
             }
@@ -1685,7 +1688,7 @@ impl Store {
             if matches!(self.screen, Screen::Unlisted(_)) {
                 self.screen = Screen::Grid;
             }
-            self.app.flash(format!("{name} was removed"), Tone::Success);
+            self.app.flash(tr!("{} was removed", name), Tone::Success);
         }
     }
 
@@ -1746,9 +1749,9 @@ impl Store {
         if let Some(j) = self.job.as_ref().filter(|j| j.id == a.id) {
             let pct = j.done * 100 / j.total.max(1);
             return match j.what {
-                Do::Remove => ("Removing…".into(), 3),
-                Do::Update => (format!("Updating · {pct}%"), 3),
-                _ => (format!("Installing · {pct}%"), 3),
+                Do::Remove => (tr!("Removing…").into(), 3),
+                Do::Update => (tr!("Updating · {}%", pct), 3),
+                _ => (tr!("Installing · {}%", pct), 3),
             };
         }
         if self.installed.is_none() {
@@ -1756,7 +1759,7 @@ impl Store {
         }
         let release = self.found(loc, &a.id);
         match self.installed(&a.id) {
-            Some(i) if i.source == AppSource::System => ("Part of the system".into(), 1),
+            Some(i) if i.source == AppSource::System => (tr!("Part of the system").into(), 1),
             Some(_) if !self.from(&a.id, loc) => {
                 let other = self
                     .origin
@@ -1764,15 +1767,15 @@ impl Store {
                     .and_then(|o| self.repo(o))
                     .map(|r| r.name())
                     .unwrap_or_default();
-                (format!("Installed from {other}"), 0)
+                (tr!("Installed from {}", other), 0)
             }
             Some(i) if release.is_some_and(|r| repo::older(&i.version, &r.version)) => {
-                ("Update available".into(), 2)
+                (tr!("Update available").into(), 2)
             }
-            Some(_) => ("Installed".into(), 1),
+            Some(_) => (tr!("Installed").into(), 1),
             // Not installed: nothing to say, unless it can't be.
             None => match &a.min_os {
-                Some(m) if too_old(m) => (format!("Needs Matte {m}"), 2),
+                Some(m) if too_old(m) => (tr!("Needs Matte {}", m), 2),
                 _ => (String::new(), 0),
             },
         }
@@ -1826,8 +1829,8 @@ impl Store {
                     let i = self.installed(id);
                     CardData {
                         name: i.map(|i| i.name.clone()).unwrap_or(id.clone()).into(),
-                        summary: "Its repository doesn't list it any more".into(),
-                        badge: "Installed".into(),
+                        summary: tr!("Its repository doesn't list it any more").into(),
+                        badge: tr!("Installed").into(),
                         badge_tone: 1,
                         progress: -1.0,
                         ..i.and_then(|i| self.installed_tile(i, GRID_TILE))
@@ -1888,20 +1891,13 @@ impl Store {
             if n_apps > 0 {
                 String::new()
             } else if searching && !loading {
-                format!(
-                    "No app matches “{}”. Back shows every app again.",
-                    self.query
-                )
+                tr!("No app matches “{}”. Back shows every app again.", self.query)
             } else if self.repos.iter().any(|r| r.loading) {
-                "Reading the repositories…".into()
+                tr!("Reading the repositories…").into()
             } else if let Some(r) = self.repos.iter().find(|r| r.error.is_some()) {
-                format!(
-                    "{} can't be read{}. Try again later.",
-                    r.name(),
-                    why(r.error.as_deref().unwrap_or_default())
-                )
+                tr!("{} can't be read{}. Try again later.", r.name(), why(r.error.as_deref().unwrap_or_default()))
             } else {
-                "No repository lists an app yet. Add one in Settings, at the top right.".into()
+                tr!("No repository lists an app yet. Add one in Settings, at the top right.").into()
             }
             .into(),
         );
@@ -1912,10 +1908,10 @@ impl Store {
             .enumerate()
             .map(|(i, r)| {
                 let (detail, tone) = match (&r.index, &r.error) {
-                    _ if r.loading && r.index.is_none() => ("Reading…".to_string(), 0),
-                    (None, Some(e)) => (format!("Can't be read{}", why(e)), 2),
+                    _ if r.loading && r.index.is_none() => (tr!("Reading…"), 0),
+                    (None, Some(e)) => (tr!("Can't be read{}", why(e)), 2),
                     (Some(_), Some(e)) => (
-                        format!("Couldn't refresh{}: showing the copy kept", why(e)),
+                        tr!("Couldn't refresh{}: showing the copy kept", why(e)),
                         2,
                     ),
                     (Some(ix), None) => {
@@ -1931,12 +1927,12 @@ impl Store {
                     (None, None) => (String::new(), 0),
                 };
                 let who = if r.builtin {
-                    "comes with Matte"
+                    tr!("comes with Matte")
                 } else {
-                    "added by you"
+                    tr!("added by you")
                 };
                 let title = if self.confirm && self.row == i && !r.builtin {
-                    format!("Remove {}? OK again", r.name())
+                    tr!("Remove {}? OK again", r.name())
                 } else {
                     format!("{}  ·  {}  ·  {who}", r.name(), r.location)
                 };
@@ -1952,15 +1948,15 @@ impl Store {
                 let row = self.repos.len() + i;
                 RepoRow {
                     title: if self.confirm && self.row == row {
-                        format!("Sign out of {host}? OK again")
+                        tr!("Sign out of {}? OK again", host)
                     } else {
-                        format!("{host}  ·  signed in")
+                        tr!("{}  ·  signed in", host)
                     }
                     .into(),
                     detail: if user.is_empty() {
-                        "With a token".to_string()
+                        tr!("With a token")
                     } else {
-                        format!("As {user}")
+                        tr!("As {}", user)
                     }
                     .into(),
                     tone: 0,
@@ -1969,15 +1965,15 @@ impl Store {
                 }
             }))
             .chain(std::iter::once(RepoRow {
-                title: "Add a repository".into(),
+                title: tr!("Add a repository").into(),
                 detail: "owner/repository on GitHub, or an https link to a matte-repo.toml".into(),
                 tone: 0,
                 add: true,
                 busy: false,
             }))
             .chain(std::iter::once(RepoRow {
-                title: "Sign in".into(),
-                detail: "For private repositories and registries".into(),
+                title: tr!("Sign in").into(),
+                detail: tr!("For private repositories and registries").into(),
                 tone: 0,
                 add: true,
                 busy: false,
@@ -2009,7 +2005,7 @@ impl Store {
                 let release = self.release(&loc, &id).cloned();
                 let i = self.installed(&id).cloned();
                 if let Some(Lookup::Found(r)) = &release {
-                    facts.push(format!("Version {}", r.version));
+                    facts.push(tr!("Version {}", r.version));
                     // Its size is on Install and Update.
                     if matches!(a.source, Source::Oci(_)) {
                         permissions = Some(
@@ -2030,47 +2026,37 @@ impl Store {
                 if self.repo(&loc).is_some_and(|r| r.builtin) {
                     official = true;
                 } else {
-                    facts.push(format!("From {repo_name}"));
+                    facts.push(tr!("From {}", repo_name));
                 }
                 (status, tone) = match (&i, &release) {
                     (Some(i), _) if i.source == AppSource::System => {
-                        ("Part of the system".into(), 1)
+                        (tr!("Part of the system").into(), 1)
                     }
                     (Some(_), _) if !self.from(&id, &loc) => (
-                        format!("Installed from another repository: its updates come from there"),
+                        tr!("Installed from another repository: its updates come from there"),
                         0,
                     ),
                     (Some(i), Some(Lookup::Found(r))) if repo::older(&i.version, &r.version) => (
-                        format!(
-                            "Version {} is out  ·  {} is installed",
-                            r.version, i.version
-                        ),
+                        tr!("Version {} is out  ·  {} is installed", r.version, i.version),
                         2,
                     ),
                     (Some(i), Some(Lookup::Failed(e))) => (
-                        format!(
-                            "Version {} is installed  ·  couldn't look for updates{}",
-                            i.version,
-                            why(e)
-                        ),
+                        tr!("Version {} is installed  ·  couldn't look for updates{}", i.version, why(e)),
                         2,
                     ),
                     (Some(i), Some(Lookup::Looking)) => (
-                        format!(
-                            "Version {} is installed  ·  looking for updates…",
-                            i.version
-                        ),
+                        tr!("Version {} is installed  ·  looking for updates…", i.version),
                         0,
                     ),
                     (Some(i), _) => (
-                        format!("Version {} is installed and up to date", i.version),
+                        tr!("Version {} is installed and up to date", i.version),
                         1,
                     ),
                     (None, _) if matches!(a.source, Source::Unavailable(_)) => {
                         let Source::Unavailable(why) = &a.source else {
                             unreachable!()
                         };
-                        (format!("Can't be installed. {why}"), 2)
+                        (tr!("Can't be installed. {}", why), 2)
                     }
                     (None, _)
                         if a.min_os
@@ -2078,17 +2064,14 @@ impl Store {
                             .is_some_and(too_old) =>
                     {
                         (
-                            format!(
-                                "Needs Matte {} or later: this is {OS_VERSION}",
-                                a.min_os.clone().unwrap_or_default()
-                            ),
+                            tr!("Needs Matte {} or later: this is {}", a.min_os.clone().unwrap_or_default(), OS_VERSION),
                             2,
                         )
                     }
                     (None, Some(Lookup::Looking) | None) => {
-                        ("Looking for its latest release…".into(), 0)
+                        (tr!("Looking for its latest release…").into(), 0)
                     }
-                    (None, Some(Lookup::Failed(e))) => (format!("Can't install it{}", why(e)), 2),
+                    (None, Some(Lookup::Failed(e))) => (tr!("Can't install it{}", why(e)), 2),
                     (None, Some(Lookup::Found(_))) => (String::new(), 0),
                 };
                 // The repositories that come with Matte are its own: no
@@ -2125,9 +2108,9 @@ impl Store {
                 let i = self.installed(&id).cloned();
                 let loc = self.origin.get(&id).cloned().unwrap_or_default();
                 if let Some(i) = &i {
-                    facts.push(format!("Version {}", i.version));
+                    facts.push(tr!("Version {}", i.version));
                     status =
-                        "Installed  ·  no updates: its repository doesn't list it any more".into();
+                        tr!("Installed  ·  no updates: its repository doesn't list it any more").into();
                 }
                 let tile = i
                     .as_ref()
@@ -2135,7 +2118,7 @@ impl Store {
                     .unwrap_or_default();
                 (
                     i.map(|i| i.name).unwrap_or(id.clone()),
-                    format!("Installed from {loc}"),
+                    tr!("Installed from {}", loc),
                     String::new(),
                     String::new(),
                     tile,
@@ -2152,11 +2135,11 @@ impl Store {
             if j.id == id {
                 busy = j.what == Do::Remove || j.converting || j.number.is_none();
                 status = match j.what {
-                    Do::Remove => "Removing…".into(),
-                    _ if j.waiting => "Looking for its latest release…".into(),
-                    _ if j.converting => "Installing…".into(),
-                    _ if j.number.is_none() => "Asking the system…".into(),
-                    _ => format!("Downloading  ·  {} of {}", size(j.done), size(j.total)),
+                    Do::Remove => tr!("Removing…").into(),
+                    _ if j.waiting => tr!("Looking for its latest release…").into(),
+                    _ if j.converting => tr!("Installing…").into(),
+                    _ if j.number.is_none() => tr!("Asking the system…").into(),
+                    _ => tr!("Downloading  ·  {} of {}", size(j.done), size(j.total)),
                 };
                 tone = 0;
                 progress = if j.what == Do::Remove {
@@ -2165,7 +2148,7 @@ impl Store {
                     self.progress(&id)
                 };
             } else {
-                status = "Wait until the other app is installed".into();
+                status = tr!("Wait until the other app is installed").into();
                 tone = 0;
             }
         }
@@ -2192,19 +2175,19 @@ impl Store {
             .iter()
             .map(|d| match d {
                 Do::Install => ButtonData {
-                    label: "Install".into(),
+                    label: tr!("Install").into(),
                     value: size(offered).into(),
                     icon: icons.get_download(),
                     danger: false,
                 },
                 Do::Update => ButtonData {
-                    label: "Update".into(),
+                    label: tr!("Update").into(),
                     value: size(offered).into(),
                     icon: icons.get_restart(),
                     danger: false,
                 },
                 Do::Open => ButtonData {
-                    label: "Open".into(),
+                    label: tr!("Open").into(),
                     icon: icons.get_play(),
                     ..Default::default()
                 },
@@ -2220,6 +2203,6 @@ impl Store {
         update_model(&self.m_buttons, buttons);
         ui.set_dialog(self.dialog.is_some());
         ui.set_dialog_focus(self.dialog.unwrap_or(0) as i32);
-        ui.set_dialog_title(format!("Uninstall {}?", ui.get_name()).into());
+        ui.set_dialog_title(tr!("Uninstall {}?", ui.get_name()).into());
     }
 }

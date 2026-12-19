@@ -44,17 +44,17 @@ pub fn locate(text: &str) -> Result<String, String> {
         return Ok(t.to_string());
     }
     if t.starts_with("http://") {
-        return Err("A repository is read over https only".into());
+        return Err(tr!("A repository is read over https only").into());
     }
     let (repo, git_ref) = match t.split_once('@') {
         Some((r, g)) => (r, Some(g)),
         None => (t, None),
     };
     let Some((owner, name)) = repo.split_once('/') else {
-        return Err("Type owner/repository, owner/repository@branch, or an https link".into());
+        return Err(tr!("Type owner/repository, owner/repository@branch, or an https link").into());
     };
     if !github_name(owner) || !github_name(name) {
-        return Err(format!("{repo} isn't a GitHub repository's name"));
+        return Err(tr!("{} isn't a GitHub repository's name", repo));
     }
     let git_ref = match git_ref {
         Some(g)
@@ -63,7 +63,7 @@ pub fn locate(text: &str) -> Result<String, String> {
                 || g.contains("..")
                 || g.contains(char::is_whitespace) =>
         {
-            return Err(format!("{g} isn't a branch or a tag"))
+            return Err(tr!("{} isn't a branch or a tag", g))
         }
         Some(g) => g,
         None => "HEAD",
@@ -192,31 +192,29 @@ pub fn parse(url: &str, text: &str, system: &HashSet<String>) -> Result<Index, S
     // The format first, alone: a newer file is refused with that reason,
     // not with whatever key it added.
     let format = toml::from_str::<toml::Table>(text)
-        .map_err(|e| format!("it isn't a repository file ({})", e.message()))?
+        .map_err(|e| tr!("it isn't a repository file ({})", e.message()))?
         .get("format")
         .and_then(|f| f.as_integer());
     match format {
-        None => return Err("it isn't a repository file (no format)".into()),
+        None => return Err(tr!("it isn't a repository file (no format)").into()),
         Some(f) if f > FORMAT as i64 => {
-            return Err(format!(
-                "it is format {f}, and this version of Matte reads format {FORMAT}: update Matte"
-            ))
+            return Err(tr!("it is format {}, and this version of Matte reads format {}: update Matte", f, FORMAT))
         }
         Some(f) if f < 1 => return Err(format!("format {f} doesn't exist")),
         _ => {}
     }
     let raw: RawIndex =
-        toml::from_str(text).map_err(|e| format!("its header is wrong ({})", e.message()))?;
+        toml::from_str(text).map_err(|e| tr!("its header is wrong ({})", e.message()))?;
     let _ = raw.format;
     if raw.name.trim().is_empty() {
-        return Err("it has no name".into());
+        return Err(tr!("it has no name").into());
     }
     if let Some(h) = raw
         .homepage
         .as_deref()
         .filter(|h| !h.starts_with("https://"))
     {
-        return Err(format!("its homepage {h} isn't https"));
+        return Err(tr!("its homepage {} isn't https", h));
     }
     let mut apps: Vec<StoreApp> = Vec::new();
     let mut skipped = Vec::new();
@@ -233,10 +231,10 @@ pub fn parse(url: &str, text: &str, system: &HashSet<String>) -> Result<Index, S
             .and_then(|a| app(url, a, format.unwrap_or(1)));
         match r {
             Ok(a) if apps.iter().any(|o| o.id == a.id) => {
-                skipped.push(format!("{label}: listed twice"))
+                skipped.push(tr!("{}: listed twice", label))
             }
             Ok(a) if system.contains(&a.id) => {
-                skipped.push(format!("{label}: a system app has this id"))
+                skipped.push(tr!("{}: a system app has this id", label))
             }
             Ok(a) => apps.push(a),
             Err(e) => {
@@ -299,16 +297,12 @@ fn app(url: &str, a: RawApp, format: i64) -> Result<StoreApp, String> {
     }
     let source = match (&a.source, &a.oci) {
         (Some(src), None) => {
-            return Err(format!(
-                "source {src}: packages aren't installed any more, only signed OCI artifacts (oci = …)"
-            ))
+            return Err(tr!("source {}: packages aren't installed any more, only signed OCI artifacts (oci = …)", src))
         }
         (None, Some(_)) if format < 2 => return Err("oci: needs format = 2".into()),
         (None, Some(oci)) => {
             if !oci_repository(oci) {
-                return Err(format!(
-                    "oci {oci}: a registry and a repository, like ghcr.io/owner/app"
-                ));
+                return Err(tr!("oci {}: a registry and a repository, like ghcr.io/owner/app", oci));
             }
             match &a.keys {
                 Some(toml::Value::Array(k)) if !k.is_empty() => {}
@@ -316,11 +310,11 @@ fn app(url: &str, a: RawApp, format: i64) -> Result<StoreApp, String> {
             }
             Source::Oci(oci.clone())
         }
-        (Some(_), Some(_)) => return Err("source and oci: one or the other".into()),
-        (None, None) => return Err("source or oci: where its releases are".into()),
+        (Some(_), Some(_)) => return Err(tr!("source and oci: one or the other").into()),
+        (None, None) => return Err(tr!("source or oci: where its releases are").into()),
     };
     if a.name.trim().is_empty() {
-        return Err("name is empty".into());
+        return Err(tr!("name is empty").into());
     }
     if a.color.len() != 7
         || !a.color.starts_with('#')
@@ -333,12 +327,12 @@ fn app(url: &str, a: RawApp, format: i64) -> Result<StoreApp, String> {
         .iter()
         .find(|c| !CATEGORIES.contains(&c.as_str()))
     {
-        return Err(format!("category {c}: one of {}", CATEGORIES.join(", ")));
+        return Err(tr!("category {}: one of {}", c, CATEGORIES.join(", ")));
     }
     let prerelease = match a.channel.as_deref() {
         None | Some("stable") => false,
         Some("prerelease") => true,
-        Some(c) => return Err(format!("channel {c}: stable or prerelease")),
+        Some(c) => return Err(tr!("channel {}: stable or prerelease", c)),
     };
     if let Some(v) = a.min_os.as_deref().filter(|v| version(v).is_none()) {
         return Err(format!("min_os {v}: a version, like 0.4"));
@@ -398,9 +392,9 @@ fn unavailable(url: &str, value: &toml::Value, why: &str) -> Option<StoreApp> {
             .collect()
     };
     let why = if value.get("source").is_some() && value.get("oci").is_none() {
-        "Its maker still publishes it as an old package: Matte now installs only signed, sandboxed apps.".to_string()
+        tr!("Its maker still publishes it as an old package: Matte now installs only signed, sandboxed apps.")
     } else {
-        format!("Its repository lists it wrong{}.", matte_settings::why(why))
+        tr!("Its repository lists it wrong{}.", matte_settings::why(why))
     };
     Some(StoreApp {
         id: id.into(),
@@ -440,9 +434,7 @@ pub fn resolve(base: &str, path: &str) -> Result<String, String> {
         || path.starts_with('/')
         || path.split('/').any(|s| s == ".." || s.is_empty())
     {
-        return Err(format!(
-            "{path}: a path next to the repository file, or an https URL"
-        ));
+        return Err(tr!("{}: a path next to the repository file, or an https URL", path));
     }
     let dir = &base[..base.rfind('/').map(|i| i + 1).unwrap_or(base.len())];
     Ok(format!("{dir}{path}"))

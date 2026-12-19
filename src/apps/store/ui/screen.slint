@@ -233,8 +233,8 @@ export component StoreScreen {
             y: Theme.margin-y;
             width: root.width - 2 * Theme.margin-x;
             spacing: 8px;
-            Breadcrumb { text: "Home"; }
-            Title { text: "App Store"; }
+            Breadcrumb { text: @tr("Home"); }
+            Title { text: @tr("App Store"); }
             Text {
                 text: root.subtitle;
                 color: Theme.text-3;
@@ -288,7 +288,7 @@ export component StoreScreen {
                     color: bar.f ? Theme.ground : root.query != "" ? Theme.accent : Theme.text-3;
                 }
                 Text {
-                    text: root.query != "" ? root.query : "Search apps";
+                    text: root.query != "" ? root.query : @tr("Search apps");
                     overflow: elide;
                     color: bar.f ? (root.query != "" ? Theme.ground : Theme.on-focus-2) : (root.query != "" ? Theme.text : Theme.text-3);
                     font-family: Theme.ui-font;
@@ -439,8 +439,8 @@ export component StoreScreen {
             height: 36px;
             spacing: 40px;
             alignment: start;
-            Hint { key: "OK"; label: root.search-focused ? "Search" : root.settings-focused ? "Settings" : "Open"; }
-            Hint { icon: Icons.chevron-left; label: root.query != "" ? "Every app" : "Back"; }
+            Hint { key: "OK"; label: root.search-focused ? @tr("Search") : root.settings-focused ? @tr("Settings") : @tr("Open"); }
+            Hint { icon: Icons.chevron-left; label: root.query != "" ? @tr("Every app") : @tr("Back"); }
         }
     }
 
@@ -453,7 +453,7 @@ export component StoreScreen {
         Breadcrumb {
             x: Theme.margin-x;
             y: Theme.margin-y;
-            text: "App Store";
+            text: @tr("App Store");
         }
 
         AppTile {
@@ -604,7 +604,7 @@ export component StoreScreen {
             if root.permissions-known: VerticalLayout {
                 spacing: 14px;
                 padding-top: 8px;
-                SectionHeader { text: "PERMISSIONS"; }
+                SectionHeader { text: @tr("PERMISSIONS"); }
                 if root.permissions.length == 0: HorizontalLayout {
                     spacing: 16px;
                     alignment: start;
@@ -615,7 +615,7 @@ export component StoreScreen {
                         color: Theme.success;
                     }
                     Text {
-                        text: "None: it sees only its own data";
+                        text: @tr("None: it sees only its own data");
                         color: Theme.text-2;
                         font-family: Theme.ui-font;
                         font-size: 22px;
@@ -689,8 +689,8 @@ export component StoreScreen {
             height: 36px;
             spacing: 40px;
             alignment: start;
-            Hint { key: "OK"; label: "Choose"; }
-            Hint { icon: Icons.chevron-left; label: "App Store"; }
+            Hint { key: "OK"; label: @tr("Choose"); }
+            Hint { icon: Icons.chevron-left; label: @tr("App Store"); }
         }
 
         // "Uninstall <app>?", over the page; Cancel is focused first.
@@ -718,7 +718,7 @@ export component StoreScreen {
                     x: 56px;
                     y: 116px;
                     width: parent.width - 112px;
-                    text: "Its sign-ins, settings and Home rows go with it.";
+                    text: @tr("Its sign-ins, settings and Home rows go with it.");
                     color: Theme.text-2;
                     font-family: Theme.ui-font;
                     font-size: 22px;
@@ -731,11 +731,11 @@ export component StoreScreen {
                     spacing: 24px;
                     alignment: start;
                     Button {
-                        data: { label: "Cancel" };
+                        data: { label: @tr("Cancel") };
                         focused: root.active && root.dialog-focus == 0;
                     }
                     Button {
-                        data: { label: "Uninstall", danger: true };
+                        data: { label: @tr("Uninstall"), danger: true };
                         focused: root.active && root.dialog-focus == 1;
                     }
                 }
@@ -750,10 +750,10 @@ export component StoreScreen {
             y: Theme.margin-y;
             width: 1300px;
             spacing: 8px;
-            Breadcrumb { text: "App Store"; }
-            Title { text: "Settings"; }
+            Breadcrumb { text: @tr("App Store"); }
+            Title { text: @tr("Settings"); }
             Text {
-                text: "The repositories the store lists apps from, and your sign-ins. Only add repositories you trust.";
+                text: @tr("The repositories the store lists apps from, and your sign-ins. Only add repositories you trust.");
                 color: Theme.text-3;
                 font-family: Theme.ui-font;
                 font-size: 24px;
@@ -811,8 +811,8 @@ export component StoreScreen {
             height: 36px;
             spacing: 40px;
             alignment: start;
-            Hint { key: "OK"; label: "Add, or remove one you added"; }
-            Hint { icon: Icons.chevron-left; label: "App Store"; }
+            Hint { key: "OK"; label: @tr("Add, or remove one you added"); }
+            Hint { icon: Icons.chevron-left; label: @tr("App Store"); }
         }
     }
 }

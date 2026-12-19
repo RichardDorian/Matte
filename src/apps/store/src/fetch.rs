@@ -81,7 +81,7 @@ impl Cache {
                 }
                 Ok(bytes)
             }
-            Err(matte_http::Error::Status(404)) => Err("there is no such file (404)".into()),
+            Err(matte_http::Error::Status(404)) => Err(tr!("there is no such file (404)")),
             Err(e) => Err(e.to_string()),
         }
     }

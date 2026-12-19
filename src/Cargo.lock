@@ -3530,6 +3530,7 @@ dependencies = [
  "matte-app-build",
  "matte-app-manifest",
  "matte-http",
+ "matte-i18n",
  "matte-picture",
  "matte-policy",
  "matte-settings",
