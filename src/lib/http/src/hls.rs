@@ -9,8 +9,9 @@
 //! once its last segment's duration has passed since the load began; its
 //! segments go into a time-shift
 //! buffer (`timeshift`), on a time line made of their durations. A
-//! playlist with an end (a recording) is read from its start to its end,
-//! no faster than it is read. Seeking only moves within what is kept.
+//! playlist with an end (a recording `vod` doesn't read) is read from its
+//! start to its end, no faster than it is read. Seeking only moves within
+//! what is kept.
 //!
 //! From a master playlist, the best variant is read first, then a cheaper
 //! one as soon as segments come too slowly for it, and a richer one again
@@ -30,7 +31,7 @@ use std::time::{Duration, Instant};
 
 mod playlist;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use playlist::*;
 

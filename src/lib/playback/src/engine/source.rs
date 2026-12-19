@@ -229,6 +229,39 @@ pub(super) fn free_bytes(dir: &std::path::Path) -> Option<u64> {
     Some(st.f_bavail as u64 * st.f_frsize as u64)
 }
 
+/// An HLS recording, as a file that can be sought in (decision 0034).
+pub(super) struct RemoteVod {
+    pub(super) vod: matte_http::vod::Vod,
+    pub(super) error: Option<String>,
+}
+
+impl matte_av::Source for RemoteVod {
+    fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
+        let r = self.vod.read(buf);
+        self.error = r.as_ref().err().cloned();
+        r
+    }
+    fn position(&self) -> u64 {
+        self.vod.position()
+    }
+    fn seek(&mut self, pos: u64) {
+        self.error = None;
+        self.vod.seek(pos);
+    }
+    fn size(&self) -> Option<u64> {
+        Some(self.vod.size())
+    }
+    fn error(&self) -> Option<String> {
+        self.error.clone()
+    }
+    fn describe(&self) -> matte_av::Described {
+        matte_av::Described {
+            duration_us: Some(self.vod.duration_us()),
+            ..Default::default()
+        }
+    }
+}
+
 pub(super) struct RemoteHls {
     pub(super) stream: matte_http::hls::Stream,
     pub(super) error: Option<String>,
@@ -430,7 +463,8 @@ pub(super) fn open_next(
 
 /// The pipeline for `input` (at `uri`), and a live channel's time-shift
 /// buffer. `keep`: how a live channel is kept to be paused (None: it
-/// can't be). `live` becomes true for an HLS playlist.
+/// can't be). `live` becomes true for an HLS playlist, unless it is a
+/// recording.
 pub(super) fn open_media(
     input: &PlayerInput,
     uri: &str,
@@ -470,9 +504,9 @@ pub(super) fn open_media(
     Ok((media, timeshift))
 }
 
-/// What a title on a server is read from: an HLS playlist's segments, a
-/// live stream (buffered first), or a file. `timeshift`: live, the
-/// buffer it is kept in.
+/// What a title on a server is read from: an HLS recording, as a file, an
+/// HLS playlist's segments, a live stream (buffered first), or a file.
+/// `timeshift`: live, the buffer it is kept in.
 fn remote_source(
     uri: &str,
     headers: &[(String, String)],
@@ -481,7 +515,14 @@ fn remote_source(
     live: &mut bool,
     timeshift: &mut Option<Arc<Timeshift>>,
 ) -> Result<Box<dyn matte_av::Source>, String> {
-    let source: Box<dyn matte_av::Source> = if matte_http::hls::is_playlist_url(uri) {
+    let vod = if matte_http::hls::is_playlist_url(uri) && !*live {
+        matte_http::vod::Vod::open(uri, headers.to_vec(), closed.clone())?
+    } else {
+        None
+    };
+    let source: Box<dyn matte_av::Source> = if let Some(vod) = vod {
+        Box::new(RemoteVod { vod, error: None })
+    } else if matte_http::hls::is_playlist_url(uri) {
         *live = true;
         let (source, ts) = open_hls(uri, headers, closed, kept)?;
         *timeshift = Some(ts);

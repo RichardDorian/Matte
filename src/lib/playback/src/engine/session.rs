@@ -59,8 +59,8 @@ impl Session {
     ) -> Result<Self, String> {
         let uri = input.uri();
         let uri = uri.as_str();
-        // HLS plays as live: from its first picture, seeking only in what
-        // is kept.
+        // HLS plays as live (from its first picture, seeking only in what
+        // is kept), unless it is a recording.
         let mut live = matches!(input, PlayerInput::Container { live: true, .. });
         let (mut media, timeshift) = open_media(input, uri, &closed, &keep, &mut live)?;
         start_tracks(&mut media, input);

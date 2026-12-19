@@ -278,7 +278,7 @@ fn a_playlist_that_ends_ends() {
 /// A server answering each request with `answer(path, range, n)`, n
 /// counting the requests for that path: (status, whole body), sent
 /// in part for a Range. Its base address.
-fn serve(
+pub(crate) fn serve(
     answer: impl Fn(&str, Option<(u64, Option<u64>)>, u64) -> (u16, Vec<u8>) + Send + 'static,
 ) -> String {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();

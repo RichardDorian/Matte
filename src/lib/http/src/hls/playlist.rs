@@ -45,6 +45,8 @@ pub struct Media {
     pub segments: Vec<Segment>,
     /// `EXT-X-ENDLIST`: nothing will be added.
     pub ended: bool,
+    /// `EXT-X-PLAYLIST-TYPE:EVENT`: segments are only added at its end.
+    pub event: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -173,6 +175,7 @@ pub fn parse(text: &str, base: &url::Url) -> Result<Playlist, String> {
                 }
                 "EXT-X-DISCONTINUITY" => discontinuity = true,
                 "EXT-X-ENDLIST" => media.ended = true,
+                "EXT-X-PLAYLIST-TYPE" => media.event = value.trim() == "EVENT",
                 _ => {}
             }
             continue;
