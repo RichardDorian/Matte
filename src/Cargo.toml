@@ -33,6 +33,7 @@ members = [
     "lib/sdk",
     "lib/disk",
     "lib/release",
+    "lib/i18n",
     "apps/files",
     "apps/settings",
     "apps/store",
@@ -95,6 +96,7 @@ matte-sandbox = { path = "lib/sandbox" }
 matte-sdk = { path = "lib/sdk" }
 matte-disk = { path = "lib/disk" }
 matte-release = { path = "lib/release" }
+matte-i18n = { path = "lib/i18n" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -122,6 +124,9 @@ p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pem",
 flate2 = "1"
 tar = { version = "0.4", default-features = false }
 cc = "1"
+# Translations: .po files, read at build time (the same parser Slint uses).
+rspolib = "0.1.2"
+unicode-normalization = "0.1"
 
 # Development builds: debug info is most of target/debug's size and of the
 # time the 18 binaries and the test binaries take to link. Ours keep line

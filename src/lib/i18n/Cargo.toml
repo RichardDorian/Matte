@@ -1,0 +1,13 @@
+[package]
+name = "matte-i18n"
+description = "Translations: tr!/trn! for Rust text, the system's catalogues built in, plural rules, language fallback"
+version.workspace = true
+publish.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+unicode-normalization.workspace = true
+
+[build-dependencies]
+rspolib.workspace = true

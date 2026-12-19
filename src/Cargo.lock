@@ -3218,6 +3218,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "matte-i18n"
+version = "0.0.0-dev"
+dependencies = [
+ "rspolib",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "matte-init"
 version = "0.0.0-dev"
 dependencies = [
