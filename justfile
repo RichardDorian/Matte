@@ -12,8 +12,9 @@ q := if env_var_or_default("MATTE_AGENT", "") =~ '^(0?|false)$' { "" } else { ju
 default:
     @just --list
 
-# Unit tests for the whole Rust workspace, and the committed EDID of the
-# QEMU board's simulated TV still matches tools/make-edid.py.
+# Unit tests for the whole Rust workspace, the committed EDID of the
+# QEMU board's simulated TV still matches tools/make-edid.py, and the
+# translation catalogues are up to date with the code (`just i18n`).
 # Arguments go to cargo test instead of --workspace: `just test -p matte-ipc`.
 # They reach cargo as "$@", never through the shell.
 [positional-arguments]
@@ -21,6 +22,13 @@ test *args:
     [ $# -gt 0 ] || set -- --workspace; cd src && {{q}}cargo test "$@"
     mkdir -p {{run_dir}}
     tools/make-edid.py {{run_dir}}/matte-tv.bin && cmp {{run_dir}}/matte-tv.bin external/board/qemu/firmware/edid/matte-tv.bin
+    tools/i18n.py check
+
+# Read the text marked for translation into po/matte.pot and merge it into
+# every po/<language>.po. `tools/i18n.py --help` for the rest (new
+# language, stats).
+i18n:
+    tools/i18n.py extract
 
 # Build the userspace for this PC (desktop backend included).
 [positional-arguments]
@@ -39,7 +47,9 @@ run-desktop: build
 
 # Render UI screenshots headlessly (no services) into shots/: the shell's
 # screens, then the apps on their own (they run without the shell too).
-screenshots: build
+# In a language: `just screenshots fr`, or `en-XA` to find text that isn't
+# marked for translation and labels that are cut.
+screenshots $MATTE_LANGUAGE="": build
     mkdir -p shots
     MATTE_POLICY_DIR={{justfile_directory()}}/policy MATTE_DATA_DIR={{justfile_directory()}}/target-data MATTE_RUN_DIR={{run_dir}} \
     MATTE_FEATURED_DIR=assets/featured MATTE_APPS_DIRS={{justfile_directory()}}/src/apps \
