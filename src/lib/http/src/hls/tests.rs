@@ -165,9 +165,9 @@ fn a_live_channel_is_read_from_near_its_end_decrypted_and_reloaded() {
     let url = serve_live(ranged.clone());
     let headers = vec![("X-Key".to_string(), "k".to_string())];
     let mut s = Stream::open(&url, headers, Arc::new(|| false), Config::default()).unwrap();
-    // 20 segments' worth: the first is three from the end (the
-    // playlist is 6..=10 when joined: it starts at 8, a little later
-    // if the test is slow), then
+    // 20 segments' worth: the playlist (6..=10 when joined) is
+    // shorter than LIVE_AHEAD, so it starts at its first, 6 (a little
+    // later if the test is slow), then
     // they follow in order, the odd ones decrypted, as they are
     // published (about five seconds).
     let mut got = vec![0u8; 20 * 10_000];
@@ -178,7 +178,7 @@ fn a_live_channel_is_read_from_near_its_end_decrypted_and_reloaded() {
     let first = (0u64..40)
         .find(|n| got[..10_000] == segment(*n)[..])
         .expect("a whole segment first");
-    assert!((8..=10).contains(&first), "joined at {first}");
+    assert!((6..=8).contains(&first), "joined at {first}");
     for (k, chunk) in got.chunks(10_000).enumerate() {
         assert!(
             chunk == &segment(first + k as u64)[..],
@@ -197,8 +197,8 @@ fn a_live_channel_paused_keeps_coming_on_its_time_line() {
     let mut s = Stream::open(&url, headers, Arc::new(|| false), Config::default()).unwrap();
     let ts = s.timeshift();
     ts.arm();
-    // Joined three segments of 0.25 s from the end.
-    assert!((ts.lag() - 750.0).abs() < 1.0, "{}", ts.lag());
+    // Joined at the first of its five segments of 0.25 s.
+    assert!((ts.lag() - 1250.0).abs() < 1.0, "{}", ts.lag());
     // Nobody reads for two seconds: the segments still come.
     std::thread::sleep(Duration::from_secs(2));
     let w = ts.window();
@@ -334,6 +334,30 @@ fn serve(
         }
     });
     base
+}
+
+#[test]
+fn a_live_playlist_is_joined_three_segments_and_ten_seconds_from_its_end() {
+    let segs = |n: u64, d: f64| -> Vec<Segment> {
+        (0..n)
+            .map(|i| Segment {
+                uri: format!("http://h/{i}.ts"),
+                sequence: 100 + i,
+                duration: d,
+                range: None,
+                key: None,
+                map: None,
+                discontinuity: false,
+            })
+            .collect()
+    };
+    // Twitch: 2 s segments, fifteen of them; five make 10 s.
+    assert_eq!(live_start(&segs(15, 2.0)), 110);
+    // Long segments: three, whatever their length.
+    assert_eq!(live_start(&segs(10, 6.0)), 107);
+    // Shorter than that: from its start.
+    assert_eq!(live_start(&segs(4, 2.0)), 100);
+    assert_eq!(live_start(&[]), 0);
 }
 
 #[test]

@@ -5,7 +5,7 @@
 //! initialisation section). FFmpeg reads them as it reads any stream, with
 //! no network of its own (decision 0024).
 //!
-//! A live playlist is joined three segments from its end, and reloaded
+//! A live playlist is joined three segments and 10 s from its end, and reloaded
 //! once its last segment's duration has passed since the load began; its
 //! segments go into a time-shift
 //! buffer (`timeshift`), on a time line made of their durations. A
@@ -36,8 +36,11 @@ const AHEAD: u64 = 32 << 20;
 const PLAYLIST_LIMIT: u64 = 4 << 20;
 /// A segment larger than this is refused.
 const SEGMENT_LIMIT: u64 = 64 << 20;
-/// A live playlist is joined this many segments from its end.
+/// A live playlist is joined at least this many segments from its end...
 const LIVE_EDGE: usize = 3;
+/// ...and at least this long: three of Twitch's 2 s segments leave too
+/// little to ride out one slow download.
+const LIVE_AHEAD: f64 = 10.0;
 /// It fails after this long without a new byte.
 const GIVE_UP: Duration = Duration::from_secs(30);
 
@@ -208,9 +211,8 @@ impl Inner {
                 Err(e) => return Err(e),
             };
             let segs = &media.segments;
-            let first = segs.first().map(|s| s.sequence);
             let last = segs.last().map(|s| s.sequence);
-            let start = start(next, first, last, media.ended);
+            let start = start(next, segs, media.ended);
             if next.is_none() {
                 // Live is as far behind the edge as it was joined.
                 let lag: f64 = segs
@@ -317,27 +319,38 @@ impl Inner {
     }
 }
 
-/// The first segment to read, of a playlist whose segments go from
-/// `first` to `last`: `next` if it is still there, else where it is joined.
-fn start(next: Option<u64>, first: Option<u64>, last: Option<u64>, ended: bool) -> u64 {
-    match (next, first, last) {
+/// The first of `segs` to read: `next` if it is still there, else where
+/// the playlist is joined.
+fn start(next: Option<u64>, segs: &[Segment], ended: bool) -> u64 {
+    match (next, segs.first().map(|s| s.sequence)) {
         // Joined: near the live edge, or at the start of a
         // playlist that ends.
-        (None, Some(f), Some(l)) if !ended => {
-            f.max(l.saturating_sub(LIVE_EDGE as u64 - 1))
-        }
-        (None, Some(f), _) => f,
+        (None, Some(_)) if !ended => live_start(segs),
+        (None, Some(f)) => f,
         // Fallen behind: the segments missed are gone.
-        (Some(n), Some(f), _) if n < f => {
+        (Some(n), Some(f)) if n < f => {
             log::warn!(
                 "hls: segments {n} to {} expired before they were read",
                 f - 1
             );
             f
         }
-        (Some(n), _, _) => n,
-        (None, None, _) => 0,
+        (Some(n), _) => n,
+        (None, None) => 0,
     }
+}
+
+/// Where a live playlist is joined: `LIVE_EDGE` segments and `LIVE_AHEAD`
+/// seconds from its end, or its start if it is shorter.
+fn live_start(segs: &[Segment]) -> u64 {
+    let mut ahead = 0.0;
+    for (n, seg) in segs.iter().rev().enumerate() {
+        ahead += seg.duration;
+        if n + 1 >= LIVE_EDGE && ahead >= LIVE_AHEAD {
+            return seg.sequence;
+        }
+    }
+    segs.first().map_or(0, |s| s.sequence)
 }
 
 impl Stream {
