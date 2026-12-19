@@ -496,6 +496,7 @@ impl Shell {
     /// again.
     pub(super) fn settings_file_changed(&mut self) {
         let zone = self.store.get().time_zone.clone();
+        let language = self.store.get().language.clone();
         let look_up = |s: &Store| {
             let s = s.get();
             (s.music_lookup_online, s.lyrics_lookup_online)
@@ -513,8 +514,20 @@ impl Shell {
             // Their times too.
             self.notifications_shown = None;
         }
+        if self.store.get().language != language {
+            self.language_changed();
+        }
         self.home_changed();
         self.setup_check();
+    }
+
+    /// The viewer chose another language: the text is shown in it, the
+    /// Slint text at once, and the text made in Rust as each part of the
+    /// shell makes it again. Apps hear of it with their preferences.
+    fn language_changed(&mut self) {
+        let language = self.store.get().language.clone().unwrap_or_default();
+        matte_app::set_language(&language);
+        self.notifications_shown = None;
     }
 
     /// `asleep` and `playing` in the run directory, while they hold, for

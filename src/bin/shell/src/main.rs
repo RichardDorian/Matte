@@ -89,6 +89,12 @@ pub fn start(
     splash: Option<Duration>,
 ) {
     let store = matte_settings::Store::open();
+    // The window exists: Slint's text can be selected with the Rust text.
+    // MATTE_LANGUAGE: screenshots and tests in a language.
+    let language = std::env::var("MATTE_LANGUAGE")
+        .ok()
+        .or_else(|| store.get().language.clone());
+    matte_app::set_language(language.as_deref().unwrap_or_default());
     let shell = app::Shell::new(ui, services, host, store);
     SHELL.with(|s| *s.borrow_mut() = Some(shell));
     with_shell(|s| s.sync());

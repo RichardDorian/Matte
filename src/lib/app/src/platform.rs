@@ -444,7 +444,11 @@ pub(crate) fn install(exe: &str) -> Result<(Link, Welcome), Error> {
                 surface_bytes: 0,
                 data_dir: data_dir.to_string_lossy().into_owned(),
                 cache_dir: cache_dir.to_string_lossy().into_owned(),
-                preferences: Preferences::default(),
+                // MATTE_LANGUAGE: screenshots and tests in a language.
+                preferences: Preferences {
+                    language: std::env::var("MATTE_LANGUAGE").unwrap_or_default(),
+                    ..Preferences::default()
+                },
                 // What this SDK's shell offers: a scripted run logs the
                 // requests instead.
                 features: vec![FEATURE_AUDIO_STREAM.to_string(), FEATURE_MUSIC.to_string()],

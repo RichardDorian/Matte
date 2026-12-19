@@ -90,4 +90,9 @@ pub struct Welcome {
 pub struct Preferences {
     /// Accessibility: no movement, cross-fades only.
     pub reduce_motion: bool,
+    /// The language to show text in, as settings.toml has it ("" for
+    /// English). An app resolves it with `matte_i18n::resolve`; a shell
+    /// older than translations doesn't send it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub language: String,
 }

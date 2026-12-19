@@ -23,4 +23,5 @@ libc.workspace = true
 log.workspace = true
 matte-gl.workspace = true
 matte-ipc.workspace = true
+matte-i18n.workspace = true
 matte-storage.workspace = true

@@ -324,6 +324,7 @@ impl Shell {
     fn preferences(&self) -> Preferences {
         Preferences {
             reduce_motion: self.store.get().reduce_motion,
+            language: self.store.get().language.clone().unwrap_or_default(),
         }
     }
 

@@ -35,6 +35,7 @@ matte-gl.workspace = true
 matte-media.workspace = true
 matte-watch.workspace = true
 matte-app.workspace = true
+matte-i18n.workspace = true
 matte-picture.workspace = true
 matte-live.workspace = true
 # Sandboxed apps (decisions 0037, 0039): appd and the ui/lifecycle APIs.

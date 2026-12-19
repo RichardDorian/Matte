@@ -222,6 +222,7 @@ mod tests {
             AppEvent::System(SystemEvent::Display { display: None }),
             AppEvent::Preferences(Preferences {
                 reduce_motion: true,
+                language: "fr".into(),
             }),
             AppEvent::PlaybackEnded(PlaybackResult {
                 url: "x".into(),

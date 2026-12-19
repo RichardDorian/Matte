@@ -43,6 +43,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use matte_ipc::app::*;
 
+/// Translations: `tr!`, `trn!` for the text an app makes in Rust.
+pub use matte_i18n as i18n;
+pub use matte_i18n::{tr, trn};
 pub use matte_ipc::app::{
     AppInfo, AppSource, AudioEvent, Channel, ChannelKind, ChannelRef, ChannelSource, Chapter,
     ContentItem, DisplayInfo, FeaturedDetails, InputDeviceInfo, LiveChannel, LiveStream,
@@ -167,6 +170,9 @@ pub fn start() -> Result<App, Error> {
         .unwrap_or_else(|| "app".into());
     matte_ipc::logger::init(Box::leak(exe.clone().into_boxed_str()));
     let (link, welcome) = platform::install(&exe)?;
+    // Rust text from now on; Slint's once the app has made its window
+    // (`run`).
+    matte_i18n::set_language(Some(&welcome.preferences.language));
     let data_dir = PathBuf::from(&welcome.data_dir);
     let cache_dir = cache_dir(&welcome);
     let app = App {
@@ -202,6 +208,24 @@ fn cache_dir(welcome: &Welcome) -> PathBuf {
         .unwrap_or_else(|| data_dir.join("cache"))
 }
 
+/// Show text in `language` (settings.toml's tag, "" for English): the
+/// Rust text from `matte_i18n::tr!` and the Slint text from `@tr`. Text
+/// already made in Rust (a model the app filled) is the app's to make
+/// again: it does it on `Event::Preferences`, after this has run. The
+/// SDK calls it at start and on each change; the shell calls it too.
+pub fn set_language(language: &str) {
+    select_slint_language(matte_i18n::set_language(Some(language)));
+}
+
+/// Select `tag` in Slint's bundled translations. Before a component
+/// exists, or in a program built without translations, there is nothing
+/// to select: `run` does it again.
+fn select_slint_language(tag: &str) {
+    if let Err(e) = slint::select_bundled_translation(tag) {
+        log::debug!("language {tag}: {e:?}");
+    }
+}
+
 /// A script step the SDK doesn't know, for the app's own test steps
 /// (`App::on_script_step`): whether it knew it.
 fn script_step(step: &str) -> bool {
@@ -222,6 +246,7 @@ fn deliver(event: Event) {
     };
     if let Event::Preferences(p) = &event {
         *app.inner.preferences.borrow_mut() = p.clone();
+        set_language(&p.language);
     }
     // Taken out while it runs: it may call back into the App (not into
     // `on_event` with a new handler, which then wins).
@@ -281,6 +306,7 @@ impl App {
     /// Run until the shell stops the app (or it closes). Show a window
     /// first.
     pub fn run(&self) -> Result<(), Error> {
+        select_slint_language(matte_i18n::language());
         slint::run_event_loop().map_err(|e| Error::Platform(e.to_string()))
     }
 

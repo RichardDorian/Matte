@@ -478,6 +478,12 @@ pub struct Settings {
     /// doesn't match, an HTTP status...): for developers. Off, the shell
     /// and the apps say only what failed (`errors`, decision 0062).
     pub show_error_details: bool,
+    /// The language the box's text is in, a BCP 47 tag ("fr", "pt-BR").
+    /// `None` = English, the language the text is written in. A language
+    /// with no catalogue is shown in its base language, else in English
+    /// (`matte_i18n::resolve`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     /// The layout of keyboards that have none of their own below (and of
     /// a keyboard seen for the first time).
     pub keyboard_layout: KeyboardLayout,
@@ -606,6 +612,7 @@ impl Default for Settings {
             show_ui_fps: false,
             show_system_stats: false,
             show_error_details: false,
+            language: None,
             keyboard_layout: KeyboardLayout::default(),
             keyboard_layouts: Default::default(),
             ui_refresh_hz: None,
