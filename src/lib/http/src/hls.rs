@@ -73,6 +73,8 @@ pub struct Stream {
 enum Stop {
     Closed,
     Failed(String),
+    /// The server no longer has it (404, 410): no use asking again.
+    Gone(String),
 }
 
 impl Inner {
@@ -100,6 +102,9 @@ impl Inner {
             Err(ureq::Error::Status(401 | 403, _)) => {
                 return Err(Stop::Failed("the server refused access".into()))
             }
+            Err(ureq::Error::Status(s @ (404 | 410), _)) => {
+                return Err(Stop::Gone(format!("the server answered {s}")))
+            }
             Err(e) => return Err(Stop::Failed(crate::Error::from(e).to_string())),
         };
         let at = resp.get_url().to_string();
@@ -112,6 +117,31 @@ impl Inner {
             return Err(Stop::Failed("the server sent too much".into()));
         }
         Ok((out, at))
+    }
+
+    /// A segment's bytes, asked again when the network fails: a live one
+    /// while it would still play in time (its own duration), one of a
+    /// playlist that ends until `GIVE_UP`. Skipping it would jump over its
+    /// seconds of picture and sound.
+    fn segment(&self, seg: &Segment, ended: bool) -> Result<Vec<u8>, Stop> {
+        let started = Instant::now();
+        let patience = if ended {
+            GIVE_UP
+        } else {
+            Duration::from_secs_f64(seg.duration.clamp(1.0, 10.0))
+        };
+        let mut wait = Duration::from_millis(250);
+        loop {
+            match self.get(&seg.uri, seg.range, SEGMENT_LIMIT) {
+                Ok((b, _)) => return Ok(b),
+                Err(Stop::Failed(e)) if started.elapsed() + wait < patience => {
+                    log::warn!("hls: segment {}: {e}; again", seg.sequence);
+                    self.pause(wait)?;
+                    wait = (wait * 2).min(Duration::from_secs(2));
+                }
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     /// The media playlist at `url`: (it, where it is).
@@ -201,11 +231,11 @@ impl Inner {
                     self.push(&init, 0.0, media.ended)?;
                     last_map = seg.map.clone();
                 }
-                let bytes = match self.get(&seg.uri, seg.range, SEGMENT_LIMIT) {
-                    Ok((b, _)) => b,
-                    Err(Stop::Failed(e)) => {
+                let bytes = match self.segment(seg, media.ended) {
+                    Ok(b) => b,
+                    Err(Stop::Failed(e) | Stop::Gone(e)) => {
                         // A live segment can expire between the playlist
-                        // and the request: the next one.
+                        // and the request, or keep failing: the next one.
                         log::warn!("hls: segment {}: {e}; skipped", seg.sequence);
                         next = Some(seg.sequence + 1);
                         continue;
@@ -329,7 +359,7 @@ impl Stream {
         });
         // The variant, from a master playlist.
         let (bytes, at) = inner.get(url, None, PLAYLIST_LIMIT).map_err(|e| match e {
-            Stop::Failed(e) => e,
+            Stop::Failed(e) | Stop::Gone(e) => e,
             Stop::Closed => "stopped".into(),
         })?;
         let base = url::Url::parse(&at).map_err(|e| e.to_string())?;
@@ -361,7 +391,7 @@ impl Stream {
                 let r = match inner.run(media_url) {
                     Ok(()) => Ok(()),
                     Err(Stop::Closed) => return,
-                    Err(Stop::Failed(e)) => Err(e),
+                    Err(Stop::Failed(e) | Stop::Gone(e)) => Err(e),
                 };
                 inner.buf.finish(r);
             })

@@ -274,3 +274,91 @@ fn a_playlist_that_ends_ends() {
     assert_eq!(s.read(&mut buf[..1]).unwrap(), 1);
     assert_eq!(buf[0], 1);
 }
+
+/// A server answering each request with `answer(path, range, n)`, n
+/// counting the requests for that path: (status, whole body), sent
+/// in part for a Range. Its base address.
+fn serve(
+    answer: impl Fn(&str, Option<(u64, Option<u64>)>, u64) -> (u16, Vec<u8>) + Send + 'static,
+) -> String {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let mut counts: HashMap<String, u64> = HashMap::new();
+        for s in l.incoming() {
+            let Ok(mut s) = s else { return };
+            let (mut path, mut range) = (String::new(), None);
+            for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().enumerate() {
+                let Ok(line) = line else { return };
+                if line.is_empty() {
+                    break;
+                }
+                if i == 0 {
+                    path = line.split(' ').nth(1).unwrap_or("").to_string();
+                }
+                if let Some(r) = line.to_ascii_lowercase().strip_prefix("range: bytes=") {
+                    let (a, b) = r.split_once('-').unwrap_or((r, ""));
+                    range = a.trim().parse().ok().map(|a| (a, b.trim().parse().ok()));
+                }
+            }
+            let n = counts.entry(path.clone()).or_default();
+            *n += 1;
+            let (status, body) = answer(&path, range, *n);
+            let (status, body, extra) = match (status, range) {
+                (200, Some((a, b))) if !path.ends_with(".m3u8") => {
+                    let total = body.len() as u64;
+                    if a >= total {
+                        (
+                            416,
+                            Vec::new(),
+                            format!("Content-Range: bytes */{total}\r\n"),
+                        )
+                    } else {
+                        let end = b.map_or(total - 1, |b| b.min(total - 1));
+                        let part = body[a as usize..=end as usize].to_vec();
+                        (
+                            206,
+                            part,
+                            format!("Content-Range: bytes {a}-{end}/{total}\r\n"),
+                        )
+                    }
+                }
+                (s, _) => (s, body, String::new()),
+            };
+            let _ = write!(
+                s,
+                "HTTP/1.1 {status} X\r\nContent-Length: {}\r\n{extra}Connection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = s.write_all(&body);
+        }
+    });
+    base
+}
+
+#[test]
+fn a_segment_that_fails_once_is_asked_again() {
+    let base = serve(|path, _, n| {
+        if path.ends_with(".m3u8") {
+            let p = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\na.ts\n#EXTINF:2,\nb.ts\n#EXT-X-ENDLIST\n";
+            (200, p.as_bytes().to_vec())
+        } else if path.ends_with("a.ts") {
+            (200, vec![1; 1000])
+        } else if n == 1 {
+            (503, Vec::new())
+        } else {
+            (200, vec![2; 500])
+        }
+    });
+    let url = format!("{base}/vod.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = [0u8; 300];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    assert_eq!(all.len(), 1500, "b.ts is there, not skipped");
+}
