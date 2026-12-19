@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 /// Variants taller than this aren't chosen when others are offered.
-const MAX_HEIGHT: u32 = 2160;
+pub(super) const MAX_HEIGHT: u32 = 2160;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Variant {

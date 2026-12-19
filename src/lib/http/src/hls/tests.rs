@@ -361,6 +361,102 @@ fn a_live_playlist_is_joined_three_segments_and_ten_seconds_from_its_end() {
 }
 
 #[test]
+fn the_ladder_and_the_rate_move_between_variants() {
+    let v = |uri: &str, bandwidth, h, separate_audio| Variant {
+        uri: uri.into(),
+        bandwidth,
+        resolution: Some((h * 16 / 9, h)),
+        codecs: String::new(),
+        separate_audio,
+    };
+    let all = [
+        v("hd", 8_000_000, 1080, false),
+        v("sd", 1_500_000, 480, false),
+        v("8k", 80_000_000, 4320, false),
+        v("apart", 4_000_000, 720, true),
+        v("md", 4_000_000, 720, false),
+        Variant {
+            uri: "audio_only".into(),
+            bandwidth: 200_000,
+            resolution: None,
+            codecs: "mp4a.40.2".into(),
+            separate_audio: false,
+        },
+    ];
+    let l: Vec<String> = ladder(&all).into_iter().map(|v| v.uri).collect();
+    assert_eq!(l, ["sd", "md", "hd"]);
+    let bw = [1_500_000, 4_000_000, 8_000_000];
+    let seg = 2_000_000; // bytes: 16 Mb
+    let mut r = Rate::default();
+    // 16 Mb in 1 s: enough for hd.
+    assert_eq!(r.next(&bw, 2, seg, 1.0, 10.0), 2);
+    // One in 2.5 s (6.4 Mb/s) with plenty left to read: the average
+    // holds.
+    assert_eq!(r.next(&bw, 2, seg, 2.5, 10.0), 2);
+    // The same with little left: down to what it gives 1.5 times.
+    assert_eq!(r.next(&bw, 2, seg, 2.5, 3.0), 1);
+    // Slow on average: down whatever is left.
+    let mut r = Rate::default();
+    assert_eq!(r.next(&bw, 2, seg, 10.0, 30.0), 0);
+    assert_eq!(r.next(&bw, 0, seg, 20.0, 3.0), 0, "nothing below");
+    // Fast again: up one step, after four segments.
+    let mut r = Rate::default();
+    let ups: Vec<usize> = (0..4).map(|_| r.next(&bw, 0, seg, 0.5, 10.0)).collect();
+    assert_eq!(ups, [0, 0, 0, 1]);
+    // A small segment says nothing.
+    assert_eq!(Rate::default().next(&bw, 2, 1000, 10.0, 0.0), 2);
+}
+
+#[test]
+fn a_slow_variant_is_left_for_a_cheaper_one() {
+    const SEG: usize = 200 << 10;
+    let base = serve(|path, _, _| {
+        let playlist = |dir: &str| {
+            let mut p =
+                "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n".to_string();
+            for i in 0..6 {
+                p.push_str(&format!("#EXTINF:1,\n{dir}/{i}.ts\n"));
+            }
+            p + "#EXT-X-ENDLIST\n"
+        };
+        match path {
+            "/master.m3u8" => (
+                200,
+                b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080\nhi.m3u8\n\
+                  #EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=640x360\nlo.m3u8\n"
+                    .to_vec(),
+            ),
+            "/hi.m3u8" => (200, playlist("hi").into_bytes()),
+            "/lo.m3u8" => (200, playlist("lo").into_bytes()),
+            p if p.starts_with("/hi/") => {
+                // 1.6 Mb in 0.4 s: 4 Mb/s, too slow for 8.
+                std::thread::sleep(Duration::from_millis(400));
+                (200, vec![9; SEG])
+            }
+            _ => (200, vec![1; SEG]),
+        }
+    });
+    let url = format!("{base}/master.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = vec![0u8; 64 << 10];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    assert_eq!(all.len(), 6 * SEG, "each segment once, none missed");
+    let firsts: Vec<u8> = all.chunks(SEG).map(|c| c[0]).collect();
+    assert_eq!(firsts[0], 9, "the best first");
+    assert_eq!(firsts[1], 1, "then the cheaper one: {firsts:?}");
+    assert!(
+        all.chunks(SEG).all(|c| c.iter().all(|b| *b == c[0])),
+        "whole segments"
+    );
+}
+
+#[test]
 fn a_segment_that_fails_once_is_asked_again() {
     let base = serve(|path, _, n| {
         if path.ends_with(".m3u8") {
