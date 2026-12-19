@@ -106,6 +106,7 @@ impl Runner {
             sockets: sockets_dir,
             foreground: true,
             device_name: settings.get().device_name(),
+            language: matte_i18n::resolve(settings.get().language.as_deref()),
             hostname: &settings.get().hostname(),
         });
         let container = Container {

@@ -35,6 +35,11 @@ pub struct Input<'a> {
     pub device_name: &'a str,
     /// The box's hostname, made from that name: the container's too.
     pub hostname: &'a str,
+    /// The viewer's language, a BCP 47 tag ("en", "pt-BR"), as
+    /// `MATTE_LANGUAGE`, and as `LANGUAGE` (`pt_BR`) for apps that use
+    /// gettext. Asked again with `org.matte.ui.v1.GetLanguage`, which also
+    /// says when it changes.
+    pub language: &'a str,
 }
 
 /// Where in the container (decision 0037).
@@ -82,6 +87,8 @@ pub fn generate(i: &Input) -> Value {
         format!("MATTE_APP_VERSION={}", m.version),
         format!("MATTE_API_DIR={SOCKET_DIR}"),
         format!("MATTE_DEVICE_NAME={}", i.device_name),
+        format!("MATTE_LANGUAGE={}", i.language),
+        format!("LANGUAGE={}", i.language.replace('-', "_")),
         "XDG_RUNTIME_DIR=/run".into(),
         "XDG_CACHE_HOME=/cache".into(),
         "TMPDIR=/tmp".into(),

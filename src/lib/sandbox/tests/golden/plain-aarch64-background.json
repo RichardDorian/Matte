@@ -518,6 +518,8 @@
       "MATTE_APP_VERSION=1.4.2",
       "MATTE_API_DIR=/run/matte",
       "MATTE_DEVICE_NAME=Living room TV",
+      "MATTE_LANGUAGE=pt-BR",
+      "LANGUAGE=pt_BR",
       "XDG_RUNTIME_DIR=/run",
       "XDG_CACHE_HOME=/cache",
       "TMPDIR=/tmp",

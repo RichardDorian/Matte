@@ -3020,6 +3020,7 @@ dependencies = [
  "matte-app-manifest",
  "matte-app-trust",
  "matte-appstore",
+ "matte-i18n",
  "matte-ipc",
  "matte-oci",
  "matte-sandbox",

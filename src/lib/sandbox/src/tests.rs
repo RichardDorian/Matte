@@ -28,6 +28,7 @@ fn input(m: &am::Manifest) -> Input<'_> {
         board: None,
         foreground: true,
         device_name: "Living room TV",
+        language: "pt-BR",
         hostname: "living-room-tv",
     }
 }

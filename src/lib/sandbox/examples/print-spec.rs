@@ -20,6 +20,7 @@ fn main() {
         board: None,
         foreground: true,
         device_name: "Television",
+        language: "en",
         hostname: "television",
     });
     println!("{}", serde_json::to_string_pretty(&spec).unwrap());

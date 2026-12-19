@@ -54,6 +54,9 @@ pub enum Event {
     Visible(bool),
     /// The stage's size in pixels.
     Resize(u32, u32),
+    /// The viewer chose another language (a BCP 47 tag): after
+    /// [`App::language`] was asked once.
+    Language(String),
     /// An event stream ended: the system is gone.
     Closed,
     /// [`Waker::wake`] was called: another thread has work for the event
@@ -183,6 +186,7 @@ impl App {
                 ui::EventKind::Text => Event::Text(e.text),
                 ui::EventKind::Visible => Event::Visible(e.visible?),
                 ui::EventKind::Resize => Event::Resize(e.width? as u32, e.height? as u32),
+                ui::EventKind::Language => Event::Language(e.language?),
             })
         });
         Ok(App {
@@ -277,6 +281,18 @@ impl App {
 
     /// Render node path ("/dev/dri/renderD128") when the shell draws with the
     /// GPU and this app has the `gpu` permission; `None` means use CPU `memfd`.
+    /// The language the viewer chose for the box, a BCP 47 tag ("en",
+    /// "fr"): show the app's text in it if it can. From then on,
+    /// [`Event::Language`] says when it changes.
+    pub fn language(&self) -> Result<String, Error> {
+        let mut c = self
+            .ui
+            .lock()
+            .map_err(|_| CallError::Decode("poisoned".into()))?;
+        let r: Reply<ui::LanguageReply> = rpc::call(&mut c, ui::GET_LANGUAGE, &Empty {}, &[])?;
+        Ok(r.parameters.language)
+    }
+
     pub fn render_node(&self) -> Result<Option<String>, Error> {
         let mut c = self
             .ui

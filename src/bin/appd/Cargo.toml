@@ -7,6 +7,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+matte-i18n.workspace = true
 serde.workspace = true
 base64 = "0.22"
 serde_json.workspace = true

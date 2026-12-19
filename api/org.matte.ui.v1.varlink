@@ -16,15 +16,17 @@ type Event (
   #   back, play_pause, ...);
   # text: what the viewer typed in the system keyboard;
   # visible: covered or uncovered by the system (player, keyboard);
-  # resize: the stage's size in pixels changed.
-  kind: (frame, released, action, text, visible, resize),
+  # resize: the stage's size in pixels changed;
+  # language: the viewer chose another language (only after GetLanguage).
+  kind: (frame, released, action, text, visible, resize, language),
   surface: ?int,
   buffer_index: ?int,
   action: ?string,
   text: ?string,
   visible: ?bool,
   width: ?int,
-  height: ?int
+  height: ?int,
+  language: ?string
 )
 
 # A surface. width x height at most 3840x2160; smaller ones are scaled to
@@ -41,6 +43,12 @@ method AttachBuffer(surface: int, buffer_index: int, buffer_fd: int, offset: int
 # Render node path ("/dev/dri/renderD128") when the shell draws with the GPU
 # and the app has the "gpu" permission; null when the app should use memfd.
 method GetRenderNode() -> (path: ?string)
+
+# The language the viewer chose for the box, a BCP 47 tag ("en", "fr",
+# "pt-BR"): the app shows its text in it if it can. Once called, Events
+# also sends a language event when the viewer chooses another; an app that
+# never calls it gets none.
+method GetLanguage() -> (language: string)
 
 # Give the shell one GPU DMA-BUF buffer (at most 3). plane_fds are indices
 # into the call's SCM_RIGHTS fds (1 to 4 planes). Shown zero-copy as an

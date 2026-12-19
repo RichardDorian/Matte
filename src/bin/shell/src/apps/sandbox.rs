@@ -174,6 +174,9 @@ struct Streams {
     /// connections of their own, so a Start may be read first.
     audio_queued: Vec<super::sandbox_audio::News>,
     queued: Vec<AppEvent>,
+    /// The language last told the app, once it asked (GetLanguage): only
+    /// then does it get language events, which older SDKs can't read.
+    language: Option<String>,
 }
 
 pub struct Link {
@@ -286,6 +289,19 @@ impl Link {
                 send_on(&mut s.ui, &ui_event(ev))
             }
             AppEvent::FrameDone => send_on(&mut s.ui, &ui_event(ui::Event::new(ui::EventKind::Frame))),
+            // Only the language, and only to an app that asked for it.
+            AppEvent::Preferences(p) => {
+                let tag = matte_i18n::resolve(Some(&p.language));
+                match &s.language {
+                    Some(told) if told != tag => {
+                        s.language = Some(tag.to_string());
+                        let mut ev = ui::Event::new(ui::EventKind::Language);
+                        ev.language = Some(tag.to_string());
+                        send_on(&mut s.ui, &ui_event(ev))
+                    }
+                    _ => true,
+                }
+            }
             AppEvent::PlaybackProgress(p) => send_on(
                 &mut s.player,
                 &player::Event {
@@ -1153,6 +1169,16 @@ fn serve_ui(s: UnixStream, link: &Arc<Link>, generation: u64, size: (u32, u32, f
                 }
             }
         }
+        if req.method == ui::GET_LANGUAGE {
+            let language = matte_i18n::language().to_string();
+            if let Ok(mut s) = link.streams.lock() {
+                s.language = Some(language.clone());
+            }
+            if rpc::reply(&mut c, &ui::LanguageReply { language }, false, &[]).is_err() {
+                return;
+            }
+            continue;
+        }
         if req.method == ui::GET_RENDER_NODE {
             let reply = ui::RenderNodeReply {
                 path: link.render_node.clone(),
@@ -1387,6 +1413,39 @@ mod tests {
             take_stream(&link, &c, true, (0, 0, 1.0)).is_err(),
             "one Events per app"
         );
+    }
+
+    /// Language events go only to an app that asked (GetLanguage), and
+    /// only when the language changes: older SDKs can't read them.
+    #[test]
+    fn language_events_only_once_asked() {
+        use matte_ipc::app::Preferences;
+        let link = Link::new("a.b", Path::new("/nonexistent"));
+        let (a, b) = UnixStream::pair().unwrap();
+        let c = Connection::new(a);
+        take_stream(&link, &c, false, (1920, 1080, 1.0)).unwrap();
+        let mut peer = Connection::new(b);
+        let mut kind = || peer.recv().unwrap().json["parameters"]["event"].clone();
+        assert_eq!(kind()["kind"], "resize");
+        let prefs = |language: &str| {
+            AppEvent::Preferences(Preferences {
+                language: language.into(),
+                ..Default::default()
+            })
+        };
+        // Not asked: nothing.
+        assert!(link.send(&prefs(matte_i18n::PSEUDO)));
+        assert!(link.send(&AppEvent::Visible { visible: true }));
+        assert_eq!(kind()["kind"], "visible");
+        // Asked (as GetLanguage does, in English): told of a change, once.
+        link.streams.lock().unwrap().language = Some("en".into());
+        assert!(link.send(&prefs(matte_i18n::PSEUDO)));
+        assert!(link.send(&prefs(matte_i18n::PSEUDO)));
+        assert!(link.send(&AppEvent::Visible { visible: false }));
+        let event = kind();
+        assert_eq!(event["kind"], "language");
+        assert_eq!(event["language"], matte_i18n::PSEUDO);
+        assert_eq!(kind()["kind"], "visible");
     }
 
     /// A 4K screen: the shell's stage is 3840x2160 at scale 2, scale

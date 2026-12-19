@@ -6,6 +6,7 @@ pub const INTERFACE: &str = "org.matte.ui.v1";
 pub const CREATE_SURFACE: &str = "org.matte.ui.v1.CreateSurface";
 pub const ATTACH_BUFFER: &str = "org.matte.ui.v1.AttachBuffer";
 pub const GET_RENDER_NODE: &str = "org.matte.ui.v1.GetRenderNode";
+pub const GET_LANGUAGE: &str = "org.matte.ui.v1.GetLanguage";
 pub const ATTACH_DMABUF: &str = "org.matte.ui.v1.AttachDmabuf";
 pub const COMMIT: &str = "org.matte.ui.v1.Commit";
 pub const REQUEST_TEXT: &str = "org.matte.ui.v1.RequestText";
@@ -74,6 +75,12 @@ pub struct RenderNodeReply {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct LanguageReply {
+    pub language: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AttachDmabuf {
     pub surface: i64,
     pub buffer_index: i64,
@@ -128,6 +135,8 @@ pub enum EventKind {
     Text,
     Visible,
     Resize,
+    /// Only to an app that called GetLanguage: older SDKs don't know it.
+    Language,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -148,6 +157,8 @@ pub struct Event {
     pub width: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 impl Event {
@@ -161,6 +172,7 @@ impl Event {
             visible: None,
             width: None,
             height: None,
+            language: None,
         }
     }
 }

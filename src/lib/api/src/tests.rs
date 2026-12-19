@@ -469,6 +469,7 @@ fn ui_matches_its_idl() {
         visible: Some(true),
         width: Some(1),
         height: Some(1),
+        language: Some("fr".into()),
     };
     assert_eq!(keys(&ev), set(i.type_fields("Event").unwrap()));
     check_method(&i, EVENTS, &Empty {}, &EventReply { event: ev });
@@ -494,6 +495,14 @@ fn ui_matches_its_idl() {
     );
     check_method(
         &i,
+        GET_LANGUAGE,
+        &Empty {},
+        &LanguageReply {
+            language: "fr".into(),
+        },
+    );
+    check_method(
+        &i,
         ATTACH_DMABUF,
         &AttachDmabuf {
             surface: 1,
@@ -508,7 +517,7 @@ fn ui_matches_its_idl() {
         },
         &Empty {},
     );
-    assert_eq!(i.methods.len(), 7);
+    assert_eq!(i.methods.len(), 8);
 }
 
 #[test]
