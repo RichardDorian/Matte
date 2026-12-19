@@ -37,6 +37,18 @@ pub struct Segment {
     /// range.
     pub map: Option<(String, Option<(u64, u64)>)>,
     pub discontinuity: bool,
+    /// What `EXTINF` says after its duration: "live" for Twitch's own
+    /// segments, something else for the ads it splices in.
+    pub title: String,
+}
+
+impl Segment {
+    /// One of the ads Twitch splices into a channel: its own
+    /// initialisation section and times, which the stream the channel is
+    /// read as can't take in.
+    pub fn is_twitch_ad(&self, media: &Media) -> bool {
+        media.twitch && !self.title.is_empty() && self.title != "live"
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -47,6 +59,8 @@ pub struct Media {
     pub ended: bool,
     /// `EXT-X-PLAYLIST-TYPE:EVENT`: segments are only added at its end.
     pub event: bool,
+    /// One of Twitch's, which has tags of its own.
+    pub twitch: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -120,6 +134,7 @@ pub fn parse(text: &str, base: &url::Url) -> Result<Playlist, String> {
     let mut media = Media::default();
     let mut sequence = 0u64;
     let mut duration = 0.0;
+    let mut title = String::new();
     let mut range = None;
     let mut last_end = 0u64;
     let mut key: Option<Key> = None;
@@ -146,13 +161,9 @@ pub fn parse(text: &str, base: &url::Url) -> Result<Playlist, String> {
                 "EXT-X-MEDIA-SEQUENCE" => sequence = value.trim().parse().unwrap_or(0),
                 "EXTINF" => {
                     is_media = true;
-                    duration = value
-                        .split(',')
-                        .next()
-                        .unwrap_or("0")
-                        .trim()
-                        .parse()
-                        .unwrap_or(0.0);
+                    let (d, t) = value.split_once(',').unwrap_or((value, ""));
+                    duration = d.trim().parse().unwrap_or(0.0);
+                    title = t.trim().to_string();
                 }
                 "EXT-X-BYTERANGE" => range = byterange(value, last_end),
                 "EXT-X-KEY" => {
@@ -176,6 +187,8 @@ pub fn parse(text: &str, base: &url::Url) -> Result<Playlist, String> {
                 "EXT-X-DISCONTINUITY" => discontinuity = true,
                 "EXT-X-ENDLIST" => media.ended = true,
                 "EXT-X-PLAYLIST-TYPE" => media.event = value.trim() == "EVENT",
+                "EXT-X-DATERANGE" if value.contains("CLASS=\"twitch-") => media.twitch = true,
+                n if n.starts_with("EXT-X-TWITCH-") => media.twitch = true,
                 _ => {}
             }
             continue;
@@ -208,6 +221,7 @@ pub fn parse(text: &str, base: &url::Url) -> Result<Playlist, String> {
             key: key.clone(),
             map: map.clone(),
             discontinuity: std::mem::take(&mut discontinuity),
+            title: std::mem::take(&mut title),
         });
         sequence += 1;
     }

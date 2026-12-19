@@ -60,6 +60,11 @@ fn a_media_playlist_with_keys_ranges_and_an_end() {
     assert_eq!(s[1].range, Some((1000, 0)));
     assert_eq!(s[2].range, Some((500, 1000)), "after the last range");
     assert!(s[2].discontinuity && !s[1].discontinuity);
+    assert_eq!((s[1].title.as_str(), s[2].title.as_str()), ("title", ""));
+    assert!(
+        !m.twitch && !s[1].is_twitch_ad(&m),
+        "a title isn't an ad but on Twitch"
+    );
     assert_eq!(s[3].key, None);
     assert_eq!(s[3].uri, "http://h/abs/s103.ts");
     assert!(is_playlist(b"\xEF\xBB\xBF  #EXTM3U\n"));
@@ -348,6 +353,7 @@ fn a_live_playlist_is_joined_three_segments_and_ten_seconds_from_its_end() {
                 key: None,
                 map: None,
                 discontinuity: false,
+                title: String::new(),
             })
             .collect()
     };
@@ -453,6 +459,165 @@ fn a_slow_variant_is_left_for_a_cheaper_one() {
     assert!(
         all.chunks(SEG).all(|c| c.iter().all(|b| *b == c[0])),
         "whole segments"
+    );
+}
+
+/// What a fragmented MP4 ladder sends, hi slow from its `slow_from`th
+/// segment on: the first byte of each piece read into the stream
+/// (initialisation sections 7 and 8, segments 9 and 1).
+fn mp4_ladder(slow_from: usize) -> Vec<u8> {
+    const SEG: usize = 200 << 10;
+    let base = serve(move |path, _, _| {
+        let playlist = |dir: &str| {
+            let mut p = format!(
+                "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-MAP:URI=\"{dir}/init.mp4\"\n"
+            );
+            for i in 0..6 {
+                p.push_str(&format!("#EXTINF:1,\n{dir}/{i}.m4s\n"));
+            }
+            p + "#EXT-X-ENDLIST\n"
+        };
+        match path {
+            "/master.m3u8" => (
+                200,
+                b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080\nhi.m3u8\n\
+                  #EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=640x360\nlo.m3u8\n"
+                    .to_vec(),
+            ),
+            "/hi.m3u8" => (200, playlist("hi").into_bytes()),
+            "/lo.m3u8" => (200, playlist("lo").into_bytes()),
+            "/hi/init.mp4" => (200, vec![7; 100]),
+            "/lo/init.mp4" => (200, vec![8; 100]),
+            p if p.starts_with("/hi/") => {
+                let n: usize = p[4..].trim_end_matches(".m4s").parse().unwrap();
+                if n >= slow_from {
+                    std::thread::sleep(Duration::from_millis(400));
+                }
+                (200, vec![9; SEG])
+            }
+            _ => (200, vec![1; SEG]),
+        }
+    });
+    let url = format!("{base}/master.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = vec![0u8; 64 << 10];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    let mut firsts = vec![all[0]];
+    let mut at = 100;
+    while at < all.len() {
+        firsts.push(all[at]);
+        at += SEG;
+    }
+    firsts
+}
+
+#[test]
+fn fragmented_mp4_changes_variant_only_before_it_is_read() {
+    assert_eq!(
+        mp4_ladder(0),
+        [8, 1, 1, 1, 1, 1, 1],
+        "the cheaper one from the start"
+    );
+    assert_eq!(
+        mp4_ladder(2),
+        [7, 9, 9, 9, 9, 9, 9],
+        "then kept: another initialisation can't follow"
+    );
+}
+
+#[test]
+fn twitch_ads_are_left_out_and_the_channel_goes_on() {
+    const SEG: usize = 200 << 10;
+    let asked = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let log = asked.clone();
+    let base = serve(move |path, _, _| {
+        log.lock().unwrap().push(path.to_string());
+        let playlist = |dir: &str| {
+            let mut p = "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n\
+                #EXT-X-TWITCH-ELAPSED-SECS:10.000\n"
+                .to_string();
+            for i in 0..6 {
+                let title = if (1..4).contains(&i) {
+                    "Amazon|1234"
+                } else {
+                    "live"
+                };
+                if i == 1 || i == 4 {
+                    p.push_str("#EXT-X-DISCONTINUITY\n");
+                }
+                p.push_str(&format!("#EXTINF:1,{title}\n{dir}/{i}.ts\n"));
+            }
+            p + "#EXT-X-ENDLIST\n"
+        };
+        match path {
+            "/master.m3u8" => (
+                200,
+                b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080\nhi.m3u8\n\
+                  #EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=640x360\nlo.m3u8\n"
+                    .to_vec(),
+            ),
+            "/hi.m3u8" => (200, playlist("hi").into_bytes()),
+            "/lo.m3u8" => (200, playlist("lo").into_bytes()),
+            p if p.starts_with("/hi/") => (200, vec![9; SEG]),
+            _ => (200, vec![1; SEG]),
+        }
+    });
+    let url = format!("{base}/master.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = vec![0u8; 64 << 10];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    let firsts: Vec<u8> = all.chunks(SEG).map(|c| c[0]).collect();
+    assert_eq!(firsts, [9; 3], "the channel's three, the best all along");
+    let asked = asked.lock().unwrap();
+    assert!(
+        !asked
+            .iter()
+            .any(|p| ["/hi/1.ts", "/hi/2.ts", "/hi/3.ts"].contains(&p.as_str())),
+        "{asked:?}"
+    );
+}
+
+#[test]
+fn an_initialisation_section_that_fails_once_is_asked_again() {
+    let base = serve(|path, _, n| {
+        if path.ends_with(".m3u8") {
+            let p = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MAP:URI=\"init.mp4\"\n\
+                     #EXTINF:2,\na.m4s\n#EXT-X-ENDLIST\n";
+            (200, p.as_bytes().to_vec())
+        } else if path.ends_with("init.mp4") && n == 1 {
+            (503, Vec::new())
+        } else if path.ends_with("init.mp4") {
+            (200, vec![7; 100])
+        } else {
+            (200, vec![1; 1000])
+        }
+    });
+    let url = format!("{base}/vod.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = [0u8; 300];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    assert_eq!(
+        (all.len(), all[0]),
+        (1100, 7),
+        "the section, then the segment"
     );
 }
 

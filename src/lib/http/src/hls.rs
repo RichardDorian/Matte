@@ -212,6 +212,13 @@ impl Inner {
         let mut last_map: Option<(String, Option<(u64, u64)>)> = None;
         let mut last_progress = Instant::now();
         let mut failures = 0u32;
+        let mut retime = crate::ts::Retime::default();
+        let mut retime_mp4 = crate::mp4::Retime::default();
+        let mut in_ad = false;
+        // Fragmented MP4 read into the stream: each variant has its own
+        // initialisation section, and the stream can't take in another.
+        let mut read_mp4 = false;
+        let mut kept_mp4 = false;
         loop {
             if self.closed() {
                 return Err(Stop::Closed);
@@ -251,14 +258,38 @@ impl Inner {
             let mut got_new = false;
             let mut switched = false;
             for seg in segs.iter().filter(|s| s.sequence >= start) {
+                if seg.is_twitch_ad(&media) {
+                    if !in_ad {
+                        log::info!("hls: a Twitch ad from segment {}: left out, the channel goes on after it", seg.sequence);
+                        in_ad = true;
+                    }
+                    retime.gap();
+                    retime_mp4.gap();
+                    next = Some(seg.sequence + 1);
+                    last_progress = Instant::now();
+                    got_new = true;
+                    continue;
+                }
+                in_ad = false;
                 if seg.discontinuity && next.is_some() {
                     log::info!("hls: a discontinuity at segment {}", seg.sequence);
                 }
+                let mut init = None;
                 if seg.map.is_some() && seg.map != last_map {
                     let (u, r) = seg.map.clone().unwrap();
-                    let (init, _) = self.get(&u, r, SEGMENT_LIMIT)?;
-                    self.push(&init, 0.0, media.ended)?;
-                    last_map = seg.map.clone();
+                    let (b, _) = match self.get(&u, r, SEGMENT_LIMIT) {
+                        Ok(b) => b,
+                        // Asked again with the playlist, as a segment is.
+                        Err(Stop::Failed(e) | Stop::Gone(e))
+                            if last_progress.elapsed() < GIVE_UP =>
+                        {
+                            log::warn!("hls: the initialisation section: {e}; again");
+                            break;
+                        }
+                        Err(e) => return Err(e),
+                    };
+                    retime_mp4.init(&b);
+                    init = Some(b);
                 }
                 let fetch = Instant::now();
                 let bytes = match self.segment(seg, media.ended) {
@@ -274,19 +305,53 @@ impl Inner {
                 };
                 let bytes = self.decrypt(&mut keys, seg, bytes)?;
                 let secs = fetch.elapsed().as_secs_f64();
+                let ahead = self.buf.ahead_ms() / 1000.0;
+                let then = rate.next(&bandwidths, at, bytes.len(), secs, ahead);
+                let mp4 = seg.map.is_some();
+                let size = bytes.len();
+                let switch = |at: usize| {
+                    log::info!(
+                        "hls: {} b/s from now on, {} b/s before ({size} bytes in {secs:.2} s)",
+                        bandwidths[then],
+                        bandwidths[at]
+                    );
+                };
+                if then != at && mp4 && !read_mp4 {
+                    // Nothing of this variant in the stream yet: the other
+                    // one is read from this segment on.
+                    switch(at);
+                    at = then;
+                    url = ladder[at].uri.clone();
+                    switched = true;
+                    break;
+                }
+                if let Some(b) = init {
+                    self.push(&b, 0.0, media.ended)?;
+                    last_map = seg.map.clone();
+                }
+                let mut bytes = bytes;
+                let discontinuity = seg.discontinuity && next.is_some();
+                match seg.map {
+                    None => retime.segment(&mut bytes, discontinuity, seg.duration),
+                    Some(_) => retime_mp4.segment(&mut bytes, discontinuity, seg.duration),
+                }
                 self.push(&bytes, seg.duration, media.ended)?;
                 next = Some(seg.sequence + 1);
                 last_progress = Instant::now();
                 got_new = true;
-                let ahead = self.buf.ahead_ms() / 1000.0;
-                let then = rate.next(&bandwidths, at, bytes.len(), secs, ahead);
+                if mp4 {
+                    read_mp4 = true;
+                    if then != at && !kept_mp4 {
+                        log::info!(
+                            "hls: fragmented MP4, an initialisation section for each variant: stays at {} b/s",
+                            bandwidths[at]
+                        );
+                        kept_mp4 = true;
+                    }
+                    continue;
+                }
                 if then != at {
-                    log::info!(
-                        "hls: {} b/s from now on, {} b/s before ({} bytes in {secs:.2} s)",
-                        bandwidths[then],
-                        bandwidths[at],
-                        bytes.len()
-                    );
+                    switch(at);
                     at = then;
                     url = ladder[at].uri.clone();
                     // Its own playlist, from the same segment on.
