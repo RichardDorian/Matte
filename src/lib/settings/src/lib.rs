@@ -16,6 +16,7 @@ pub mod zones;
 
 pub use errors::{error_details, failure, reason_or, why};
 
+use matte_i18n::tr;
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -36,11 +37,11 @@ pub enum FrameRateMatching {
 }
 
 impl FrameRateMatching {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Always => "Always",
-            Self::SeamlessOnly => "Seamless only",
-            Self::Off => "Off",
+            Self::Always => tr!("Always"),
+            Self::SeamlessOnly => tr!("Seamless only"),
+            Self::Off => tr!("Off"),
         }
     }
 
@@ -63,10 +64,10 @@ pub enum HdrMode {
 }
 
 impl HdrMode {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Auto => "Auto",
-            Self::Off => "Off",
+            Self::Auto => tr!("Auto"),
+            Self::Off => tr!("Off"),
         }
     }
     pub fn next(self) -> Self {
@@ -96,12 +97,12 @@ pub enum ToneMapping {
 impl ToneMapping {
     pub const ALL: [Self; 4] = [Self::Natural, Self::Bright, Self::Filmic, Self::Reference];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Natural => "Natural",
-            Self::Bright => "Bright",
-            Self::Filmic => "Filmic",
-            Self::Reference => "Reference",
+            Self::Natural => tr!("Natural"),
+            Self::Bright => tr!("Bright"),
+            Self::Filmic => tr!("Filmic"),
+            Self::Reference => tr!("Reference"),
         }
     }
 }
@@ -119,11 +120,11 @@ pub enum SurroundMode {
 }
 
 impl SurroundMode {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Auto => "Auto",
-            Self::Pcm => "Decode to PCM",
-            Self::Stereo => "Stereo",
+            Self::Auto => tr!("Auto"),
+            Self::Pcm => tr!("Decode to PCM"),
+            Self::Stereo => tr!("Stereo"),
         }
     }
 }
@@ -224,11 +225,11 @@ pub enum KeyboardLayout {
 impl KeyboardLayout {
     pub const ALL: [Self; 3] = [Self::Us, Self::French, Self::German];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Us => "US (QWERTY)",
-            Self::French => "French (AZERTY)",
-            Self::German => "German (QWERTZ)",
+            Self::Us => tr!("US (QWERTY)"),
+            Self::French => tr!("French (AZERTY)"),
+            Self::German => tr!("German (QWERTZ)"),
         }
     }
 }
@@ -250,11 +251,11 @@ pub enum PowerButton {
 impl PowerButton {
     pub const ALL: [Self; 3] = [Self::Sleep, Self::PowerOff, Self::Menu];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Sleep => "Sleep",
-            Self::PowerOff => "Power off",
-            Self::Menu => "Show menu",
+            Self::Sleep => tr!("Sleep"),
+            Self::PowerOff => tr!("Power off"),
+            Self::Menu => tr!("Show menu"),
         }
     }
 }
@@ -274,12 +275,12 @@ pub enum SubtitleSize {
 impl SubtitleSize {
     pub const ALL: [Self; 4] = [Self::Small, Self::Default, Self::Large, Self::ExtraLarge];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Small => "Small",
-            Self::Default => "Default",
-            Self::Large => "Large",
-            Self::ExtraLarge => "Extra large",
+            Self::Small => tr!("Small"),
+            Self::Default => tr!("Default"),
+            Self::Large => tr!("Large"),
+            Self::ExtraLarge => tr!("Extra large"),
         }
     }
 
@@ -307,12 +308,12 @@ pub enum SubtitleColour {
 impl SubtitleColour {
     pub const ALL: [Self; 4] = [Self::White, Self::Yellow, Self::Cyan, Self::Green];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::White => "White",
-            Self::Yellow => "Yellow",
-            Self::Cyan => "Cyan",
-            Self::Green => "Green",
+            Self::White => tr!("White"),
+            Self::Yellow => tr!("Yellow"),
+            Self::Cyan => tr!("Cyan"),
+            Self::Green => tr!("Green"),
         }
     }
 
@@ -350,12 +351,12 @@ impl SubtitleBackground {
         Self::Black,
     ];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Outline => "Outline",
-            Self::Shadow => "Drop shadow",
-            Self::SemiTransparent => "Semi-transparent box",
-            Self::Black => "Black box",
+            Self::Outline => tr!("Outline"),
+            Self::Shadow => tr!("Drop shadow"),
+            Self::SemiTransparent => tr!("Semi-transparent box"),
+            Self::Black => tr!("Black box"),
         }
     }
 }
@@ -378,12 +379,12 @@ pub enum SubtitleHdrBrightness {
 impl SubtitleHdrBrightness {
     pub const ALL: [Self; 4] = [Self::Dim, Self::SlightlyDim, Self::Default, Self::Bright];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Dim => "Dim",
-            Self::SlightlyDim => "Slightly dim",
-            Self::Default => "Default",
-            Self::Bright => "Bright",
+            Self::Dim => tr!("Dim"),
+            Self::SlightlyDim => tr!("Slightly dim"),
+            Self::Default => tr!("Default"),
+            Self::Bright => tr!("Bright"),
         }
     }
 
@@ -418,11 +419,11 @@ pub enum SoftwareDecoding {
 impl SoftwareDecoding {
     pub const ALL: [Self; 3] = [Self::Allowed, Self::Partial, Self::Disallowed];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Self::Allowed => "Allowed",
-            Self::Partial => "Partially allowed",
-            Self::Disallowed => "Disallowed",
+            Self::Allowed => tr!("Allowed"),
+            Self::Partial => tr!("Partially allowed"),
+            Self::Disallowed => tr!("Disallowed"),
         }
     }
 }
@@ -1144,7 +1145,7 @@ pub fn parse_dns_servers(s: &str) -> Result<Vec<std::net::IpAddr>, String> {
     for item in s.split([',', ' ']).filter(|i| !i.is_empty()) {
         let ip: std::net::IpAddr = item
             .parse()
-            .map_err(|_| format!("{item} isn't an IPv4 or IPv6 address"))?;
+            .map_err(|_| tr!("{} isn't an IPv4 or IPv6 address", item))?;
         let usable = match ip {
             std::net::IpAddr::V4(a) => {
                 !(a.is_unspecified() || a.is_broadcast() || a.is_multicast())
@@ -1152,14 +1153,14 @@ pub fn parse_dns_servers(s: &str) -> Result<Vec<std::net::IpAddr>, String> {
             std::net::IpAddr::V6(a) => !(a.is_unspecified() || a.is_multicast()),
         };
         if !usable || ip.is_loopback() {
-            return Err(format!("{item} can't be a DNS server"));
+            return Err(tr!("{} can't be a DNS server", item));
         }
         if !out.contains(&ip) {
             out.push(ip);
         }
     }
     if out.len() > MAX_DNS_SERVERS {
-        return Err(format!("At most {MAX_DNS_SERVERS} DNS servers"));
+        return Err(tr!("At most {} DNS servers", MAX_DNS_SERVERS));
     }
     Ok(out)
 }

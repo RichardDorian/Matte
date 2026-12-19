@@ -1,15 +1,16 @@
 //! Names the UI gives audio devices and formats: Settings, its
 //! Diagnostics, Quick settings and the player's information panel.
 
+use matte_i18n::{tr, trn};
 use matte_ipc::OutputKind;
 
 /// What kind of output a device is.
-pub fn output_kind(k: OutputKind) -> &'static str {
+pub fn output_kind(k: OutputKind) -> String {
     match k {
-        OutputKind::Hdmi => "HDMI",
-        OutputKind::Usb => "USB",
-        OutputKind::Analog => "Headphone jack / speakers",
-        OutputKind::Bluetooth => "Bluetooth",
+        OutputKind::Hdmi => "HDMI".into(),
+        OutputKind::Usb => "USB".into(),
+        OutputKind::Analog => tr!("Headphone jack / speakers"),
+        OutputKind::Bluetooth => "Bluetooth".into(),
     }
 }
 
@@ -42,37 +43,39 @@ pub fn rate(r: u32) -> String {
     if r.is_multiple_of(1000) {
         format!("{} kHz", r / 1000)
     } else {
-        format!("{:.1} kHz", r as f64 / 1000.0)
+        format!("{} kHz", matte_i18n::decimal(r as f64 / 1000.0, 1))
     }
 }
 
 /// A PCM channel count as a speaker layout: "Stereo", "5.1", "7.1".
 pub fn channels(c: u32) -> String {
     match c {
-        1 => "Mono".into(),
-        2 => "Stereo".into(),
+        1 => tr!("Mono"),
+        2 => tr!("Stereo"),
         6 => "5.1".into(),
         8 => "7.1".into(),
-        c => format!("{c} channels"),
+        c => trn!("{n} channel" | "{n} channels" % c),
     }
 }
 
 /// A size as drives are sold, in decimal units: "734 MB", "1.5 GB".
 pub fn size(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["bytes", "KB", "MB", "GB", "TB"];
+    // French writes octets: Ko, Mo, Go.
+    let units = [String::new(), tr!("KB"), tr!("MB"), tr!("GB"), tr!("TB")];
     if bytes < 1000 {
-        return format!("{bytes} bytes");
+        return trn!("{n} byte" | "{n} bytes" % bytes);
     }
     let mut v = bytes as f64;
     let mut u = 0;
-    while v >= 1000.0 && u < UNITS.len() - 1 {
+    while v >= 1000.0 && u < units.len() - 1 {
         v /= 1000.0;
         u += 1;
     }
-    if v >= 100.0 {
-        format!("{:.0} {}", v, UNITS[u])
+    // No decimal from 100 on, nor a ".0".
+    if v >= 100.0 || (v * 10.0).round() % 10.0 == 0.0 {
+        format!("{:.0} {}", v, units[u])
     } else {
-        format!("{:.1} {}", v, UNITS[u]).replace(".0 ", " ")
+        format!("{} {}", matte_i18n::decimal(v, 1), units[u])
     }
 }
 

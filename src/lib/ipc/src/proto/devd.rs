@@ -97,11 +97,11 @@ impl BatteryLevel {
     pub fn label(self) -> String {
         match self {
             BatteryLevel::Percent(p) => format!("{p}%"),
-            BatteryLevel::Critical => "Very low".into(),
-            BatteryLevel::Low => "Low".into(),
-            BatteryLevel::Normal => "Medium".into(),
-            BatteryLevel::High => "High".into(),
-            BatteryLevel::Full => "Full".into(),
+            BatteryLevel::Critical => matte_i18n::tr!("Battery" => "Very low"),
+            BatteryLevel::Low => matte_i18n::tr!("Battery" => "Low"),
+            BatteryLevel::Normal => matte_i18n::tr!("Battery" => "Medium"),
+            BatteryLevel::High => matte_i18n::tr!("Battery" => "High"),
+            BatteryLevel::Full => matte_i18n::tr!("Battery" => "Full"),
         }
     }
 }

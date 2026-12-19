@@ -5,3 +5,357 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "Very low"
+msgstr ""
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "Low"
+msgstr ""
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "Medium"
+msgstr ""
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "High"
+msgstr ""
+
+#: src/lib/ipc/src/proto/devd.rs
+msgctxt "Battery"
+msgid "Full"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "English"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "French"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "German"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Spanish"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Italian"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Portuguese"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Dutch"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Swedish"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Norwegian"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Danish"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Finnish"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Polish"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Czech"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Hungarian"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Romanian"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Greek"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Turkish"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Russian"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Ukrainian"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Arabic"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Hebrew"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Hindi"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Thai"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Vietnamese"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Indonesian"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Japanese"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Korean"
+msgstr ""
+
+#: src/lib/media/src/lang.rs
+msgid "Chinese"
+msgstr ""
+
+#: src/lib/settings/src/batteries.rs
+msgid "{} · battery {}"
+msgstr ""
+
+#: src/lib/settings/src/batteries.rs
+msgid "{}: battery almost empty ({}%). Charge it soon."
+msgstr ""
+
+#: src/lib/settings/src/batteries.rs
+msgid "{}: battery almost empty. Charge it soon."
+msgstr ""
+
+#: src/lib/settings/src/batteries.rs
+msgid "{}: battery low ({}%)"
+msgstr ""
+
+#: src/lib/settings/src/batteries.rs
+msgid "{}: battery low"
+msgstr ""
+
+#: src/lib/settings/src/errors.rs
+msgid "{}: {}"
+msgstr ""
+
+#: src/lib/settings/src/errors.rs
+msgid " ({})"
+msgstr ""
+
+#: src/lib/settings/src/labels.rs
+msgid "Headphone jack / speakers"
+msgstr ""
+
+#: src/lib/settings/src/labels.rs
+msgid "Mono"
+msgstr ""
+
+#: src/lib/settings/src/labels.rs
+#: src/lib/settings/src/lib.rs
+msgid "Stereo"
+msgstr ""
+
+#: src/lib/settings/src/labels.rs
+msgid "{n} channel"
+msgid_plural "{n} channels"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/lib/settings/src/labels.rs
+msgid "KB"
+msgstr ""
+
+#: src/lib/settings/src/labels.rs
+msgid "MB"
+msgstr ""
+
+#: src/lib/settings/src/labels.rs
+msgid "GB"
+msgstr ""
+
+#: src/lib/settings/src/labels.rs
+msgid "TB"
+msgstr ""
+
+#: src/lib/settings/src/labels.rs
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Always"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Seamless only"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Off"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Auto"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Natural"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Bright"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Filmic"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Reference"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Decode to PCM"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "US (QWERTY)"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "French (AZERTY)"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "German (QWERTZ)"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Sleep"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Power off"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Show menu"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Small"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Default"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Large"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Extra large"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "White"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Yellow"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Cyan"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Green"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Outline"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Drop shadow"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Semi-transparent box"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Black box"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Dim"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Slightly dim"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Allowed"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Partially allowed"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Disallowed"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "{} isn't an IPv4 or IPv6 address"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "{} can't be a DNS server"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "At most {} DNS servers"
+msgstr ""
+
+#: src/lib/settings/src/outputs.rs
+msgid "Not connected, and Bluetooth is off."
+msgstr ""
+
+#: src/lib/settings/src/outputs.rs
+msgid "Not paired any more. Pair it again in Remotes & devices."
+msgstr ""

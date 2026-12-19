@@ -2,37 +2,37 @@
 //! codes, two letters ("fr") or three ("fre", "fra"). One key per language
 //! to compare them, and a name to show.
 
-/// (ISO 639-1, ISO 639-2 codes, English name), the languages films and
+/// (ISO 639-1, ISO 639-2 codes, English name, translated where shown), the languages films and
 /// series commonly carry.
 const LANGUAGES: &[(&str, &[&str], &str)] = &[
-    ("en", &["eng"], "English"),
-    ("fr", &["fre", "fra"], "French"),
-    ("de", &["ger", "deu"], "German"),
-    ("es", &["spa"], "Spanish"),
-    ("it", &["ita"], "Italian"),
-    ("pt", &["por"], "Portuguese"),
-    ("nl", &["dut", "nld"], "Dutch"),
-    ("sv", &["swe"], "Swedish"),
-    ("no", &["nor", "nob", "nno"], "Norwegian"),
-    ("da", &["dan"], "Danish"),
-    ("fi", &["fin"], "Finnish"),
-    ("pl", &["pol"], "Polish"),
-    ("cs", &["cze", "ces"], "Czech"),
-    ("hu", &["hun"], "Hungarian"),
-    ("ro", &["rum", "ron"], "Romanian"),
-    ("el", &["gre", "ell"], "Greek"),
-    ("tr", &["tur"], "Turkish"),
-    ("ru", &["rus"], "Russian"),
-    ("uk", &["ukr"], "Ukrainian"),
-    ("ar", &["ara"], "Arabic"),
-    ("he", &["heb"], "Hebrew"),
-    ("hi", &["hin"], "Hindi"),
-    ("th", &["tha"], "Thai"),
-    ("vi", &["vie"], "Vietnamese"),
-    ("id", &["ind"], "Indonesian"),
-    ("ja", &["jpn"], "Japanese"),
-    ("ko", &["kor"], "Korean"),
-    ("zh", &["chi", "zho"], "Chinese"),
+    ("en", &["eng"], matte_i18n::tr_noop!("English")),
+    ("fr", &["fre", "fra"], matte_i18n::tr_noop!("French")),
+    ("de", &["ger", "deu"], matte_i18n::tr_noop!("German")),
+    ("es", &["spa"], matte_i18n::tr_noop!("Spanish")),
+    ("it", &["ita"], matte_i18n::tr_noop!("Italian")),
+    ("pt", &["por"], matte_i18n::tr_noop!("Portuguese")),
+    ("nl", &["dut", "nld"], matte_i18n::tr_noop!("Dutch")),
+    ("sv", &["swe"], matte_i18n::tr_noop!("Swedish")),
+    ("no", &["nor", "nob", "nno"], matte_i18n::tr_noop!("Norwegian")),
+    ("da", &["dan"], matte_i18n::tr_noop!("Danish")),
+    ("fi", &["fin"], matte_i18n::tr_noop!("Finnish")),
+    ("pl", &["pol"], matte_i18n::tr_noop!("Polish")),
+    ("cs", &["cze", "ces"], matte_i18n::tr_noop!("Czech")),
+    ("hu", &["hun"], matte_i18n::tr_noop!("Hungarian")),
+    ("ro", &["rum", "ron"], matte_i18n::tr_noop!("Romanian")),
+    ("el", &["gre", "ell"], matte_i18n::tr_noop!("Greek")),
+    ("tr", &["tur"], matte_i18n::tr_noop!("Turkish")),
+    ("ru", &["rus"], matte_i18n::tr_noop!("Russian")),
+    ("uk", &["ukr"], matte_i18n::tr_noop!("Ukrainian")),
+    ("ar", &["ara"], matte_i18n::tr_noop!("Arabic")),
+    ("he", &["heb"], matte_i18n::tr_noop!("Hebrew")),
+    ("hi", &["hin"], matte_i18n::tr_noop!("Hindi")),
+    ("th", &["tha"], matte_i18n::tr_noop!("Thai")),
+    ("vi", &["vie"], matte_i18n::tr_noop!("Vietnamese")),
+    ("id", &["ind"], matte_i18n::tr_noop!("Indonesian")),
+    ("ja", &["jpn"], matte_i18n::tr_noop!("Japanese")),
+    ("ko", &["kor"], matte_i18n::tr_noop!("Korean")),
+    ("zh", &["chi", "zho"], matte_i18n::tr_noop!("Chinese")),
 ];
 
 fn find(code: &str) -> Option<&'static (&'static str, &'static [&'static str], &'static str)> {
@@ -68,7 +68,7 @@ pub fn name(code: &str) -> Option<String> {
     }
     Some(
         find(c)
-            .map(|l| l.2.to_string())
+            .map(|l| matte_i18n::translate("", l.2, &[]))
             .unwrap_or_else(|| c.to_ascii_uppercase()),
     )
 }

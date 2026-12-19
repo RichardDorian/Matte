@@ -1,6 +1,7 @@
 //! The audio devices the viewer can pick, as Quick settings and Settings >
 //! Sound list them.
 
+use matte_i18n::tr;
 use crate::Settings;
 use matte_ipc::{AudioOutput, AudioStatus, BtStatus};
 
@@ -74,12 +75,12 @@ pub fn bt_connectable(s: &Settings, bt: Option<&BtStatus>, id: &str) -> Option<R
                 .and_then(|b| b.adapter.as_ref())
                 .is_some_and(|a| a.powered)
         {
-            Err("Not connected, and Bluetooth is off.".into())
+            Err(tr!("Not connected, and Bluetooth is off."))
         } else if !bt
             .and_then(|b| b.devices.iter().find(|d| d.address == address))
             .is_some_and(|d| d.paired)
         {
-            Err("Not paired any more. Pair it again in Remotes & devices.".into())
+            Err(tr!("Not paired any more. Pair it again in Remotes & devices."))
         } else {
             Ok(())
         },

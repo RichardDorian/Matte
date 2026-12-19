@@ -1,6 +1,7 @@
 //! The batteries of connected devices, as Quick settings, Home and Settings
 //! show them, and when to say one is running low (decision 0036).
 
+use matte_i18n::tr;
 use std::collections::{HashMap, HashSet};
 use matte_ipc::{Battery, BatteryLevel, BtDeviceKind, BtStatus};
 
@@ -117,7 +118,7 @@ impl Watch {
                 self.warned.insert(b.id.clone(), keep);
             }
             if new {
-                news.push(News::Level(format!(
+                news.push(News::Level(tr!(
                     "{} · battery {}",
                     b.name,
                     level.label().to_lowercase()
@@ -129,14 +130,14 @@ impl Watch {
 }
 
 fn warning(b: &Battery, level: BatteryLevel, severity: u8) -> String {
-    let percent = match level {
-        BatteryLevel::Percent(p) => format!(" ({p}%)"),
-        _ => String::new(),
-    };
-    if severity == 2 {
-        format!("{}: battery almost empty{percent}. Charge it soon.", b.name)
-    } else {
-        format!("{}: battery low{percent}", b.name)
+    // Whole sentences, each: a translation may order them differently.
+    match (severity, level) {
+        (2, BatteryLevel::Percent(p)) => {
+            tr!("{}: battery almost empty ({}%). Charge it soon.", b.name, p)
+        }
+        (2, _) => tr!("{}: battery almost empty. Charge it soon.", b.name),
+        (_, BatteryLevel::Percent(p)) => tr!("{}: battery low ({}%)", b.name, p),
+        _ => tr!("{}: battery low", b.name),
     }
 }
 

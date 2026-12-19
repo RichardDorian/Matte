@@ -3255,6 +3255,7 @@ version = "0.0.0-dev"
 dependencies = [
  "libc",
  "log",
+ "matte-i18n",
  "matte-watch",
  "serde",
  "serde_json",
@@ -3314,6 +3315,7 @@ version = "0.0.0-dev"
 dependencies = [
  "libc",
  "log",
+ "matte-i18n",
  "matte-ipc",
 ]
 
@@ -3428,6 +3430,7 @@ version = "0.0.0-dev"
 dependencies = [
  "libc",
  "log",
+ "matte-i18n",
  "matte-ipc",
  "matte-watch",
  "serde",

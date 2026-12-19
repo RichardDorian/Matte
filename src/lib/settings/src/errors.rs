@@ -5,6 +5,7 @@
 //! log, and on screen only when Settings > Diagnostics > Show error details
 //! is on.
 
+use matte_i18n::tr;
 use std::fmt::Display;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -56,7 +57,8 @@ pub fn reason_or(reason: impl Display, plain: impl Display) -> String {
 
 fn failure_if(on: bool, what: impl Display, reason: impl Display) -> String {
     if on {
-        format!("{what}: {reason}")
+        // French puts a space before the colon.
+        tr!("{}: {}", what, reason)
     } else {
         what.to_string()
     }
@@ -64,7 +66,7 @@ fn failure_if(on: bool, what: impl Display, reason: impl Display) -> String {
 
 fn why_if(on: bool, reason: impl Display) -> String {
     if on {
-        format!(" ({reason})")
+        tr!(" ({})", reason)
     } else {
         String::new()
     }
