@@ -222,16 +222,13 @@ impl matte_av::Source for DiscTitle {
 pub(super) fn open_disc(at: &matte_disc::Location) -> Result<Media, String> {
     let disc = matte_disc::Disc::open(&at.root, at.kind)?;
     if disc.encrypted {
-        return Err(format!(
-            "This {} is copy-protected: Matte can't play it",
-            at.kind.name()
-        ));
+        return Err(matte_i18n::tr!("This {} is copy-protected: Matte can't play it", at.kind.name()));
     }
     let title = disc
         .titles
         .iter()
         .find(|t| t.id == at.title)
-        .ok_or_else(|| format!("This {} has no title {}", at.kind.name(), at.title))?;
+        .ok_or_else(|| matte_i18n::tr!("This {} has no title {}", at.kind.name(), at.title))?;
     let described = matte_av::Described {
         duration_us: (title.duration_ms > 0).then_some(title.duration_ms as i64 * 1000),
         languages: title
@@ -320,7 +317,7 @@ pub(super) fn describe(media: &Pipeline, uri: &str, live: bool) -> Description {
                 .filter(|_| !remote)
                 .map(|s| s.to_string_lossy().into_owned())
         })
-        .unwrap_or_else(|| "Untitled".into());
+        .unwrap_or_else(|| matte_i18n::tr!("Untitled"));
     let (fps_num, fps_den) = i.fps;
     let decoder = if i.video.is_some() {
         format!(

@@ -492,6 +492,7 @@ fn handle_message(
 
 fn main() {
     matte_ipc::logger::init("cecd");
+    matte_settings::follow_language();
     let keymap = match Keymap::load("cec") {
         Ok(k) => k,
         Err(e) => {
@@ -520,7 +521,7 @@ fn main() {
                     let adapter = shared.lock().unwrap().adapter.clone();
                     let Some(a) = adapter else {
                         return CecResponse::Error {
-                            message: "No HDMI-CEC adapter".into(),
+                            message: matte_i18n::tr!("No HDMI-CEC adapter").into(),
                         };
                     };
                     let physical_address = a.physical_address();

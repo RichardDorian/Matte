@@ -301,7 +301,7 @@ pub(super) fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
                     Err(e) => {
                         log::warn!("tracks: {what} failed: {e}");
                         (sh.send)(PlayerEvent::Notice {
-                            message: format!("Can't switch tracks: {e}"),
+                            message: matte_i18n::tr!("Can't switch tracks: {}", e),
                         });
                     }
                 }
@@ -353,7 +353,7 @@ pub(super) fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
                     log::warn!("seek to {} ms failed: {e}", to / 1000);
                 }
                 (sh.send)(PlayerEvent::Notice {
-                    message: format!("Can't seek here: {e}"),
+                    message: matte_i18n::tr!("Can't seek here: {}", e),
                 });
             }
             gen = match sh.ring.lock().unwrap().as_ref() {

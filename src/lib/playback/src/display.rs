@@ -81,7 +81,7 @@ fn rate(
     let fps = info.frame_rate();
     let (Some(policy), Some(caps)) = (policy, caps) else {
         log::info!("playback: {fps:.3} fps content; no display owned, no mode switch");
-        plan.rate_note = "None".into();
+        plan.rate_note = matte_i18n::tr!("None");
         return;
     };
     let offered: Vec<Mode> = caps.offered.iter().copied().map(mode).collect();
@@ -102,16 +102,16 @@ fn rate(
         PlaybackOutput::Stay => {
             let why = match (s.match_frame_rate, caps.tv_vrr, caps.gpu_vrr) {
                 (FrameRateMatching::SeamlessOnly, false, _) => {
-                    " (seamless: the TV declares no VRR range)"
+                    matte_i18n::tr!(" (seamless: the TV declares no VRR range)")
                 }
                 (FrameRateMatching::SeamlessOnly, true, false) => {
-                    " (seamless: the GPU driver can't do VRR on this output)"
+                    matte_i18n::tr!(" (seamless: the GPU driver can't do VRR on this output)")
                 }
-                _ => "",
+                _ => String::new(),
             };
             plan.rate_note = match s.match_frame_rate {
-                FrameRateMatching::Off => "None (setting Off)".into(),
-                _ => "None".into(),
+                FrameRateMatching::Off => matte_i18n::tr!("None (setting Off)"),
+                _ => matte_i18n::tr!("None"),
             };
             log::info!(
                 "playback: staying at {} for {fps:.3} fps content (setting: {}){why}",
@@ -133,10 +133,10 @@ fn hdr(plan: &mut DisplayPlan, info: &MediaInfo, caps: Option<&DisplayCaps>, s: 
     let tone = s.tone_mapping.label();
     let mut sdr = |why: String| {
         log::info!("playback: HDR video shown in SDR ({why}), tone-mapped: {tone}");
-        plan.signal_note = format!("SDR · 8-bit RGB · HDR video tone-mapped: {why}");
+        plan.signal_note = matte_i18n::tr!("SDR · 8-bit RGB · HDR video tone-mapped: {}", why);
     };
     if s.hdr == HdrMode::Off {
-        return sdr("HDR is Off".into());
+        return sdr(matte_i18n::tr!("HDR is Off"));
     }
     // Without a display of ours there is no signal to choose.
     let (Some(caps), Some(takes)) = (caps, takes) else {
@@ -146,7 +146,7 @@ fn hdr(plan: &mut DisplayPlan, info: &MediaInfo, caps: Option<&DisplayCaps>, s: 
         return sdr(why.clone());
     }
     if !takes {
-        return sdr(format!("the TV doesn't accept {name}"));
+        return sdr(matte_i18n::tr!("the TV doesn't accept {}", name));
     }
     plan.hdr = Some(HdrPlan {
         signal,

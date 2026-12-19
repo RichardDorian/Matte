@@ -122,7 +122,7 @@ fn read_one(dir: &Path) -> Option<Found> {
     let address = uniq.filter(|u| is_address(u)).map(str::to_uppercase);
     let name = read(dir, "model_name")
         .or_else(|| var("HID_NAME").map(str::to_string))
-        .unwrap_or_else(|| "Wireless device".into());
+        .unwrap_or_else(|| matte_i18n::tr!("Wireless device").into());
     // What the PlayStation controllers call themselves over USB.
     let name = name
         .strip_prefix("Sony Interactive Entertainment ")

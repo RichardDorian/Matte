@@ -7,6 +7,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+matte-settings.workspace = true
+matte-i18n.workspace = true
 matte-cdda.workspace = true
 libc.workspace = true
 log.workspace = true

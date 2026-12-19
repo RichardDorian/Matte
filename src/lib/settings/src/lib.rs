@@ -1025,6 +1025,30 @@ impl Reader {
     }
 }
 
+/// Word this process's messages (`matte_i18n::tr!`) in the box's language,
+/// now and whenever Settings changes it: for daemons whose replies the
+/// viewer reads (netd's Wi-Fi and VPN, btd's pairing). The shell and apps
+/// get the language from the shell instead. Once, at start.
+pub fn follow_language() {
+    let spawned = std::thread::Builder::new()
+        .name("language".into())
+        .spawn(|| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let mut settings = Reader::watched(move || {
+                let _ = tx.send(());
+            });
+            loop {
+                matte_i18n::set_language(settings.get().language.as_deref());
+                if rx.recv().is_err() {
+                    return;
+                }
+            }
+        });
+    if let Err(e) = spawned {
+        log::warn!("language: {e}");
+    }
+}
+
 fn write_atomic(path: &Path, data: &[u8]) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;

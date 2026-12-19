@@ -111,12 +111,15 @@ Mechanical and large; one commit per program, so each is reviewable.
 
 ### 4. Daemons' messages
 
-Daemons don't translate. Where a daemon words a message for the viewer
-(netd's Wi-Fi and VPN replies, btd's pairing advice), its reply gains a
-stable code with arguments (`wrong-password`, `pairing-pin {pin}`), and
-the program that shows it words it with `tr!`. The English text stays in
-the reply for logs and for clients not yet updated. The technical reason
-behind ADR 0062's switch stays untranslated: it is for developers.
+A daemon that words a message for the viewer (netd's Wi-Fi, VPN and
+clock replies, btd's pairing advice, devd's eject messages, cecd, the
+player's) words it in the box's language: it calls
+`matte_settings::follow_language()` at start, which keeps `tr!` on the
+language settings.toml names. A box has one language, so this gives the
+viewer the same text as codes worded by the UI would, without changing
+any protocol. The technical reason behind ADR 0062's switch (appd's and
+the store library's, an iwd or BlueZ error) stays untranslated: it is for
+developers, and so is the log.
 
 ### 5. Extraction and the translation workflow
 

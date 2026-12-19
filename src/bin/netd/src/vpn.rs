@@ -129,11 +129,11 @@ fn save(dir: &Path, name: &str, text: &str) -> Result<String, String> {
     matte_wireguard::parse(text)?;
     let _one = FILES.lock().unwrap();
     if load(dir).len() >= MAX_PROFILES {
-        return Err("Too many VPNs are saved. Remove one first.".into());
+        return Err(matte_i18n::tr!("Too many VPNs are saved. Remove one first.").into());
     }
     let mut r = [0u8; 4];
     if unsafe { libc::getrandom(r.as_mut_ptr().cast(), r.len(), 0) } != r.len() as isize {
-        return Err("The VPN couldn't be saved. Try again.".into());
+        return Err(matte_i18n::tr!("The VPN couldn't be saved. Try again.").into());
     }
     let id = format!("{:08x}", u32::from_ne_bytes(r));
     write(dir, &id, name, text)?;
@@ -162,13 +162,13 @@ fn write(dir: &Path, id: &str, name: &str, text: &str) -> Result<(), String> {
     write().map_err(|e| {
         log::error!("vpn: can't save: {e}");
         let _ = std::fs::remove_file(&tmp);
-        "The VPN couldn't be saved. Try again.".to_string()
+        matte_i18n::tr!("The VPN couldn't be saved. Try again.")
     })
 }
 
 /// Change a saved one: only what `c` names, the rest of its file is kept.
 fn change(dir: &Path, id: &str, c: VpnChanges) -> Result<(), String> {
-    let gone = || "This VPN isn't saved".to_string();
+    let gone = || matte_i18n::tr!("This VPN isn't saved");
     if !valid_id(id) {
         return Err(gone());
     }
@@ -198,13 +198,13 @@ fn change(dir: &Path, id: &str, c: VpnChanges) -> Result<(), String> {
 
 fn remove(dir: &Path, id: &str) -> Result<(), String> {
     if !valid_id(id) {
-        return Err("This VPN isn't saved".into());
+        return Err(matte_i18n::tr!("This VPN isn't saved").into());
     }
     let _one = FILES.lock().unwrap();
     match std::fs::remove_file(dir.join(format!("{id}.conf"))) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
             log::error!("vpn: can't remove {id}: {e}");
-            Err("The VPN couldn't be removed. Try again.".into())
+            Err(matte_i18n::tr!("The VPN couldn't be removed. Try again.").into())
         }
         _ => Ok(()),
     }
@@ -214,7 +214,7 @@ fn remove(dir: &Path, id: &str) -> Result<(), String> {
 pub fn command(req: NetRequest) -> NetResponse {
     if WAKE.get().is_none() {
         return NetResponse::Error {
-            message: "VPNs aren't available here".into(),
+            message: matte_i18n::tr!("VPNs aren't available here").into(),
         };
     }
     let r = match req {
@@ -254,7 +254,7 @@ pub fn stats(shared: &Shared) -> NetResponse {
             server: s.server.map(|a| a.to_string()).unwrap_or_default(),
         }),
         _ => NetResponse::Error {
-            message: "The VPN isn't connected".into(),
+            message: matte_i18n::tr!("The VPN isn't connected").into(),
         },
     }
 }
@@ -560,7 +560,7 @@ impl Tunnel {
         let peers = peers?;
         let failed = |what: &str, e: std::io::Error| {
             log::error!("vpn: can't {what}: {e}");
-            "The box couldn't set up the VPN".to_string()
+            matte_i18n::tr!("The box couldn't set up the VPN")
         };
         wg::create(IFACE, s.config.mtu.unwrap_or(MTU))
             .map_err(|e| failed("make the interface", e))?;
@@ -577,7 +577,7 @@ impl Tunnel {
         };
         wg::configure(IFACE, &s.config.private_key, s.config.listen_port, &peers)
             .map_err(|e| failed("configure the interface", e))?;
-        let index = wg::index(&t.link.iface).ok_or("The network connection was lost")?;
+        let index = wg::index(&t.link.iface).ok_or(matte_i18n::tr!("The network connection was lost"))?;
         for server in peers.iter().filter_map(|p| p.endpoint) {
             if let Some(r) = server_route(*server.ip(), &t.link, index) {
                 wg::add_route(&r).map_err(|e| failed("add the server's route", e))?;
@@ -632,7 +632,7 @@ impl Drop for Tunnel {
 fn resolve(host: &str, port: u16) -> Result<SocketAddrV4, String> {
     let found = (host, port).to_socket_addrs().map_err(|e| {
         log::warn!("vpn: can't resolve the server's name: {e}");
-        "The VPN server's name wasn't found".to_string()
+        matte_i18n::tr!("The VPN server's name wasn't found")
     })?;
     found
         .filter_map(|a| match a {
@@ -640,7 +640,7 @@ fn resolve(host: &str, port: u16) -> Result<SocketAddrV4, String> {
             _ => None,
         })
         .next()
-        .ok_or_else(|| "The VPN server has no IPv4 address".into())
+        .ok_or_else(|| matte_i18n::tr!("The VPN server has no IPv4 address").into())
 }
 
 /// How long ago a handshake was; one in the future (the clock went back)

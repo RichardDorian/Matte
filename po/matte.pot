@@ -14,6 +14,7 @@ msgstr ""
 
 #: src/apps/discs/src/cd.rs
 #: src/apps/discs/src/main.rs
+#: src/bin/devd/src/storage.rs
 msgid "Audio CD"
 msgstr ""
 
@@ -470,6 +471,7 @@ msgstr ""
 #: src/apps/settings/src/rows/sound.rs
 #: src/bin/shell/src/app/mod.rs
 #: src/bin/shell/src/app/player.rs
+#: src/lib/playback/src/display.rs
 msgid "None"
 msgstr ""
 
@@ -1458,6 +1460,7 @@ msgid "Saved · out of range"
 msgstr ""
 
 #: src/apps/settings/src/net.rs
+#: src/bin/netd/src/wifi.rs
 msgid "{} is out of range"
 msgstr ""
 
@@ -2333,6 +2336,7 @@ msgid "Then press Enter on it to finish pairing."
 msgstr ""
 
 #: src/apps/settings/src/rows/devices.rs
+#: src/bin/btd/src/commands.rs
 msgid "Bluetooth is off"
 msgstr ""
 
@@ -4020,6 +4024,182 @@ msgstr ""
 msgid "Add, or remove one you added"
 msgstr ""
 
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth couldn't do that{}."
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "Pairing failed. Put the device in pairing mode and try again."
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "Pairing was cancelled."
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "The device didn't answer. Make sure it's on, nearby and in pairing mode."
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "Already in progress."
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth isn't ready yet."
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "This device isn't supported."
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth isn't available (no system bus)"
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "Bluetooth isn't available (bluetoothd isn't running)"
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "No Bluetooth adapter"
+msgstr ""
+
+#: src/bin/btd/src/commands.rs
+msgid "{} isn't in range"
+msgstr ""
+
+#: src/bin/cecd/src/main.rs
+msgid "No HDMI-CEC adapter"
+msgstr ""
+
+#: src/bin/devd/src/battery.rs
+msgid "Wireless device"
+msgstr ""
+
+#: src/bin/devd/src/main.rs
+msgid "USB device {}"
+msgstr ""
+
+#: src/bin/devd/src/storage.rs
+msgid "There's no disc here"
+msgstr ""
+
+#: src/bin/devd/src/storage.rs
+msgid "Only discs can be ejected"
+msgstr ""
+
+#: src/bin/devd/src/storage.rs
+msgid "devd doesn't manage drives here"
+msgstr ""
+
+#: src/bin/devd/src/storage.rs
+msgid "Something is still reading the disc"
+msgstr ""
+
+#: src/bin/devd/src/storage.rs
+msgid "The drive didn't open: {}"
+msgstr ""
+
+#: src/bin/netd/src/sntp.rs
+msgid "The clock couldn't be set"
+msgstr ""
+
+#: src/bin/netd/src/sntp.rs
+msgid "No answer from {}"
+msgstr ""
+
+#: src/bin/netd/src/sntp.rs
+msgid "No time server answered"
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "Too many VPNs are saved. Remove one first."
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN couldn't be saved. Try again."
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "This VPN isn't saved"
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN couldn't be removed. Try again."
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "VPNs aren't available here"
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN isn't connected"
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "The box couldn't set up the VPN"
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "The network connection was lost"
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN server's name wasn't found"
+msgstr ""
+
+#: src/bin/netd/src/vpn.rs
+msgid "The VPN server has no IPv4 address"
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Couldn't connect{}."
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Couldn't connect. Check the password."
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Couldn't connect."
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "The password is needed again."
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "This kind of network isn't supported."
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Already connecting."
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi is busy; try again in a moment."
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi isn't available (iwd isn't running)"
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi isn't available (no system bus)"
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "No Wi-Fi adapter"
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi is off"
+msgstr ""
+
+#: src/bin/netd/src/wifi.rs
+msgid "Wi-Fi couldn't do that"
+msgstr ""
+
 #: src/bin/shell/src/app/app_stream.rs
 msgid "Only the app on screen can play"
 msgstr ""
@@ -4512,6 +4692,7 @@ msgid "{0} {1} {2}"
 msgstr ""
 
 #: src/bin/shell/src/app/music.rs
+#: src/lib/playback/src/engine/session.rs
 msgid "Untitled"
 msgstr ""
 
@@ -5041,6 +5222,50 @@ msgstr ""
 
 #: src/lib/media/src/lang.rs
 msgid "Chinese"
+msgstr ""
+
+#: src/lib/playback/src/display.rs
+msgid " (seamless: the TV declares no VRR range)"
+msgstr ""
+
+#: src/lib/playback/src/display.rs
+msgid " (seamless: the GPU driver can't do VRR on this output)"
+msgstr ""
+
+#: src/lib/playback/src/display.rs
+msgid "None (setting Off)"
+msgstr ""
+
+#: src/lib/playback/src/display.rs
+msgid "SDR · 8-bit RGB · HDR video tone-mapped: {}"
+msgstr ""
+
+#: src/lib/playback/src/display.rs
+msgid "HDR is Off"
+msgstr ""
+
+#: src/lib/playback/src/display.rs
+msgid "the TV doesn't accept {}"
+msgstr ""
+
+#: src/lib/playback/src/engine/decode.rs
+msgid "Can't switch tracks: {}"
+msgstr ""
+
+#: src/lib/playback/src/engine/decode.rs
+msgid "Can't seek here: {}"
+msgstr ""
+
+#: src/lib/playback/src/engine/session.rs
+msgid "This {} is copy-protected: Matte can't play it"
+msgstr ""
+
+#: src/lib/playback/src/engine/session.rs
+msgid "This {} has no title {}"
+msgstr ""
+
+#: src/lib/playback/src/engine/sound.rs
+msgid "No sound: {}"
 msgstr ""
 
 #: src/lib/settings/src/batteries.rs

@@ -40,6 +40,7 @@ fn handle(conn: Connection) {
 
 fn main() {
     matte_ipc::logger::init("player");
+    matte_settings::follow_language();
     let server = match Server::bind("player") {
         Ok(s) => s,
         Err(e) => {

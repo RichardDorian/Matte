@@ -10,23 +10,23 @@ pub(super) fn bluez_error(e: &zbus::Error) -> String {
         zbus::Error::MethodError(name, _, _) => name.as_str().to_string(),
         other => {
             log::warn!("bt: {other}");
-            return format!("Bluetooth couldn't do that{}.", matte_settings::why(other));
+            return matte_i18n::tr!("Bluetooth couldn't do that{}.", matte_settings::why(other));
         }
     };
     match name.trim_start_matches("org.bluez.Error.") {
         "AuthenticationFailed" | "AuthenticationRejected" => {
-            "Pairing failed. Put the device in pairing mode and try again.".into()
+            matte_i18n::tr!("Pairing failed. Put the device in pairing mode and try again.")
         }
-        "AuthenticationCanceled" | "Canceled" => "Pairing was cancelled.".into(),
+        "AuthenticationCanceled" | "Canceled" => matte_i18n::tr!("Pairing was cancelled."),
         "AuthenticationTimeout" | "ConnectionAttemptFailed" | "Failed" | "PageTimeout" => {
-            "The device didn't answer. Make sure it's on, nearby and in pairing mode.".into()
+            matte_i18n::tr!("The device didn't answer. Make sure it's on, nearby and in pairing mode.")
         }
-        "InProgress" => "Already in progress.".into(),
-        "NotReady" => "Bluetooth isn't ready yet.".into(),
-        "NotAvailable" | "NotSupported" => "This device isn't supported.".into(),
+        "InProgress" => matte_i18n::tr!("Already in progress."),
+        "NotReady" => matte_i18n::tr!("Bluetooth isn't ready yet."),
+        "NotAvailable" | "NotSupported" => matte_i18n::tr!("This device isn't supported."),
         other => {
             log::warn!("bt: {other}");
-            format!("Bluetooth couldn't do that{}.", matte_settings::why(other))
+            matte_i18n::tr!("Bluetooth couldn't do that{}.", matte_settings::why(other))
         }
     }
 }
@@ -94,20 +94,20 @@ pub(super) fn command(shared: &Shared, req: BtRequest) -> Result<(), String> {
     if !managing() {
         return Err("btd only observes on this machine (no --manage)".into());
     }
-    let bus = &bus().ok_or("Bluetooth isn't available (no system bus)")?;
+    let bus = &bus().ok_or_else(|| matte_i18n::tr!("Bluetooth isn't available (no system bus)"))?;
     let objs = BLUEZ_OBJECTS
         .get()
         .and_then(|f| f.objects())
-        .ok_or("Bluetooth isn't available (bluetoothd isn't running)")?;
-    let (apath, a) = adapter(&objs).ok_or("No Bluetooth adapter")?;
+        .ok_or_else(|| matte_i18n::tr!("Bluetooth isn't available (bluetoothd isn't running)"))?;
+    let (apath, a) = adapter(&objs).ok_or_else(|| matte_i18n::tr!("No Bluetooth adapter"))?;
     if !prop::<bool>(a, "Powered").unwrap_or(false) {
         return match req {
             BtRequest::Scan { on: false } | BtRequest::Status | BtRequest::Subscribe => Ok(()),
-            _ => Err("Bluetooth is off".into()),
+            _ => Err(matte_i18n::tr!("Bluetooth is off")),
         };
     }
     let find = |address: &str| {
-        device_path(&objs, address).ok_or_else(|| format!("{address} isn't in range"))
+        device_path(&objs, address).ok_or_else(|| matte_i18n::tr!("{} isn't in range", address))
     };
     match req {
         BtRequest::Scan { on: true } => {

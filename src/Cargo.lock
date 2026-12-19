@@ -3090,6 +3090,7 @@ dependencies = [
  "libc",
  "log",
  "matte-dbus",
+ "matte-i18n",
  "matte-ipc",
  "matte-policy",
  "matte-settings",
@@ -3111,8 +3112,10 @@ dependencies = [
  "libc",
  "log",
  "matte-display",
+ "matte-i18n",
  "matte-ipc",
  "matte-policy",
+ "matte-settings",
  "matte-watch",
 ]
 
@@ -3132,8 +3135,10 @@ dependencies = [
  "libc",
  "log",
  "matte-cdda",
+ "matte-i18n",
  "matte-ipc",
  "matte-policy",
+ "matte-settings",
 ]
 
 [[package]]
@@ -3330,6 +3335,7 @@ dependencies = [
  "log",
  "matte-dbus",
  "matte-http",
+ "matte-i18n",
  "matte-ipc",
  "matte-policy",
  "matte-settings",
@@ -3371,6 +3377,7 @@ dependencies = [
  "matte-disc",
  "matte-display",
  "matte-http",
+ "matte-i18n",
  "matte-ipc",
  "matte-lookup",
  "matte-media",
@@ -3386,6 +3393,7 @@ dependencies = [
  "log",
  "matte-ipc",
  "matte-playback",
+ "matte-settings",
 ]
 
 [[package]]

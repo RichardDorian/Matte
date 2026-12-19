@@ -97,7 +97,7 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
                         if !again {
                             log::warn!("sound: can't open {}: {e}", s.pcm);
                             (sh.send)(PlayerEvent::Notice {
-                                message: format!("No sound: {e}"),
+                                message: matte_i18n::tr!("No sound: {}", e),
                             });
                         }
                         failed = want.clone().map(|w| (w, Instant::now() + REOPEN_AFTER));

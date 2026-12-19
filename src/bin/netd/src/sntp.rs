@@ -317,11 +317,11 @@ pub fn run(shared: Shared) {
         let outcome = match ask_all(&list, &mut refused, ANSWER) {
             Some((server, r)) => set_clock(r).map(|c| (server, c)).map_err(|e| {
                 log::error!("clock: can't set it: {e}");
-                "The clock couldn't be set".to_string()
+                matte_i18n::tr!("The clock couldn't be set")
             }),
             None => Err(match &want {
-                Some(s) => format!("No answer from {s}"),
-                None => "No time server answered".into(),
+                Some(s) => matte_i18n::tr!("No answer from {}", s),
+                None => matte_i18n::tr!("No time server answered").into(),
             }),
         };
         match outcome {

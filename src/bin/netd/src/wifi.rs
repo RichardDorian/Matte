@@ -412,18 +412,18 @@ fn record_error(shared: &Shared, ssid: &str, message: String) {
 fn connect_error(e: &zbus::Error, had_password: bool) -> String {
     let name = match e {
         zbus::Error::MethodError(name, _, _) => name.as_str().to_string(),
-        other => return format!("Couldn't connect{}.", matte_settings::why(other)),
+        other => return matte_i18n::tr!("Couldn't connect{}.", matte_settings::why(other)),
     };
     match name.as_str() {
-        "net.connman.iwd.Failed" if had_password => "Couldn't connect. Check the password.".into(),
-        "net.connman.iwd.Failed" => "Couldn't connect.".into(),
+        "net.connman.iwd.Failed" if had_password => matte_i18n::tr!("Couldn't connect. Check the password.").into(),
+        "net.connman.iwd.Failed" => matte_i18n::tr!("Couldn't connect.").into(),
         "net.connman.iwd.Aborted" | "net.connman.iwd.Agent.Error.Canceled" => {
-            "The password is needed again.".into()
+            matte_i18n::tr!("The password is needed again.").into()
         }
-        "net.connman.iwd.NotSupported" => "This kind of network isn't supported.".into(),
-        "net.connman.iwd.InProgress" => "Already connecting.".into(),
-        "net.connman.iwd.Busy" => "Wi-Fi is busy; try again in a moment.".into(),
-        other => format!("Couldn't connect{}.", matte_settings::why(other)),
+        "net.connman.iwd.NotSupported" => matte_i18n::tr!("This kind of network isn't supported.").into(),
+        "net.connman.iwd.InProgress" => matte_i18n::tr!("Already connecting.").into(),
+        "net.connman.iwd.Busy" => matte_i18n::tr!("Wi-Fi is busy; try again in a moment.").into(),
+        other => matte_i18n::tr!("Couldn't connect{}.", matte_settings::why(other)),
     }
 }
 
@@ -432,15 +432,15 @@ fn connect_error(e: &zbus::Error, had_password: bool) -> String {
 pub fn command(shared: &Shared, req: NetRequest) -> Result<(), String> {
     let ctl = CTL
         .get()
-        .ok_or("Wi-Fi isn't available (iwd isn't running)")?;
+        .ok_or(matte_i18n::tr!("Wi-Fi isn't available (iwd isn't running)"))?;
     let conn = ctl
         .bus
         .get()
-        .ok_or("Wi-Fi isn't available (no system bus)")?;
-    let objs = objects().ok_or("Wi-Fi isn't available (iwd isn't running)")?;
-    let (dev, _, powered) = station(&objs).ok_or("No Wi-Fi adapter")?;
+        .ok_or(matte_i18n::tr!("Wi-Fi isn't available (no system bus)"))?;
+    let objs = objects().ok_or(matte_i18n::tr!("Wi-Fi isn't available (iwd isn't running)"))?;
+    let (dev, _, powered) = station(&objs).ok_or(matte_i18n::tr!("No Wi-Fi adapter"))?;
     if !powered {
-        return Err("Wi-Fi is off".into());
+        return Err(matte_i18n::tr!("Wi-Fi is off").into());
     }
     let network_path = |ssid: &str| -> Option<String> {
         objs.iter()
@@ -460,7 +460,7 @@ pub fn command(shared: &Shared, req: NetRequest) -> Result<(), String> {
     let plain = |r: Result<(), String>| {
         r.map_err(|e| {
             log::warn!("wifi: {e}");
-            matte_settings::failure("Wi-Fi couldn't do that", e)
+            matte_settings::failure(matte_i18n::tr!("Wi-Fi couldn't do that"), e)
         })
     };
     match req {
@@ -481,7 +481,7 @@ pub fn command(shared: &Shared, req: NetRequest) -> Result<(), String> {
             plain(call(&known, "net.connman.iwd.KnownNetwork", "Forget"))
         }
         NetRequest::WifiConnect { ssid, passphrase } => {
-            let path = network_path(&ssid).ok_or_else(|| format!("{ssid} is out of range"))?;
+            let path = network_path(&ssid).ok_or_else(|| matte_i18n::tr!("{} is out of range", ssid))?;
             let had_password = passphrase.is_some();
             if let Some(p) = passphrase {
                 ctl.pending.lock().unwrap().insert(path.clone(), p);

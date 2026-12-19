@@ -513,7 +513,7 @@ impl Storage {
                         id: name.to_string(),
                         label,
                         fstype: "cdda".into(),
-                        format: "Audio CD".into(),
+                        format: matte_i18n::tr!("Audio CD").into(),
                         size_bytes: toc
                             .tracks
                             .iter()
@@ -680,13 +680,13 @@ impl Storage {
     /// tray locked then, so a disc in use isn't pulled out).
     pub fn eject(&mut self, id: &str) -> Result<(), String> {
         let Some(v) = self.volumes.get(id) else {
-            return Err("There's no disc here".into());
+            return Err(matte_i18n::tr!("There's no disc here").into());
         };
         if !v.optical {
-            return Err("Only discs can be ejected".into());
+            return Err(matte_i18n::tr!("Only discs can be ejected").into());
         }
         if !self.manage {
-            return Err("devd doesn't manage drives here".into());
+            return Err(matte_i18n::tr!("devd doesn't manage drives here").into());
         }
         if let VolumeState::Mounted { path, .. } = &v.state {
             let c = CString::new(path.as_str()).map_err(|e| e.to_string())?;
@@ -696,7 +696,7 @@ impl Storage {
             });
             if let Err(e) = r {
                 if e.raw_os_error() == Some(libc::EBUSY) {
-                    return Err("Something is still reading the disc".into());
+                    return Err(matte_i18n::tr!("Something is still reading the disc").into());
                 }
                 if e.raw_os_error() != Some(libc::EINVAL) {
                     return Err(e.to_string());
@@ -714,9 +714,9 @@ impl Storage {
             // Still in: back in the list, mounted again.
             self.add(id);
             if e.raw_os_error() == Some(libc::EBUSY) {
-                return Err("Something is still reading the disc".into());
+                return Err(matte_i18n::tr!("Something is still reading the disc").into());
             }
-            return Err(format!("The drive didn't open: {e}"));
+            return Err(matte_i18n::tr!("The drive didn't open: {}", e));
         }
         Ok(())
     }

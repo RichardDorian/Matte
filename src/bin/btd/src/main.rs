@@ -531,6 +531,7 @@ fn built_codecs(help: &str) -> Vec<String> {
 
 fn main() {
     matte_ipc::logger::init("btd");
+    matte_settings::follow_language();
     let args: Vec<String> = std::env::args().collect();
     if let Some(i) = args.iter().position(|a| a == "--exec-bluealsa") {
         exec_bluealsa(&args[i + 1..]);

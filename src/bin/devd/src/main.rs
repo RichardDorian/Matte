@@ -120,7 +120,7 @@ fn read(path: &Path, file: &str) -> Option<String> {
 /// tell subscribers.
 fn connected(sys: &Path, vendor: &str, product: &str, class: &str, subs: Option<&Publisher>) {
     let id = format!("{vendor}:{product}");
-    let name = read(sys, "product").unwrap_or_else(|| format!("USB device {id}"));
+    let name = read(sys, "product").unwrap_or_else(|| matte_i18n::tr!("USB device {}", id));
     let interfaces = std::fs::read(sys.join("descriptors"))
         .map(|d| interface_classes(&d))
         .unwrap_or_default();
@@ -195,6 +195,7 @@ fn netlink_socket() -> std::io::Result<i32> {
 
 fn main() {
     matte_ipc::logger::init("devd");
+    matte_settings::follow_language();
     let manage = std::env::args().any(|a| a == "--manage");
     let storage_policy = match StoragePolicy::load() {
         Ok(p) => p,

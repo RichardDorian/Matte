@@ -447,6 +447,7 @@ fn ipv4_addrs() -> Vec<(String, Ipv4Addr, u8)> {
 
 fn main() {
     matte_ipc::logger::init("netd");
+    matte_settings::follow_language();
     // QEMU smoke test only: run a WPA2 access point with a DHCP server.
     if let Some(i) = std::env::args().position(|a| a == "--testbed-ap") {
         let iface = std::env::args()
