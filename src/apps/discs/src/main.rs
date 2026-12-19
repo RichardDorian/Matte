@@ -13,6 +13,9 @@
 //! named by the disc itself or, if the viewer wants it, looked up
 //! (`matte-lookup`).
 
+#[macro_use]
+extern crate matte_i18n;
+
 mod cd;
 
 slint::include_modules!();
@@ -274,14 +277,14 @@ impl Entry {
             return n.clone();
         }
         if let Content::Music(cd) = &self.content {
-            return cd.album().unwrap_or("Audio CD").to_string();
+            return cd.album().map_or_else(|| tr!("Audio CD"), str::to_string);
         }
         match &self.volume.label {
             Some(l) if matches!(self.volume.state, VolumeState::AudioCd { .. }) => l.clone(),
             None if matches!(self.volume.state, VolumeState::AudioCd { .. }) => "Audio CD".into(),
             Some(l) => pretty_label(l),
-            None if self.volume.optical => "Disc".into(),
-            None => "Drive".into(),
+            None if self.volume.optical => tr!("Disc").into(),
+            None => tr!("Drive").into(),
         }
     }
 
@@ -408,7 +411,7 @@ impl Discs {
     fn play(&mut self, entry: &Entry, disc: &Disc, title: &Title, resume: bool) {
         if disc.encrypted {
             self.app.flash(
-                "This disc is copy-protected: Matte can't play it",
+                tr!("This disc is copy-protected: Matte can't play it"),
                 Tone::Warning,
             );
             return;
@@ -431,7 +434,7 @@ impl Discs {
                 .position(|t| t.id == title.id)
                 .unwrap_or(0)
                 + 1;
-            format!("{} · Title {n}", disc.kind.name())
+            tr!("{} · Title {}", disc.kind.name(), n)
         };
         // One chapter is no chapters: the player then shows none.
         let chapters = if title.chapters_ms.len() > 1 {
@@ -593,7 +596,7 @@ impl Discs {
                 id: "sr0".into(),
                 label: None,
                 fstype: "cdda".into(),
-                format: "Audio CD".into(),
+                format: tr!("Audio CD").into(),
                 size_bytes: 115_000_000,
                 state: VolumeState::AudioCd {
                     device: "/dev/sr0".into(),
@@ -635,7 +638,7 @@ impl Discs {
             root: "/run/media/sr0".into(),
             content: Content::Video(Disc {
                 kind: Kind::Bluray,
-                name: Some("Copper Coast".into()),
+                name: Some(tr!("Copper Coast").into()),
                 encrypted: false,
                 titles: vec![t(800, 112, 24), t(1, 3, 1), t(2, 24, 4)],
                 main: Some(0),
@@ -668,37 +671,37 @@ impl Discs {
                     let at = self.resume_at(&entry.resume_key(disc.kind, main));
                     if at > 0 {
                         rows.push(row(
-                            "Resume".into(),
+                            tr!("Resume").into(),
                             format!("from {}", clock(at)),
                             icons.get_play(),
                         ));
                         actions.push(RowAction::Resume);
                         rows.push(row(
-                            "Play from the beginning".into(),
+                            tr!("Play from the beginning").into(),
                             duration(main.duration_ms),
                             icons.get_restart(),
                         ));
                     } else {
                         rows.push(row(
-                            "Play".into(),
+                            tr!("Play").into(),
                             duration(main.duration_ms),
                             icons.get_play(),
                         ));
                     }
                     actions.push(RowAction::PlayMain);
                 }
-                let mut header = "OTHER TITLES";
+                let mut header = tr!("OTHER TITLES");
                 for (i, t) in disc.titles.iter().enumerate() {
                     if Some(i) == disc.main || t.duration_ms < MIN_TITLE_MS {
                         continue;
                     }
                     let mut r = row(
-                        format!("Title {}", i + 1),
+                        tr!("Title {}", i + 1),
                         duration(t.duration_ms),
                         icons.get_film(),
                     );
-                    r.header = header.into();
-                    header = "";
+                    r.header = header.as_str().into();
+                    header = String::new();
                     rows.push(r);
                     actions.push(RowAction::Play(i));
                 }
@@ -706,7 +709,7 @@ impl Discs {
         }
         if let Content::Music(cd) = &entry.content {
             let play = row(
-                "Play".into(),
+                tr!("Play").into(),
                 duration(cd.toc.duration_ms()),
                 icons.get_play(),
             );
@@ -719,14 +722,14 @@ impl Discs {
                     icons.get_music(),
                 );
                 if i == 0 {
-                    r.header = "TRACKS".into();
+                    r.header = tr!("TRACKS").into();
                 }
                 rows.push(r);
                 actions.push(RowAction::Track(i));
             }
         }
         if entry.volume.optical {
-            rows.push(row("Eject".into(), String::new(), icons.get_eject()));
+            rows.push(row(tr!("Eject").into(), String::new(), icons.get_eject()));
             actions.push(RowAction::Eject);
         }
         (rows, actions)
@@ -775,14 +778,14 @@ impl Discs {
                 (String::new(), String::new(), String::new())
             }
             None => (
-                "No disc".into(),
+                tr!("No disc").into(),
                 String::new(),
-                "Insert a CD, a DVD or a Blu-ray, or plug in a copy.".into(),
+                tr!("Insert a CD, a DVD or a Blu-ray, or plug in a copy.").into(),
             ),
             Some(e) => {
                 let info = match &e.content {
-                    Content::Reading => "Reading the disc…".into(),
-                    Content::NotVideo => "No film on this disc: its files are in Files.".into(),
+                    Content::Reading => tr!("Reading the disc…").into(),
+                    Content::NotVideo => tr!("No film on this disc: its files are in Files.").into(),
                     Content::Music(cd) => {
                         let mut parts: Vec<String> = cd.artist().map(String::from).into_iter().collect();
                         if let Some(y) = cd.found.as_ref().and_then(|f| f.date.get(..4)) {
@@ -793,19 +796,16 @@ impl Discs {
                             n => format!("{n} tracks"),
                         });
                         if cd.asking {
-                            parts.push("Looking it up online…".into());
+                            parts.push(tr!("Looking it up online…").into());
                         } else if !cd.named() && !matte_lookup::info_allowed() {
-                            parts.push("Names can be looked up online: Settings › Sound".into());
+                            parts.push(tr!("Names can be looked up online: Settings › Sound").into());
                         }
                         parts.join("  ·  ")
                     }
                     Content::Failed(why) => {
-                        matte_settings::failure("This disc can't be read", why) + "."
+                        matte_settings::failure(tr!("This disc can't be read"), why) + "."
                     }
-                    Content::Video(d) if d.encrypted => format!(
-                        "{} · Copy-protected: Matte can't play protected discs yet.",
-                        d.kind.name()
-                    ),
+                    Content::Video(d) if d.encrypted => tr!("{} · Copy-protected: Matte can't play protected discs yet.", d.kind.name()),
                     Content::Video(d) => match d.main_title() {
                         Some(m) => {
                             let mut parts =
@@ -830,7 +830,7 @@ impl Discs {
                             }
                             parts.join("  ·  ")
                         }
-                        None => format!("{} · No titles to play", d.kind.name()),
+                        None => tr!("{} · No titles to play", d.kind.name()),
                     },
                 };
                 (e.name(), info, String::new())
@@ -865,7 +865,7 @@ fn eject(id: String) {
                 Ok(_) => {}
                 Err(e) => {
                     log::warn!("devd: {e}");
-                    later(|d| d.app.flash("The disc can't be ejected now", Tone::Warning));
+                    later(|d| d.app.flash(tr!("The disc can't be ejected now"), Tone::Warning));
                 }
             }
         })

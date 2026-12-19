@@ -6,6 +6,118 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/apps/discs/src/cd.rs
+#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/tracks.rs
+msgid "Track {}"
+msgstr ""
+
+#: src/apps/discs/src/cd.rs
+#: src/apps/discs/src/main.rs
+msgid "Audio CD"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+#: src/bin/shell/src/app/music.rs
+msgid "Disc"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Drive"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "This disc is copy-protected: Matte can't play it"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "{} · Title {}"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Copper Coast"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Resume"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Play from the beginning"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Play"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "OTHER TITLES"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Title {}"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "TRACKS"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Eject"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "No disc"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Insert a CD, a DVD or a Blu-ray, or plug in a copy."
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Reading the disc…"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "No film on this disc: its files are in Files."
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Looking it up online…"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "Names can be looked up online: Settings › Sound"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "This disc can't be read"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "{} · Copy-protected: Matte can't play protected discs yet."
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "{} · No titles to play"
+msgstr ""
+
+#: src/apps/discs/src/main.rs
+msgid "The disc can't be ejected now"
+msgstr ""
+
+#: src/apps/discs/ui/screen.slint
+#: src/apps/files/ui/screen.slint
+#: src/apps/settings/ui/screen.slint
+#: src/apps/store/ui/screen.slint
+#: src/ui/topbar.slint
+msgid "Home"
+msgstr ""
+
+#: src/apps/discs/ui/screen.slint
+msgid "CD/DVD/Blu-ray"
+msgstr ""
+
 #: src/apps/files/src/fs.rs
 msgid "This is an audio CD: the CD/DVD/Blu-ray app plays it."
 msgstr ""
@@ -69,13 +181,6 @@ msgstr ""
 #: src/apps/files/src/progress.rs
 #: src/bin/shell/src/app/apps_view.rs
 msgid "Continue watching"
-msgstr ""
-
-#: src/apps/files/ui/screen.slint
-#: src/apps/settings/ui/screen.slint
-#: src/apps/store/ui/screen.slint
-#: src/ui/topbar.slint
-msgid "Home"
 msgstr ""
 
 #: src/apps/files/ui/screen.slint
@@ -4260,11 +4365,6 @@ msgid "{0} {1} {2}"
 msgstr ""
 
 #: src/bin/shell/src/app/music.rs
-#: src/bin/shell/src/app/tracks.rs
-msgid "Track {}"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
 msgid "Untitled"
 msgstr ""
 
@@ -4287,10 +4387,6 @@ msgstr ""
 #: src/bin/shell/src/app/music.rs
 #: src/bin/shell/src/app/player.rs
 msgid "Track"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Disc"
 msgstr ""
 
 #: src/bin/shell/src/app/music.rs

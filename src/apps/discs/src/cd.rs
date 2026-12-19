@@ -61,7 +61,7 @@ impl Cd {
             .map(|o| o.0.clone())
             .filter(|s| !s.is_empty())
             .or_else(|| found.map(|f| f.0.clone()).filter(|s| !s.is_empty()))
-            .unwrap_or_else(|| format!("Track {}", t.number));
+            .unwrap_or_else(|| tr!("Track {}", t.number));
         let artists = own
             .map(|o| o.1.clone())
             .filter(|s| !s.is_empty())
@@ -73,7 +73,7 @@ impl Cd {
         MusicTags {
             title,
             artists,
-            album: self.album().unwrap_or("Audio CD").into(),
+            album: self.album().map_or_else(|| tr!("Audio CD"), str::to_string),
             album_artist: self.artist().unwrap_or_default().into(),
             track: Some(t.number.into()),
             track_total: Some(self.toc.tracks.len() as u32),

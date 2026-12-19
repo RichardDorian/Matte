@@ -3152,6 +3152,7 @@ dependencies = [
  "matte-app-build",
  "matte-cdda",
  "matte-disc",
+ "matte-i18n",
  "matte-ipc",
  "matte-lookup",
  "matte-media",
