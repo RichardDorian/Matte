@@ -8,3 +8,5 @@ license.workspace = true
 
 [dependencies]
 slint-build.workspace = true
+matte-i18n.workspace = true
+rspolib.workspace = true

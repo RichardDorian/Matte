@@ -70,7 +70,46 @@ fn bundle_translations() -> Option<PathBuf> {
         write_if_changed(&dir.join(format!("{package}.po")), &text);
         any = true;
     }
+    // The pseudo-language, made from the template: the English text
+    // accented and longer, to see text not marked and labels cut.
+    let template = src.join("matte.pot");
+    if let Ok(pot) = rspolib::pofile(template.as_path()) {
+        let dir = out.join(matte_i18n::PSEUDO).join("LC_MESSAGES");
+        write_if_changed(&dir.join(format!("{package}.po")), pseudo_po(&pot).as_bytes());
+        any = true;
+    }
     any.then_some(out)
+}
+
+/// A catalogue translating every entry of `pot` into the pseudo-language.
+fn pseudo_po(pot: &rspolib::POFile) -> String {
+    let q = |s: &str| {
+        let s = s
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('\n', "\\n")
+            .replace('\t', "\\t");
+        format!("\"{s}\"")
+    };
+    let mut out = String::from(
+        "msgid \"\"\nmsgstr \"\"\n\"Language: en-XA\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Plural-Forms: nplurals=2; plural=(n != 1);\\n\"\n",
+    );
+    for e in &pot.entries {
+        out.push('\n');
+        if let Some(ctx) = &e.msgctxt {
+            out.push_str(&format!("msgctxt {}\n", q(ctx)));
+        }
+        out.push_str(&format!("msgid {}\n", q(&e.msgid)));
+        match &e.msgid_plural {
+            Some(many) => {
+                out.push_str(&format!("msgid_plural {}\n", q(many)));
+                out.push_str(&format!("msgstr[0] {}\n", q(&matte_i18n::pseudo_text(&e.msgid))));
+                out.push_str(&format!("msgstr[1] {}\n", q(&matte_i18n::pseudo_text(many))));
+            }
+            None => out.push_str(&format!("msgstr {}\n", q(&matte_i18n::pseudo_text(&e.msgid)))),
+        }
+    }
+    out
 }
 
 /// Write `bytes` to `path` unless it holds them already: Slint asks
