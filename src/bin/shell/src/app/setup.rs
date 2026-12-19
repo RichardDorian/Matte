@@ -66,7 +66,7 @@ impl Shell {
             log::error!("setup: stopped {SETUP_TRIES} times without being done; Home instead");
             self.setup.on = false;
             self.nav.setup = false;
-            self.toast("Setup couldn't finish. Settings has every step.", 2);
+            self.toast(tr!("Setup couldn't finish. Settings has every step."), 2);
             return;
         }
         self.setup.tries += 1;

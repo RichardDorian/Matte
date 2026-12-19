@@ -10,7 +10,7 @@ export component TopBar {
     in property <bool> focused;
     // 0 quick settings, 1 Settings, 2 the music, 3 the tab shown.
     in property <int> top-focus;
-    in property <[string]> tabs: ["Home", "Live", "Apps"];
+    in property <[string]> tabs: [@tr("Home"), @tr("Live"), @tr("Apps")];
     in property <int> tab;
     in property <string> clock;
     in property <string> unread; // unread notifications, "" when none
@@ -157,7 +157,7 @@ export component TopBar {
                         color: quick.f ? Theme.ground : root.vpn-blocked ? Theme.warning : Theme.text-2;
                     }
                     if root.vpn-blocked: Text {
-                        text: "Internet blocked";
+                        text: @tr("Internet blocked");
                         vertical-alignment: center;
                         color: quick.f ? Theme.ground : Theme.warning;
                         font-family: Theme.ui-font;

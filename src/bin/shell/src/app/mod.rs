@@ -96,15 +96,66 @@ fn unix_now() -> i64 {
 
 /// "14:05" today, "29 Nov 14:05" before.
 fn notification_time(at: i64, today: &libc::tm) -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
     let t = local_time(at);
     let hm = format!("{:02}:{:02}", t.tm_hour, t.tm_min);
     if (t.tm_year, t.tm_yday) == (today.tm_year, today.tm_yday) {
         hm
     } else {
-        format!("{} {} {hm}", t.tm_mday, MONTHS[t.tm_mon as usize % 12])
+        tr!(
+            "day, short month, time" => "{0} {1} {2}",
+            t.tm_mday,
+            short_month(t.tm_mon),
+            hm
+        )
+    }
+}
+
+/// January (0) to December, short: "Jan".
+fn short_month(m: i32) -> String {
+    match m.rem_euclid(12) {
+        0 => tr!("Month, short" => "Jan"),
+        1 => tr!("Month, short" => "Feb"),
+        2 => tr!("Month, short" => "Mar"),
+        3 => tr!("Month, short" => "Apr"),
+        4 => tr!("Month, short" => "May"),
+        5 => tr!("Month, short" => "Jun"),
+        6 => tr!("Month, short" => "Jul"),
+        7 => tr!("Month, short" => "Aug"),
+        8 => tr!("Month, short" => "Sep"),
+        9 => tr!("Month, short" => "Oct"),
+        10 => tr!("Month, short" => "Nov"),
+        _ => tr!("Month, short" => "Dec"),
+    }
+}
+
+/// January (0) to December.
+fn month(m: i32) -> String {
+    match m.rem_euclid(12) {
+        0 => tr!("Month" => "January"),
+        1 => tr!("Month" => "February"),
+        2 => tr!("Month" => "March"),
+        3 => tr!("Month" => "April"),
+        4 => tr!("Month" => "May"),
+        5 => tr!("Month" => "June"),
+        6 => tr!("Month" => "July"),
+        7 => tr!("Month" => "August"),
+        8 => tr!("Month" => "September"),
+        9 => tr!("Month" => "October"),
+        10 => tr!("Month" => "November"),
+        _ => tr!("Month" => "December"),
+    }
+}
+
+/// Sunday (0) to Saturday.
+fn weekday(d: i32) -> String {
+    match d.rem_euclid(7) {
+        0 => tr!("Weekday" => "Sunday"),
+        1 => tr!("Weekday" => "Monday"),
+        2 => tr!("Weekday" => "Tuesday"),
+        3 => tr!("Weekday" => "Wednesday"),
+        4 => tr!("Weekday" => "Thursday"),
+        5 => tr!("Weekday" => "Friday"),
+        _ => tr!("Weekday" => "Saturday"),
     }
 }
 
@@ -679,7 +730,7 @@ impl Shell {
         if self.mode_confirm.is_some()
             && !matches!(self.nav.dialog, Some(d) if d.kind == DialogKind::ConfirmMode)
         {
-            self.mode_revert("Refresh rate not kept");
+            self.mode_revert(&tr!("Refresh rate not kept"));
         }
         self.bridge_after_key();
         self.fill_cache();
@@ -826,13 +877,13 @@ impl Shell {
         };
         match kind {
             DialogKind::Power => (
-                "Power".into(),
+                tr!("Power").into(),
                 "".into(),
                 vec![
-                    opt("Sleep".into(), false),
-                    opt("Restart".into(), false),
-                    opt("Power off".into(), true),
-                    opt("Cancel".into(), false),
+                    opt(tr!("Sleep").into(), false),
+                    opt(tr!("Restart").into(), false),
+                    opt(tr!("Power off").into(), true),
+                    opt(tr!("Cancel").into(), false),
                 ],
             ),
             DialogKind::AppOptions {
@@ -851,24 +902,18 @@ impl Shell {
                     .as_secs_f32()
                     .ceil() as u32;
                 (
-                    format!("Keep {}?", mode_change_label(c.previous, c.new_mode)),
-                    format!(
-                        "Going back to {} in {left} s.",
-                        mode_change_label(c.new_mode, c.previous)
-                    ),
-                    vec![opt("Keep".into(), false), opt("Go back".into(), false)],
+                    tr!("Keep {}?", mode_change_label(c.previous, c.new_mode)),
+                    tr!("Going back to {} in {} s.", mode_change_label(c.new_mode, c.previous), left),
+                    vec![opt(tr!("Keep").into(), false), opt(tr!("Go back").into(), false)],
                 )
             }
             DialogKind::Bridge { remember } => self.bridge_content(remember),
             DialogKind::SleepSoon => (
-                "Sleep timer".into(),
-                format!(
-                    "Going to sleep in {} s. The TV turns off too.",
-                    self.sleep_timer_seconds_left()
-                ),
+                tr!("Sleep timer").into(),
+                tr!("Going to sleep in {} s. The TV turns off too.", self.sleep_timer_seconds_left()),
                 vec![
-                    opt("Keep watching".into(), false),
-                    opt("Sleep now".into(), false),
+                    opt(tr!("Keep watching").into(), false),
+                    opt(tr!("Sleep now").into(), false),
                 ],
             ),
         }
@@ -971,7 +1016,7 @@ impl Shell {
     /// Saving a setting failed: in words for the user, in full in the log.
     pub(super) fn save_failed(&mut self, e: impl std::fmt::Display) {
         log::error!("settings: can't save: {e}");
-        self.toast("Couldn't save the change. Try again.", 2);
+        self.toast(tr!("Couldn't save the change. Try again."), 2);
     }
 
     /// A CEC request whose failure only goes to the log: a box without
@@ -993,33 +1038,33 @@ impl Shell {
             Ok(CecResponse::Error { message }) => {
                 log::warn!("cec: {message}");
                 Some((
-                    matte_settings::reason_or(&message, "Couldn't reach the TV over HDMI-CEC."),
+                    matte_settings::reason_or(&message, tr!("Couldn't reach the TV over HDMI-CEC.")),
                     2,
                 ))
             }
             Ok(_) => None,
             Err(e) => {
                 log::warn!("cec: cecd unreachable: {e}");
-                Some(("No HDMI-CEC connection to the TV".to_string(), 2))
+                Some((tr!("No HDMI-CEC connection to the TV"), 2))
             }
         });
     }
 
     fn init_request(&mut self, req: InitRequest) {
         let what = match req {
-            InitRequest::Reboot => "restart",
-            InitRequest::Poweroff => "power off",
-            _ => "do that",
+            InitRequest::Reboot => tr!("restart"),
+            InitRequest::Poweroff => tr!("power off"),
+            _ => tr!("do that"),
         };
         self.request("init", req, move |r| match r {
             Ok(InitResponse::Error { message }) => {
                 log::error!("init: can't {what}: {message}");
-                Some((format!("The box couldn't {what}. Try again."), 2))
+                Some((tr!("The box couldn't {}. Try again.", what), 2))
             }
             Ok(_) => None,
             Err(e) => {
                 log::error!("init: unreachable, can't {what}: {e}");
-                Some((format!("The box couldn't {what}. Try again."), 2))
+                Some((tr!("The box couldn't {}. Try again.", what), 2))
             }
         });
     }
@@ -1123,7 +1168,7 @@ impl Shell {
                 // either way.
                 DevEvent::Ejected { error: Some(e), .. } => {
                     log::warn!("devd: can't eject: {e}");
-                    self.toast(matte_settings::failure("Couldn't eject the drive", e), 2)
+                    self.toast(matte_settings::failure(tr!("Couldn't eject the drive"), e), 2)
                 }
                 DevEvent::Ejecting { id } => {
                     let v = self.volumes.iter().flatten().find(|v| v.id == id).cloned();
@@ -1163,11 +1208,11 @@ impl Shell {
             Update::PlayerConnected(c) => {
                 self.player.connected = c;
                 if !c && self.title_wanted() {
-                    self.toast("Playback stopped: the player exited", 2);
+                    self.toast(tr!("Playback stopped: the player exited"), 2);
                     self.player.state = None;
                     self.nav.leave_player();
-                    self.music_over(Some("The player stopped".into()));
-                    self.playback_ended(false, Some("The player stopped".into()));
+                    self.music_over(Some(tr!("The player stopped").into()));
+                    self.playback_ended(false, Some(tr!("The player stopped").into()));
                 }
             }
             Update::Player(ev) => self.player_event(*ev),
@@ -1295,7 +1340,7 @@ impl Shell {
             .as_ref()
             .is_some_and(|c| now >= c.deadline)
         {
-            self.mode_revert("no answer");
+            self.mode_revert(&tr!("no answer"));
             changed = true;
         }
         if self.revert_mode_at.is_some_and(|t| now >= t)
@@ -1371,20 +1416,20 @@ impl Shell {
         };
         let (net_label, net_value) = match connected {
             Some(i) if i.kind == LinkKind::Wifi => {
-                ("Wi-Fi", wifi_ssid.unwrap_or_else(|| "Connected".into()))
+                ("Wi-Fi".into(), wifi_ssid.unwrap_or_else(|| tr!("Connected")))
             }
-            Some(_) => ("Network", "Ethernet".to_string()),
-            None if self.net.is_none() => ("Network", "Service not running".to_string()),
-            None if has_wifi && !self.store.get().wifi_enabled => ("Wi-Fi", "Off".to_string()),
+            Some(_) => (tr!("Network"), "Ethernet".to_string()),
+            None if self.net.is_none() => (tr!("Network"), tr!("Service not running")),
+            None if has_wifi && !self.store.get().wifi_enabled => ("Wi-Fi".into(), tr!("Off")),
             None => (
-                if has_wifi { "Wi-Fi" } else { "Network" },
-                "Not connected".to_string(),
+                if has_wifi { "Wi-Fi".into() } else { tr!("Network") },
+                tr!("Not connected"),
             ),
         };
         let net_value = if self.vpn_connected() {
             format!("{net_value} · VPN")
         } else if self.vpn_blocked() {
-            "Blocked by VPN".to_string()
+            tr!("Blocked by VPN")
         } else {
             net_value
         };
@@ -1392,8 +1437,8 @@ impl Shell {
             .options
             .get(audio.current)
             .map(|o| o.label.clone())
-            .unwrap_or_else(|| "None".into());
-        let tile = |label: &str, value: String, ic: &str, active: bool| QuickTileData {
+            .unwrap_or_else(|| tr!("None").into());
+        let tile = |label: String, value: String, ic: &str, active: bool| QuickTileData {
             label: label.into(),
             value: value.into(),
             icon: icon(ic, ui),
@@ -1410,10 +1455,10 @@ impl Shell {
                 },
                 connected.is_some(),
             ),
-            tile("Audio output", audio_value, "volume", false),
+            tile(tr!("Audio output"), audio_value, "volume", false),
             {
                 let (value, running) = self.sleep_timer_label();
-                tile("Sleep timer", value, "moon", running)
+                tile(tr!("Sleep timer"), value, "moon", running)
             },
         ]
     }
@@ -1438,38 +1483,15 @@ impl Shell {
     /// The clock and date, and the notifications list (its times are
     /// relative to today).
     fn sync_clock(&mut self, ui: &AppWindow) {
-        const DAYS: [&str; 7] = [
-            "Sunday",
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
-        ];
-        const MONTHS: [&str; 12] = [
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
-        ];
         let now = unix_now();
         let tm = local_time(now);
         ui.set_clock(format!("{:02}:{:02}", tm.tm_hour, tm.tm_min).into());
         ui.set_date(
-            format!(
-                "{} {} {}",
-                DAYS[tm.tm_wday as usize % 7],
+            tr!(
+                "weekday, day, month" => "{0} {1} {2}",
+                weekday(tm.tm_wday),
                 tm.tm_mday,
-                MONTHS[tm.tm_mon as usize % 12]
+                month(tm.tm_mon)
             )
             .into(),
         );
@@ -1578,11 +1600,11 @@ impl Shell {
             n.quick as i32
         });
         // The list open in the panel: the audio outputs or the sleep timer.
-        let list = (n.quick_audio.map(|f| (f, "Audio output")))
-            .or(n.quick_timer.map(|f| (f, "Sleep timer")));
+        let list = (n.quick_audio.map(|f| (f, tr!("Audio output"))))
+            .or(n.quick_timer.map(|f| (f, tr!("Sleep timer"))));
         ui.set_quick_list_open(list.is_some());
-        ui.set_quick_list_title(list.map_or("", |l| l.1).into());
-        ui.set_quick_list_focus(list.map_or(-1, |l| l.0 as i32));
+        ui.set_quick_list_title(list.as_ref().map_or("", |l| l.1.as_str()).into());
+        ui.set_quick_list_focus(list.as_ref().map_or(-1, |l| l.0 as i32));
         ui.set_quick_music(self.music_on());
         if let Some(now) = self.player.now.as_ref().filter(|_| self.music_on()) {
             ui.set_quick_music_title(now.title.as_str().into());

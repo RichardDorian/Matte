@@ -20,9 +20,9 @@ pub(super) fn track_label(t: &Track, n: usize) -> String {
         .language
         .as_deref()
         .and_then(matte_media::lang::name)
-        .unwrap_or_else(|| format!("Track {n}"))];
+        .unwrap_or_else(|| tr!("Track {}", n))];
     if t.forced {
-        parts.push("Forced".into());
+        parts.push(tr!("Forced").into());
     }
     if t.hearing_impaired {
         parts.push("SDH".into());
@@ -37,8 +37,8 @@ pub(super) fn track_detail(t: &Track, audio: bool) -> String {
     if audio {
         if let Some(ch) = t.channels {
             parts.push(match ch {
-                1 => "Mono".into(),
-                2 => "Stereo".into(),
+                1 => tr!("Mono").into(),
+                2 => tr!("Stereo").into(),
                 6 => "5.1".into(),
                 8 => "7.1".into(),
                 n => format!("{n} ch"),
@@ -54,7 +54,7 @@ pub(super) fn track_detail(t: &Track, audio: bool) -> String {
 /// A chapter's name: its own, or "Chapter 3".
 pub(super) fn chapter_name(c: &Chapter, n: usize) -> String {
     if c.title.trim().is_empty() {
-        format!("Chapter {n}")
+        tr!("Chapter {}", n)
     } else {
         c.title.clone()
     }
@@ -199,7 +199,7 @@ impl Shell {
                 .unwrap_or_default(),
             PlayerButton::Subtitles => {
                 let mut out = vec![PanelLine {
-                    label: "Off".into(),
+                    label: tr!("Off").into(),
                     detail: String::new(),
                     selected: sub.is_none(),
                 }];
@@ -370,7 +370,7 @@ impl Shell {
                     info.subtitle_tracks.len()
                 )
             }
-            None => format!("Off · {} available", info.subtitle_tracks.len()),
+            None => tr!("Off · {} available", info.subtitle_tracks.len()),
         })
     }
 
@@ -427,7 +427,7 @@ impl Shell {
         if let Some(t) = track {
             let title = t.title.as_deref().unwrap_or_default().to_ascii_lowercase();
             if title.contains("atmos") {
-                out.push("DOLBY ATMOS".into());
+                out.push(tr!("DOLBY ATMOS").into());
             } else if title.contains("dts:x") || title.contains("dts-x") {
                 out.push("DTS:X".into());
             } else {

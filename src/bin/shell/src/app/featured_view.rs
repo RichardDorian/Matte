@@ -101,7 +101,7 @@ impl Shell {
         let f = &self.featured;
         match f.uris.get(f.index).cloned().flatten() {
             Some(uri) => self.open_uri(&uri),
-            None => self.flash("No app has this title yet", 1),
+            None => self.flash(tr!("No app has this title yet"), 1),
         }
     }
 

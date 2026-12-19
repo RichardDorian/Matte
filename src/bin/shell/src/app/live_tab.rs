@@ -309,9 +309,9 @@ impl Shell {
         // The filters: everything, the favourites, each provider (when
         // there are several), each kind of channel.
         let current = t.filters.get(t.filter).map(|f| f.0.clone());
-        let mut filters = vec![(Filter::All, "All channels".to_string())];
+        let mut filters = vec![(Filter::All, tr!("All channels"))];
         if !t.favourites.is_empty() {
-            filters.push((Filter::Favourites, "Favourites".into()));
+            filters.push((Filter::Favourites, tr!("Favourites").into()));
         }
         let with_channels: Vec<&String> = ids
             .iter()
@@ -519,7 +519,7 @@ impl Shell {
                 if on {
                     self.flash(format!("{name} is a favourite"), 0);
                 } else {
-                    self.flash(format!("{name} isn't a favourite any more"), 1);
+                    self.flash(tr!("{} isn't a favourite any more", name), 1);
                 }
             }
             Focus::At(at) => {
@@ -530,7 +530,7 @@ impl Shell {
                     self.watch(0, r, zap);
                 } else {
                     self.flash(
-                        format!("On at {} · {}", time::hm(b.start), time::day(b.start, now)),
+                        tr!("On at {} · {}", time::hm(b.start), time::day(b.start, now)),
                         1,
                     );
                 }
@@ -697,7 +697,7 @@ impl Shell {
                     Some(GuideCell {
                         x: x0,
                         w: x1 - x0,
-                        title: p.map_or("No information", |p| p.title.as_str()).into(),
+                        title: p.map_or_else(|| tr!("No information"), |p| p.title.clone()).into(),
                         time: p
                             .map(|p| time::span(p.start, p.end))
                             .unwrap_or_default()
@@ -727,18 +727,18 @@ impl Shell {
         ui.set_live_hero(hero);
         let t = &self.live.tab;
         let (empty, empty_action) = if !t.channels.is_empty() {
-            ("", "")
+            (String::new(), String::new())
         } else if refreshing {
-            ("Your channel apps are publishing their channels…", "")
+            (tr!("Your channel apps are publishing their channels…"), String::new())
         } else if t.providers.iter().any(|(id, _)| id == IPTV) {
             (
-                "No channels yet. Add some in IPTV or the App Store.",
-                "Open IPTV",
+                tr!("No channels yet. Add some in IPTV or the App Store."),
+                tr!("Open IPTV"),
             )
         } else {
             (
-                "No channels yet. Install a channel app from the App Store.",
-                "",
+                tr!("No channels yet. Install a channel app from the App Store."),
+                String::new(),
             )
         };
         ui.set_live_empty(empty.into());
@@ -821,25 +821,25 @@ impl Shell {
                 h.description = p.description.as_str().into();
                 if live {
                     h.progress = elapsed(p, now);
-                    h.hint = "OK  Watch".into();
+                    h.hint = tr!("OK  Watch").into();
                 }
             }
             _ => {
                 h.title = ch.name.as_str().into();
-                let mut meta = vec![format!("From {provider}")];
+                let mut meta = vec![tr!("From {}", provider)];
                 if !ch.groups.is_empty() {
                     meta.push(ch.groups.join(", "));
                 }
                 h.meta = meta.join("  ·  ").into();
                 if p.is_none() && !on_channel {
-                    h.description = "No programme information for this channel.".into();
+                    h.description = tr!("No programme information for this channel.").into();
                 }
                 h.hint = if !on_channel {
-                    "OK  Watch"
+                    tr!("OK  Watch")
                 } else if favourite {
-                    "OK  Remove from favourites"
+                    tr!("OK  Remove from favourites")
                 } else {
-                    "OK  Add to favourites"
+                    tr!("OK  Add to favourites")
                 }
                 .into();
             }

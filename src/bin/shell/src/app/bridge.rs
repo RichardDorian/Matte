@@ -35,7 +35,7 @@ impl Shell {
         if let Some(s) = &status {
             for new in s.sessions.iter().filter(|n| !before.contains(n)) {
                 self.toast(
-                    format!("{} has a shell on this box ({})", new.name, new.address),
+                    tr!("{} has a shell on this box ({})", new.name, new.address),
                     1,
                 );
             }
@@ -112,9 +112,9 @@ impl Shell {
             },
             |r: Result<BridgeResponse, String>| match r {
                 Ok(BridgeResponse::Error { message }) => {
-                    Some((format!("Debug bridge: {message}"), 2))
+                    Some((tr!("Debug bridge: {}", message), 2))
                 }
-                Err(e) => Some((format!("Debug bridge: {e}"), 2)),
+                Err(e) => Some((tr!("Debug bridge: {}", e), 2)),
                 Ok(_) => None,
             },
         );
@@ -130,7 +130,7 @@ impl Shell {
             return (String::new(), String::new(), vec![]);
         };
         (
-            "Allow this computer?".into(),
+            tr!("Allow this computer?"),
             format!(
                 "{} ({}) asks for a root shell on this box through the debug bridge: \
                  it could change anything. Its key: {}. Allow only a computer you know.",
@@ -138,17 +138,17 @@ impl Shell {
             ),
             vec![
                 DialogOption {
-                    label: "Always allow this computer".into(),
+                    label: tr!("Always allow this computer").into(),
                     checkbox: true,
                     checked: remember,
                     ..Default::default()
                 },
                 DialogOption {
-                    label: "Allow".into(),
+                    label: tr!("Allow").into(),
                     ..Default::default()
                 },
                 DialogOption {
-                    label: "Don't allow".into(),
+                    label: tr!("Don't allow").into(),
                     ..Default::default()
                 },
             ],

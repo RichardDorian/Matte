@@ -46,14 +46,14 @@ impl Shell {
             .iter()
             .map(|&m| {
                 if m == 0 {
-                    "Off".into()
+                    tr!("Off").into()
                 } else {
                     duration_label(m)
                 }
             })
             .collect();
         if self.sleep_timer_can_wait_for_end() {
-            labels.push("When this ends".into());
+            labels.push(tr!("When this ends").into());
         }
         let current = match self.sleep_timer {
             None => 0,
@@ -92,11 +92,11 @@ impl Shell {
             None => None,
         };
         let text = match self.sleep_timer {
-            None => "Sleep timer off".to_string(),
+            None => tr!("Sleep timer off"),
             Some(SleepTimer::At { minutes, .. }) => {
-                format!("Sleeping in {}", duration_label(minutes))
+                tr!("Sleeping in {}", duration_label(minutes))
             }
-            Some(SleepTimer::WhenEnds) => "Sleeping when this ends".to_string(),
+            Some(SleepTimer::WhenEnds) => tr!("Sleeping when this ends"),
         };
         log::info!("sleep timer: {text}");
         self.flash(text, 0);
@@ -105,13 +105,13 @@ impl Shell {
     /// The Sleep timer tile's value, and whether a timer runs.
     pub(super) fn sleep_timer_label(&self) -> (String, bool) {
         match self.sleep_timer {
-            None => ("Off".into(), false),
+            None => (tr!("Off").into(), false),
             Some(SleepTimer::At { deadline, .. }) => {
                 let left = deadline.saturating_duration_since(Instant::now());
                 let minutes = left.as_secs().div_ceil(60).max(1);
                 (format!("{} left", duration_label(minutes)), true)
             }
-            Some(SleepTimer::WhenEnds) => ("When this ends".into(), true),
+            Some(SleepTimer::WhenEnds) => (tr!("When this ends").into(), true),
         }
     }
 
@@ -146,7 +146,7 @@ impl Shell {
         } else {
             self.sleep_timer = None;
             log::info!("sleep timer: off, the viewer keeps watching");
-            self.flash("Sleep timer off", 0);
+            self.flash(tr!("Sleep timer off"), 0);
         }
     }
 

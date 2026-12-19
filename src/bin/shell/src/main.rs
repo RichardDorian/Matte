@@ -5,6 +5,9 @@
 //! - `desktop`  a window on a development PC (keyboard = remote)
 //! - `headless` renders to PNG files from a scripted key sequence (tests)
 
+#[macro_use]
+extern crate matte_i18n;
+
 mod app;
 mod apps;
 mod data;

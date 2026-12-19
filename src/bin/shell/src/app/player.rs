@@ -123,15 +123,15 @@ pub(super) fn codec_name(c: &str) -> String {
         "mpeg2video" => "MPEG-2".into(),
         "mpeg4" => "MPEG-4".into(),
         "vc1" => "VC-1".into(),
-        "wrapped_avframe" | "rawvideo" => "Raw video".into(),
+        "wrapped_avframe" | "rawvideo" => tr!("Raw video").into(),
         "aac" => "AAC".into(),
         "ac3" => "AC-3".into(),
         "eac3" => "E-AC-3".into(),
-        "truehd" | "mlp" => "TrueHD".into(),
+        "truehd" | "mlp" => tr!("TrueHD").into(),
         "dts" => "DTS".into(),
-        "flac" => "FLAC".into(),
-        "opus" => "Opus".into(),
-        "vorbis" => "Vorbis".into(),
+        "flac" => tr!("FLAC").into(),
+        "opus" => tr!("Opus").into(),
+        "vorbis" => tr!("Vorbis").into(),
         "mp3" => "MP3".into(),
         c if c.starts_with("pcm_") => "PCM".into(),
         "hdmv_pgs_subtitle" => "PGS".into(),
@@ -139,7 +139,7 @@ pub(super) fn codec_name(c: &str) -> String {
         "dvb_subtitle" => "DVB".into(),
         "subrip" | "srt" => "SRT".into(),
         "ass" | "ssa" => "ASS".into(),
-        "webvtt" => "WebVTT".into(),
+        "webvtt" => tr!("WebVTT").into(),
         "mov_text" => "MP4 text".into(),
         other => other.to_uppercase(),
     }
@@ -159,7 +159,7 @@ pub(super) fn passthrough_format(codec: &str, profile: &str) -> Option<&'static 
 
 pub(super) fn kbps_text(k: u32) -> String {
     if k >= 1000 {
-        format!("{:.1} Mb/s", k as f64 / 1000.0)
+        tr!("{} Mb/s", format!("{:.1}", k as f64 / 1000.0))
     } else {
         format!("{k} kb/s")
     }
@@ -208,14 +208,14 @@ impl Shell {
         now: NowPlaying,
     ) -> bool {
         if !self.player.connected && !self.try_player() {
-            self.toast("The player service isn't running", 2);
+            self.toast(tr!("The player service isn't running"), 2);
             return false;
         }
         // Full screen now: the preview gives up the player.
         self.preview_yield();
         // One player: an app's sound stops for this.
-        self.audio_stop(Some("Something else is playing".into()));
-        self.stream_stop(Some("Something else is playing".into()), false);
+        self.audio_stop(Some(tr!("Something else is playing").into()));
+        self.stream_stop(Some(tr!("Something else is playing").into()), false);
         self.load_poster(now.about.as_ref().and_then(|a| a.poster.clone()));
         self.player.now = Some(now);
         self.player.stats = None;
@@ -272,7 +272,7 @@ impl Shell {
         self.services
             .player(PlayerCommand::Seek { position_ms: to });
         let label = if r.label.is_empty() {
-            "Skipped".to_string()
+            tr!("Skipped")
         } else {
             r.label
         };
@@ -530,7 +530,7 @@ impl Shell {
             }
             PlayerEvent::State { state } => {
                 if state == PlaybackState::Ended
-                    && self.live_player_failed("The channel stopped broadcasting".into(), None)
+                    && self.live_player_failed(tr!("The channel stopped broadcasting").into(), None)
                 {
                     return;
                 }
@@ -585,7 +585,7 @@ impl Shell {
                 log::warn!("music: can't play: {message}");
                 self.music_failed(matte_settings::reason_or(
                     message,
-                    "Couldn't play this piece.",
+                    tr!("Couldn't play this piece."),
                 ))
             }
             PlayerEvent::Error { message, plain } => {
@@ -594,7 +594,7 @@ impl Shell {
                 // (decision 0062: what they can act on shows as it is).
                 self.toast(
                     plain.unwrap_or_else(|| {
-                        matte_settings::reason_or(&message, "Couldn't play this video.")
+                        matte_settings::reason_or(&message, tr!("Couldn't play this video."))
                     }),
                     2,
                 );
@@ -669,11 +669,11 @@ impl Shell {
                 );
                 self.vrr_on = true;
                 self.player.display_note =
-                    format!("VRR · {:.3} Hz · each frame ×{}", v.refresh, v.repeat);
+                    tr!("VRR · {} Hz · each frame ×{}", format!("{:.3}", v.refresh), v.repeat);
             }
             Err(e) => {
                 log::warn!("display: VRR failed, staying at {mode}: {e}");
-                self.player.display_note = format!("VRR failed{}", matte_settings::why(&e));
+                self.player.display_note = tr!("VRR failed{}", matte_settings::why(&e));
             }
         }
     }
@@ -692,17 +692,14 @@ impl Shell {
         match r {
             Ok(()) => {
                 self.hdr_on = true;
-                self.player.signal_note = format!("{name} · 10-bit BT.2020 RGB, as the video is");
+                self.player.signal_note = tr!("{} · 10-bit BT.2020 RGB, as the video is", name);
                 info.dynamic_range
             }
             Err(e) => {
                 log::warn!("display: can't switch the TV to {name}: {e}");
                 let tone = self.store.get().tone_mapping.label();
                 log::info!("display: HDR video shown in SDR (switching to {name} failed), tone-mapped: {tone}");
-                self.player.signal_note = format!(
-                    "SDR · 8-bit RGB · HDR video tone-mapped: switching to {name} failed{}",
-                    matte_settings::why(&e)
-                );
+                self.player.signal_note = tr!("SDR · 8-bit RGB · HDR video tone-mapped: switching to {} failed{}", name, matte_settings::why(&e));
                 DynamicRange::Sdr
             }
         }
@@ -720,15 +717,11 @@ impl Shell {
             Ok(()) => {
                 log::info!("display: {fps:.3} fps content -> {}", mode.label());
                 self.mode_switched = true;
-                self.player.display_note = format!("Switched to {}", mode.rate_label());
+                self.player.display_note = tr!("Switched to {}", mode.rate_label());
             }
             Err(e) => {
                 log::warn!("display: mode switch failed: {e}");
-                self.player.display_note = format!(
-                    "Switch to {} failed{}",
-                    mode.rate_label(),
-                    matte_settings::why(&e)
-                );
+                self.player.display_note = tr!("Switch to {} failed{}", mode.rate_label(), matte_settings::why(&e));
             }
         }
     }
@@ -779,7 +772,7 @@ impl Shell {
         };
         let p = &self.player;
         let Some(st) = &p.stats else {
-            line("PLAYBACK", "Status", "Waiting for the player".into(), false);
+            line(tr_noop!("PLAYBACK"), tr_noop!("Status"), tr!("Waiting for the player").into(), false);
             return out;
         };
         let disp = self.display();
@@ -793,10 +786,10 @@ impl Shell {
                 } else {
                     format!("{} · {}", codec_name(&v.codec), v.profile)
                 };
-                line("VIDEO", "Codec", codec, false);
+                line(tr_noop!("VIDEO"), tr_noop!("Codec"), codec, false);
                 line(
-                    "VIDEO",
-                    "Picture",
+                    tr_noop!("VIDEO"),
+                    tr_noop!("Picture"),
                     format!("{} × {} · {:.3} fps", v.width, v.height, v.frame_rate)
                         .replace(".000 fps", " fps"),
                     false,
@@ -817,12 +810,12 @@ impl Shell {
                 if !v.range.is_empty() {
                     fmt.push(v.range.clone());
                 }
-                line("VIDEO", "Format", fmt.join(" · "), false);
+                line(tr_noop!("VIDEO"), tr_noop!("Format"), fmt.join(" · "), false);
                 if let Some(k) = v.bitrate_kbps.or(st.bitrate_kbps) {
-                    line("VIDEO", "Bitrate", kbps_text(k), false);
+                    line(tr_noop!("VIDEO"), tr_noop!("Bitrate"), kbps_text(k), false);
                 }
                 let decoder = if v.gpu {
-                    let mut d = vec!["VA-API".to_string()];
+                    let mut d = vec![tr!("VA-API")];
                     if !v.gpu_driver.is_empty() {
                         d.push(v.gpu_driver.trim_end_matches(" ()").to_string());
                     }
@@ -832,36 +825,30 @@ impl Shell {
                     d.join(" · ")
                 } else {
                     match v.threads.max(1) {
-                        1 => "Software · 1 thread".to_string(),
-                        n => format!("Software · {n} threads"),
+                        1 => tr!("Software · 1 thread"),
+                        n => tr!("Software · {} threads", n),
                     }
                 };
-                line("VIDEO", "Decoder", decoder, false);
+                line(tr_noop!("VIDEO"), tr_noop!("Decoder"), decoder, false);
                 if v.plane {
                     line(
-                        "VIDEO",
-                        "Conversion",
-                        format!(
-                            "{} on a display plane, to {} × {} by the display (no copy)",
-                            v.frame_format, v.output_width, v.output_height
-                        ),
+                        tr_noop!("VIDEO"),
+                        tr_noop!("Conversion"),
+                        tr!("{} on a display plane, to {} × {} by the display (no copy)", v.frame_format, v.output_width, v.output_height),
                         false,
                     );
                 } else {
                     let to = if self.hdr_on { "XRGB2101010" } else { "BGRX" };
                     let why = if !self.player.plane_refused.is_empty() {
-                        format!(
-                            " · the display refused its plane: {}",
-                            self.player.plane_refused
-                        )
+                        tr!(" · the display refused its plane: {}", self.player.plane_refused)
                     } else if !v.plane_note.is_empty() {
                         format!(" · {}", v.plane_note)
                     } else {
                         String::new()
                     };
                     line(
-                        "VIDEO",
-                        "Conversion",
+                        tr_noop!("VIDEO"),
+                        tr_noop!("Conversion"),
                         format!(
                             "{} → {to} {} × {} (CPU{why})",
                             v.frame_format, v.output_width, v.output_height
@@ -871,17 +858,17 @@ impl Shell {
                 }
                 if !v.tone_mapping.is_empty() {
                     line(
-                        "VIDEO",
+                        tr_noop!("VIDEO"),
                         "HDR",
-                        format!("Tone-mapped to SDR · {}", v.tone_mapping),
+                        tr!("Tone-mapped to SDR · {}", v.tone_mapping),
                         false,
                     );
                 }
                 match self.host.video_totals() {
                     Some(t) => {
                         line(
-                            "VIDEO",
-                            "Frames",
+                            tr_noop!("VIDEO"),
+                            tr_noop!("Frames"),
                             match v.frames_skipped {
                                 0 => format!(
                                     "{} shown · {} dropped · {} queued",
@@ -895,57 +882,57 @@ impl Shell {
                             t.dropped + v.frames_skipped > t.shown / 100,
                         );
                         let avg = t.late_us_sum.checked_div(t.shown).unwrap_or(0) / 1000;
-                        line("VIDEO", "Lateness", format!("{avg} ms average"), avg > 20);
+                        line(tr_noop!("VIDEO"), tr_noop!("Lateness"), tr!("{} ms average", avg), avg > 20);
                     }
                     None => line(
-                        "VIDEO",
-                        "Frames",
+                        tr_noop!("VIDEO"),
+                        tr_noop!("Frames"),
                         format!("{} decoded", v.frames_decoded),
                         false,
                     ),
                 }
             }
             None if music => {}
-            None => line("VIDEO", "Video", "None".into(), false),
+            None => line(tr_noop!("VIDEO"), tr_noop!("Video"), tr!("None").into(), false),
         }
 
         if music {
             // Music has nothing to do with the display.
         } else if let Some(d) = &disp {
-            let tv = d.tv_name.clone().unwrap_or_else(|| "Unknown".into());
+            let tv = d.tv_name.clone().unwrap_or_else(|| tr!("Unknown").into());
             line(
-                "DISPLAY",
-                "Output",
+                tr_noop!("DISPLAY"),
+                tr_noop!("Output"),
                 format!("{} · {tv}", d.connector),
                 false,
             );
-            line("DISPLAY", "Mode", d.mode.label(), false);
+            line(tr_noop!("DISPLAY"), tr_noop!("Mode"), d.mode.label(), false);
             if !p.display_note.is_empty() {
-                line("DISPLAY", "Rate match", p.display_note.clone(), false);
+                line(tr_noop!("DISPLAY"), tr_noop!("Rate match"), p.display_note.clone(), false);
             }
             let vrr = match (self.vrr_on, d.tv_vrr, d.vrr_capable) {
-                (true, Some((lo, hi)), _) => format!("On · {lo:.0}–{hi:.0} Hz"),
-                (true, None, _) => "On".into(),
-                (false, Some((lo, hi)), true) => format!("Off · {lo:.0}–{hi:.0} Hz available"),
-                (false, Some(_), false) => "Off · not supported by the GPU driver".into(),
-                (false, None, _) => "Off · not supported by the TV".into(),
+                (true, Some((lo, hi)), _) => tr!("On · {}–{} Hz", format!("{:.0}", lo), format!("{:.0}", hi)),
+                (true, None, _) => tr!("On").into(),
+                (false, Some((lo, hi)), true) => tr!("Off · {}–{} Hz available", format!("{:.0}", lo), format!("{:.0}", hi)),
+                (false, Some(_), false) => tr!("Off · not supported by the GPU driver").into(),
+                (false, None, _) => tr!("Off · not supported by the TV").into(),
             };
-            line("DISPLAY", "VRR", vrr, false);
+            line(tr_noop!("DISPLAY"), "VRR", vrr, false);
             let signal = if p.signal_note.is_empty() {
                 "SDR · 8-bit RGB".to_string()
             } else {
                 p.signal_note.clone()
             };
-            line("DISPLAY", "Signal", signal, false);
+            line(tr_noop!("DISPLAY"), tr_noop!("Signal"), signal, false);
             let tv_hdr = match (d.hdr_pq, d.hdr_hlg) {
-                (true, true) => "HDR10 · HLG",
-                (true, false) => "HDR10",
-                (false, true) => "HLG",
-                _ => "None",
+                (true, true) => "HDR10 · HLG".into(),
+                (true, false) => "HDR10".into(),
+                (false, true) => "HLG".into(),
+                _ => tr!("None"),
             };
-            line("DISPLAY", "TV HDR", tv_hdr.into(), false);
+            line(tr_noop!("DISPLAY"), tr_noop!("TV HDR"), tv_hdr.into(), false);
         } else {
-            line("DISPLAY", "Output", "None".into(), false);
+            line(tr_noop!("DISPLAY"), tr_noop!("Output"), tr!("None").into(), false);
         }
 
         match &st.audio {
@@ -964,12 +951,12 @@ impl Shell {
                     t.push(kbps_text(k));
                 }
                 if let Some(which) = self.audio_track_summary().filter(|_| !music || many) {
-                    line("AUDIO", "Language", which, false);
+                    line(tr_noop!("AUDIO"), tr_noop!("Language"), which, false);
                 }
                 if let Some(i) = p.info.as_ref().filter(|i| i.sample_bits > 0) {
                     t.push(format!("{}-bit", i.sample_bits));
                 }
-                line("AUDIO", "Track", t.join(" · "), false);
+                line(tr_noop!("AUDIO"), tr_noop!("Track"), t.join(" · "), false);
                 let out = self.audio.as_ref().and_then(|s| {
                     s.outputs
                         .iter()
@@ -979,8 +966,8 @@ impl Shell {
                     (Some(dev), Some(o)) => {
                         let name = self.store.get().audio_name(&o.id, &o.name);
                         line(
-                            "AUDIO",
-                            "Device",
+                            tr_noop!("AUDIO"),
+                            tr_noop!("Device"),
                             format!(
                                 "{name} · {} · {dev}",
                                 matte_settings::labels::output_kind(o.kind)
@@ -988,69 +975,59 @@ impl Shell {
                             false,
                         )
                     }
-                    (Some(dev), None) => line("AUDIO", "Device", dev.clone(), false),
-                    (None, _) => line("AUDIO", "Device", "None".into(), true),
+                    (Some(dev), None) => line(tr_noop!("AUDIO"), tr_noop!("Device"), dev.clone(), false),
+                    (None, _) => line(tr_noop!("AUDIO"), tr_noop!("Device"), tr!("None").into(), true),
                 }
                 let passing = a.output_format.starts_with("IEC 61937");
                 if passing {
                     line(
-                        "AUDIO",
-                        "Decoding",
-                        format!(
-                            "None: sent as is, {} · {} ch · {}",
-                            a.output_format,
-                            a.output_channels,
-                            matte_settings::labels::rate(a.output_rate)
-                        ),
+                        tr_noop!("AUDIO"),
+                        tr_noop!("Decoding"),
+                        tr!("None: sent as is, {} · {} ch · {}", a.output_format, a.output_channels, matte_settings::labels::rate(a.output_rate)),
                         false,
                     );
                 } else {
-                    let mut dec = format!(
-                        "Software → PCM {} · {} ch · {}",
-                        a.output_format,
-                        a.output_channels,
-                        matte_settings::labels::rate(a.output_rate)
-                    );
+                    let mut dec = tr!("Software → PCM {} · {} ch · {}", a.output_format, a.output_channels, matte_settings::labels::rate(a.output_rate));
                     if a.output_channels < a.channels {
-                        dec.push_str(&format!(" · downmix from {} ch", a.channels));
+                        dec.push_str(&tr!(" · downmix from {} ch", a.channels));
                     }
-                    line("AUDIO", "Decoding", dec, false);
+                    line(tr_noop!("AUDIO"), tr_noop!("Decoding"), dec, false);
                 }
                 let pass = match (passthrough_format(&a.codec, &a.profile), out) {
-                    (None, _) => "n/a",
-                    _ if passing => "Yes: the device decodes it",
-                    (Some(_), None) => "No",
-                    (Some(f), Some(o)) if o.passthrough.iter().any(|x| x == f) => "Starting",
+                    (None, _) => tr!("n/a"),
+                    _ if passing => tr!("Yes: the device decodes it"),
+                    (Some(_), None) => tr!("No"),
+                    (Some(f), Some(o)) if o.passthrough.iter().any(|x| x == f) => tr!("Starting"),
                     (Some(f), Some(o)) if o.supported_passthrough.iter().any(|x| x == f) => {
-                        "Off in device settings"
+                        tr!("Off in device settings")
                     }
-                    (Some(_), Some(_)) => "Not supported by the device",
+                    (Some(_), Some(_)) => tr!("Not supported by the device"),
                 };
                 if !music || pass != "n/a" {
-                    line("AUDIO", "Passthrough", pass.into(), false);
+                    line(tr_noop!("AUDIO"), tr_noop!("Passthrough"), pass.into(), false);
                 }
                 if a.device.is_some() {
                     line(
-                        "AUDIO",
-                        "Buffer",
+                        tr_noop!("AUDIO"),
+                        tr_noop!("Buffer"),
                         format!("{} ms", a.device_delay_ms),
                         false,
                     );
                     if !music {
-                        line("AUDIO", "Lip-sync", format!("{} ms", a.lipsync_ms), false);
+                        line(tr_noop!("AUDIO"), tr_noop!("Lip-sync"), format!("{} ms", a.lipsync_ms), false);
                     }
                 }
             }
-            None => line("AUDIO", "Track", "None".into(), false),
+            None => line(tr_noop!("AUDIO"), tr_noop!("Track"), tr!("None").into(), false),
         }
 
         line(
-            "PLAYBACK",
-            "Clock",
+            tr_noop!("PLAYBACK"),
+            tr_noop!("Clock"),
             if st.clock == "sound" {
-                "Audio"
+                tr!("Audio")
             } else {
-                "System"
+                tr!("System")
             }
             .into(),
             false,
@@ -1061,15 +1038,15 @@ impl Shell {
             .map(|i| i.uri.trim_start_matches("file://").to_string())
             .unwrap_or_default();
         if !source.is_empty() {
-            line("PLAYBACK", "Source", source, false);
+            line(tr_noop!("PLAYBACK"), tr_noop!("Source"), source, false);
         }
         let mut c = st.container.clone();
         if let Some(k) = st.bitrate_kbps {
             c.push_str(&format!(" · {}", kbps_text(k)));
         }
-        line("PLAYBACK", "Container", c, false);
+        line(tr_noop!("PLAYBACK"), tr_noop!("Container"), c, false);
         if let Some(subs) = self.subtitle_summary() {
-            line("PLAYBACK", "Subtitles", subs, false);
+            line(tr_noop!("PLAYBACK"), tr_noop!("Subtitles"), subs, false);
         }
         out
     }
@@ -1166,7 +1143,7 @@ impl Shell {
         // When it ends, played from here at its pace (a stream never ends).
         let ends = if known > 0 {
             let tm = local_time(unix_now() + (left / 1000) as i64);
-            format!("Ends at {:02}:{:02}", tm.tm_hour, tm.tm_min)
+            tr!("Ends at {}:{}", format!("{:02}", tm.tm_hour), format!("{:02}", tm.tm_min))
         } else {
             String::new()
         };
@@ -1221,8 +1198,8 @@ impl Shell {
             let header = if l.header != last { l.header } else { "" };
             last = l.header;
             let row = InfoRow {
-                header: header.into(),
-                label: l.label.into(),
+                header: matte_i18n::translate("", header, &[]).into(),
+                label: matte_i18n::translate("", l.label, &[]).into(),
                 value: l.value.into(),
                 warn: l.warn,
             };

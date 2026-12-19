@@ -131,9 +131,9 @@ fn about(p: &Programme, channel: &LiveChannel) -> PlayAbout {
         genres,
         overview: p.description.clone(),
         credits: vec![
-            ("Channel".into(), channel.name.clone()),
+            (tr!("Channel"), channel.name.clone()),
             (
-                "On".into(),
+                tr!("On"),
                 format!(
                     "{} · {}",
                     time::day(p.start, time::now()),
@@ -340,7 +340,7 @@ impl Shell {
                 AppRequest::ChannelResolved { stream, error, .. },
             ) => {
                 let r = stream.ok_or_else(|| {
-                    error.unwrap_or_else(|| "The channel's app gave no stream".into())
+                    error.unwrap_or_else(|| tr!("The channel's app gave no stream"))
                 });
                 if preview {
                     self.preview_resolved(tune, r);
@@ -375,9 +375,9 @@ impl Shell {
                 CallKind::Resolve {
                     tune,
                     preview: true,
-                } => self.preview_resolved(tune, Err("The channel's app didn't answer".into())),
+                } => self.preview_resolved(tune, Err(tr!("The channel's app didn't answer"))),
                 CallKind::Resolve { tune, .. } => {
-                    self.resolved(tune, Err("The channel's app didn't answer".into()))
+                    self.resolved(tune, Err(tr!("The channel's app didn't answer")))
                 }
                 CallKind::Refresh => self.next_refresh(),
             }
@@ -436,9 +436,9 @@ impl Shell {
                     CallKind::Resolve {
                         tune,
                         preview: true,
-                    } => self.preview_resolved(tune, Err("The channel's app stopped".into())),
+                    } => self.preview_resolved(tune, Err(tr!("The channel's app stopped"))),
                     CallKind::Resolve { tune, .. } => {
-                        self.resolved(tune, Err("The channel's app stopped".into()))
+                        self.resolved(tune, Err(tr!("The channel's app stopped")))
                     }
                     CallKind::Refresh => self.next_refresh(),
                 }
@@ -608,7 +608,7 @@ impl Shell {
         self.player.owner = Some((owner, matte_live::uri(&c)));
         self.live_screen();
         let Some(ch) = channel else {
-            return self.live_failed(tune, "This channel isn't available any more".into());
+            return self.live_failed(tune, tr!("This channel isn't available any more"));
         };
         match ch.source {
             ChannelSource::Stream(stream) => self.resolved(tune, Ok(stream)),
@@ -625,7 +625,7 @@ impl Shell {
                     },
                     |id| AppEvent::ResolveChannel { id, channel },
                 ) {
-                    self.live_failed(tune, "The channel's app can't be started".into());
+                    self.live_failed(tune, tr!("The channel's app can't be started"));
                 }
             }
         }
@@ -666,7 +666,7 @@ impl Shell {
                 let now = self.live_now_playing();
                 if !self.start_playback_input(PlayerInput::live(stream.url, stream.headers), 0, now)
                 {
-                    self.live_failed(tune, "The player service isn't running".into());
+                    self.live_failed(tune, tr!("The player service isn't running"));
                 }
             }
             Err(e) => self.live_failed(tune, e),
@@ -682,7 +682,7 @@ impl Shell {
         log::warn!("live: {}: {why}", s.channel.name);
         s.error = Some(matte_settings::reason_or(
             &why,
-            "Couldn't play this channel.",
+            tr!("Couldn't play this channel."),
         ));
         s.resolving = false;
         self.player.state = Some(PlaybackState::Paused);
@@ -843,7 +843,7 @@ impl Shell {
             let at_end = head_behind < 1000;
             ui.set_player_elapsed(
                 if at_end {
-                    "Live".to_string()
+                    tr!("Live")
                 } else {
                     time::hm(time::now() - (head_behind / 1000) as i64)
                 }
@@ -897,12 +897,12 @@ impl Shell {
         let next = s
             .next
             .as_ref()
-            .map(|p| format!("Next  {}  {}", time::hm(p.start), p.title))
+            .map(|p| tr!("Next  {}  {}", time::hm(p.start), p.title))
             .unwrap_or_default();
         ui.set_player_live_next(next.into());
         let status = match (&s.error, s.resolving, self.player.state) {
             (Some(e), _, _) => e.clone(),
-            (None, true, _) | (None, _, Some(PlaybackState::Opening)) => "Tuning…".into(),
+            (None, true, _) | (None, _, Some(PlaybackState::Opening)) => tr!("Tuning…"),
             _ => String::new(),
         };
         ui.set_player_live_status(status.into());

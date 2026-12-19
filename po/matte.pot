@@ -31,6 +31,7 @@ msgid "Couldn't go back"
 msgstr ""
 
 #: src/apps/settings/src/app_page.rs
+#: src/bin/shell/src/app/installs.rs
 msgid "{} is uninstalled"
 msgstr ""
 
@@ -66,10 +67,12 @@ msgstr ""
 #: src/apps/settings/src/app_page.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/system.rs
+#: src/ui/player.slint
 msgid "ABOUT"
 msgstr ""
 
 #: src/apps/settings/src/app_page.rs
+#: src/bin/shell/src/app/player.rs
 msgid "Source"
 msgstr ""
 
@@ -99,6 +102,8 @@ msgstr ""
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/player.rs
 msgid "None"
 msgstr ""
 
@@ -124,6 +129,7 @@ msgstr ""
 
 #: src/apps/settings/src/app_page.rs
 #: src/apps/settings/src/rows/devices.rs
+#: src/bin/shell/src/app/player.rs
 msgid "Status"
 msgstr ""
 
@@ -173,6 +179,9 @@ msgid "Press OK again to uninstall"
 msgstr ""
 
 #: src/apps/settings/src/app_page.rs
+#: src/bin/shell/src/app/home_apps.rs
+#: src/bin/shell/src/app/installs.rs
+#: src/ui/home.slint
 msgid "Uninstall"
 msgstr ""
 
@@ -227,6 +236,7 @@ msgstr ""
 #: src/apps/settings/src/choice.rs
 #: src/apps/settings/src/rows/display.rs
 #: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/system.rs
 msgid "Auto · {}"
 msgstr ""
 
@@ -264,6 +274,7 @@ msgstr ""
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/system.rs
 #: src/lib/settings/src/lib.rs
 msgid "Auto"
 msgstr ""
@@ -279,6 +290,9 @@ msgstr ""
 #: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/network.rs
+#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/sleep_timer.rs
+#: src/bin/shell/src/app/tracks.rs
 #: src/lib/settings/src/lib.rs
 msgid "Off"
 msgstr ""
@@ -405,6 +419,7 @@ msgstr ""
 
 #: src/apps/settings/src/choice.rs
 #: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/player.rs
 msgid "Codec"
 msgstr ""
 
@@ -433,11 +448,13 @@ msgid "Bluetooth · Not connected: choosing it connects it"
 msgstr ""
 
 #: src/apps/settings/src/choice.rs
+#: src/bin/shell/src/app/system.rs
 msgid "Not connected. Plug it in to choose it."
 msgstr ""
 
 #: src/apps/settings/src/choice.rs
 #: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "Audio output"
 msgstr ""
 
@@ -581,10 +598,12 @@ msgstr ""
 #: src/apps/settings/src/net.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/system.rs
 msgid "Connecting to {}…"
 msgstr ""
 
 #: src/apps/settings/src/decoders.rs
+#: src/bin/shell/src/app/player.rs
 msgid "VA-API"
 msgstr ""
 
@@ -598,6 +617,7 @@ msgid "Yes"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
+#: src/bin/shell/src/app/player.rs
 msgid "No"
 msgstr ""
 
@@ -638,6 +658,7 @@ msgid "Native resolution"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
+#: src/bin/shell/src/app/player.rs
 msgid "Unknown"
 msgstr ""
 
@@ -802,12 +823,14 @@ msgstr ""
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/diagnostics.rs
+#: src/bin/shell/src/app/player.rs
 msgid "Audio"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/display.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "Service not running"
 msgstr ""
 
@@ -831,6 +854,7 @@ msgstr ""
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "Connected"
 msgstr ""
 
@@ -839,6 +863,7 @@ msgstr ""
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "Not connected"
 msgstr ""
 
@@ -860,6 +885,7 @@ msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/player.rs
 msgid "Passthrough"
 msgstr ""
 
@@ -933,6 +959,7 @@ msgid " · development build"
 msgstr ""
 
 #: src/apps/settings/src/main.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "Couldn't save the change. Try again."
 msgstr ""
 
@@ -941,10 +968,12 @@ msgid "restart that service"
 msgstr ""
 
 #: src/apps/settings/src/main.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "do that"
 msgstr ""
 
 #: src/apps/settings/src/main.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "The box couldn't {}. Try again."
 msgstr ""
 
@@ -1018,6 +1047,7 @@ msgid "The network service isn't responding. Try again."
 msgstr ""
 
 #: src/apps/settings/src/net.rs
+#: src/bin/shell/src/app/system.rs
 msgid "The Bluetooth service isn't responding. Try again."
 msgstr ""
 
@@ -1104,6 +1134,8 @@ msgstr ""
 #: src/apps/settings/src/search.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/diagnostics.rs
+#: src/bin/shell/src/app/live_view.rs
+#: src/bin/shell/src/app/player.rs
 msgid "On"
 msgstr ""
 
@@ -1113,6 +1145,7 @@ msgstr ""
 
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/network.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "Network"
 msgstr ""
 
@@ -1141,6 +1174,7 @@ msgid "Updates"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
+#: src/bin/shell/src/app/keyboard_view.rs
 msgid "Done"
 msgstr ""
 
@@ -1194,11 +1228,14 @@ msgstr ""
 
 #: src/apps/settings/src/storage.rs
 #: src/apps/settings/src/rows/mod.rs
+#: src/bin/shell/src/app/player.rs
 msgid "System"
 msgstr ""
 
 #: src/apps/settings/src/storage.rs
 #: src/apps/settings/src/rows/mod.rs
+#: src/ui/home.slint
+#: src/ui/topbar.slint
 msgid "Apps"
 msgstr ""
 
@@ -1801,10 +1838,14 @@ msgid "Remove {}?"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
+#: src/bin/shell/src/app/home_apps.rs
+#: src/bin/shell/src/app/installs.rs
+#: src/bin/shell/src/app/mod.rs
 msgid "Cancel"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
+#: src/ui/home.slint
 msgid "Remove"
 msgstr ""
 
@@ -2047,6 +2088,7 @@ msgid "Resolutions"
 msgstr ""
 
 #: src/apps/settings/src/rows/diagnostics.rs
+#: src/bin/shell/src/app/player.rs
 msgid "Signal"
 msgstr ""
 
@@ -2145,6 +2187,7 @@ msgid "Video may switch to its own rate, then back."
 msgstr ""
 
 #: src/apps/settings/src/rows/display.rs
+#: src/bin/shell/src/app/player.rs
 msgid "VIDEO"
 msgstr ""
 
@@ -2459,6 +2502,7 @@ msgid "Size"
 msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
+#: src/ui/player.slint
 msgid "SUBTITLES"
 msgstr ""
 
@@ -2547,6 +2591,7 @@ msgid "Off. Saved networks are kept."
 msgstr ""
 
 #: src/apps/settings/src/rows/network.rs
+#: src/bin/shell/src/app/system.rs
 msgid "Connected to {}"
 msgstr ""
 
@@ -2823,6 +2868,7 @@ msgid "The only one this device takes."
 msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/tracks.rs
 #: src/lib/settings/src/labels.rs
 #: src/lib/settings/src/lib.rs
 msgid "Stereo"
@@ -2881,11 +2927,15 @@ msgid "POWER"
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/mod.rs
+#: src/ui/quick.slint
 msgid "Restart"
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/mod.rs
 #: src/lib/settings/src/lib.rs
+#: src/ui/quick.slint
 msgid "Power off"
 msgstr ""
 
@@ -2958,6 +3008,7 @@ msgid "Or it updates on its own while the TV is off."
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/live_view.rs
 msgid "Channel"
 msgstr ""
 
@@ -3198,11 +3249,928 @@ msgid "Storage usage unavailable"
 msgstr ""
 
 #: src/apps/settings/ui/screen.slint
+#: src/ui/topbar.slint
 msgid "Home"
 msgstr ""
 
 #: src/apps/settings/ui/screen.slint
+#: src/ui/quick.slint
 msgid "Settings"
+msgstr ""
+
+#: src/bin/shell/src/app/app_stream.rs
+msgid "Only the app on screen can play"
+msgstr ""
+
+#: src/bin/shell/src/app/app_stream.rs
+#: src/bin/shell/src/app/apps_view.rs
+#: src/bin/shell/src/app/audio_stream.rs
+#: src/bin/shell/src/app/live_view.rs
+#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/player.rs
+msgid "The player service isn't running"
+msgstr ""
+
+#: src/bin/shell/src/app/app_stream.rs
+#: src/bin/shell/src/app/audio_stream.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Something else is playing"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "No app opens {} links"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "{} stopped unexpectedly{}"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "Continue watching"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "Up next"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view.rs
+msgid "Trending"
+msgstr ""
+
+#: src/bin/shell/src/app/audio_stream.rs
+msgid "Only the app on screen can play sound"
+msgstr ""
+
+#: src/bin/shell/src/app/audio_stream.rs
+msgid "This sound format can't be played"
+msgstr ""
+
+#: src/bin/shell/src/app/audio_stream.rs
+msgid "The sound couldn't start"
+msgstr ""
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "{} has a shell on this box ({})"
+msgstr ""
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Debug bridge: {}"
+msgstr ""
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Allow this computer?"
+msgstr ""
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Always allow this computer"
+msgstr ""
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Allow"
+msgstr ""
+
+#: src/bin/shell/src/app/bridge.rs
+msgid "Don't allow"
+msgstr ""
+
+#: src/bin/shell/src/app/featured_view.rs
+msgid "No app has this title yet"
+msgstr ""
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "It stays in Apps."
+msgstr ""
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "Move"
+msgstr ""
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "Remove from Home"
+msgstr ""
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "It stays here, in Apps."
+msgstr ""
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "Back on Home, at the end of the row."
+msgstr ""
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "Add to Home"
+msgstr ""
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "{} removed from Home. It's still in Apps."
+msgstr ""
+
+#: src/bin/shell/src/app/home_apps.rs
+msgid "{} added to Home"
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "The app"
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} is up to date"
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} is installed"
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "it failed"
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} couldn't be {}. Try again later."
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} is being installed"
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "Uninstall {}?"
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "What it keeps on the box goes with it."
+msgstr ""
+
+#: src/bin/shell/src/app/installs.rs
+msgid "{} couldn't be uninstalled"
+msgstr ""
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Clear"
+msgstr ""
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Hide"
+msgstr ""
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Show"
+msgstr ""
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "At least {} characters"
+msgstr ""
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Playlist address"
+msgstr ""
+
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "This needs at least {} characters."
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "All channels"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "Favourites"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "{} isn't a favourite any more"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "On at {} · {}"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "No information"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "Your channel apps are publishing their channels…"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "No channels yet. Add some in IPTV or the App Store."
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "Open IPTV"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "No channels yet. Install a channel app from the App Store."
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "OK  Watch"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "From {}"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "No programme information for this channel."
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "OK  Remove from favourites"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab.rs
+msgid "OK  Add to favourites"
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "The channel's app gave no stream"
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "The channel's app didn't answer"
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "The channel's app stopped"
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "This channel isn't available any more"
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "The channel's app can't be started"
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "Couldn't play this channel."
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+#: src/ui/topbar.slint
+msgid "Live"
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "Next  {}  {}"
+msgstr ""
+
+#: src/bin/shell/src/app/live_view.rs
+msgid "Tuning…"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "day, short month, time"
+msgid "{0} {1} {2}"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Jan"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Feb"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Mar"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Apr"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "May"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Jun"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Jul"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Aug"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Sep"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Oct"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Nov"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month, short"
+msgid "Dec"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "January"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "February"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "March"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "April"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "May"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "June"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "July"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "August"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "September"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "October"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "November"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Month"
+msgid "December"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Sunday"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Monday"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Tuesday"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Wednesday"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Thursday"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Friday"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "Weekday"
+msgid "Saturday"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Refresh rate not kept"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Power"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+#: src/lib/settings/src/lib.rs
+#: src/ui/quick.slint
+msgid "Sleep"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Keep {}?"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Going back to {} in {} s."
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Keep"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Go back"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Sleep timer"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Going to sleep in {} s. The TV turns off too."
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Keep watching"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Sleep now"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Couldn't reach the TV over HDMI-CEC."
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "No HDMI-CEC connection to the TV"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "restart"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "power off"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Couldn't eject the drive"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Playback stopped: the player exited"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "The player stopped"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "no answer"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgid "Blocked by VPN"
+msgstr ""
+
+#: src/bin/shell/src/app/mod.rs
+msgctxt "weekday, day, month"
+msgid "{0} {1} {2}"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/tracks.rs
+msgid "Track {}"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Untitled"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Artists"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Artist"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Album"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Album artist"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Track"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Disc"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Date"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Genre"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Composer"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Label"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "ISRC"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Track gain"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Album gain"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Comment"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "LOSSLESS"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "MONO"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "Nothing to play"
+msgstr ""
+
+#: src/bin/shell/src/app/music.rs
+msgid "This isn't music"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Raw video"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "TrueHD"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "FLAC"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Opus"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Vorbis"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "WebVTT"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} Mb/s"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Skipped"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "The channel stopped broadcasting"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Couldn't play this piece."
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Couldn't play this video."
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "VRR · {} Hz · each frame ×{}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "VRR failed{}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} · 10-bit BT.2020 RGB, as the video is"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "SDR · 8-bit RGB · HDR video tone-mapped: switching to {} failed{}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Switched to {}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Switch to {} failed{}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "PLAYBACK"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Waiting for the player"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Picture"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Format"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Bitrate"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Software · 1 thread"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Software · {} threads"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Decoder"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Conversion"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} on a display plane, to {} × {} by the display (no copy)"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid " · the display refused its plane: {}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Tone-mapped to SDR · {}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Frames"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Lateness"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "{} ms average"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Video"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "DISPLAY"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Output"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Mode"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Rate match"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "On · {}–{} Hz"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Off · {}–{} Hz available"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Off · not supported by the GPU driver"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Off · not supported by the TV"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "TV HDR"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+#: src/ui/player.slint
+msgid "AUDIO"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Language"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Device"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Decoding"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "None: sent as is, {} · {} ch · {}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Software → PCM {} · {} ch · {}"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid " · downmix from {} ch"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "n/a"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Yes: the device decodes it"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Starting"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Off in device settings"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Not supported by the device"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Buffer"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Lip-sync"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Clock"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Container"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Subtitles"
+msgstr ""
+
+#: src/bin/shell/src/app/player.rs
+msgid "Ends at {}:{}"
+msgstr ""
+
+#: src/bin/shell/src/app/setup.rs
+msgid "Setup couldn't finish. Settings has every step."
+msgstr ""
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "When this ends"
+msgstr ""
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "Sleep timer off"
+msgstr ""
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "Sleeping in {}"
+msgstr ""
+
+#: src/bin/shell/src/app/sleep_timer.rs
+msgid "Sleeping when this ends"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "The VPN isn't connected: its kill switch blocks the internet"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "Type {} on {}, then press Enter"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "Sound on {}"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "No display is owned here"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "The TV couldn't switch to {}"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "not kept"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "Now {}"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "Back to {}"
+msgstr ""
+
+#: src/bin/shell/src/app/system.rs
+msgid "Couldn't go back to {}"
+msgstr ""
+
+#: src/bin/shell/src/app/tracks.rs
+msgid "Forced"
+msgstr ""
+
+#: src/bin/shell/src/app/tracks.rs
+#: src/lib/settings/src/labels.rs
+msgid "Mono"
+msgstr ""
+
+#: src/bin/shell/src/app/tracks.rs
+msgid "Chapter {}"
+msgstr ""
+
+#: src/bin/shell/src/app/tracks.rs
+msgid "Off · {} available"
+msgstr ""
+
+#: src/bin/shell/src/app/tracks.rs
+msgid "DOLBY ATMOS"
+msgstr ""
+
+#: src/bin/shell/src/app/volume.rs
+msgid "The volume can't be changed on this device"
 msgstr ""
 
 #: src/lib/ipc/src/proto/devd.rs
@@ -3375,10 +4343,6 @@ msgid "Headphone jack / speakers"
 msgstr ""
 
 #: src/lib/settings/src/labels.rs
-msgid "Mono"
-msgstr ""
-
-#: src/lib/settings/src/labels.rs
 msgid "{n} channel"
 msgid_plural "{n} channels"
 msgstr[0] ""
@@ -3436,10 +4400,6 @@ msgstr ""
 
 #: src/lib/settings/src/lib.rs
 msgid "German (QWERTZ)"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Sleep"
 msgstr ""
 
 #: src/lib/settings/src/lib.rs
@@ -3532,4 +4492,117 @@ msgstr ""
 
 #: src/lib/settings/src/outputs.rs
 msgid "Not paired any more. Pair it again in Remotes & devices."
+msgstr ""
+
+#: src/ui/allapps.slint
+msgid "Open"
+msgstr ""
+
+#: src/ui/allapps.slint
+msgid "Hold OK"
+msgstr ""
+
+#: src/ui/allapps.slint
+msgid "On Home or not"
+msgstr ""
+
+#: src/ui/allapps.slint
+msgid "Back"
+msgstr ""
+
+#: src/ui/app.slint
+msgid "Muted"
+msgstr ""
+
+#: src/ui/app.slint
+msgid " UI FPS"
+msgstr ""
+
+#: src/ui/home.slint
+msgid "Watch"
+msgstr ""
+
+#: src/ui/live.slint
+#: src/ui/player.slint
+msgid "LIVE"
+msgstr ""
+
+#: src/ui/live.slint
+msgid "Live TV"
+msgstr ""
+
+#: src/ui/live.slint
+msgid "Updating channels…"
+msgstr ""
+
+#: src/ui/live.slint
+msgid "On now"
+msgstr ""
+
+#: src/ui/live.slint
+msgid "No channels here."
+msgstr ""
+
+#: src/ui/player.slint
+msgid "CHAPTERS"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "INFO"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "GO TO LIVE"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "PREVIOUS"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "NEXT"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "SHUFFLE"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "REPEAT"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "QUEUE"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "LYRICS"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "CHANNELS"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "No programme information"
+msgstr ""
+
+#: src/ui/player.slint
+msgid "Channel + and Channel − for another channel"
+msgstr ""
+
+#: src/ui/quick.slint
+msgid "Notifications"
+msgstr ""
+
+#: src/ui/quick.slint
+msgid "Clear all"
+msgstr ""
+
+#: src/ui/quick.slint
+msgid "No notifications"
+msgstr ""
+
+#: src/ui/topbar.slint
+msgid "Internet blocked"
 msgstr ""

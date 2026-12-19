@@ -24,7 +24,7 @@ component WatchButton {
             color: root.focused ? Theme.ground : Theme.text;
         }
         Text {
-            text: "Watch";
+            text: @tr("Watch");
             vertical-alignment: center;
             color: root.focused ? Theme.ground : Theme.text;
             font-family: Theme.ui-font;
@@ -210,7 +210,7 @@ export component HomeScreen {
         Text {
             x: 0;
             y: 0;
-            text: "Apps";
+            text: @tr("Apps");
             color: Theme.text-2;
             font-family: Theme.ui-font;
             font-size: 24px;
@@ -227,11 +227,11 @@ export component HomeScreen {
             alignment: start;
             Hint {
                 icon: Icons.chevron-down;
-                label: "Remove";
+                label: @tr("Remove");
             }
             if root.can-uninstall: Hint {
                 icon: Icons.chevron-up;
-                label: "Uninstall";
+                label: @tr("Uninstall");
             }
         }
         Rectangle {

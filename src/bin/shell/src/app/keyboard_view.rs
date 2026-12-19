@@ -76,9 +76,9 @@ impl Shell {
                     Key::Erase => (String::new(), 3),
                     // Text that isn't secret is always shown: that key
                     // clears it instead.
-                    Key::Reveal if !password => ("Clear".into(), 1),
-                    Key::Reveal => (if kb.reveal { "Hide" } else { "Show" }.into(), 1),
-                    Key::Done if kb.request.done_label.is_empty() => ("Done".into(), 2),
+                    Key::Reveal if !password => (tr!("Clear").into(), 1),
+                    Key::Reveal => (if kb.reveal { tr!("Hide") } else { tr!("Show") }.into(), 1),
+                    Key::Done if kb.request.done_label.is_empty() => (tr!("Done").into(), 2),
                     Key::Done => (kb.request.done_label.clone(), 2),
                 };
                 caps.push(KeyCap {
@@ -109,7 +109,7 @@ impl Shell {
             None if n == 0 && !kb.request.empty_hint.is_empty() => {
                 (kb.request.empty_hint.clone(), false)
             }
-            None if n == 0 && min > 0 => (format!("At least {min} characters"), false),
+            None if n == 0 && min > 0 => (tr!("At least {} characters", min), false),
             None if max > 0 => (format!("{n} of {max} characters"), false),
             None => (format!("{n} characters"), false),
         };
@@ -199,7 +199,7 @@ impl Shell {
     pub fn keyboard_demo(&mut self) {
         self.keyboard = KeyboardView {
             request: matte_ipc::app::TextRequest {
-                title: "Playlist address".into(),
+                title: tr!("Playlist address").into(),
                 subtitle: "for IPTV".into(),
                 ..Default::default()
             },
@@ -247,7 +247,7 @@ impl Shell {
             Key::Reveal if !kb.secret() => kb.text.clear(),
             Key::Reveal => kb.reveal = !kb.reveal,
             Key::Done if kb.text.chars().count() < kb.min_len() => {
-                kb.error = Some(format!("This needs at least {} characters.", kb.min_len()));
+                kb.error = Some(tr!("This needs at least {} characters.", kb.min_len()));
             }
             Key::Done => {
                 let text = std::mem::take(&mut kb.text);

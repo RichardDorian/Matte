@@ -88,7 +88,7 @@ impl Shell {
         }
     }
 
-    fn audio_refused(&mut self, generation: u64, why: &str) {
+    fn audio_refused(&mut self, generation: u64, why: String) {
         log::info!("audio: refused: {why}");
         if let Some(r) = self.running(generation) {
             r.send(&AppEvent::Audio(AudioEvent::Ended {
@@ -99,13 +99,13 @@ impl Shell {
 
     fn audio_start(&mut self, generation: u64, top: bool, rate: u32, channels: u16) {
         if !top {
-            return self.audio_refused(generation, "Only the app on screen can play sound");
+            return self.audio_refused(generation, tr!("Only the app on screen can play sound"));
         }
         if !(8_000..=192_000).contains(&rate) || !(1..=8).contains(&channels) {
-            return self.audio_refused(generation, "This sound format can't be played");
+            return self.audio_refused(generation, tr!("This sound format can't be played"));
         }
         if self.nav.screen == Screen::Player {
-            return self.audio_refused(generation, "Something else is playing");
+            return self.audio_refused(generation, tr!("Something else is playing"));
         }
         if self.app_audio.is_some() {
             self.audio_stop(None);
@@ -115,14 +115,14 @@ impl Shell {
             self.stop_playback();
         }
         if !self.player.connected && !self.try_player() {
-            return self.audio_refused(generation, "The player service isn't running");
+            return self.audio_refused(generation, tr!("The player service isn't running"));
         }
         self.player.title = self.player.title.wrapping_add(1).max(1);
         let title = self.player.title;
         let path = matte_ipc::run_dir().join(format!("audio-{generation}-{title}.wav"));
         if let Err(e) = make_pipe(&path) {
             log::warn!("audio: can't make {}: {e}", path.display());
-            return self.audio_refused(generation, "The sound couldn't start");
+            return self.audio_refused(generation, tr!("The sound couldn't start"));
         }
         log::info!("audio: a stream for app run {generation}, {rate} Hz, {channels} channels");
         self.services.player(PlayerCommand::Open {

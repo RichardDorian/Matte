@@ -28,7 +28,7 @@ fn colour(hex: Option<&str>) -> u32 {
 }
 
 fn name_of(j: &Job) -> String {
-    j.name.clone().unwrap_or_else(|| "The app".into())
+    j.name.clone().unwrap_or_else(|| tr!("The app").into())
 }
 
 impl Shell {
@@ -133,17 +133,17 @@ impl Shell {
         let update = self.installs.updates.contains(&j.job);
         match j.state {
             matte_api::apps::State::Done if update => {
-                self.toast_with(format!("{name} is up to date"), 0, icon)
+                self.toast_with(tr!("{} is up to date", name), 0, icon)
             }
-            matte_api::apps::State::Done => self.toast_with(format!("{name} is installed"), 0, icon),
+            matte_api::apps::State::Done => self.toast_with(tr!("{} is installed", name), 0, icon),
             _ => {
-                let why = j.error.clone().unwrap_or_else(|| "it failed".into());
+                let why = j.error.clone().unwrap_or_else(|| tr!("it failed").into());
                 let what = if update { "updated" } else { "installed" };
                 log::warn!("apps: {name} couldn't be {what}: {why}");
                 let text = if matte_settings::error_details() {
                     format!("{name} couldn't be {what}: {why}")
                 } else {
-                    format!("{name} couldn't be {what}. Try again later.")
+                    tr!("{} couldn't be {}. Try again later.", name, what)
                 };
                 self.toast_with(text, 2, icon)
             }
@@ -200,7 +200,7 @@ impl Shell {
     /// OK on a tile still installing.
     pub(super) fn pending_pressed(&mut self, id: &str) {
         let name = self.job_of(id).map(name_of).unwrap_or_default();
-        self.flash(format!("{name} is being installed"), 1);
+        self.flash(tr!("{} is being installed", name), 1);
     }
 
     /// Up on a tile being moved: a sandboxed app's question.
@@ -233,16 +233,16 @@ impl Shell {
             .map(|a| a.manifest.name.clone())
             .unwrap_or_default();
         (
-            format!("Uninstall {name}?"),
-            "What it keeps on the box goes with it.".into(),
+            tr!("Uninstall {}?", name),
+            tr!("What it keeps on the box goes with it.").into(),
             vec![
                 DialogOption {
-                    label: "Uninstall".into(),
+                    label: tr!("Uninstall").into(),
                     danger: true,
                     ..Default::default()
                 },
                 DialogOption {
-                    label: "Cancel".into(),
+                    label: tr!("Cancel").into(),
                     danger: false,
                     ..Default::default()
                 },
@@ -266,11 +266,11 @@ impl Shell {
             use matte_api::appd;
             let r = appd::call::<_, matte_api::Empty>(appd::UNINSTALL, &appd::Id { id });
             on_ui(move |s| match r {
-                Ok(_) => s.toast(format!("{name} is uninstalled"), 0),
+                Ok(_) => s.toast(tr!("{} is uninstalled", name), 0),
                 Err(e) => {
                     let why = appd::reason(&e);
                     log::warn!("apps: {name} couldn't be uninstalled: {why}");
-                    let what = format!("{name} couldn't be uninstalled");
+                    let what = tr!("{} couldn't be uninstalled", name);
                     s.toast(matte_settings::failure(what, why), 2)
                 }
             });

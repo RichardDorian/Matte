@@ -111,8 +111,8 @@ impl Shell {
         let auto_name = latest.and_then(|id| list.iter().find(|d| d.0 == id).map(|d| d.1.clone()));
         let mut options = vec![AudioOption {
             label: match auto_name {
-                Some(n) => format!("Auto · {n}"),
-                None => "Auto".into(),
+                Some(n) => tr!("Auto · {}", n),
+                None => tr!("Auto").into(),
             },
             unavailable: None,
             device: None,
@@ -124,7 +124,7 @@ impl Shell {
             let unavailable = match (out, outputs::bt_connectable(s, self.bt.as_ref(), id)) {
                 (Some(_), _) | (None, Some(Ok(()))) => None,
                 (None, Some(Err(why))) => Some(why),
-                (None, None) => Some("Not connected. Plug it in to choose it.".to_string()),
+                (None, None) => Some(tr!("Not connected. Plug it in to choose it.")),
             };
             options.push(AudioOption {
                 label: name.clone(),
@@ -158,7 +158,7 @@ impl Shell {
             ) {
                 let address = address.to_string();
                 self.bt_request(BtRequest::Connect { address });
-                self.flash(format!("Connecting to {name}…"), 1);
+                self.flash(tr!("Connecting to {}…", name), 1);
             }
         }
         let id = dev.map(|d| d.0);
@@ -174,7 +174,7 @@ impl Shell {
             Err(e) => {
                 log::warn!("btd unreachable: {e}");
                 Some((
-                    "The Bluetooth service isn't responding. Try again.".to_string(),
+                    tr!("The Bluetooth service isn't responding. Try again."),
                     2,
                 ))
             }
@@ -205,7 +205,7 @@ impl Shell {
                         (LinkKind::Wifi, _) => "Wi-Fi".into(),
                         _ => "Ethernet".into(),
                     };
-                    self.flash(format!("Connected to {what}"), 0);
+                    self.flash(tr!("Connected to {}", what), 0);
                 }
             }
             // A failed attempt netd hasn't shown before.
@@ -226,7 +226,7 @@ impl Shell {
         };
         if cut(&n) && !cut(&self.net) {
             self.toast(
-                "The VPN isn't connected: its kill switch blocks the internet",
+                tr!("The VPN isn't connected: its kill switch blocks the internet"),
                 2,
             );
         }
@@ -254,7 +254,7 @@ impl Shell {
             if let Some(p) = &new.prompt {
                 if old.prompt.as_ref() != Some(p) {
                     toasts.push((
-                        format!("Type {} on {}, then press Enter", p.code, p.name),
+                        tr!("Type {} on {}, then press Enter", p.code, p.name),
                         1,
                         false,
                     ));
@@ -362,7 +362,7 @@ impl Shell {
                 .and_then(|id| st.outputs.iter().find(|o| &o.id == id))
             {
                 let name = self.store.get().audio_name(&o.id, &o.name);
-                self.flash(format!("Sound on {name}"), 0);
+                self.flash(tr!("Sound on {}", name), 0);
             }
         }
     }
@@ -477,7 +477,7 @@ impl Shell {
             (self.display().map(|d| d.ui_mode), self.mode_for(size, hz))
         else {
             log::warn!("display: no mode for {size:?} at {hz:?} Hz");
-            return self.mode_result(app, false, "No display is owned here".into());
+            return self.mode_result(app, false, tr!("No display is owned here").into());
         };
         if mode == previous {
             // Same signal (e.g. Auto is 60 Hz and 60 Hz was picked): nothing
@@ -516,10 +516,7 @@ impl Shell {
             }
             Err(e) => {
                 log::warn!("display: can't switch to {}: {e}", mode.label());
-                let text = format!(
-                    "The TV couldn't switch to {}",
-                    mode_change_label(previous, mode)
-                );
+                let text = tr!("The TV couldn't switch to {}", mode_change_label(previous, mode));
                 self.toast(text.clone(), 2);
                 self.mode_result(app, false, text);
             }
@@ -529,7 +526,7 @@ impl Shell {
     /// The viewer's answer to "Keep this?".
     pub(super) fn confirm_mode(&mut self, keep: bool) {
         if !keep {
-            return self.mode_revert("not kept");
+            return self.mode_revert(&tr!("not kept"));
         }
         let Some(c) = self.mode_confirm.take() else {
             return;
@@ -539,7 +536,7 @@ impl Shell {
             s.ui_resolution = size;
             s.ui_refresh_hz = hz;
         });
-        let text = format!("Now {}", mode_change_label(c.previous, c.new_mode));
+        let text = tr!("Now {}", mode_change_label(c.previous, c.new_mode));
         match saved {
             Ok(()) => self.flash(text.clone(), 0),
             Err(e) => self.save_failed(e),
@@ -562,7 +559,7 @@ impl Shell {
         let text = match self.set_ui_mode(c.previous) {
             Ok(()) => {
                 log::info!("display: back to {} ({why})", c.previous.label());
-                let t = format!("Back to {}", mode_change_label(c.new_mode, c.previous));
+                let t = tr!("Back to {}", mode_change_label(c.new_mode, c.previous));
                 self.toast(t.clone(), 1);
                 t
             }
@@ -571,10 +568,7 @@ impl Shell {
                     "display: can't go back to {} ({why}): {e}",
                     c.previous.label()
                 );
-                let t = format!(
-                    "Couldn't go back to {}",
-                    mode_change_label(c.new_mode, c.previous)
-                );
+                let t = tr!("Couldn't go back to {}", mode_change_label(c.new_mode, c.previous));
                 self.toast(t.clone(), 2);
                 t
             }

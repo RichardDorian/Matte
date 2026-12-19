@@ -619,7 +619,7 @@ export component AppWindow inherits Window {
                     min-width: 72px;
                     horizontal-alignment: right;
                     vertical-alignment: center;
-                    text: root.volume-percent == 0 ? "Muted" : root.volume-percent;
+                    text: root.volume-percent == 0 ? @tr("Muted") : root.volume-percent;
                     color: Theme.text;
                     font-family: Theme.ui-font;
                     font-size: 22px;
@@ -641,7 +641,7 @@ export component AppWindow inherits Window {
             border-radius: 8px;
             background: #000000D9;
             Text {
-                text: root.ui-fps + " UI FPS";
+                text: root.ui-fps + @tr(" UI FPS");
                 color: Theme.text;
                 font-size: 20px;
                 font-weight: 600;

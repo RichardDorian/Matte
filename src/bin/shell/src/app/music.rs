@@ -176,8 +176,8 @@ pub(super) fn name(tags: &MusicTags, url: &str) -> String {
     matte_app::uri::file_path(url)
         .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
         .unwrap_or_else(|| match tags.track {
-            Some(n) => format!("Track {n}"),
-            None => "Untitled".into(),
+            Some(n) => tr!("Track {}", n),
+            None => tr!("Untitled"),
         })
 }
 
@@ -206,24 +206,24 @@ pub(super) fn about(t: &MusicTags, title: &str) -> PlayAbout {
     let mut rows: Vec<(String, String)> = [
         (
             if t.artists.len() > 1 {
-                "Artists"
+                tr!("Artists")
             } else {
-                "Artist"
+                tr!("Artist")
             },
             t.artists.join(", "),
         ),
-        ("Album", t.album.clone()),
-        ("Album artist", t.album_artist.clone()),
-        ("Track", of(t.track, t.track_total)),
-        ("Disc", of(t.disc, t.disc_total)),
-        ("Date", t.date.clone()),
-        ("Genre", t.genres.join(", ")),
-        ("Composer", t.composer.clone()),
-        ("Label", t.label.clone()),
-        ("ISRC", t.isrc.clone()),
-        ("Track gain", t.track_gain.clone()),
-        ("Album gain", t.album_gain.clone()),
-        ("Comment", t.comment.clone()),
+        (tr!("Album"), t.album.clone()),
+        (tr!("Album artist"), t.album_artist.clone()),
+        (tr!("Track"), of(t.track, t.track_total)),
+        (tr!("Disc"), of(t.disc, t.disc_total)),
+        (tr!("Date"), t.date.clone()),
+        (tr!("Genre"), t.genres.join(", ")),
+        (tr!("Composer"), t.composer.clone()),
+        (tr!("Label"), t.label.clone()),
+        (tr!("ISRC"), t.isrc.clone()),
+        (tr!("Track gain"), t.track_gain.clone()),
+        (tr!("Album gain"), t.album_gain.clone()),
+        (tr!("Comment"), t.comment.clone()),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_string(), v))
@@ -242,13 +242,13 @@ pub(super) fn badges(info: &MediaInfo, codec: &str, channels: Option<u32>) -> Ve
     let mut out = vec![codec_name(codec).to_uppercase()];
     let khz = info.sample_rate as f64 / 1000.0;
     if info.sample_bits > 0 {
-        out.push("LOSSLESS".into());
+        out.push(tr!("LOSSLESS"));
         if khz > 0.0 {
             out.push(format!("{}-BIT / {khz} KHZ", info.sample_bits));
         }
     }
     match channels {
-        Some(1) => out.push("MONO".into()),
+        Some(1) => out.push(tr!("MONO")),
         Some(6) => out.push("5.1".into()),
         Some(8) => out.push("7.1".into()),
         _ => {}
@@ -423,7 +423,7 @@ impl Shell {
             req.items.truncate(MAX_MUSIC_ITEMS);
         }
         if req.items.is_empty() {
-            return self.music_news(owner, ended(Some("Nothing to play".into())));
+            return self.music_news(owner, ended(Some(tr!("Nothing to play"))));
         }
         log::info!("music: {} pieces, from {}", req.items.len(), req.start);
         self.music.session = Some(MusicSession {
@@ -455,7 +455,7 @@ impl Shell {
             start_ms,
             NowPlaying::default(),
         ) {
-            self.music_over(Some("The player service isn't running".into()));
+            self.music_over(Some(tr!("The player service isn't running")));
             return false;
         }
         self.music_show(&MusicTags::default());
@@ -684,7 +684,7 @@ impl Shell {
             return true;
         }
         if info.width > 0 {
-            self.music_failed("This isn't music".into());
+            self.music_failed(tr!("This isn't music"));
             return false;
         }
         if let Some(s) = self.music.session.as_mut() {

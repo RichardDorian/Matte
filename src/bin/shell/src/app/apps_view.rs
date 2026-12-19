@@ -442,7 +442,7 @@ impl Shell {
             Some(id) => self.launch(&id, Some(uri.to_string())),
             None => {
                 let scheme = uri.split(':').next().unwrap_or(uri);
-                self.flash(format!("No app opens {scheme} links"), 1);
+                self.flash(tr!("No app opens {} links", scheme), 1);
             }
         }
     }
@@ -557,7 +557,7 @@ impl Shell {
         if !ok {
             log::warn!("apps: {name} stopped unexpectedly ({how})");
             self.toast(
-                format!("{name} stopped unexpectedly{}", matte_settings::why(&how)),
+                tr!("{} stopped unexpectedly{}", name, matte_settings::why(&how)),
                 2,
             );
         } else {
@@ -821,7 +821,7 @@ impl Shell {
                 skip,
             },
         ) {
-            self.playback_ended(false, Some("The player service isn't running".into()));
+            self.playback_ended(false, Some(tr!("The player service isn't running").into()));
         }
     }
 
@@ -901,10 +901,10 @@ impl Shell {
             });
             let title = match channel.kind {
                 ChannelKind::ContinueWatching if channel.title.is_empty() => {
-                    "Continue watching".to_string()
+                    tr!("Continue watching")
                 }
-                ChannelKind::UpNext if channel.title.is_empty() => "Up next".to_string(),
-                ChannelKind::Trending if channel.title.is_empty() => "Trending".to_string(),
+                ChannelKind::UpNext if channel.title.is_empty() => tr!("Up next"),
+                ChannelKind::Trending if channel.title.is_empty() => tr!("Trending"),
                 _ => channel.title.clone(),
             };
             let cards: Vec<HomeCard> = channel

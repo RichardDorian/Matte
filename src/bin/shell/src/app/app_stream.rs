@@ -121,7 +121,7 @@ impl Shell {
         }
     }
 
-    fn stream_refused(&mut self, generation: u64, paths: &[&str], why: &str) {
+    fn stream_refused(&mut self, generation: u64, paths: &[&str], why: String) {
         log::info!("stream: refused: {why}");
         stream_pipes::remove(paths);
         if let Some(r) = self.running(generation) {
@@ -146,20 +146,20 @@ impl Shell {
         let paths: Vec<String> = video.iter().chain(audio.iter()).cloned().collect();
         let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
         if !top || self.nav.screen != Screen::App {
-            return self.stream_refused(generation, &refs, "Only the app on screen can play");
+            return self.stream_refused(generation, &refs, tr!("Only the app on screen can play"));
         }
         // On the app's screen nothing else plays full screen: a preview or
         // an app's sound stop below. (Not `player.state`: a stream that
         // ended leaves the player's last state there.)
         if !self.player.connected && !self.try_player() {
-            return self.stream_refused(generation, &refs, "The player service isn't running");
+            return self.stream_refused(generation, &refs, tr!("The player service isn't running"));
         }
         // A new stream replaces the old one (a seek): its frames stay
         // under the UI until the new one's come.
         if self.app_stream.is_some() {
             self.stream_stop(None, true);
         }
-        self.audio_stop(Some("Something else is playing".into()));
+        self.audio_stop(Some(tr!("Something else is playing")));
         self.preview_yield();
         self.player.title = self.player.title.wrapping_add(1).max(1);
         let title = self.player.title;

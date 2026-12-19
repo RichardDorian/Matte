@@ -26,8 +26,8 @@ global Layout {
 global Buttons {
     out property <[string]> icons: [Icons.info, Icons.subtitles, Icons.waveform, Icons.chapters, Icons.more, Icons.skip-forward,
         Icons.skip-back, Icons.skip-forward, Icons.shuffle, Icons.repeat, Icons.repeat-one, Icons.queue, Icons.lyrics];
-    out property <[string]> titles: ["ABOUT", "SUBTITLES", "AUDIO", "CHAPTERS", "INFO", "GO TO LIVE",
-        "PREVIOUS", "NEXT", "SHUFFLE", "REPEAT", "REPEAT", "QUEUE", "LYRICS"];
+    out property <[string]> titles: [@tr("ABOUT"), @tr("SUBTITLES"), @tr("AUDIO"), @tr("CHAPTERS"), @tr("INFO"), @tr("GO TO LIVE"),
+        @tr("PREVIOUS"), @tr("NEXT"), @tr("SHUFFLE"), @tr("REPEAT"), @tr("REPEAT"), @tr("QUEUE"), @tr("LYRICS")];
 }
 
 // A panel's frame: dark glass with its title at the top.
@@ -363,7 +363,7 @@ component ChannelList {
     Text {
         x: Theme.margin-x;
         y: Theme.margin-y + 8px;
-        text: "CHANNELS";
+        text: @tr("CHANNELS");
         color: Theme.text-3;
         font-family: Theme.ui-font;
         font-size: 20px;
@@ -442,7 +442,7 @@ component ChannelList {
                         font-weight: 600;
                     }
                     Text {
-                        text: r.title != "" ? r.name + "  ·  " + r.time : "No programme information";
+                        text: r.title != "" ? r.name + "  ·  " + r.time : @tr("No programme information");
                         overflow: elide;
                         color: focused ? Theme.on-focus-2 : Theme.text-2;
                         font-family: Theme.ui-font;
@@ -643,7 +643,7 @@ export component PlayerScreen {
             font-weight: 600;
         }
         if root.live-failed: Text {
-            text: "Channel + and Channel − for another channel";
+            text: @tr("Channel + and Channel − for another channel");
             horizontal-alignment: center;
             color: Theme.text-2;
             font-family: Theme.ui-font;
@@ -718,7 +718,7 @@ export component PlayerScreen {
                 live-label := Text {
                     x: 32px;
                     height: parent.height;
-                    text: root.live-behind == "" ? "LIVE" : root.live-behind;
+                    text: root.live-behind == "" ? @tr("LIVE") : root.live-behind;
                     vertical-alignment: center;
                     color: white;
                     font-family: Theme.ui-font;
@@ -974,7 +974,7 @@ export component PlayerScreen {
         }
         InfoPanel {
             open: root.panel-open && root.kind == 4;
-            title: "INFO";
+            title: @tr("INFO");
             left: root.info-left;
             right: root.info-right;
             scroll: root.scroll;
@@ -983,7 +983,7 @@ export component PlayerScreen {
         }
         AboutPanel {
             open: root.panel-open && root.kind == 0;
-            title: "ABOUT";
+            title: @tr("ABOUT");
             name: root.about-title;
             details: root.about-details;
             overview: root.about-overview;

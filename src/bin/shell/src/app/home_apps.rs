@@ -191,7 +191,7 @@ impl Shell {
             .and_then(|id| self.apps.registry.get(id))
             .map(|a| a.manifest.name.clone())
             .unwrap_or_default();
-        let opt = |label: &str| DialogOption {
+        let opt = |label: String| DialogOption {
             label: label.into(),
             danger: false,
             ..Default::default()
@@ -199,25 +199,25 @@ impl Shell {
         if from_home {
             (
                 name,
-                "It stays in Apps.".into(),
-                vec![opt("Move"), opt("Remove from Home"), opt("Cancel")],
+                tr!("It stays in Apps."),
+                vec![opt(tr!("Move")), opt(tr!("Remove from Home")), opt(tr!("Cancel"))],
             )
         } else {
             let (body, toggle) = if on_home {
-                ("It stays here, in Apps.", "Remove from Home")
+                (tr!("It stays here, in Apps."), tr!("Remove from Home"))
             } else {
-                ("Back on Home, at the end of the row.", "Add to Home")
+                (tr!("Back on Home, at the end of the row."), tr!("Add to Home"))
             };
             let mut options = vec![opt(toggle)];
             if uninstall {
                 options.push(DialogOption {
-                    label: "Uninstall".into(),
+                    label: tr!("Uninstall").into(),
                     danger: true,
                     ..Default::default()
                 });
             }
-            options.push(opt("Cancel"));
-            (name, body.into(), options)
+            options.push(opt(tr!("Cancel")));
+            (name, body, options)
         }
     }
 
@@ -261,10 +261,10 @@ impl Shell {
                 });
                 match saved {
                     Ok(()) if removing => self.flash(
-                        format!("{name} removed from Home. It's still in Apps."),
+                        tr!("{} removed from Home. It's still in Apps.", name),
                         0,
                     ),
-                    Ok(()) => self.flash(format!("{name} added to Home"), 0),
+                    Ok(()) => self.flash(tr!("{} added to Home", name), 0),
                     Err(e) => self.save_failed(e),
                 }
                 self.home_changed();

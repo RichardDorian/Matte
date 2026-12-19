@@ -55,7 +55,7 @@ component LivePill inherits Rectangle {
     label := Text {
         x: 29px;
         height: parent.height;
-        text: "LIVE";
+        text: @tr("LIVE");
         vertical-alignment: center;
         color: white;
         font-family: Theme.ui-font;
@@ -108,7 +108,7 @@ export component LiveScreen {
     if !root.hero.shown: Text {
         x: Theme.margin-x;
         y: root.hero-y;
-        text: "Live TV";
+        text: @tr("Live TV");
         color: Theme.text;
         font-family: Theme.display-font;
         font-size: 56px;
@@ -278,7 +278,7 @@ export component LiveScreen {
                     color: Theme.text-3;
                 }
                 Text {
-                    text: "Updating channels…";
+                    text: @tr("Updating channels…");
                     vertical-alignment: center;
                     color: Theme.text-3;
                     font-family: Theme.ui-font;
@@ -333,7 +333,7 @@ export component LiveScreen {
                     x: Theme.margin-x;
                     y: 0;
                     height: 32px;
-                    text: "On now";
+                    text: @tr("On now");
                     color: Theme.text;
                     font-family: Theme.ui-font;
                     font-size: 24px;
@@ -558,7 +558,7 @@ export component LiveScreen {
             if root.list-empty: Text {
                 x: Theme.margin-x;
                 y: root.guide-y;
-                text: "No channels here.";
+                text: @tr("No channels here.");
                 color: Theme.text-2;
                 font-family: Theme.ui-font;
                 font-size: 26px;
