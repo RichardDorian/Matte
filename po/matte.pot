@@ -108,6 +108,7 @@ msgstr ""
 
 #: src/apps/discs/ui/screen.slint
 #: src/apps/files/ui/screen.slint
+#: src/apps/iptv/ui/screen.slint
 #: src/apps/settings/ui/screen.slint
 #: src/apps/store/ui/screen.slint
 #: src/ui/topbar.slint
@@ -189,6 +190,183 @@ msgstr ""
 
 #: src/apps/files/ui/screen.slint
 msgid "Back to Home"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "This channel's address is in its playlist"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "The playlists couldn't be saved"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+msgid "USB drive"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Couldn't copy the playlist"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "{} added: its channels are coming"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+#: src/bin/shell/src/app/keyboard_view.rs
+msgid "Playlist address"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/store/src/main.rs
+msgid "Add"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Guide address"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "An XMLTV file: what is on each channel. Empty: the playlist's own."
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/mod.rs
+msgid "Save"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Empty: the playlist's own guide"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Name"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Updating the channels"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Getting its channels…"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Not read yet"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Updated {} {}"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "{} that can't play here"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Update now"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Updating…"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "From the drive"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "The playlist's own"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Guide"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "An XMLTV address: what is on each channel"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Remove: OK again to remove it"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+#: src/apps/settings/src/vpn.rs
+#: src/ui/home.slint
+msgid "Remove"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "An M3U playlist from an IPTV service or a tuner"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "ON A USB DRIVE"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Add a playlist"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Playlist from {}"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Playlist copied from a USB drive"
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Type its address, or plug in a USB drive with an .m3u file."
+msgstr ""
+
+#: src/apps/iptv/src/main.rs
+msgid "Type its address, or pick a file on a USB drive."
+msgstr ""
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't load the playlist"
+msgstr ""
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't read the playlist's copy"
+msgstr ""
+
+#: src/apps/iptv/src/sources.rs
+msgid "This playlist has no address"
+msgstr ""
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't read the guide's copy"
+msgstr ""
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't load the guide"
+msgstr ""
+
+#: src/apps/iptv/src/sources.rs
+msgid "No channels in this playlist"
+msgstr ""
+
+#: src/apps/iptv/src/sources.rs
+msgid "Couldn't read the guide"
+msgstr ""
+
+#: src/apps/iptv/src/sources.rs
+msgid "the file is too large"
+msgstr ""
+
+#: src/apps/iptv/src/xmltv.rs
+msgid "the guide isn't valid XML (at byte {}): {}"
 msgstr ""
 
 #: src/apps/settings/src/app_page.rs
@@ -1347,14 +1525,6 @@ msgid "Time zone"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/sound.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Name"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/mod.rs
 msgid "Sound"
 msgstr ""
@@ -1720,10 +1890,6 @@ msgid "{} Mbit/s"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
-msgid "USB drive"
-msgstr ""
-
-#: src/apps/settings/src/vpn.rs
 msgid "The file couldn't be read"
 msgstr ""
 
@@ -1873,11 +2039,6 @@ msgstr ""
 
 #: src/apps/settings/src/vpn.rs
 msgid "Add and connect"
-msgstr ""
-
-#: src/apps/settings/src/vpn.rs
-#: src/apps/store/src/main.rs
-msgid "Add"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
@@ -2035,16 +2196,6 @@ msgstr ""
 #: src/bin/shell/src/app/installs.rs
 #: src/bin/shell/src/app/mod.rs
 msgid "Cancel"
-msgstr ""
-
-#: src/apps/settings/src/vpn.rs
-#: src/ui/home.slint
-msgid "Remove"
-msgstr ""
-
-#: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/mod.rs
-msgid "Save"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
@@ -4018,10 +4169,6 @@ msgstr ""
 
 #: src/bin/shell/src/app/keyboard_view.rs
 msgid "At least {} characters"
-msgstr ""
-
-#: src/bin/shell/src/app/keyboard_view.rs
-msgid "Playlist address"
 msgstr ""
 
 #: src/bin/shell/src/app/keyboard_view.rs

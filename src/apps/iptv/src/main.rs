@@ -10,6 +10,9 @@
 //! they are half a day old), when the app opens and they are, and on Update
 //! now.
 
+#[macro_use]
+extern crate matte_i18n;
+
 slint::include_modules!();
 
 mod m3u;
@@ -206,7 +209,7 @@ impl Iptv {
             // Every channel of a playlist has its stream: nothing to ask.
             Event::ResolveChannel { id, .. } => self
                 .app
-                .channel_resolved(id, Err("This channel's address is in its playlist".into())),
+                .channel_resolved(id, Err(tr!("This channel's address is in its playlist").into())),
             Event::Action { action, .. } => self.action(action),
             Event::TextEntered { id, text } => self.text_entered(id, text),
             Event::Preferences(p) => {
@@ -228,7 +231,7 @@ impl Iptv {
         if let Err(e) = self.app.local_storage().set_json(KEY, &self.sources) {
             log::error!("playlists: {e}");
             self.app
-                .notify("The playlists couldn't be saved", Tone::Warning);
+                .notify(tr!("The playlists couldn't be saved"), Tone::Warning);
         }
     }
 
@@ -293,7 +296,7 @@ impl Iptv {
             .filter_map(|v| match v.state {
                 VolumeState::Mounted { path, .. } => Some((
                     PathBuf::from(path),
-                    v.label.unwrap_or_else(|| "USB drive".into()),
+                    v.label.unwrap_or_else(|| tr!("USB drive").into()),
                 )),
                 _ => None,
             })
@@ -360,7 +363,7 @@ impl Iptv {
             Err(e) => {
                 log::warn!("{}: {e}", path.display());
                 self.app.flash(
-                    matte_settings::failure("Couldn't copy the playlist", e),
+                    matte_settings::failure(tr!("Couldn't copy the playlist"), e),
                     Tone::Warning,
                 );
                 return;
@@ -386,7 +389,7 @@ impl Iptv {
 
     fn added(&mut self, s: Source) {
         self.app.flash(
-            format!("{} added: its channels are coming", s.name),
+            tr!("{} added: its channels are coming", s.name),
             Tone::Success,
         );
         self.sources.push(s);
@@ -415,28 +418,28 @@ impl Iptv {
     fn ask(&mut self, what: Ask) {
         let request = match what {
             Ask::Address => TextRequest {
-                title: "Playlist address".into(),
+                title: tr!("Playlist address").into(),
                 subtitle: "An M3U playlist of channels: http://… or https://…".into(),
-                done_label: "Add".into(),
+                done_label: tr!("Add").into(),
                 layout: TextLayout::Address,
                 ..Default::default()
             },
             Ask::Guide(i) => TextRequest {
-                title: "Guide address".into(),
-                subtitle: "An XMLTV file: what is on each channel. Empty: the playlist's own."
+                title: tr!("Guide address").into(),
+                subtitle: tr!("An XMLTV file: what is on each channel. Empty: the playlist's own.")
                     .into(),
                 initial: self.sources[i].guide_url.clone().unwrap_or_default(),
-                done_label: "Save".into(),
-                empty_hint: "Empty: the playlist's own guide".into(),
+                done_label: tr!("Save").into(),
+                empty_hint: tr!("Empty: the playlist's own guide").into(),
                 layout: TextLayout::Address,
                 ..Default::default()
             },
             Ask::Rename(i) => TextRequest {
-                title: "Name".into(),
+                title: tr!("Name").into(),
                 initial: self.sources[i].name.clone(),
                 min_len: 1,
                 max_len: 60,
-                done_label: "Save".into(),
+                done_label: tr!("Save").into(),
                 ..Default::default()
             },
         };
@@ -517,7 +520,7 @@ impl Iptv {
         match a {
             RowAction::Update => {
                 self.refresh();
-                self.app.flash("Updating the channels", Tone::Info);
+                self.app.flash(tr!("Updating the channels"), Tone::Info);
             }
             RowAction::Guide => self.ask(Ask::Guide(i)),
             RowAction::Rename => self.ask(Ask::Rename(i)),
@@ -550,9 +553,9 @@ impl Iptv {
                 if s.updated_at == 0 {
                     status.busy = self.refreshing;
                     status.label = if self.refreshing {
-                        "Getting its channels…"
+                        tr!("Getting its channels…")
                     } else {
-                        "Not read yet"
+                        tr!("Not read yet")
                     }
                     .into();
                 } else {
@@ -561,16 +564,12 @@ impl Iptv {
                         n => format!("{n} channels"),
                     }
                     .into();
-                    let mut parts = vec![format!(
-                        "Updated {} {}",
-                        time::day(s.updated_at, now).to_lowercase(),
-                        time::hm(s.updated_at)
-                    )];
+                    let mut parts = vec![tr!("Updated {} {}", time::day(s.updated_at, now).to_lowercase(), time::hm(s.updated_at))];
                     if s.channels > 0 {
                         parts.push(format!("{} with a guide", s.with_guide));
                     }
                     if s.skipped > 0 {
-                        parts.push(format!("{} that can't play here", s.skipped));
+                        parts.push(tr!("{} that can't play here", s.skipped));
                     }
                     status.value = parts.join(" · ").into();
                     status.tone = 1;
@@ -582,29 +581,29 @@ impl Iptv {
                 // A card: not focusable.
                 rows.push(status);
                 actions.push(None);
-                let mut update = row("Update now".into(), String::new(), icons.get_restart(), 3);
+                let mut update = row(tr!("Update now").into(), String::new(), icons.get_restart(), 3);
                 if self.refreshing {
-                    update.value = "Updating…".into();
+                    update.value = tr!("Updating…").into();
                     update.busy = true;
                 }
                 rows.push(update);
                 actions.push(Some(RowAction::Update));
                 let guide = match (&s.guide_url, &s.guide_file) {
                     (Some(u), _) => sources::name_of(u),
-                    (None, Some(_)) => "From the drive".into(),
-                    (None, None) => "The playlist's own".into(),
+                    (None, Some(_)) => tr!("From the drive").into(),
+                    (None, None) => tr!("The playlist's own").into(),
                 };
-                let mut g = row("Guide".into(), guide, icons.get_chapters(), 0);
-                g.description = "An XMLTV address: what is on each channel".into();
+                let mut g = row(tr!("Guide").into(), guide, icons.get_chapters(), 0);
+                g.description = tr!("An XMLTV address: what is on each channel").into();
                 rows.push(g);
                 actions.push(Some(RowAction::Guide));
-                rows.push(row("Name".into(), s.name.clone(), icons.get_info(), 0));
+                rows.push(row(tr!("Name").into(), s.name.clone(), icons.get_info(), 0));
                 actions.push(Some(RowAction::Rename));
                 let mut r = row(
                     if self.confirm_remove {
-                        "Remove: OK again to remove it".into()
+                        tr!("Remove: OK again to remove it").into()
                     } else {
-                        "Remove".into()
+                        tr!("Remove").into()
                     },
                     String::new(),
                     icons.get_alert(),
@@ -616,23 +615,23 @@ impl Iptv {
             }
             None => {
                 let mut a = row(
-                    "Playlist address".into(),
+                    tr!("Playlist address").into(),
                     String::new(),
                     icons.get_link(),
                     3,
                 );
-                a.description = "An M3U playlist from an IPTV service or a tuner".into();
+                a.description = tr!("An M3U playlist from an IPTV service or a tuner").into();
                 rows.push(a);
                 actions.push(Some(RowAction::AddAddress));
-                let mut header = "ON A USB DRIVE";
+                let mut header = tr!("ON A USB DRIVE");
                 for (k, (path, label)) in self.found.iter().enumerate() {
                     let name = path
                         .file_name()
                         .map(|n| n.to_string_lossy().into_owned())
                         .unwrap_or_default();
                     let mut r = row(name, label.clone(), icons.get_file(), 3);
-                    r.header = header.into();
-                    header = "";
+                    r.header = header.as_str().into();
+                    header = String::new();
                     rows.push(r);
                     actions.push(Some(RowAction::AddFile(k)));
                 }
@@ -660,7 +659,7 @@ impl Iptv {
             })
             .collect();
         nav.push(NavEntry {
-            label: "Add a playlist".into(),
+            label: tr!("Add a playlist").into(),
             icon: icons.get_plus(),
         });
         update_model(&self.m_nav, nav);
@@ -683,15 +682,15 @@ impl Iptv {
                 s.url
                     .clone()
                     .map(|u| sources::name_of(&u))
-                    .map(|h| format!("Playlist from {h}"))
-                    .unwrap_or_else(|| "Playlist copied from a USB drive".into()),
+                    .map(|h| tr!("Playlist from {}", h))
+                    .unwrap_or_else(|| tr!("Playlist copied from a USB drive").into()),
             ),
             None => (
-                "Add a playlist".into(),
+                tr!("Add a playlist").into(),
                 if self.found.is_empty() {
-                    "Type its address, or plug in a USB drive with an .m3u file.".into()
+                    tr!("Type its address, or plug in a USB drive with an .m3u file.").into()
                 } else {
-                    "Type its address, or pick a file on a USB drive.".into()
+                    tr!("Type its address, or pick a file on a USB drive.").into()
                 },
             ),
         };

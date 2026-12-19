@@ -141,10 +141,7 @@ pub fn read<R: BufRead>(
     let mut episode_ns = String::new();
     loop {
         let ev = reader.read_event_into(&mut buf).map_err(|e| {
-            format!(
-                "the guide isn't valid XML (at byte {}): {e}",
-                reader.error_position()
-            )
+            tr!("the guide isn't valid XML (at byte {}): {}", reader.error_position(), e)
         })?;
         match ev {
             Event::Eof => break,

@@ -3272,6 +3272,7 @@ dependencies = [
  "matte-app",
  "matte-app-build",
  "matte-http",
+ "matte-i18n",
  "matte-ipc",
  "matte-live",
  "matte-picture",

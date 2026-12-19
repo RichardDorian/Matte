@@ -113,10 +113,10 @@ fn playlist_text(s: &Source, dir: &Path) -> Result<String, String> {
     let bytes = match (&s.url, &s.file) {
         (Some(url), _) => client()
             .get(url, &vec![], PLAYLIST_LIMIT)
-            .map_err(|e| fail("Couldn't load the playlist", e))?,
+            .map_err(|e| fail(&tr!("Couldn't load the playlist"), e))?,
         (None, Some(f)) => std::fs::read(dir.join("playlists").join(f))
-            .map_err(|e| fail("Couldn't read the playlist's copy", e))?,
-        (None, None) => return Err("This playlist has no address".into()),
+            .map_err(|e| fail(&tr!("Couldn't read the playlist's copy"), e))?,
+        (None, None) => return Err(tr!("This playlist has no address")),
     };
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
@@ -126,7 +126,7 @@ fn guide_bytes(s: &Source, list: &m3u::Playlist, dir: &Path) -> Option<Result<Ve
     if let Some(f) = &s.guide_file {
         return Some(
             std::fs::read(dir.join("playlists").join(f))
-                .map_err(|e| fail("Couldn't read the guide's copy", e)),
+                .map_err(|e| fail(&tr!("Couldn't read the guide's copy"), e)),
         );
     }
     let urls: Vec<&String> = s.guide_url.iter().chain(list.guides.iter()).collect();
@@ -134,7 +134,7 @@ fn guide_bytes(s: &Source, list: &m3u::Playlist, dir: &Path) -> Option<Result<Ve
     Some(
         client()
             .get(first, &vec![], GUIDE_LIMIT)
-            .map_err(|e| fail("Couldn't load the guide", e)),
+            .map_err(|e| fail(&tr!("Couldn't load the guide"), e)),
     )
 }
 
@@ -205,7 +205,7 @@ pub fn refresh(sources: &[Source], dir: &Path, now: i64) -> Refreshed {
         let before = channels.len();
         let list = match playlist_text(&s, dir).map(|t| m3u::parse(&t)) {
             Ok(l) if l.entries.is_empty() => {
-                s.error = Some("No channels in this playlist".into());
+                s.error = Some(tr!("No channels in this playlist"));
                 s.channels = 0;
                 out.push(s);
                 continue;
@@ -258,7 +258,7 @@ pub fn refresh(sources: &[Source], dir: &Path, now: i64) -> Refreshed {
                     Ok(g) => Some(g),
                     Err(e) => {
                         log::warn!("{}: {e}", s.name);
-                        s.guide_error = Some(matte_settings::failure("Couldn't read the guide", e));
+                        s.guide_error = Some(matte_settings::failure(tr!("Couldn't read the guide"), e));
                         None
                     }
                 }
@@ -398,7 +398,7 @@ pub fn keep_copy(from: &Path, dir: &Path, name: &str) -> Result<String, String> 
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
     if bytes.len() as u64 > GUIDE_LIMIT {
-        return Err("the file is too large".into());
+        return Err(tr!("the file is too large"));
     }
     std::fs::write(to.join(name), bytes).map_err(|e| e.to_string())?;
     Ok(name.into())
