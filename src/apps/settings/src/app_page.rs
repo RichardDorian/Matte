@@ -73,10 +73,10 @@ pub fn measure(data: &Path, id: &str, dir: &Path, sandboxed: bool) -> Usage {
 /// A permission, as the viewer reads it.
 pub fn permission_label(p: &str) -> String {
     match p {
-        "network" => "The internet and your network".into(),
-        "storage.shared.media:ro" => "Your drives (read)".into(),
-        "storage.shared.media:rw" => "Your drives (read and change)".into(),
-        "apps.install" => "Installs and uninstalls apps".into(),
+        "network" => tr!("The internet and your network"),
+        "storage.shared.media:ro" => tr!("Your drives (read)"),
+        "storage.shared.media:rw" => tr!("Your drives (read and change)"),
+        "apps.install" => tr!("Installs and uninstalls apps"),
         p => p.into(),
     }
 }
@@ -226,12 +226,12 @@ impl Settings {
                     match r {
                         Ok(v) => {
                             log::info!("apps: {id}: back to {}", v.version);
-                            s.flash(format!("{name} is back to version {}", v.version), 0);
+                            s.flash(tr!("{} is back to version {}", name, v.version), 0);
                         }
                         Err(e) => {
                             log::error!("apps: {id}: can't roll back: {e}");
                             s.toast(
-                                matte_settings::failure("Couldn't go back", appd::reason(&e)),
+                                matte_settings::failure(tr!("Couldn't go back"), appd::reason(&e)),
                                 2,
                             );
                         }
@@ -263,12 +263,12 @@ impl Settings {
                 later(move |s| match r {
                     Ok(_) => {
                         log::info!("apps: {id} uninstalled");
-                        s.flash(format!("{name} is uninstalled"), 0);
+                        s.flash(tr!("{} is uninstalled", name), 0);
                     }
                     Err(e) => {
                         log::error!("apps: {id}: can't uninstall: {e}");
                         s.toast(
-                            format!("Couldn't uninstall {name}: {}", appd::reason(&e)),
+                            tr!("Couldn't uninstall {}: {}", name, appd::reason(&e)),
                             2,
                         );
                     }
@@ -318,15 +318,15 @@ impl Settings {
                             log::info!("apps: {id}: {store:?} cleared");
                             s.flash(
                                 match store {
-                                    Clear::Cache => format!("{name}'s cache cleared"),
-                                    Clear::Local => format!("{name}'s local storage cleared"),
+                                    Clear::Cache => tr!("{}'s cache cleared", name),
+                                    Clear::Local => tr!("{}'s local storage cleared", name),
                                 },
                                 0,
                             );
                         }
                         Err(e) => {
                             log::error!("apps: {id}: can't clear {store:?}: {e}");
-                            s.toast(format!("Couldn't clear {name}'s data. Try again."), 2);
+                            s.toast(tr!("Couldn't clear {}'s data. Try again.", name), 2);
                         }
                     }
                     s.measure_app(id);
@@ -342,14 +342,14 @@ impl Settings {
         use matte_app::AppSource;
         let mut rows = Rows::default();
         let Some(a) = self.app_info(id) else {
-            let r = rows.info("Not installed", "");
-            r.description = "This app was removed.".into();
+            let r = rows.info(tr!("Not installed"), "");
+            r.description = tr!("This app was removed.").into();
             return rows.finish();
         };
         // Its icon and name, at the top.
         let picture = self.app_icon(a.icon.as_deref(), CARD_ICON);
-        let r = rows.info(&a.name, format!("Version {}", a.version));
-        r.header = "ABOUT".into();
+        let r = rows.info(&a.name, tr!("Version {}", a.version));
+        r.header = tr!("ABOUT").into();
         r.kind = kind::CARD;
         r.has_picture = picture.is_some();
         r.picture = picture.unwrap_or_default();
@@ -359,27 +359,27 @@ impl Settings {
             }
         }
         let r = rows.info(
-            "Source",
+            tr!("Source"),
             match a.source {
-                AppSource::System => "Comes with Matte",
-                AppSource::Installed => "Installed",
-                AppSource::Sandboxed => "Signed, sandboxed",
+                AppSource::System => tr!("Comes with Matte"),
+                AppSource::Installed => tr!("Installed"),
+                AppSource::Sandboxed => tr!("Signed, sandboxed"),
             },
         );
         r.description = a.dir.as_str().into();
-        rows.info("Id", a.id.as_str());
+        rows.info(tr!("Id"), a.id.as_str());
         let appd = self.app_appd.as_ref().filter(|x| x.id == id);
         if let Some(x) = appd {
             let r = rows.info(
-                "Permissions",
+                tr!("Permissions"),
                 if x.permissions.is_empty() {
-                    "None".to_string()
+                    tr!("None")
                 } else {
                     x.permissions.len().to_string()
                 },
             );
             r.description = if x.permissions.is_empty() {
-                "It reaches nothing outside its own folders.".into()
+                tr!("It reaches nothing outside its own folders.").into()
             } else {
                 x.permissions
                     .iter()
@@ -389,7 +389,7 @@ impl Settings {
                     .into()
             };
             if let Some(src) = &x.source {
-                rows.info("From", src.as_str());
+                rows.info(tr!("From"), src.as_str());
             }
         }
         if !a.handles.is_empty() {
@@ -398,19 +398,19 @@ impl Settings {
                 .iter()
                 .map(|h| {
                     if a.default_for.contains(h) {
-                        format!("{h} (chosen in apps.toml)")
+                        tr!("{} (chosen in apps.toml)", h)
                     } else {
                         h.clone()
                     }
                 })
                 .collect();
-            rows.info("Opens links", opens.join(", "));
+            rows.info(tr!("Opens links"), opens.join(", "));
         }
         if a.channels > 0 {
-            rows.info("Rows on Home", a.channels.to_string());
+            rows.info(tr!("Rows on Home"), a.channels.to_string());
         }
         if a.running {
-            let r = rows.info("Status", "Open now");
+            let r = rows.info(tr!("Status"), tr!("Open now"));
             r.tone = tone::SUCCESS;
         }
 
@@ -420,21 +420,21 @@ impl Settings {
             .filter(|(u, _)| u == id)
             .map(|(_, u)| *u);
         let size = |f: fn(&Usage) -> u64| {
-            usage.map_or("Measuring…".to_string(), |u| {
+            usage.map_or(tr!("Measuring…"), |u| {
                 matte_settings::labels::size(f(&u))
             })
         };
-        let r = rows.info("App", size(|u| u.program));
+        let r = rows.info(tr!("App"), size(|u| u.program));
         r.busy = usage.is_none();
-        r.header = "STORAGE".into();
-        r.description = "The app itself.".into();
-        let r = rows.info("Local storage", size(|u| u.local));
+        r.header = tr!("STORAGE").into();
+        r.description = tr!("The app itself.").into();
+        let r = rows.info(tr!("Local storage"), size(|u| u.local));
         r.busy = usage.is_none();
-        r.description = "Sign-ins, settings, where you stopped.".into();
-        let r = rows.info("Cache", size(|u| u.cache));
+        r.description = tr!("Sign-ins, settings, where you stopped.").into();
+        let r = rows.info(tr!("Cache"), size(|u| u.cache));
         r.busy = usage.is_none();
-        r.description = "Emptied by itself when space runs short.".into();
-        rows.info("Total", size(Usage::total));
+        r.description = tr!("Emptied by itself when space runs short.").into();
+        rows.info(tr!("Total"), size(Usage::total));
 
         // Any sandboxed app, open or not (appd stops it first); never
         // one that comes with Matte.
@@ -443,29 +443,29 @@ impl Settings {
             let r = rows.push(
                 RowId::AppUninstall,
                 if armed {
-                    "Press OK again to uninstall"
+                    tr!("Press OK again to uninstall")
                 } else {
-                    "Uninstall"
+                    tr!("Uninstall")
                 },
                 "",
             );
-            r.header = "UNINSTALL".into();
+            r.header = tr!("UNINSTALL").into();
             r.kind = kind::ACTION;
             r.tone = tone::DANGER;
             r.description =
-                format!("Removes {} from the box, with everything it kept.", a.name).into();
+                tr!("Removes {} from the box, with everything it kept.", a.name).into();
         }
 
         // An open app would find its files gone under it.
-        let close_first = |rows: &mut Rows, label: &str| {
-            let r = rows.info(label, "Close it first");
+        let close_first = |rows: &mut Rows, label: String| {
+            let r = rows.info(label, tr!("Close it first"));
             r.tone = tone::WARNING;
             r.description =
-                format!("{} is open. Leave it (Home) to clear its data.", a.name).into();
+                tr!("{} is open. Leave it (Home) to clear its data.", a.name).into();
         };
         if a.running {
-            close_first(&mut rows, "Clear cache");
-            close_first(&mut rows, "Clear local storage");
+            close_first(&mut rows, tr!("Clear cache"));
+            close_first(&mut rows, tr!("Clear local storage"));
             return rows.finish();
         }
         let previous = appd.and_then(|x| {
@@ -473,35 +473,29 @@ impl Settings {
             x.versions.iter().find(|v| v.as_str() != current).cloned()
         });
         if let Some(v) = previous {
-            let r = rows.push(RowId::AppRollBack, &format!("Go back to version {v}"), "");
-            r.header = "VERSION".into();
+            let r = rows.push(RowId::AppRollBack, tr!("Go back to version {}", v), "");
+            r.header = tr!("VERSION").into();
             r.kind = kind::ACTION;
-            r.description = format!(
-                "If this version of {} misbehaves. Its data stays as it is.",
-                a.name
-            )
+            r.description = tr!("If this version of {} misbehaves. Its data stays as it is.", a.name)
             .into();
         }
-        let r = rows.push(RowId::AppClearCache, "Clear cache", "");
+        let r = rows.push(RowId::AppClearCache, tr!("Clear cache"), "");
         r.kind = kind::ACTION;
-        r.description = format!(
-            "{} fetches or makes again what it needs, the next time it is opened.",
-            a.name
-        )
+        r.description = tr!("{} fetches or makes again what it needs, the next time it is opened.", a.name)
         .into();
         let armed = self.armed.as_ref() == Some(&(RowId::AppClearLocal, id.to_string()));
         let r = rows.push(
             RowId::AppClearLocal,
             if armed {
-                "Press OK again to clear local storage"
+                tr!("Press OK again to clear local storage")
             } else {
-                "Clear local storage"
+                tr!("Clear local storage")
             },
             "",
         );
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
-        r.description = format!("Removes everything {} kept. It starts as new.", a.name).into();
+        r.description = tr!("Removes everything {} kept. It starts as new.", a.name).into();
         rows.finish()
     }
 }

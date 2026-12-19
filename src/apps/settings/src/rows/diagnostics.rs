@@ -5,17 +5,17 @@ use super::*;
 use crate::diagnostics::Line;
 
 impl DiagPage {
-    pub(crate) fn title(self) -> &'static str {
+    pub(crate) fn title(self) -> String {
         match self {
-            DiagPage::Bridge => "Debug bridge",
-            DiagPage::Display => "Display",
-            DiagPage::Resolutions => "Resolutions",
-            DiagPage::Signal => "Signal",
-            DiagPage::Decoders => "Hardware decoders",
-            DiagPage::Audio => "Audio",
-            DiagPage::Bluetooth => "Bluetooth",
-            DiagPage::Batteries => "Batteries",
-            DiagPage::Services => "Services",
+            DiagPage::Bridge => tr!("Debug bridge"),
+            DiagPage::Display => tr!("Display"),
+            DiagPage::Resolutions => tr!("Resolutions"),
+            DiagPage::Signal => tr!("Signal"),
+            DiagPage::Decoders => tr!("Hardware decoders"),
+            DiagPage::Audio => tr!("Audio"),
+            DiagPage::Bluetooth => "Bluetooth".into(),
+            DiagPage::Batteries => tr!("Batteries"),
+            DiagPage::Services => tr!("Services"),
         }
     }
 }
@@ -44,18 +44,18 @@ impl Settings {
     pub(crate) fn diagnostics_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let s = self.store.get();
         let mut rows = Rows::default();
-        let r = rows.push(RowId::ShowUiFps, "Show UI frame rate", "");
+        let r = rows.push(RowId::ShowUiFps, tr!("Show UI frame rate"), "");
         r.kind = kind::SWITCH;
         r.on = s.show_ui_fps;
-        r.description = "Frames per second, on screen.".into();
-        let r = rows.push(RowId::ShowSystemStats, "Show system stats", "");
+        r.description = tr!("Frames per second, on screen.").into();
+        let r = rows.push(RowId::ShowSystemStats, tr!("Show system stats"), "");
         r.kind = kind::SWITCH;
         r.on = s.show_system_stats;
         r.description = "CPU, memory, load, temperature.".into();
-        let r = rows.push(RowId::ShowErrorDetails, "Show error details", "");
+        let r = rows.push(RowId::ShowErrorDetails, tr!("Show error details"), "");
         r.kind = kind::SWITCH;
         r.on = s.show_error_details;
-        r.description = "Why something failed, in technical terms: for developers.".into();
+        r.description = tr!("Why something failed, in technical terms: for developers.").into();
 
         // The debug bridge, where bridged runs (development builds).
         if let Some(b) = &self.bridge {
@@ -63,12 +63,12 @@ impl Settings {
             let r = rows.push(
                 RowId::System(SystemPage::Diag(DiagPage::Bridge)),
                 DiagPage::Bridge.title(),
-                if on { "On" } else { "Off" },
+                if on { tr!("On") } else { tr!("Off") },
             );
-            r.header = "DEVELOPMENT".into();
+            r.header = tr!("DEVELOPMENT").into();
             r.description = match (on, b.sessions.len()) {
                 (true, n) if n > 0 => format!("{} connected.", count(n, "computer", "computers")),
-                _ => "A root shell for a computer on this network.".into(),
+                _ => tr!("A root shell for a computer on this network.").into(),
             }
             .into();
         }
@@ -77,24 +77,24 @@ impl Settings {
         let r = rows.push(
             RowId::System(SystemPage::Diag(DiagPage::Display)),
             DiagPage::Display.title(),
-            display.as_ref().map_or("None".into(), |d| {
+            display.as_ref().map_or(tr!("None").into(), |d| {
                 d.tv_name.clone().unwrap_or_else(|| d.connector.clone())
             }),
         );
-        r.header = "WHAT THE DEVICES REPORT".into();
-        r.description = "The TV, the mode it runs and the sound it declares.".into();
+        r.header = tr!("WHAT THE DEVICES REPORT").into();
+        r.description = tr!("The TV, the mode it runs and the sound it declares.").into();
         let r = rows.push(
             RowId::System(SystemPage::Diag(DiagPage::Signal)),
             DiagPage::Signal.title(),
             "",
         );
-        r.description = "What the box sends, and the HDR, colour and rates the TV takes.".into();
+        r.description = tr!("What the box sends, and the HDR, colour and rates the TV takes.").into();
 
         let value = match self.decoders.as_deref() {
-            None => "Looking…".to_string(),
-            Some([]) => "None".into(),
+            None => tr!("Looking…"),
+            Some([]) => tr!("None").into(),
             Some(list) => {
-                let mut apis: Vec<&str> = list.iter().map(|d| d.api.label()).collect();
+                let mut apis: Vec<String> = list.iter().map(|d| d.api.label()).collect();
                 apis.dedup();
                 apis.join(" · ")
             }
@@ -104,10 +104,10 @@ impl Settings {
             DiagPage::Decoders.title(),
             value,
         );
-        r.description = "The video decoders in the hardware, and their codecs.".into();
+        r.description = tr!("The video decoders in the hardware, and their codecs.").into();
 
         let (value, t) = match &self.audio {
-            None => ("Not running".to_string(), tone::WARNING),
+            None => (tr!("Not running"), tone::WARNING),
             Some(a) => (count(a.outputs.len(), "device", "devices"), tone::NORMAL),
         };
         let r = rows.push(
@@ -116,11 +116,11 @@ impl Settings {
             value,
         );
         r.tone = t;
-        r.description = "What each audio device reports: formats, rates, channels.".into();
+        r.description = tr!("What each audio device reports: formats, rates, channels.").into();
 
         let (value, t) = match &self.bt {
-            None => ("Not running".to_string(), tone::WARNING),
-            Some(b) if b.adapter.is_none() => ("No adapter".into(), tone::NORMAL),
+            None => (tr!("Not running"), tone::WARNING),
+            Some(b) if b.adapter.is_none() => (tr!("No adapter").into(), tone::NORMAL),
             Some(b) => (count(b.devices.len(), "device", "devices"), tone::NORMAL),
         };
         let r = rows.push(
@@ -129,7 +129,7 @@ impl Settings {
             value,
         );
         r.tone = t;
-        r.description = "The adapter, and every device it knows.".into();
+        r.description = tr!("The adapter, and every device it knows.").into();
 
         let batteries = self.all_batteries().len();
         if batteries > 0 {
@@ -141,7 +141,7 @@ impl Settings {
         }
 
         let (value, t) = match &self.init_services {
-            None => ("Not reachable".to_string(), tone::WARNING),
+            None => (tr!("Not reachable"), tone::WARNING),
             Some(list) => match list.iter().filter(|s| !s.running).count() {
                 0 => (count(list.len(), "running", "running"), tone::NORMAL),
                 n => (format!("{n} stopped"), tone::DANGER),
@@ -153,7 +153,7 @@ impl Settings {
             value,
         );
         r.tone = t;
-        r.description = "init's services, each restartable.".into();
+        r.description = tr!("init's services, each restartable.").into();
         rows.finish()
     }
 
@@ -170,7 +170,7 @@ impl Settings {
                 // Resolutions under the mode in use.
                 let at = lines
                     .iter()
-                    .rposition(|l| l.label == "Current mode" || l.label == "Menus")
+                    .rposition(|l| l.label == tr!("Current mode") || l.label == tr!("Menus"))
                     .map_or(lines.len(), |i| i + 1);
                 let mut lines = lines.into_iter();
                 push_lines(&mut rows, lines.by_ref().take(at).collect());
@@ -180,7 +180,7 @@ impl Settings {
                         DiagPage::Resolutions.title(),
                         count(d.offered.len(), "mode", "modes"),
                     );
-                    r.description = "Every mode the TV offers, by resolution.".into();
+                    r.description = tr!("Every mode the TV offers, by resolution.").into();
                 }
                 push_lines(&mut rows, lines.collect());
             }
@@ -188,7 +188,7 @@ impl Settings {
             DiagPage::Signal => push_lines(&mut rows, d::signal_page_lines(display)),
             DiagPage::Decoders => match self.decoders.as_deref() {
                 None => {
-                    rows.info("Hardware decoders", "Looking…");
+                    rows.info(tr!("Hardware decoders"), tr!("Looking…"));
                 }
                 list => push_lines(&mut rows, d::decoder_lines(list)),
             },

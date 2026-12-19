@@ -28,11 +28,13 @@ pub struct Search {
     hits: Vec<Hit>,
 }
 
-/// Lowercase letters and digits only: "Wi-Fi" is found as "wifi".
+/// Lowercase letters and digits only, accents dropped: "Wi-Fi" is found
+/// as "wifi", "Écran" as "ecran".
 fn fold(s: &str) -> String {
-    s.chars()
+    matte_i18n::sort_key(s)
+        .0
+        .chars()
         .filter(|c| c.is_alphanumeric())
-        .flat_map(char::to_lowercase)
         .collect()
 }
 
@@ -65,26 +67,26 @@ impl Settings {
     /// Title, rows and actions of the results page.
     pub(super) fn search_rows(&self) -> (String, Vec<SettingRow>, Vec<RowId>) {
         let ids = vec![RowId::Info; self.search.rows.len()];
-        ("Search".into(), self.search.rows.clone(), ids)
+        (tr!("Search"), self.search.rows.clone(), ids)
     }
 
     /// What the results page says when it has none.
     pub(super) fn search_empty(&self) -> String {
         if self.search.query.is_empty() {
-            "Find a setting by its name or what it does.".into()
+            tr!("Find a setting by its name or what it does.")
         } else {
-            format!("Nothing matches “{}”.", self.search.query)
+            tr!("Nothing matches “{}”.", self.search.query)
         }
     }
 
     /// OK on the search bar: the keyboard, with what was looked for.
     pub(super) fn ask_search(&mut self) {
         let request = TextRequest {
-            title: "Search settings".into(),
-            subtitle: "A setting's name, or what it does".into(),
+            title: tr!("Search settings"),
+            subtitle: tr!("A setting's name, or what it does"),
             initial: self.search.query.clone(),
             max_len: 60,
-            done_label: "Search".into(),
+            done_label: tr!("Search"),
             ..Default::default()
         };
         self.ask_text(request, TextFor::Search);
@@ -188,7 +190,7 @@ impl Settings {
             first = false;
             // OK goes to it: a switch or an action is used there.
             if r.kind == kind::SWITCH {
-                row.value = if r.on { "On" } else { "Off" }.into();
+                row.value = if r.on { tr!("On") } else { tr!("Off") }.into();
             }
             if r.kind != kind::INFO {
                 row.kind = kind::NAV;

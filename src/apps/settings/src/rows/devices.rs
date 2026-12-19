@@ -41,7 +41,7 @@ impl Settings {
                         .is_some_and(|a| a.eq_ignore_ascii_case(&d.address))
             })
         };
-        let mut header = Some("BATTERIES");
+        let mut header = Some(tr!("BATTERIES"));
         for b in self.all_batteries().iter().filter(|b| !over_bt(b)) {
             let Some(label) = battery_label(b) else {
                 continue;
@@ -60,23 +60,23 @@ impl Settings {
     pub(crate) fn bt_device_rows(&self, address: &str) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
         let Some(d) = self.bt_device(address).filter(|d| d.paired) else {
-            let r = rows.info("Not paired", "");
-            r.description = "Forgotten. Pair it again to use it.".into();
+            let r = rows.info(tr!("Not paired"), "");
+            r.description = tr!("Forgotten. Pair it again to use it.").into();
             return rows.finish();
         };
         let state = if d.busy {
-            "Connecting…".to_string()
+            tr!("Connecting…")
         } else if d.connected {
             match self.bt_battery(&d.address) {
-                Some(b) => format!("Connected · battery {}", b.to_lowercase()),
-                None => "Connected".into(),
+                Some(b) => tr!("Connected · battery {}", b.to_lowercase()),
+                None => tr!("Connected").into(),
             }
         } else {
-            "Not connected".into()
+            tr!("Not connected").into()
         };
-        let r = rows.info("Status", state);
+        let r = rows.info(tr!("Status"), state);
         r.busy = d.busy;
-        r.header = "DEVICE".into();
+        r.header = tr!("DEVICE").into();
         r.tone = if d.connected {
             tone::SUCCESS
         } else {
@@ -85,34 +85,34 @@ impl Settings {
         r.description = format!("{} · {}", bt_kind_label(d.kind), d.address).into();
 
         let auto = !self.store.get().bt_auto_connect_off.contains(&d.address);
-        let r = rows.push(RowId::BtAutoConnect, "Auto connect", "");
+        let r = rows.push(RowId::BtAutoConnect, tr!("Auto connect"), "");
         r.kind = kind::SWITCH;
         r.on = auto;
-        r.header = "CONNECTION".into();
+        r.header = tr!("CONNECTION").into();
         r.description = match (auto, d.audio) {
-            (true, true) => "Connects when it's on and near.",
-            (true, false) => "Connects by itself when it's on and in range.",
-            (false, _) => "Connects only when you choose Connect here.",
+            (true, true) => tr!("Connects when it's on and near."),
+            (true, false) => tr!("Connects by itself when it's on and in range."),
+            (false, _) => tr!("Connects only when you choose Connect here."),
         }
         .into();
         if d.connected {
-            let r = rows.push(RowId::BtDisconnect, "Disconnect", "");
+            let r = rows.push(RowId::BtDisconnect, tr!("Disconnect"), "");
             r.kind = kind::ACTION;
             r.description = if auto {
-                "Stays paired."
+                tr!("Stays paired.")
             } else {
-                "Stays paired. It connects again when you choose Connect."
+                tr!("Stays paired. It connects again when you choose Connect.")
             }
             .into();
         } else {
             let r = rows.push(
                 RowId::BtConnect,
-                "Connect",
-                if d.busy { "Connecting…" } else { "" },
+                tr!("Connect"),
+                if d.busy { tr!("Connecting…") } else { String::new() },
             );
             r.kind = kind::ACTION;
             r.busy = d.busy;
-            r.description = "Switch the device on first.".into();
+            r.description = tr!("Switch the device on first.").into();
         }
         // What it may use (decision 0021): only the profiles it offers.
         let off = self
@@ -124,14 +124,14 @@ impl Settings {
             .unwrap_or_default();
         for (i, p) in d.profiles.iter().enumerate() {
             let (label, what) = match p {
-                BtProfile::Audio => ("Audio", "Plays the box's sound."),
+                BtProfile::Audio => (tr!("Audio"), tr!("Plays the box's sound.")),
                 BtProfile::Calls => (
-                    "Calls & microphone",
-                    "Also gives most headphones' battery level.",
+                    tr!("Calls & microphone"),
+                    tr!("Also gives most headphones' battery level."),
                 ),
                 BtProfile::Remote => (
-                    "Remote control",
-                    "Its play, pause and track buttons (AVRCP).",
+                    tr!("Remote control"),
+                    tr!("Its play, pause and track buttons (AVRCP)."),
                 ),
             };
             let r = rows.push(RowId::BtProfile(*p), label, "");
@@ -140,18 +140,18 @@ impl Settings {
             r.description = if r.on {
                 what.to_string()
             } else {
-                format!("Off: disconnected whenever it connects. {what}")
+                tr!("Off: disconnected whenever it connects. {}", what)
             }
             .into();
             if i == 0 {
-                r.header = "PROFILES".into();
+                r.header = tr!("PROFILES").into();
             }
         }
-        let r = rows.push(RowId::BtForget, "Forget this device", "");
-        r.header = "PAIRING".into();
+        let r = rows.push(RowId::BtForget, tr!("Forget this device"), "");
+        r.header = tr!("PAIRING").into();
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
-        r.description = "Removes the pairing.".into();
+        r.description = tr!("Removes the pairing.").into();
         rows.finish()
     }
 
@@ -160,10 +160,10 @@ impl Settings {
         let Some(p) = self.bt.as_ref().and_then(|b| b.prompt.as_ref()) else {
             return;
         };
-        let r = rows.info(&format!("Type {} on {}", p.code, p.name), "");
-        r.header = "PAIRING".into();
+        let r = rows.info(&tr!("Type {} on {}", p.code, p.name), "");
+        r.header = tr!("PAIRING").into();
         r.tone = tone::SUCCESS;
-        r.description = "Then press Enter on it to finish pairing.".into();
+        r.description = tr!("Then press Enter on it to finish pairing.").into();
         r.icon = icon("keyboard", ui);
     }
 
@@ -174,8 +174,8 @@ impl Settings {
         let adapter = self.bt.as_ref().and_then(|b| b.adapter.as_ref());
         let Some(adapter) = adapter.filter(|a| a.powered && self.store.get().bluetooth_enabled)
         else {
-            let r = rows.info("Bluetooth is off", "");
-            r.description = "Turn Bluetooth on in Remotes & devices to pair a device.".into();
+            let r = rows.info(tr!("Bluetooth is off"), "");
+            r.description = tr!("Turn Bluetooth on in Remotes & devices to pair a device.").into();
             return rows.finish();
         };
         self.bt_prompt_row(&mut rows, ui);
@@ -189,7 +189,7 @@ impl Settings {
             let r = rows.push(
                 RowId::BtPair(d.address.clone()),
                 &d.name,
-                if d.busy { "Pairing…" } else { "" },
+                if d.busy { tr!("Pairing…") } else { String::new() },
             );
             r.icon = bt_device_icon(d, ui);
             r.busy = d.busy;
@@ -199,29 +199,29 @@ impl Settings {
             }
             .into();
             if found == 0 {
-                r.header = "DEVICES FOUND".into();
+                r.header = tr!("DEVICES FOUND").into();
             }
             found += 1;
         }
         let r = rows.push(
             RowId::BtScan,
-            "Search for devices",
+            tr!("Search for devices"),
             if adapter.discovering {
-                "Searching…"
+                tr!("Searching…")
             } else {
-                ""
+                String::new()
             },
         );
         r.busy = adapter.discovering;
         r.kind = kind::ACTION;
         r.icon = icon("search", ui);
-        r.description = "Put the device in pairing mode first: on an Xbox controller, hold the pair button until the logo flashes fast; \
-             on a PlayStation controller, hold Create (or Share) and PS; headphones: see their manual."
+        r.description = tr!("Put the device in pairing mode first: on an Xbox controller, hold the pair button until the logo flashes fast; \
+             on a PlayStation controller, hold Create (or Share) and PS; headphones: see their manual.")
             .into();
         r.header = if found == 0 {
-            "DEVICES FOUND"
+            tr!("DEVICES FOUND")
         } else {
-            "NOT IN THE LIST?"
+            tr!("NOT IN THE LIST?")
         }
         .into();
         rows.finish()
@@ -237,17 +237,17 @@ impl Settings {
             self.input_rows(rows)
         };
         let Some(bt) = &self.bt else {
-            let r = rows.info("Bluetooth", "Service not running");
-            r.header = "BLUETOOTH".into();
+            let r = rows.info("Bluetooth", tr!("Service not running"));
+            r.header = tr!("BLUETOOTH").into();
             r.tone = tone::DANGER;
-            r.description = "btd isn't reachable, so Bluetooth devices can't be paired.".into();
+            r.description = tr!("btd isn't reachable, so Bluetooth devices can't be paired.").into();
             accessories(&mut rows);
             return rows.finish();
         };
         let Some(adapter) = &bt.adapter else {
-            let r = rows.info("Bluetooth", "No adapter");
-            r.header = "BLUETOOTH".into();
-            r.description = "This box has no Bluetooth adapter that Matte supports.".into();
+            let r = rows.info("Bluetooth", tr!("No adapter"));
+            r.header = tr!("BLUETOOTH").into();
+            r.description = tr!("This box has no Bluetooth adapter that Matte supports.").into();
             accessories(&mut rows);
             return rows.finish();
         };
@@ -256,7 +256,7 @@ impl Settings {
         let r = rows.push(RowId::BtEnabled, "Bluetooth", "");
         r.kind = kind::SWITCH;
         r.on = want;
-        r.header = "BLUETOOTH".into();
+        r.header = tr!("BLUETOOTH").into();
         r.icon = icon("bluetooth", ui);
         let connected = bt
             .devices
@@ -265,12 +265,12 @@ impl Settings {
             .count();
         r.busy = want != adapter.powered;
         r.description = match (want, adapter.powered) {
-            (true, false) => "Turning on…".to_string(),
-            (false, true) => "Turning off…".into(),
-            (false, false) => "Off. Paired devices are kept, but can't connect.".into(),
-            (true, true) if connected == 1 => "On · 1 device connected".into(),
-            (true, true) if connected > 1 => format!("On · {connected} devices connected"),
-            (true, true) => "On".into(),
+            (true, false) => tr!("Turning on…"),
+            (false, true) => tr!("Turning off…").into(),
+            (false, false) => tr!("Off. Paired devices are kept, but can't connect.").into(),
+            (true, true) if connected == 1 => tr!("On · 1 device connected").into(),
+            (true, true) if connected > 1 => tr!("On · {} devices connected", connected),
+            (true, true) => tr!("On").into(),
         }
         .into();
         if !(want && adapter.powered) {
@@ -281,11 +281,11 @@ impl Settings {
         let mut paired = 0;
         for d in bt.devices.iter().filter(|d| d.paired) {
             let state = if d.busy {
-                "Connecting…"
+                tr!("Connecting…")
             } else if d.connected {
-                "Connected"
+                tr!("Connected")
             } else {
-                "Not connected"
+                tr!("Not connected")
             };
             let value = match self.bt_battery(&d.address) {
                 Some(b) if d.connected => format!("{state} · {b}"),
@@ -301,19 +301,19 @@ impl Settings {
             r.busy = d.busy;
             r.description = bt_kind_label(d.kind).into();
             if paired == 0 {
-                r.header = "PAIRED DEVICES".into();
+                r.header = tr!("PAIRED DEVICES").into();
             }
             paired += 1;
         }
-        let r = rows.push(RowId::BtPairPage, "Pair a new device", "");
+        let r = rows.push(RowId::BtPairPage, tr!("Pair a new device"), "");
         r.icon = icon("bluetooth", ui);
-        r.description = "Remotes, controllers, keyboards, headphones and speakers.".into();
+        r.description = tr!("Remotes, controllers, keyboards, headphones and speakers.").into();
         if paired == 0 {
-            r.header = "PAIRED DEVICES".into();
+            r.header = tr!("PAIRED DEVICES").into();
         }
-        let r = rows.info("This box", adapter.name.as_str());
-        r.header = "ABOUT".into();
-        r.description = format!("Bluetooth address {}", adapter.address).into();
+        let r = rows.info(tr!("This box"), adapter.name.as_str());
+        r.header = tr!("ABOUT").into();
+        r.description = tr!("Bluetooth address {}", adapter.address).into();
         accessories(&mut rows);
         rows.finish()
     }

@@ -71,7 +71,7 @@ impl Settings {
                 self.bt_request(BtRequest::Connect {
                     address: address.to_string(),
                 });
-                self.flash(format!("Connecting to {name}…"), 1);
+                self.flash(tr!("Connecting to {}…", name), 1);
             }
         }
         let id = dev.map(|d| d.0);
@@ -113,59 +113,56 @@ impl Settings {
         let active = self.audio.as_ref().and_then(|a| a.active.clone());
         let mut rows = Rows::default();
         if list.is_empty() {
-            rows.info("No audio device", "").description = if disabled.is_empty() {
-                "Connect a TV, receiver, headset or DAC."
+            rows.info(tr!("No audio device"), "").description = if disabled.is_empty() {
+                tr!("Connect a TV, receiver, headset or DAC.")
             } else {
-                "All of them are disabled."
+                tr!("All of them are disabled.")
             }
             .into();
         } else {
             let name_of = |id: &str| list.iter().find(|d| d.0 == id).map(|d| d.1.clone());
             let value = match (&s.audio_output, &active) {
-                (None, Some(a)) => format!("Auto · {}", name_of(a).unwrap_or_default()),
-                (None, None) => "Auto".into(),
+                (None, Some(a)) => tr!("Auto · {}", name_of(a).unwrap_or_default()),
+                (None, None) => tr!("Auto").into(),
                 (Some(p), a) if a.as_ref() == Some(p) => name_of(p).unwrap_or_default(),
-                (Some(p), _) => format!(
-                    "{} (not connected)",
-                    name_of(p).unwrap_or_else(|| "A device".into())
-                ),
+                (Some(p), _) => tr!("{} (not connected)", name_of(p).unwrap_or_else(|| "A device".into())),
             };
             rows.push(
                 RowId::Choice(ChoiceKind::AudioOutput),
-                "Audio output",
+                tr!("Audio output"),
                 value,
             )
-            .description = "Where sound goes. Auto: the device plugged in last.".into();
+            .description = tr!("Where sound goes. Auto: the device plugged in last.").into();
         }
         for (i, d) in list.iter().enumerate() {
             let status = match d.2 {
-                Some(_) if active.as_ref() == Some(&d.0) => "In use",
-                Some(_) => "Connected",
-                None => "Not connected",
+                Some(_) if active.as_ref() == Some(&d.0) => tr!("In use"),
+                Some(_) => tr!("Connected"),
+                None => tr!("Not connected"),
             };
-            let r = self.sound_device_row(&mut rows, d, status, ui);
+            let r = self.sound_device_row(&mut rows, d, &status, ui);
             if i == 0 {
-                r.header = "DEVICES".into();
+                r.header = tr!("DEVICES").into();
             }
         }
         if !disabled.is_empty() {
             let r = rows.push(
                 RowId::DisabledDevices,
-                "Disabled devices",
+                tr!("Disabled devices"),
                 disabled.len().to_string(),
             );
             r.header = " ".into();
-            r.description = "Devices you disabled. Open one to use it again.".into();
+            r.description = tr!("Devices you disabled. Open one to use it again.").into();
         }
-        let r = rows.push(RowId::MusicLookup, "Look up music info online", "");
-        r.header = "MUSIC".into();
+        let r = rows.push(RowId::MusicLookup, tr!("Look up music info online"), "");
+        r.header = tr!("MUSIC").into();
         r.kind = kind::SWITCH;
         r.on = s.music_lookup_online;
-        r.description = "Names and covers that a file or a CD doesn't have, from musicbrainz.org and coverartarchive.org. They are sent what is known of it: title and artist, or the CD's identifier. Off: nothing is sent.".into();
-        let r = rows.push(RowId::LyricsLookup, "Look up lyrics online", "");
+        r.description = tr!("Names and covers that a file or a CD doesn't have, from musicbrainz.org and coverartarchive.org. They are sent what is known of it: title and artist, or the CD's identifier. Off: nothing is sent.").into();
+        let r = rows.push(RowId::LyricsLookup, tr!("Look up lyrics online"), "");
         r.kind = kind::SWITCH;
         r.on = s.lyrics_lookup_online;
-        r.description = "Lyrics that a file doesn't have, from lrclib.net. It is sent the title, artist, album and length. Off: nothing is sent.".into();
+        r.description = tr!("Lyrics that a file doesn't have, from lrclib.net. It is sent the title, artist, album and length. Off: nothing is sent.").into();
         rows.finish()
     }
 
@@ -175,17 +172,17 @@ impl Settings {
             matte_settings::outputs::disabled_list(self.store.get(), self.audio.as_ref());
         let mut rows = Rows::default();
         if disabled.is_empty() {
-            rows.info("No disabled device", "").description =
-                "Every device is in use again.".into();
+            rows.info(tr!("No disabled device"), "").description =
+                tr!("Every device is in use again.").into();
         }
         for d in &disabled {
             self.sound_device_row(
                 &mut rows,
                 d,
-                if d.2.is_some() {
-                    "Connected"
+                &if d.2.is_some() {
+                    tr!("Connected")
                 } else {
-                    "Not connected"
+                    tr!("Not connected")
                 },
                 ui,
             );
@@ -215,7 +212,7 @@ impl Settings {
                 .map(|f| matte_settings::labels::passthrough_short(f))
                 .collect();
             if !on.is_empty() {
-                summary.push(format!("passes through {}", on.join(", ")));
+                summary.push(tr!("passes through {}", on.join(", ")));
             }
         }
         if dev.pcm_rate != 0 {
@@ -225,10 +222,7 @@ impl Settings {
             summary.push(pcm_bits_label(dev.pcm_bits));
         }
         if dev.pcm_channels != 0 && dev.surround != SurroundMode::Stereo {
-            summary.push(format!(
-                "up to {}",
-                matte_settings::labels::channels(dev.pcm_channels)
-            ));
+            summary.push(tr!("up to {}", matte_settings::labels::channels(dev.pcm_channels)));
         }
         if dev.delay_ms != 0 {
             summary.push(format!("delay {}", delay_label(dev.delay_ms)));
@@ -268,26 +262,26 @@ impl Settings {
 
         // The device's id says how it is connected (audiod's prefixes).
         let connection = match id.split(':').next() {
-            Some("hdmi") => "HDMI",
-            Some("analog") => "Analog",
-            Some("bt") => "Bluetooth",
-            _ => "USB",
+            Some("hdmi") => "HDMI".into(),
+            Some("analog") => tr!("Analog"),
+            Some("bt") => "Bluetooth".into(),
+            _ => "USB".into(),
         };
         let value = match (out, in_use) {
-            (Some(_), true) => format!("{connection} · in use"),
+            (Some(_), true) => tr!("{} · in use", connection),
             (Some(_), false) => format!("{connection} · connected"),
-            (None, _) => "Not connected".into(),
+            (None, _) => tr!("Not connected").into(),
         };
-        rows.info("Connection", value).description = match out {
-            Some(o) => format!("Takes up to {} channels of PCM.", o.device_max_channels),
-            None => "These settings apply when it's plugged in again.".into(),
+        rows.info(tr!("Connection"), value).description = match out {
+            Some(o) => tr!("Takes up to {} channels of PCM.", o.device_max_channels),
+            None => tr!("These settings apply when it's plugged in again.").into(),
         }
         .into();
         let reported = self.audio_reported_name(id);
-        let r = rows.push(RowId::DeviceRename, "Name", s.audio_name(id, &reported));
+        let r = rows.push(RowId::DeviceRename, tr!("Name"), s.audio_name(id, &reported));
         r.description = match &dev.display_name {
-            Some(_) => format!("Its own name: {reported}"),
-            None => "Give it a name of your own.".into(),
+            Some(_) => tr!("Its own name: {}", reported),
+            None => tr!("Give it a name of your own.").into(),
         }
         .into();
 
@@ -301,29 +295,29 @@ impl Settings {
                 .filter(|c| o.codecs.iter().any(|x| x.eq_ignore_ascii_case(c)));
             let value = match chosen {
                 Some(c) => c.clone(),
-                None => format!("Auto · {now}"),
+                None => tr!("Auto · {}", now),
             };
-            let r = rows.push(RowId::Choice(ChoiceKind::Codec), "Codec", value);
-            r.header = "SOUND".into();
+            let r = rows.push(RowId::Choice(ChoiceKind::Codec), tr!("Codec"), value);
+            r.header = tr!("SOUND").into();
             r.description =
-                format!("In use: {now}. This device takes {}.", o.codecs.join(", ")).into();
+                tr!("In use: {}. This device takes {}.", now, o.codecs.join(", ")).into();
         }
         let r = rows.push(
             RowId::Choice(ChoiceKind::Surround),
-            "Surround sound",
+            tr!("Surround sound"),
             dev.surround.label(),
         );
         if bt.is_none() {
-            r.header = "SOUND".into();
+            r.header = tr!("SOUND").into();
         }
         r.description = surround_description(dev.surround).into();
 
         rows.push(
             RowId::Choice(ChoiceKind::AudioDelay),
-            "Audio delay",
+            tr!("Audio delay"),
             delay_label(dev.delay_ms),
         )
-        .description = "Sound later (+) or earlier (−), for lip sync.".into();
+        .description = tr!("Sound later (+) or earlier (−), for lip sync.").into();
 
         // PCM, for a device that gets decoded sound only: what it gets.
         // From the saved settings, so a change shows at once.
@@ -346,48 +340,48 @@ impl Settings {
                         "",
                     );
                     if i == 0 {
-                        r.header = "PASSTHROUGH".into();
+                        r.header = tr!("PASSTHROUGH").into();
                     }
                     r.kind = kind::SWITCH;
                     r.on = dev.surround == SurroundMode::Auto && !dev.passthrough_off.contains(f);
                     // What on/off means is said once, by the section's first row.
                     r.description = if dev.surround != SurroundMode::Auto {
-                        format!("Off while Surround sound is {}.", dev.surround.label()).into()
+                        tr!("Off while Surround sound is {}.", dev.surround.label()).into()
                     } else if i == 0 {
-                        "On: sent untouched for the device to decode. Off: decoded here.".into()
+                        tr!("On: sent untouched for the device to decode. Off: decoded here.").into()
                     } else {
                         "".into()
                     };
                 }
             }
             Some(_) => {
-                let r = rows.info("Passthrough", "None");
-                r.header = "PASSTHROUGH".into();
-                r.description = "Everything is decoded here.".into();
+                let r = rows.info(tr!("Passthrough"), tr!("None"));
+                r.header = tr!("PASSTHROUGH").into();
+                r.description = tr!("Everything is decoded here.").into();
             }
             None => {
-                let r = rows.info("Passthrough", "Shown when connected");
-                r.header = "PASSTHROUGH".into();
-                r.description = "The formats come from the device itself.".into();
+                let r = rows.info(tr!("Passthrough"), tr!("Shown when connected"));
+                r.header = tr!("PASSTHROUGH").into();
+                r.description = tr!("The formats come from the device itself.").into();
             }
         }
 
         let r = if dev.disabled {
-            let r = rows.push(RowId::DeviceEnabled, "Use this device again", "");
-            r.description = "Disabled: never used, hidden elsewhere.".into();
+            let r = rows.push(RowId::DeviceEnabled, tr!("Use this device again"), "");
+            r.description = tr!("Disabled: never used, hidden elsewhere.").into();
             r
         } else {
-            let r = rows.push(RowId::DeviceEnabled, "Disable this device", "");
+            let r = rows.push(RowId::DeviceEnabled, tr!("Disable this device"), "");
             r.tone = tone::DANGER;
-            r.description = "Never used, hidden elsewhere.".into();
+            r.description = tr!("Never used, hidden elsewhere.").into();
             r
         };
         r.header = " ".into();
         r.kind = kind::ACTION;
-        let r = rows.push(RowId::DeviceForget, "Forget this device", "");
+        let r = rows.push(RowId::DeviceForget, tr!("Forget this device"), "");
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
-        r.description = "Back to defaults next time it's plugged in.".into();
+        r.description = tr!("Back to defaults next time it's plugged in.").into();
         rows.finish()
     }
 
@@ -395,19 +389,19 @@ impl Settings {
     /// device offers one value for is shown, not offered.
     pub(super) fn pcm_rows(rows: &mut Rows, dev: &matte_settings::AudioDevice, o: &AudioOutput) {
         let only = |v: &[u32]| (v.len() <= 1).then(|| v.first().copied()).flatten();
-        let only_one = "The only one this device takes.";
+        let only_one = tr!("The only one this device takes.");
 
         let rate = pcm_effective(dev.pcm_rate, &o.pcm_rates);
         let r = match only(&o.pcm_rates) {
             Some(r) => {
-                let row = rows.info("Sample rate", matte_settings::labels::rate(r));
-                row.description = only_one.into();
+                let row = rows.info(tr!("Sample rate"), matte_settings::labels::rate(r));
+                row.description = only_one.clone().into();
                 row
             }
             None => {
                 let row = rows.push(
                     RowId::Choice(ChoiceKind::PcmRate),
-                    "Sample rate",
+                    tr!("Sample rate"),
                     pcm_rate_label(rate),
                 );
                 row.description = pcm_rate_description(rate).into();
@@ -418,11 +412,11 @@ impl Settings {
 
         let bits = pcm_effective(dev.pcm_bits, &o.pcm_bits);
         match only(&o.pcm_bits) {
-            Some(b) => rows.info("Bit depth", pcm_bits_label(b)).description = only_one.into(),
+            Some(b) => rows.info(tr!("Bit depth"), pcm_bits_label(b)).description = only_one.clone().into(),
             None => {
                 rows.push(
                     RowId::Choice(ChoiceKind::PcmBits),
-                    "Bit depth",
+                    tr!("Bit depth"),
                     pcm_bits_label(bits),
                 )
                 .description = pcm_bits_description(bits).into()
@@ -432,25 +426,19 @@ impl Settings {
         let channels = pcm_effective(dev.pcm_channels, &o.pcm_channels);
         let max = o.pcm_channels.last().copied().unwrap_or(2);
         if dev.surround == SurroundMode::Stereo {
-            rows.info("Channels", "Stereo").description = "Set by Surround sound.".into();
+            rows.info(tr!("Channels"), tr!("Stereo")).description = tr!("Set by Surround sound.").into();
         } else if o.pcm_channels.len() <= 1 {
-            rows.info("Channels", matte_settings::labels::channels(max))
-                .description = only_one.into();
+            rows.info(tr!("Channels"), matte_settings::labels::channels(max))
+                .description = only_one.clone().into();
         } else {
             rows.push(
                 RowId::Choice(ChoiceKind::PcmChannels),
-                "Channels",
+                tr!("Channels"),
                 pcm_channels_label(channels),
             )
             .description = match channels {
-                0 => format!(
-                    "As many as the content has, up to {}.",
-                    matte_settings::labels::channels(max)
-                ),
-                c => format!(
-                    "Up to {}: content with more channels is mixed down.",
-                    matte_settings::labels::channels(c)
-                ),
+                0 => tr!("As many as the content has, up to {}.", matte_settings::labels::channels(max)),
+                c => tr!("Up to {}: content with more channels is mixed down.", matte_settings::labels::channels(c)),
             }
             .into();
         }

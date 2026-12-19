@@ -7,22 +7,22 @@ impl Settings {
         let mut rows = Rows::default();
         let r = rows.push(
             RowId::System(SystemPage::Name),
-            "Name",
+            tr!("Name"),
             self.store.get().device_name(),
         );
-        r.header = "ABOUT".into();
-        r.description = format!("On the network: {}.", self.store.get().hostname()).into();
+        r.header = tr!("ABOUT").into();
+        r.description = tr!("On the network: {}.", self.store.get().hostname()).into();
         let (version, summary) = match &self.updater {
             Some(u) => (u.version.clone(), update_summary(u)),
             None => (env!("CARGO_PKG_VERSION").to_string(), String::new()),
         };
         let r = rows.push(
             RowId::System(SystemPage::Updates),
-            "Version",
+            tr!("Version"),
             format!("Matte {version}"),
         );
         r.description = summary.into();
-        rows.info("Kernel", self.kernel.as_str());
+        rows.info(tr!("Kernel"), self.kernel.as_str());
         let up = std::fs::read_to_string("/proc/uptime")
             .ok()
             .and_then(|s| {
@@ -31,64 +31,64 @@ impl Settings {
                     .and_then(|v| v.parse::<f64>().ok())
             })
             .unwrap_or(0.0) as u64;
-        rows.info("Uptime", format!("{}h {:02}m", up / 3600, (up / 60) % 60));
+        rows.info(tr!("Uptime"), format!("{}h {:02}m", up / 3600, (up / 60) % 60));
 
         let zone = self.store.get().time_zone.clone();
         let r = rows.push(
             RowId::System(SystemPage::Zones),
-            "Time zone",
+            tr!("Time zone"),
             zone.as_deref().map_or("UTC".into(), zones::city),
         );
-        r.header = "CLOCK".into();
+        r.header = tr!("CLOCK").into();
         if zone.is_none() {
-            r.description = "Choose yours for the right time here.".into();
+            r.description = tr!("Choose yours for the right time here.").into();
         }
         if let Some(c) = self.net.as_ref().and_then(|n| n.clock.as_ref()) {
             let (value, what) = match (&c.server, &c.error) {
-                (Some(_), None) => ("Set from the network", String::new()),
+                (Some(_), None) => (tr!("Set from the network"), String::new()),
                 (Some(_), Some(e)) => (
-                    "Set from the network",
-                    format!("The last try didn't work{}.", matte_settings::why(e)),
+                    tr!("Set from the network"),
+                    tr!("The last try didn't work{}.", matte_settings::why(e)),
                 ),
                 (None, _) => (
-                    "Not checked yet",
-                    "If it is wrong, apps can't use secure (HTTPS) servers.".into(),
+                    tr!("Not checked yet"),
+                    tr!("If it is wrong, apps can't use secure (HTTPS) servers.").into(),
                 ),
             };
-            rows.info("Time", value).description = what.into();
+            rows.info(tr!("Time"), value).description = what.into();
         }
 
         let minutes = self.store.get().screen_saver_minutes;
         let saver = if minutes == 0 {
-            "Never".to_string()
+            tr!("Never")
         } else {
-            format!("After {minutes} min")
+            tr!("After {} min", minutes)
         };
         rows.push(
             RowId::Choice(ChoiceKind::ScreenSaver),
-            "Screen saver",
+            tr!("Screen saver"),
             saver,
         )
-        .header = "STANDBY".into();
+        .header = tr!("STANDBY").into();
 
         let button = self.store.get().power_button.label();
         rows.push(
             RowId::Choice(ChoiceKind::PowerButton),
-            "Power button",
+            tr!("Power button"),
             button,
         )
-        .header = "POWER".into();
-        let r = rows.push(RowId::Restart, "Restart", "");
+        .header = tr!("POWER").into();
+        let r = rows.push(RowId::Restart, tr!("Restart"), "");
         r.kind = kind::ACTION;
-        let r = rows.push(RowId::Poweroff, "Power off", "");
+        let r = rows.push(RowId::Poweroff, tr!("Power off"), "");
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
         // Last: nobody needs them every day.
-        let r = rows.push(RowId::System(SystemPage::Diagnostics), "Diagnostics", "");
-        r.header = "MORE".into();
-        r.description = "What the TV and the devices report, the services, the debug bridge".into();
-        let r = rows.push(RowId::System(SystemPage::Advanced), "Advanced", "");
-        r.description = "Time server".into();
+        let r = rows.push(RowId::System(SystemPage::Diagnostics), tr!("Diagnostics"), "");
+        r.header = tr!("MORE").into();
+        r.description = tr!("What the TV and the devices report, the services, the debug bridge").into();
+        let r = rows.push(RowId::System(SystemPage::Advanced), tr!("Advanced"), "");
+        r.description = tr!("Time server").into();
         rows.finish()
     }
 
@@ -98,66 +98,66 @@ impl Settings {
         use matte_api::update::State;
         let mut rows = Rows::default();
         let Some(u) = &self.updater else {
-            rows.info("Updates", "Not available").description =
-                "The update service isn't running.".into();
+            rows.info(tr!("Updates"), tr!("Not available")).description =
+                tr!("The update service isn't running.").into();
             return rows.finish();
         };
         if let Some(v) = &u.rolled_back {
-            let r = rows.info("Last update", "Didn't start");
+            let r = rows.info(tr!("Last update"), tr!("Didn't start"));
             r.tone = tone::WARNING;
-            r.description = format!("{v} went back to {}.", u.version).into();
+            r.description = tr!("{} went back to {}.", v, u.version).into();
         }
         let (value, tone_now) = match u.state {
-            State::Idle => ("Up to date".to_string(), tone::SUCCESS),
-            State::Checking => ("Checking…".into(), 0),
-            State::Downloading => (format!("Downloading {}%", u.progress.unwrap_or(0) / 10), 0),
-            State::Ready => ("Ready".into(), tone::SUCCESS),
-            State::Trial => ("Starting the new version".into(), 0),
-            State::Failed => ("Didn't work".into(), tone::WARNING),
+            State::Idle => (tr!("Up to date"), tone::SUCCESS),
+            State::Checking => (tr!("Checking…").into(), 0),
+            State::Downloading => (tr!("Downloading {}%", u.progress.unwrap_or(0) / 10), 0),
+            State::Ready => (tr!("Ready").into(), tone::SUCCESS),
+            State::Trial => (tr!("Starting the new version").into(), 0),
+            State::Failed => (tr!("Didn't work").into(), tone::WARNING),
         };
-        let r = rows.push(RowId::UpdateCheck, "Check now", value);
-        r.header = format!("MATTE {}", u.version).into();
+        let r = rows.push(RowId::UpdateCheck, tr!("Check now"), value);
+        r.header = tr!("MATTE {}", u.version).into();
         r.kind = kind::ACTION;
         r.tone = tone_now;
         r.description = match (u.state, &u.reason, &u.available) {
             (State::Failed, Some(why), _) => {
-                matte_settings::reason_or(format!("{why}."), "Couldn't update. Try again later.")
+                matte_settings::reason_or(format!("{why}."), tr!("Couldn't update. Try again later."))
             }
             (State::Downloading | State::Ready, _, Some(v)) => format!("Matte {v}."),
             _ => u
                 .checked_at
-                .map(|t| format!("Last checked {}.", ago(t)))
+                .map(|t| tr!("Last checked {}.", ago(t)))
                 .unwrap_or_default(),
         }
         .into();
         let automatic = self.store.get().automatic_updates;
         if u.state == State::Ready {
-            let r = rows.push(RowId::UpdateRestart, "Restart to update", "");
+            let r = rows.push(RowId::UpdateRestart, tr!("Restart to update"), "");
             r.kind = kind::ACTION;
             if automatic {
-                r.description = "Or it updates on its own while the TV is off.".into();
+                r.description = tr!("Or it updates on its own while the TV is off.").into();
             }
         }
         self.automatic_updates_row(&mut rows);
         let r = rows.push(
             RowId::Choice(ChoiceKind::UpdateChannel),
-            "Channel",
+            tr!("Channel"),
             update_channel_label(u.channel),
         );
-        r.header = "CHANNEL".into();
+        r.header = tr!("CHANNEL").into();
         r.description = update_channel_description(u.channel).into();
         rows.finish()
     }
 
     /// The Automatic updates switch, on System > Updates and in setup.
     pub(super) fn automatic_updates_row(&self, rows: &mut Rows) {
-        let r = rows.push(RowId::AutomaticUpdates, "Automatic updates", "");
+        let r = rows.push(RowId::AutomaticUpdates, tr!("Automatic updates"), "");
         r.kind = kind::SWITCH;
         r.on = self.store.get().automatic_updates;
         r.description = if r.on {
-            "Updates download on their own and install while the TV is off."
+            tr!("Updates download on their own and install while the TV is off.")
         } else {
-            "Updates come only when you choose Check now."
+            tr!("Updates come only when you choose Check now.")
         }
         .into();
     }
@@ -185,15 +185,15 @@ impl Settings {
             let r = rows.push(RowId::DeviceName(Some(name.into())), name, "");
             r.kind = kind::ACTION;
             if name == used {
-                r.value = "In use".into();
+                r.value = tr!("In use").into();
                 r.tone = tone::SUCCESS;
             }
             if i == 0 {
-                r.header = "NAMES".into();
+                r.header = tr!("NAMES").into();
             }
         }
-        let r = rows.push(RowId::DeviceName(None), "Another name", "");
-        r.description = "Type the name you want.".into();
+        let r = rows.push(RowId::DeviceName(None), tr!("Another name"), "");
+        r.description = tr!("Type the name you want.").into();
         rows.finish()
     }
 
@@ -219,7 +219,7 @@ impl Settings {
             let r = rows.push(RowId::Zone(None), "UTC", "");
             r.kind = kind::ACTION;
             if used.is_none() {
-                r.value = "In use".into();
+                r.value = tr!("In use").into();
                 r.tone = tone::SUCCESS;
                 // Nothing to open: no chevron.
                 r.kind = kind::INFO;
@@ -234,7 +234,7 @@ impl Settings {
                 let page = RowId::System(SystemPage::Region(name.into()));
                 let r = rows.push(page, name, city.unwrap_or_default());
                 if i == 0 {
-                    r.header = "REGIONS".into();
+                    r.header = tr!("REGIONS").into();
                 }
             }
             return rows.finish();
@@ -244,7 +244,7 @@ impl Settings {
             r.kind = kind::ACTION;
             r.description = z.country.as_str().into();
             if used.as_ref() == Some(&z.id) {
-                r.value = "In use".into();
+                r.value = tr!("In use").into();
                 r.tone = tone::SUCCESS;
             }
         }
@@ -258,22 +258,22 @@ impl Settings {
         let clock = self.net.as_ref().and_then(|n| n.clock.clone());
         let r = rows.push(
             RowId::TimeServer,
-            "Time server",
-            chosen.as_deref().unwrap_or("Auto"),
+            tr!("Time server"),
+            chosen.clone().unwrap_or_else(|| tr!("Auto")),
         );
-        r.header = "CLOCK".into();
+        r.header = tr!("CLOCK").into();
         let which = match chosen {
-            Some(_) => "The only one asked for the time.",
-            None => "The router's if it gives one, else public ones.",
+            Some(_) => tr!("The only one asked for the time."),
+            None => tr!("The router's if it gives one, else public ones."),
         };
         let result = match clock {
             Some(ClockStatus { error: Some(e), .. }) => {
-                format!(" The last try didn't work{}.", matte_settings::why(e))
+                tr!(" The last try didn't work{}.", matte_settings::why(e))
             }
             Some(ClockStatus {
                 server: Some(s), ..
-            }) => format!(" Set by {s}."),
-            Some(_) => " Not answered yet.".into(),
+            }) => tr!(" Set by {}.", s),
+            Some(_) => tr!(" Not answered yet.").into(),
             None => String::new(),
         };
         r.description = format!("{which}{result}").into();
@@ -286,23 +286,23 @@ impl Settings {
         use matte_app::AppSource;
         let mut rows = Rows::default();
         if self.apps.is_empty() {
-            let r = rows.info("No apps", "");
-            r.description = "The system hasn't listed any app yet.".into();
+            let r = rows.info(tr!("No apps"), "");
+            r.description = tr!("The system hasn't listed any app yet.").into();
             return rows.finish();
         }
         // What the viewer installed first, sandboxed then the old
         // packages (/data/apps), only those marked; then what comes with
         // Matte, which its header already says.
         let origin = |source: AppSource| match source {
-            AppSource::Installed => Some("Installed"),
+            AppSource::Installed => Some(tr!("Installed")),
             AppSource::System | AppSource::Sandboxed => None,
         };
         for (header, sources) in [
             (
-                "INSTALLED APPS",
+                tr!("INSTALLED APPS"),
                 &[AppSource::Sandboxed, AppSource::Installed][..],
             ),
-            ("SYSTEM APPS", &[AppSource::System][..]),
+            (tr!("SYSTEM APPS"), &[AppSource::System][..]),
         ] {
             let list: Vec<&matte_app::AppInfo> = sources
                 .iter()
@@ -310,16 +310,16 @@ impl Settings {
                 .collect();
             if list.is_empty() {
                 if sources[0] != AppSource::System {
-                    let r = rows.info("None installed", "");
+                    let r = rows.info(tr!("None installed"), "");
                     r.header = header.into();
-                    r.description = "The apps you install from the App Store show here.".into();
+                    r.description = tr!("The apps you install from the App Store show here.").into();
                 }
                 continue;
             }
             for (n, a) in list.iter().enumerate() {
                 let r = match &a.error {
                     Some(e) => {
-                        let r = rows.info(&a.name, "Not loaded");
+                        let r = rows.info(&a.name, tr!("Not loaded"));
                         r.tone = tone::DANGER;
                         r.description = format!(
                             "{}. {}",
@@ -333,7 +333,7 @@ impl Settings {
                         let r = rows.push(
                             RowId::App(a.id.clone()),
                             &a.name,
-                            format!("Version {}", a.version),
+                            tr!("Version {}", a.version),
                         );
                         // The rest is on its page.
                         r.description = match origin(a.source) {
@@ -352,7 +352,7 @@ impl Settings {
                     }
                 };
                 if n == 0 {
-                    r.header = header.into();
+                    r.header = header.clone().into();
                 }
             }
         }
@@ -366,17 +366,17 @@ impl Settings {
             Some(list) => {
                 for svc in list {
                     let (value, t) = match (svc.running, svc.restarts) {
-                        (true, 0) => ("Running".to_string(), tone::SUCCESS),
-                        (true, r) => (format!("Running · restarted {r}×"), tone::WARNING),
-                        (false, _) => ("Stopped".to_string(), tone::DANGER),
+                        (true, 0) => (tr!("Running"), tone::SUCCESS),
+                        (true, r) => (tr!("Running · restarted {}×", r), tone::WARNING),
+                        (false, _) => (tr!("Stopped"), tone::DANGER),
                     };
                     let r = rows.push(RowId::RestartService(svc.name.clone()), &svc.name, value);
                     r.tone = t;
-                    r.description = "OK restarts this service.".into();
+                    r.description = tr!("OK restarts this service.").into();
                 }
             }
             None => {
-                rows.info("Services", "init isn't reachable");
+                rows.info(tr!("Services"), tr!("init isn't reachable"));
             }
         }
     }
@@ -398,7 +398,7 @@ impl Settings {
                 format!("{ip}:{}", b.port)
             }
         });
-        let r = rows.push(RowId::DebugBridge, "Debug bridge", "");
+        let r = rows.push(RowId::DebugBridge, tr!("Debug bridge"), "");
         r.kind = kind::SWITCH;
         r.on = on;
         r.description = match (&b.error, b.listening, &typed) {
@@ -406,21 +406,21 @@ impl Settings {
                 r.tone = tone::DANGER;
                 e.clone()
             }
-            (_, true, Some(a)) => format!("On a computer: matte-bridge connect {a}"),
-            (_, true, None) => "Connect this box to a network first.".into(),
-            _ => "A root shell for a computer on this network, once you allow it here.".into(),
+            (_, true, Some(a)) => tr!("On a computer: matte-bridge connect {}", a),
+            (_, true, None) => tr!("Connect this box to a network first.").into(),
+            _ => tr!("A root shell for a computer on this network, once you allow it here.").into(),
         }
         .into();
         if b.listening {
             let r = rows.info(
-                "Address",
+                tr!("Address"),
                 ip.as_ref()
-                    .map_or_else(|| "No network".into(), |ip| format!("{ip}:{}", b.port)),
+                    .map_or_else(|| tr!("No network").into(), |ip| format!("{ip}:{}", b.port)),
             );
-            r.description = format!("This box's key: {}.", b.fingerprint).into();
+            r.description = tr!("This box's key: {}.", b.fingerprint).into();
         }
         for s in &b.sessions {
-            let r = rows.info(&s.name, "Connected");
+            let r = rows.info(&s.name, tr!("Connected"));
             r.tone = tone::SUCCESS;
             r.description = format!("{} · connected {}", s.address, ago(s.since)).into();
         }
@@ -430,12 +430,12 @@ impl Settings {
             let r = rows.push(
                 RowId::BridgeForget(c.fingerprint.clone()),
                 &c.name,
-                "Always allowed",
+                tr!("Always allowed"),
             );
             if i == 0 {
-                r.header = "COMPUTERS ALWAYS ALLOWED".into();
+                r.header = tr!("COMPUTERS ALWAYS ALLOWED").into();
             }
-            r.description = format!("Last connected {}. OK forgets it.", ago(c.last_seen)).into();
+            r.description = tr!("Last connected {}. OK forgets it.", ago(c.last_seen)).into();
         }
     }
 
@@ -468,36 +468,36 @@ impl Settings {
         let cec = self.cec.as_ref().and_then(|c| c.adapter.as_ref());
         match &self.input_devices {
             None => {
-                let r = rows.info("Desktop window", "Keyboard · host layout");
-                r.header = "DEVICES".into();
+                let r = rows.info(tr!("Desktop window"), tr!("Keyboard · host layout"));
+                r.header = tr!("DEVICES").into();
                 r.description =
-                    "Keys come from the window, typed in the computer's own layout.".into();
+                    tr!("Keys come from the window, typed in the computer's own layout.").into();
             }
             Some(devices) if devices.is_empty() && cec.is_none() => {
-                let r = rows.info("No devices", "");
-                r.header = "DEVICES".into();
-                r.description = "Plug one in, or pair one above.".into();
+                let r = rows.info(tr!("No devices"), "");
+                r.header = tr!("DEVICES").into();
+                r.description = tr!("Plug one in, or pair one above.").into();
             }
             Some(devices) => {
-                let mut header = Some("DEVICES");
+                let mut header = Some(tr!("DEVICES"));
                 for d in devices {
                     let layout = self.store.get().keyboard_layout_of(Some(&d.key));
                     let profile = match d.kind {
                         DeviceKind::Keyboard => layout.label().to_string(),
-                        DeviceKind::Gamepad => "Controller buttons".into(),
-                        DeviceKind::Remote => "Remote buttons".into(),
+                        DeviceKind::Gamepad => tr!("Controller buttons").into(),
+                        DeviceKind::Remote => tr!("Remote buttons").into(),
                     };
                     let bus = match d.bus {
-                        Bus::Usb => "USB",
-                        Bus::Bluetooth => "Bluetooth",
-                        Bus::BuiltIn => "Built in",
-                        Bus::Virtual => "Virtual",
-                        Bus::Other => "Other connection",
+                        Bus::Usb => "USB".into(),
+                        Bus::Bluetooth => "Bluetooth".into(),
+                        Bus::BuiltIn => tr!("Built in"),
+                        Bus::Virtual => tr!("Virtual"),
+                        Bus::Other => tr!("Other connection"),
                     };
                     let kind = match d.kind {
-                        DeviceKind::Keyboard => "Keyboard",
-                        DeviceKind::Gamepad => "Game controller",
-                        DeviceKind::Remote => "Remote",
+                        DeviceKind::Keyboard => tr!("Keyboard"),
+                        DeviceKind::Gamepad => tr!("Game controller"),
+                        DeviceKind::Remote => tr!("Remote"),
                     };
                     // A keyboard: OK picks its own layout (issue #93).
                     let r = if d.kind == DeviceKind::Keyboard {
@@ -515,11 +515,11 @@ impl Settings {
                     r.description = format!("{kind} · {bus}").into();
                 }
                 if let Some(adapter) = cec {
-                    let r = rows.info("TV remote", "Remote over HDMI-CEC");
+                    let r = rows.info(tr!("TV remote"), tr!("Remote over HDMI-CEC"));
                     if let Some(h) = header.take() {
                         r.header = h.into();
                     }
-                    r.description = format!("Keys the TV forwards, through {adapter}.").into();
+                    r.description = tr!("Keys the TV forwards, through {}.", adapter).into();
                 }
             }
         }
@@ -528,19 +528,19 @@ impl Settings {
     /// What their buttons do, and the keyboard layout.
     pub(super) fn input_map_rows(&self, rows: &mut Rows) {
         let layout = self.keyboard_layout().label();
-        let r = rows.info("Remotes", "Remote buttons");
-        r.header = "BUTTONS".into();
-        r.description = "From policy/keymaps/evdev.toml.".into();
-        let r = rows.info("Game controllers", "Controller buttons");
-        r.description = "From policy/keymaps/gamepad.toml.".into();
+        let r = rows.info(tr!("Remotes"), tr!("Remote buttons"));
+        r.header = tr!("BUTTONS").into();
+        r.description = tr!("From policy/keymaps/evdev.toml.").into();
+        let r = rows.info(tr!("Game controllers"), tr!("Controller buttons"));
+        r.description = tr!("From policy/keymaps/gamepad.toml.").into();
 
         let r = rows.push(
             RowId::Choice(ChoiceKind::KeyboardLayout),
-            "Keyboard layout",
+            tr!("Keyboard layout"),
             layout,
         );
-        r.header = "KEYBOARD".into();
-        r.description = "For keyboards without their own, chosen under Devices.".into();
+        r.header = tr!("KEYBOARD").into();
+        r.description = tr!("For keyboards without their own, chosen under Devices.").into();
     }
 }
 
@@ -548,9 +548,9 @@ impl Settings {
 fn update_summary(u: &matte_api::update::Status) -> String {
     use matte_api::update::State;
     match (u.state, &u.available) {
-        (State::Ready, Some(v)) => format!("Matte {v} is ready: restart to update."),
-        (State::Downloading, Some(v)) => format!("Downloading Matte {v}."),
-        _ if u.rolled_back.is_some() => "The last update didn't start.".into(),
+        (State::Ready, Some(v)) => tr!("Matte {} is ready: restart to update.", v),
+        (State::Downloading, Some(v)) => tr!("Downloading Matte {}.", v),
+        _ if u.rolled_back.is_some() => tr!("The last update didn't start.").into(),
         _ => String::new(),
     }
 }
@@ -563,9 +563,9 @@ fn ago(t: i64) -> String {
         .unwrap_or(t);
     let s = (now - t).max(0);
     match s {
-        0..=59 => "just now".into(),
-        60..=3599 => format!("{} min ago", s / 60),
+        0..=59 => tr!("just now").into(),
+        60..=3599 => tr!("{} min ago", s / 60),
         3600..=86399 => format!("{} h ago", s / 3600),
-        _ => format!("{} days ago", s / 86400),
+        _ => tr!("{} days ago", s / 86400),
     }
 }

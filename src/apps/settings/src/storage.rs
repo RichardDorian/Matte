@@ -362,18 +362,18 @@ pub fn internal_summary(inventory: &Inventory, volumes: &[Volume], apps: Option<
 pub(super) fn summary_data(summary: &Summary) -> StorageOverviewData {
     if summary.total == 0 {
         return StorageOverviewData {
-            title: "Internal storage".into(),
+            title: tr!("Internal storage").into(),
             segments: Rc::new(VecModel::<StorageSegment>::default()).into(),
         };
     }
     let used = summary.total - summary.free;
-    let parts: Vec<(&str, i32, u64)> = match summary.apps.map(|apps| apps.min(used)) {
+    let parts: Vec<(String, i32, u64)> = match summary.apps.map(|apps| apps.min(used)) {
         Some(apps) => vec![
-            ("System", 0, used - apps),
-            ("Apps", 1, apps),
-            ("Free", 3, summary.free),
+            (tr!("System"), 0, used - apps),
+            (tr!("Apps"), 1, apps),
+            (tr!("Free"), 3, summary.free),
         ],
-        None => vec![("Used", 0, used), ("Free", 3, summary.free)],
+        None => vec![(tr!("Used"), 0, used), (tr!("Free"), 3, summary.free)],
     };
     let mut offset = 0.0;
     let segments = parts
@@ -392,11 +392,7 @@ pub(super) fn summary_data(summary: &Summary) -> StorageOverviewData {
         })
         .collect::<Vec<_>>();
     StorageOverviewData {
-        title: format!(
-            "{} free of {}",
-            format_size(summary.free),
-            format_size(summary.total)
-        )
+        title: tr!("{} free of {}", format_size(summary.free), format_size(summary.total))
         .into(),
         segments: Rc::new(VecModel::from(segments)).into(),
     }
@@ -417,7 +413,7 @@ pub fn external_drives(inventory: &Inventory, volumes: &[Volume]) -> Vec<(String
             .find_map(|partition| volumes.iter().find(|volume| volume.id == partition.name))
             .and_then(|volume| volume.label.clone())
             .or_else(|| (!disk.model.is_empty()).then(|| disk.model.clone()))
-            .unwrap_or_else(|| format!("USB drive {}", drives.len() + 1));
+            .unwrap_or_else(|| tr!("USB drive {}", drives.len() + 1));
         let size = disk.partitions.iter().fold(0u64, |size, partition| {
             size.saturating_add(partition.total_bytes)
         });
@@ -427,7 +423,7 @@ pub fn external_drives(inventory: &Inventory, volumes: &[Volume]) -> Vec<(String
             .filter_map(|partition| partition.free_bytes)
             .reduce(u64::saturating_add);
         let value = match free {
-            Some(free) => format!("{} free of {}", format_size(free), format_size(size)),
+            Some(free) => tr!("{} free of {}", format_size(free), format_size(size)),
             None => format_size(size),
         };
         drives.push((name, value));

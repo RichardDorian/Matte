@@ -1,27 +1,27 @@
 use super::*;
 
 /// What kind of Bluetooth device it is, in words.
-pub(super) fn bt_kind_label(k: BtDeviceKind) -> &'static str {
+pub(super) fn bt_kind_label(k: BtDeviceKind) -> String {
     match k {
-        BtDeviceKind::Controller => "Game controller",
-        BtDeviceKind::Headphones => "Headphones",
-        BtDeviceKind::Speaker => "Speaker",
-        BtDeviceKind::Keyboard => "Keyboard",
-        BtDeviceKind::Mouse => "Mouse",
-        BtDeviceKind::Remote => "Remote",
-        BtDeviceKind::Phone => "Phone",
-        BtDeviceKind::Computer => "Computer",
-        BtDeviceKind::Other => "Bluetooth device",
+        BtDeviceKind::Controller => tr!("Game controller"),
+        BtDeviceKind::Headphones => tr!("Headphones"),
+        BtDeviceKind::Speaker => tr!("Speaker"),
+        BtDeviceKind::Keyboard => tr!("Keyboard"),
+        BtDeviceKind::Mouse => tr!("Mouse"),
+        BtDeviceKind::Remote => tr!("Remote"),
+        BtDeviceKind::Phone => tr!("Phone"),
+        BtDeviceKind::Computer => tr!("Computer"),
+        BtDeviceKind::Other => tr!("Bluetooth device"),
     }
 }
 
 /// Signal strength in words, from dBm.
-pub(super) fn signal_label(dbm: i16) -> &'static str {
+pub(super) fn signal_label(dbm: i16) -> String {
     match dbm {
-        -55.. => "Excellent signal",
-        -67..=-56 => "Good signal",
-        -75..=-68 => "Fair signal",
-        _ => "Weak signal",
+        -55.. => tr!("Excellent signal"),
+        -67..=-56 => tr!("Good signal"),
+        -75..=-68 => tr!("Fair signal"),
+        _ => tr!("Weak signal"),
     }
 }
 
@@ -38,7 +38,7 @@ impl Settings {
             Err(e) => {
                 log::warn!("netd unreachable: {e}");
                 Some((
-                    "The network service isn't responding. Try again.".to_string(),
+                    tr!("The network service isn't responding. Try again."),
                     2,
                 ))
             }
@@ -59,7 +59,7 @@ impl Settings {
             Err(e) => {
                 log::warn!("btd unreachable: {e}");
                 Some((
-                    "The Bluetooth service isn't responding. Try again.".to_string(),
+                    tr!("The Bluetooth service isn't responding. Try again."),
                     2,
                 ))
             }
@@ -91,7 +91,7 @@ impl Settings {
             .wifi()
             .and_then(|w| w.networks.iter().find(|n| n.ssid == ssid));
         let connected = net.is_some_and(|n| n.connected);
-        let opt = |label: &str, description: &str, value: ChoiceValue| ChoiceOption {
+        let opt = |label: String, description: String, value: ChoiceValue| ChoiceOption {
             label: label.into(),
             description: description.into(),
             unavailable: None,
@@ -100,26 +100,26 @@ impl Settings {
         let mut options = Vec::new();
         if connected {
             options.push(opt(
-                "Disconnect",
-                "Stays saved: join it again from the list.",
+                tr!("Disconnect"),
+                tr!("Stays saved: join it again from the list."),
                 ChoiceValue::WifiDisconnect,
             ));
         } else {
             options.push(opt(
-                "Connect",
-                "Uses the saved password.",
+                tr!("Connect"),
+                tr!("Uses the saved password."),
                 ChoiceValue::WifiConnect,
             ));
         }
         options.push(opt(
-            "Forget this network",
-            "Deletes its saved password. The box won't join it by itself again.",
+            tr!("Forget this network"),
+            tr!("Deletes its saved password. The box won't join it by itself again."),
             ChoiceValue::WifiForget,
         ));
         let intro = match net {
-            Some(n) if n.connected => format!("Connected · {}", signal_label(n.signal_dbm)),
-            Some(n) => format!("Saved · {}", signal_label(n.signal_dbm)),
-            None => "Saved · out of range".into(),
+            Some(n) if n.connected => tr!("Connected · {}", signal_label(n.signal_dbm)),
+            Some(n) => tr!("Saved · {}", signal_label(n.signal_dbm)),
+            None => tr!("Saved · out of range").into(),
         };
         ChoicePage {
             title: ssid.into(),
@@ -136,7 +136,7 @@ impl Settings {
             .and_then(|w| w.networks.iter().find(|n| n.ssid == ssid))
             .cloned()
         else {
-            return self.flash(format!("{ssid} is out of range"), 2);
+            return self.flash(tr!("{} is out of range", ssid), 2);
         };
         if net.known || net.connected {
             return self.open_choice(ChoiceKind::Wifi(ssid.into()));
@@ -147,25 +147,25 @@ impl Settings {
                     ssid: ssid.into(),
                     passphrase: None,
                 });
-                self.flash(format!("Connecting to {ssid}…"), 1);
+                self.flash(tr!("Connecting to {}…", ssid), 1);
             }
             WifiSecurity::Psk => {
                 let request = TextRequest {
-                    title: "Wi-Fi password".into(),
+                    title: tr!("Wi-Fi password").into(),
                     subtitle: format!("for {ssid}"),
                     secret: true,
                     min_len: crate::MIN_PASSPHRASE,
                     max_len: crate::MAX_PASSPHRASE,
-                    done_label: "Join".into(),
+                    done_label: tr!("Join").into(),
                     ..Default::default()
                 };
                 self.ask_text(request, TextFor::WifiPassword { ssid: ssid.into() });
             }
             WifiSecurity::Enterprise => {
-                self.flash("Enterprise (802.1X) networks aren't supported yet", 1)
+                self.flash(tr!("Enterprise (802.1X) networks aren't supported yet"), 1)
             }
             WifiSecurity::Wep => {
-                self.flash("WEP networks aren't supported: WEP is no longer secure", 1)
+                self.flash(tr!("WEP networks aren't supported: WEP is no longer secure"), 1)
             }
         }
     }

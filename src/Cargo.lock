@@ -3447,6 +3447,7 @@ dependencies = [
  "matte-app",
  "matte-app-build",
  "matte-display",
+ "matte-i18n",
  "matte-input",
  "matte-ipc",
  "matte-picture",

@@ -12,6 +12,9 @@
 //! Bluetooth), `vpn` (WireGuard), `diagnostics` (what the devices report),
 //! `services` (the connections), `demo` (made-up data for headless screenshots).
 
+#[macro_use]
+extern crate matte_i18n;
+
 mod app_page;
 mod choice;
 mod decoders;
@@ -364,9 +367,9 @@ fn kernel_version() -> String {
     let mut uts: libc::utsname = unsafe { std::mem::zeroed() };
     if unsafe { libc::uname(&mut uts) } == 0 {
         let rel = unsafe { std::ffi::CStr::from_ptr(uts.release.as_ptr()) };
-        format!("Linux {}", rel.to_string_lossy())
+        tr!("Linux {}", rel.to_string_lossy())
     } else {
-        "Linux".into()
+        tr!("Linux").into()
     }
 }
 
@@ -390,6 +393,24 @@ fn category_of(uri: &str) -> usize {
     }
 }
 
+/// The text the window gets once: the categories and the version line.
+fn set_fixed_text(ui: &SettingsWindow) {
+    let cats: Vec<NavEntry> = CATEGORIES
+        .iter()
+        .map(|(l, i)| NavEntry {
+            label: matte_i18n::translate("", l, &[]).into(),
+            icon: icon(i, ui),
+        })
+        .collect();
+    ui.set_categories(ModelRc::new(VecModel::from(cats)));
+    let build = if matte_ipc::logger::development() {
+        tr!(" · development build")
+    } else {
+        String::new()
+    };
+    ui.set_version(format!("Matte {}{build}", env!("CARGO_PKG_VERSION")).into());
+}
+
 fn main() {
     let app = match matte_app::start() {
         Ok(a) => a,
@@ -404,20 +425,7 @@ fn main() {
     let m_choice = Rc::new(VecModel::default());
     ui.set_detail_rows(ModelRc::from(m_rows.clone()));
     ui.set_choice_options(ModelRc::from(m_choice.clone()));
-    let cats: Vec<NavEntry> = CATEGORIES
-        .iter()
-        .map(|(l, i)| NavEntry {
-            label: (*l).into(),
-            icon: icon(i, &ui),
-        })
-        .collect();
-    ui.set_categories(ModelRc::new(VecModel::from(cats)));
-    let build = if matte_ipc::logger::development() {
-        " · development build"
-    } else {
-        ""
-    };
-    ui.set_version(format!("Matte {}{build}", env!("CARGO_PKG_VERSION")).into());
+    set_fixed_text(&ui);
     let settings = Settings {
         app: app.clone(),
         ui: ui.as_weak(),
@@ -497,6 +505,13 @@ fn main() {
 
 impl Settings {
     fn event(&mut self, e: Event) {
+        if let Event::Preferences(_) = &e {
+            // The language may have changed (the SDK selected it before
+            // this): the text made once is made again; sync makes the rest.
+            if let Some(ui) = self.ui.upgrade() {
+                set_fixed_text(&ui);
+            }
+        }
         match e {
             Event::Open(uri) if uri.as_deref() == Some(setup::URI) => {
                 self.setup_go(setup::Step::Welcome)
@@ -733,7 +748,7 @@ impl Settings {
     /// Saving a setting failed: in words for the user, in full in the log.
     pub fn save_failed(&self, e: impl std::fmt::Display) {
         log::error!("settings: can't save: {e}");
-        self.toast("Couldn't save the change. Try again.", 2);
+        self.toast(tr!("Couldn't save the change. Try again."), 2);
     }
 
     pub fn keyboard_layout(&self) -> KeyboardLayout {
@@ -767,18 +782,18 @@ impl Settings {
 
     pub fn init_request(&mut self, req: InitRequest) {
         let what = match req {
-            InitRequest::Restart { .. } => "restart that service",
-            _ => "do that",
+            InitRequest::Restart { .. } => tr!("restart that service"),
+            _ => tr!("do that"),
         };
         self.request("init", req, move |r| match r {
             Ok(InitResponse::Error { message }) => {
                 log::error!("init: can't {what}: {message}");
-                Some((format!("The box couldn't {what}. Try again."), 2))
+                Some((tr!("The box couldn't {}. Try again.", what), 2))
             }
             Ok(_) => None,
             Err(e) => {
                 log::error!("init: unreachable, can't {what}: {e}");
-                Some((format!("The box couldn't {what}. Try again."), 2))
+                Some((tr!("The box couldn't {}. Try again.", what), 2))
             }
         });
     }
@@ -803,20 +818,20 @@ impl Settings {
                     ssid: ssid.clone(),
                     passphrase: Some(text),
                 });
-                self.flash(format!("Connecting to {ssid}…"), 1);
+                self.flash(tr!("Connecting to {}…", ssid), 1);
             }
             TextFor::Vpn(f) => self.vpn_typed(f, text),
             TextFor::Search => self.search_typed(text),
             TextFor::DeviceName => {
                 let Some(name) = matte_settings::clean_device_name(&text) else {
-                    return self.flash("A name has 1 to 40 letters", 2);
+                    return self.flash(tr!("A name has 1 to 40 letters"), 2);
                 };
                 self.name_chosen(name);
             }
             TextFor::TimeServer => {
                 let server = text.trim().to_string();
                 if !server.is_empty() && matte_settings::parse_time_server(&server).is_none() {
-                    return self.flash(format!("{server} isn't a server's name or address"), 2);
+                    return self.flash(tr!("{} isn't a server's name or address", server), 2);
                 }
                 let server = (!server.is_empty()).then_some(server);
                 if let Err(e) = self.store.update(move |s| s.time_server = server.clone()) {
@@ -1015,7 +1030,7 @@ impl Settings {
         let parent = match (self.sub_page_device(), self.setup) {
             (Some(id), _) => self.store.get().audio_name(&id, ""),
             (None, Some(step)) => step.label().to_string(),
-            (None, None) => CATEGORIES[self.nav.settings_cat].0.to_string(),
+            (None, None) => category_title(self.nav.settings_cat),
         };
         ui.set_choice_parent(parent.into());
         ui.set_choice_focus(focus as i32);

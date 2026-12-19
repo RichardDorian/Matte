@@ -12,16 +12,22 @@ use super::*;
 use matte_app::TextLayout;
 use matte_settings::{batteries, zones};
 
+/// Titles in English, translated where shown ([`category_title`]).
 pub(super) const CATEGORIES: [(&str, &str); CAT_COUNT] = [
-    ("Network & internet", "wifi"),
-    ("Display", "monitor"),
-    ("Sound", "volume"),
-    ("Remotes & devices", "remote"),
-    ("Accessibility", "accessibility"),
-    ("Apps", "grid"),
-    ("Storage", "storage"),
-    ("System", "info"),
+    (tr_noop!("Network & internet"), "wifi"),
+    (tr_noop!("Display"), "monitor"),
+    (tr_noop!("Sound"), "volume"),
+    (tr_noop!("Remotes & devices"), "remote"),
+    (tr_noop!("Accessibility"), "accessibility"),
+    (tr_noop!("Apps"), "grid"),
+    (tr_noop!("Storage"), "storage"),
+    (tr_noop!("System"), "info"),
 ];
+
+/// Category `cat`'s title, in the viewer's language.
+pub(super) fn category_title(cat: usize) -> String {
+    matte_i18n::translate("", CATEGORIES[cat].0, &[])
+}
 
 /// What OK on a settings row does.
 #[derive(Debug, Clone, PartialEq)]
@@ -162,26 +168,26 @@ fn bt_device_icon(d: &BtDevice, ui: &SettingsWindow) -> SharedString {
 }
 
 /// What a Bluetooth codec is, for the Codec choice.
-pub(super) fn codec_description(codec: &str) -> &'static str {
+pub(super) fn codec_description(codec: &str) -> String {
     match codec.to_ascii_lowercase().as_str() {
-        "sbc" => "Every device takes it. Most delay, lowest quality.",
-        "aac" => "Apple's headphones and many others. Better than SBC at the same rate.",
-        "aptx" => "Qualcomm-based headphones. Close to CD quality, less delay than SBC.",
-        "aptx-hd" => "aptX at 24 bits, for headphones that take it.",
-        "ldac" => "Sony's, up to 990 kbps.",
-        "faststream" => "Low delay (some gaming headsets), about SBC's quality.",
-        "opus" => "Opus, for the few devices that take it.",
-        _ => "A codec this device and the box both take.",
+        "sbc" => tr!("Every device takes it. Most delay, lowest quality."),
+        "aac" => tr!("Apple's headphones and many others. Better than SBC at the same rate."),
+        "aptx" => tr!("Qualcomm-based headphones. Close to CD quality, less delay than SBC."),
+        "aptx-hd" => tr!("aptX at 24 bits, for headphones that take it."),
+        "ldac" => tr!("Sony's, up to 990 kbps."),
+        "faststream" => tr!("Low delay (some gaming headsets), about SBC's quality."),
+        "opus" => tr!("Opus, for the few devices that take it."),
+        _ => tr!("A codec this device and the box both take."),
     }
 }
 
-pub(super) fn surround_description(m: SurroundMode) -> &'static str {
+pub(super) fn surround_description(m: SurroundMode) -> String {
     match m {
-        SurroundMode::Auto => "Passes through what it decodes.",
+        SurroundMode::Auto => tr!("Passes through what it decodes."),
         SurroundMode::Pcm => {
-            "Decodes everything here and sends multichannel PCM. Never a bitstream."
+            tr!("Decodes everything here and sends multichannel PCM. Never a bitstream.")
         }
-        SurroundMode::Stereo => "Decodes everything to two channels.",
+        SurroundMode::Stereo => tr!("Decodes everything to two channels."),
     }
 }
 
@@ -192,21 +198,21 @@ pub(super) const UPDATE_CHANNELS: [matte_api::update::Channel; 3] = [
     matte_api::update::Channel::Nightly,
 ];
 
-pub(super) fn update_channel_label(c: matte_api::update::Channel) -> &'static str {
+pub(super) fn update_channel_label(c: matte_api::update::Channel) -> String {
     use matte_api::update::Channel;
     match c {
-        Channel::Stable => "Stable",
-        Channel::Beta => "Beta",
-        Channel::Nightly => "Nightly",
+        Channel::Stable => tr!("Stable"),
+        Channel::Beta => tr!("Beta"),
+        Channel::Nightly => tr!("Nightly"),
     }
 }
 
-pub(super) fn update_channel_description(c: matte_api::update::Channel) -> &'static str {
+pub(super) fn update_channel_description(c: matte_api::update::Channel) -> String {
     use matte_api::update::Channel;
     match c {
-        Channel::Stable => "Tested releases.",
-        Channel::Beta => "Release candidates, a few weeks early.",
-        Channel::Nightly => "Built every night. May break.",
+        Channel::Stable => tr!("Tested releases."),
+        Channel::Beta => tr!("Release candidates, a few weeks early."),
+        Channel::Nightly => tr!("Built every night. May break."),
     }
 }
 
@@ -215,19 +221,19 @@ pub(super) fn update_channel_description(c: matte_api::update::Channel) -> &'sta
 pub(super) fn software_decoding_description(m: SoftwareDecoding, no_software: &[String]) -> String {
     match m {
         SoftwareDecoding::Allowed => {
-            "The processor decodes what the hardware can't. It may stutter.".into()
+            tr!("The processor decodes what the hardware can't. It may stutter.").into()
         }
         SoftwareDecoding::Partial if no_software.is_empty() => {
-            "The processor decodes what the hardware can't.".into()
+            tr!("The processor decodes what the hardware can't.").into()
         }
         SoftwareDecoding::Partial => {
             let labels: Vec<String> = no_software
                 .iter()
                 .map(|c| matte_policy::codec_label(c))
                 .collect();
-            format!("Not {}: too much for the processor.", and_list(&labels))
+            tr!("Not {}: too much for the processor.", and_list(&labels))
         }
-        SoftwareDecoding::Disallowed => "Only video the hardware decodes plays.".into(),
+        SoftwareDecoding::Disallowed => tr!("Only video the hardware decodes plays.").into(),
     }
 }
 
@@ -265,12 +271,12 @@ impl Settings {
     }
 }
 
-pub(super) fn tone_mapping_description(t: ToneMapping) -> &'static str {
+pub(super) fn tone_mapping_description(t: ToneMapping) -> String {
     match t {
-        ToneMapping::Natural => "As mastered, highlights rolled off.",
-        ToneMapping::Bright => "Brighter, for a bright room.",
-        ToneMapping::Filmic => "A film-like curve for HDR video: deeper shadows, soft highlights.",
-        ToneMapping::Reference => "Exact, highlights clipped.",
+        ToneMapping::Natural => tr!("As mastered, highlights rolled off."),
+        ToneMapping::Bright => tr!("Brighter, for a bright room."),
+        ToneMapping::Filmic => tr!("A film-like curve for HDR video: deeper shadows, soft highlights."),
+        ToneMapping::Reference => tr!("Exact, highlights clipped."),
     }
 }
 
@@ -286,7 +292,7 @@ pub(super) fn pcm_effective(saved: u32, choices: &[u32]) -> u32 {
 
 pub(super) fn pcm_rate_label(r: u32) -> String {
     if r == 0 {
-        "Auto".into()
+        tr!("Auto").into()
     } else {
         matte_settings::labels::rate(r)
     }
@@ -294,7 +300,7 @@ pub(super) fn pcm_rate_label(r: u32) -> String {
 
 pub(super) fn pcm_bits_label(b: u32) -> String {
     if b == 0 {
-        "Auto".into()
+        tr!("Auto").into()
     } else {
         format!("{b}-bit")
     }
@@ -302,7 +308,7 @@ pub(super) fn pcm_bits_label(b: u32) -> String {
 
 pub(super) fn pcm_channels_label(c: u32) -> String {
     if c == 0 {
-        "Auto".into()
+        tr!("Auto").into()
     } else {
         matte_settings::labels::channels(c)
     }
@@ -310,20 +316,17 @@ pub(super) fn pcm_channels_label(c: u32) -> String {
 
 pub(super) fn pcm_rate_description(r: u32) -> String {
     match r {
-        0 => "The content's own rate where the device takes it, else 48 kHz.".into(),
-        r => format!(
-            "Everything is resampled to {}.",
-            matte_settings::labels::rate(r)
-        ),
+        0 => tr!("The content's own rate where the device takes it, else 48 kHz.").into(),
+        r => tr!("Everything is resampled to {}.", matte_settings::labels::rate(r)),
     }
 }
 
 pub(super) fn pcm_bits_description(b: u32) -> String {
     match b {
-        0 => "24-bit for high-resolution and decoded surround sound, 16-bit for 16-bit content."
+        0 => tr!("24-bit for high-resolution and decoded surround sound, 16-bit for 16-bit content.")
             .into(),
-        16 => "Finer sound is dithered down to 16 bits.".into(),
-        b => format!("Sent with {b} bits. 16-bit content is padded, without loss."),
+        16 => tr!("Finer sound is dithered down to 16 bits.").into(),
+        b => tr!("Sent with {} bits. 16-bit content is padded, without loss.", b),
     }
 }
 
@@ -369,11 +372,11 @@ impl Rows {
     pub(super) fn push(
         &mut self,
         id: RowId,
-        label: &str,
+        label: impl AsRef<str>,
         value: impl Into<String>,
     ) -> &mut SettingRow {
         self.rows.push(SettingRow {
-            label: label.into(),
+            label: label.as_ref().into(),
             value: value.into().into(),
             kind: kind::NAV,
             ..Default::default()
@@ -383,7 +386,11 @@ impl Rows {
     }
 
     /// A row that only shows a value.
-    pub(super) fn info(&mut self, label: &str, value: impl Into<String>) -> &mut SettingRow {
+    pub(super) fn info(
+        &mut self,
+        label: impl AsRef<str>,
+        value: impl Into<String>,
+    ) -> &mut SettingRow {
         let r = self.push(RowId::Info, label, value);
         r.kind = kind::INFO;
         r
@@ -418,7 +425,7 @@ impl Settings {
                     return;
                 };
                 if self.store.get().audio_device(&id).surround != SurroundMode::Auto {
-                    self.flash("Passthrough needs Surround sound set to Auto", 1);
+                    self.flash(tr!("Passthrough needs Surround sound set to Auto"), 1);
                     Ok(())
                 } else {
                     self.update_audio_device(move |d| {
@@ -467,12 +474,12 @@ impl Settings {
                 let reported = self.audio_reported_name(&id);
                 let given = self.store.get().audio_device(&id).display_name;
                 let request = TextRequest {
-                    title: "Name".into(),
+                    title: tr!("Name").into(),
                     subtitle: format!("for {reported}"),
                     initial: given.unwrap_or_default(),
                     max_len: crate::MAX_NAME,
-                    done_label: "Save".into(),
-                    empty_hint: format!("Empty: called {reported} again"),
+                    done_label: tr!("Save").into(),
+                    empty_hint: tr!("Empty: called {} again", reported),
                     ..Default::default()
                 };
                 self.ask_text(request, TextFor::AudioName { id, reported });
@@ -585,7 +592,7 @@ impl Settings {
             RowId::PreferRefreshMultiples
                 if self.effective_frame_rate_matching() == FrameRateMatching::Off =>
             {
-                self.flash("Turn on Match content frame rate first", 2);
+                self.flash(tr!("Turn on Match content frame rate first"), 2);
                 Ok(())
             }
             RowId::PreferRefreshMultiples => self
@@ -687,12 +694,12 @@ impl Settings {
             }
             RowId::DeviceName(None) => {
                 let request = TextRequest {
-                    title: "Name".into(),
-                    subtitle: "What phones, apps and the router call this box".into(),
+                    title: tr!("Name").into(),
+                    subtitle: tr!("What phones, apps and the router call this box").into(),
                     initial: self.store.get().device_name().into(),
                     max_len: matte_settings::MAX_DEVICE_NAME as u32,
                     min_len: 1,
-                    done_label: "Save".into(),
+                    done_label: tr!("Save").into(),
                     ..Default::default()
                 };
                 self.ask_text(request, TextFor::DeviceName);
@@ -700,12 +707,12 @@ impl Settings {
             }
             RowId::TimeServer => {
                 let request = TextRequest {
-                    title: "Time server".into(),
-                    subtitle: "A name or an IPv4 address, with its port if it isn't 123".into(),
+                    title: tr!("Time server").into(),
+                    subtitle: tr!("A name or an IPv4 address, with its port if it isn't 123").into(),
                     initial: self.store.get().time_server.clone().unwrap_or_default(),
                     max_len: 260,
-                    done_label: "Save".into(),
-                    empty_hint: "Empty: Auto".into(),
+                    done_label: tr!("Save").into(),
+                    empty_hint: tr!("Empty: Auto").into(),
                     layout: TextLayout::Address,
                     ..Default::default()
                 };
@@ -721,12 +728,12 @@ impl Settings {
                     .map(|s| s.join(", "))
                     .unwrap_or_default();
                 let request = TextRequest {
-                    title: "DNS servers".into(),
-                    subtitle: "One or two IPv4 or IPv6 addresses, separated by a comma".into(),
+                    title: tr!("DNS servers").into(),
+                    subtitle: tr!("One or two IPv4 or IPv6 addresses, separated by a comma").into(),
                     initial,
                     max_len: 100,
-                    done_label: "Save".into(),
-                    empty_hint: "Empty: Automatic".into(),
+                    done_label: tr!("Save").into(),
+                    empty_hint: tr!("Empty: Automatic").into(),
                     layout: TextLayout::Address,
                     ..Default::default()
                 };
@@ -744,7 +751,7 @@ impl Settings {
                     .map(|d| d.name.clone())
                     .unwrap_or(address.clone());
                 self.bt_request(BtRequest::Pair { address });
-                self.flash(format!("Pairing with {name}…"), 1);
+                self.flash(tr!("Pairing with {}…", name), 1);
                 Ok(())
             }
             RowId::BtScan => {
@@ -754,7 +761,7 @@ impl Settings {
             }
             RowId::Resolution | RowId::RefreshRate => {
                 if self.display().is_none() {
-                    self.flash("Display settings aren't available here", 1);
+                    self.flash(tr!("Display settings aren't available here"), 1);
                 } else if id == RowId::Resolution {
                     self.open_choice(ChoiceKind::Resolution);
                 } else {
@@ -779,18 +786,18 @@ impl Settings {
                     },
                     |r| match r {
                         Ok(BridgeResponse::Error { message }) => Some((message, 2)),
-                        Err(e) => Some((format!("The debug bridge isn't responding ({e})."), 2)),
+                        Err(e) => Some((tr!("The debug bridge isn't responding ({}).", e), 2)),
                         Ok(_) => None,
                     },
                 );
-                self.flash(format!("{name} forgotten: asked again next time"), 1);
+                self.flash(tr!("{} forgotten: asked again next time", name), 1);
                 Ok(())
             }
             RowId::RestartService(name) => {
                 self.init_request(InitRequest::Restart {
                     service: name.clone(),
                 });
-                self.flash(format!("Restarting {name}"), 1);
+                self.flash(tr!("Restarting {}", name), 1);
                 Ok(())
             }
             RowId::UpdateCheck => {
@@ -799,7 +806,7 @@ impl Settings {
             }
             RowId::UpdateRestart => {
                 crate::services::update_call(matte_api::update::REBOOT, matte_api::Empty {});
-                self.flash("Restarting", 1);
+                self.flash(tr!("Restarting"), 1);
                 Ok(())
             }
             // The shell's power menu, on that choice: the viewer confirms.
@@ -867,14 +874,14 @@ impl Settings {
                 .bt_device(&address)
                 .map(|d| d.name.clone())
                 .unwrap_or(address),
-            (_, Some(BtPage::Pair)) => "Pair a new device".into(),
+            (_, Some(BtPage::Pair)) => tr!("Pair a new device").into(),
             _ if cat == CAT_SYSTEM && self.system_page().is_some() => match self.system_page() {
                 Some(SystemPage::Region(r)) => r,
-                Some(SystemPage::Zones) => "Time zone".into(),
-                Some(SystemPage::Name) => "Name".into(),
-                Some(SystemPage::Diagnostics) => "Diagnostics".into(),
+                Some(SystemPage::Zones) => tr!("Time zone").into(),
+                Some(SystemPage::Name) => tr!("Name").into(),
+                Some(SystemPage::Diagnostics) => tr!("Diagnostics").into(),
                 Some(SystemPage::Diag(p)) => p.title().into(),
-                _ => "Advanced".into(),
+                _ => tr!("Advanced").into(),
             },
             _ if matches!(cat, CAT_APPS | CAT_STORAGE) && self.app_sub_page().is_some() => self
                 .app_sub_page()
@@ -888,9 +895,9 @@ impl Settings {
             _ if cat == CAT_NETWORK && self.vpn_page().is_some() => {
                 self.vpn_title(self.vpn_page().expect("open"))
             }
-            _ if cat == CAT_DISPLAY && self.display_advanced_open() => "Advanced".into(),
-            _ if cat == CAT_SOUND && self.disabled_list_open() => "Disabled devices".into(),
-            _ => CATEGORIES[cat].0.to_string(),
+            _ if cat == CAT_DISPLAY && self.display_advanced_open() => tr!("Advanced").into(),
+            _ if cat == CAT_SOUND && self.disabled_list_open() => tr!("Disabled devices").into(),
+            _ => category_title(cat),
         };
         let Some(ui) = self.ui.upgrade() else {
             return (title, vec![], vec![]);
@@ -921,30 +928,30 @@ impl Settings {
                     s.subtitle_colour.label(),
                     s.subtitle_background.label(),
                 );
-                let r = rows.push(RowId::Choice(ChoiceKind::SubtitleSize), "Size", size);
-                r.header = "SUBTITLES".into();
+                let r = rows.push(RowId::Choice(ChoiceKind::SubtitleSize), tr!("Size"), size);
+                r.header = tr!("SUBTITLES").into();
                 rows.push(
                     RowId::Choice(ChoiceKind::SubtitleColour),
-                    "Text colour",
+                    tr!("Text colour"),
                     colour,
                 );
                 let r = rows.push(
                     RowId::Choice(ChoiceKind::SubtitleBackground),
-                    "Background",
+                    tr!("Background"),
                     background,
                 );
-                r.description = "From the next title. Not disc subtitles.".into();
+                r.description = tr!("From the next title. Not disc subtitles.").into();
                 let r = rows.push(
                     RowId::Choice(ChoiceKind::SubtitleHdrBrightness),
-                    "Brightness in HDR",
+                    tr!("Brightness in HDR"),
                     s.subtitle_hdr_brightness.label(),
                 );
-                r.description = "Every subtitle, while the TV is in HDR.".into();
-                let r = rows.push(RowId::ReduceMotion, "Reduce motion", "");
-                r.header = "MOTION".into();
+                r.description = tr!("Every subtitle, while the TV is in HDR.").into();
+                let r = rows.push(RowId::ReduceMotion, tr!("Reduce motion"), "");
+                r.header = tr!("MOTION").into();
                 r.kind = kind::SWITCH;
                 r.on = self.store.get().reduce_motion;
-                r.description = "Crossfades only: no scaling or sliding.".into();
+                r.description = tr!("Crossfades only: no scaling or sliding.").into();
                 rows.finish()
             }
             CAT_SYSTEM => match self.system_page() {

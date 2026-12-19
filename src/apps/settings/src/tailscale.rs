@@ -76,21 +76,21 @@ impl Settings {
         let r = rows.push(
             RowId::Tailscale(TailscaleAction::Add),
             "Tailscale",
-            if added { "Added" } else { "" },
+            if added { tr!("Added") } else { String::new() },
         );
-        r.header = "TAILSCALE".into();
+        r.header = tr!("TAILSCALE").into();
         r.icon = icon("lock", ui);
         r.description = if added {
-            "Already added.".into()
+            tr!("Already added.").into()
         } else {
-            format!("Your own devices. About {SIZE}, once.").into()
+            tr!("Your own devices. About {}, once.", SIZE).into()
         };
     }
 
     pub(super) fn tailscale_rows(&self, rows: &mut Rows, ui: &SettingsWindow) {
         let Some(t) = self.tailscale_status() else {
-            rows.info("Not available", "").description =
-                "The network service isn't running.".into();
+            rows.info(tr!("Not available"), "").description =
+                tr!("The network service isn't running.").into();
             return;
         };
         if t.version.is_none() {
@@ -98,45 +98,45 @@ impl Settings {
         }
         let (value, tone, why) = self.vpn_state(TAILSCALE);
         let on = self.store.get().vpn_active.as_deref() == Some(TAILSCALE);
-        let r = rows.push(RowId::VpnSwitch(TAILSCALE.into()), "Use this VPN", value);
+        let r = rows.push(RowId::VpnSwitch(TAILSCALE.into()), tr!("Use this VPN"), value.clone());
         r.busy = value.ends_with('…');
         r.kind = kind::SWITCH;
         r.on = on;
         r.tone = tone;
         r.description = match (why, value) {
             // The code is right below.
-            _ if on && t.login_url.is_some() => "Waiting for you to sign in.".into(),
+            _ if on && t.login_url.is_some() => tr!("Waiting for you to sign in."),
             (Some(why), _) => why,
-            (None, "Off") => "One VPN is used at a time.".into(),
-            (None, v) => v.into(),
+            (None, v) if v == tr!("Off") => tr!("One VPN is used at a time."),
+            (None, v) => v,
         }
         .into();
         if let Some(url) = t.login_url.as_ref().filter(|_| on) {
             let r = rows.push(
                 RowId::Tailscale(TailscaleAction::SignIn),
-                "Scan the code with your phone",
+                tr!("Scan the code with your phone"),
                 "",
             );
             r.kind = kind::INFO;
-            r.header = "SIGN IN".into();
-            r.description = format!("Or open {url} on any device.").into();
+            r.header = tr!("SIGN IN").into();
+            r.description = tr!("Or open {} on any device.", url).into();
         }
         self.vpn_at_startup_row(TAILSCALE, rows);
         if let Some(account) = &t.account {
-            let r = rows.info("Account", account.clone());
-            r.header = "YOUR TAILNET".into();
+            let r = rows.info(tr!("Account"), account.clone());
+            r.header = tr!("YOUR TAILNET").into();
             if let Some(n) = &t.tailnet {
-                rows.info("Tailnet", n.clone());
+                rows.info(tr!("Tailnet"), n.clone());
             }
-            let r = rows.info("This box", t.addresses.first().cloned().unwrap_or_default());
+            let r = rows.info(tr!("This box"), t.addresses.first().cloned().unwrap_or_default());
             r.description = match t.addresses.get(1) {
-                Some(v6) => format!("Also {v6}."),
+                Some(v6) => tr!("Also {}.", v6),
                 None => "".into(),
             }
             .into();
-            let mut header = Some("DEVICES");
+            let mut header = Some(tr!("DEVICES"));
             for d in &t.devices {
-                let r = rows.info(&d.name, if d.online { "Online" } else { "Offline" });
+                let r = rows.info(&d.name, if d.online { tr!("Online") } else { tr!("Offline") });
                 r.header = header.take().unwrap_or_default().into();
                 r.icon = icon(
                     match d.os.to_lowercase().as_str() {
@@ -159,22 +159,22 @@ impl Settings {
                     .into();
             }
             if let Some(h) = header {
-                let r = rows.info("No other devices", "");
+                let r = rows.info(tr!("No other devices"), "");
                 r.header = h.into();
-                r.description = "Devices on your account show here.".into();
+                r.description = tr!("Devices on your account show here.").into();
             }
         }
-        let r = rows.info("Version", t.version.clone().unwrap_or_default());
-        r.header = "TAILSCALE".into();
+        let r = rows.info(tr!("Version"), t.version.clone().unwrap_or_default());
+        r.header = tr!("TAILSCALE").into();
         match (t.download, &t.update, &t.download_error) {
             (Some(n), _, _) => {
-                let r = rows.info("Downloading the update…", megabytes(n));
+                let r = rows.info(tr!("Downloading the update…"), megabytes(n));
                 r.busy = true;
             }
             (None, Some(v), error) => {
                 let r = rows.push(
                     RowId::Tailscale(TailscaleAction::Update),
-                    &format!("Update to {v}"),
+                    tr!("Update to {}", v),
                     "",
                 );
                 r.kind = kind::ACTION;
@@ -182,44 +182,44 @@ impl Settings {
                 r.description = match error {
                     Some(e) => {
                         r.tone = tone::WARNING;
-                        matte_settings::reason_or(e, "Couldn't update Tailscale. Try again later.")
+                        matte_settings::reason_or(e, tr!("Couldn't update Tailscale. Try again later."))
                     }
-                    None => "It reconnects if in use.".into(),
+                    None => tr!("It reconnects if in use."),
                 }
                 .into();
             }
             _ => {}
         }
         if t.account.is_some() {
-            let r = rows.push(RowId::Tailscale(TailscaleAction::SignOut), "Sign out", "");
+            let r = rows.push(RowId::Tailscale(TailscaleAction::SignOut), tr!("Sign out"), "");
             r.kind = kind::ACTION;
-            r.description = "Until you sign in again.".into();
+            r.description = tr!("Until you sign in again.").into();
         }
         let r = rows.push(
             RowId::Choice(ChoiceKind::VpnRemove(TAILSCALE.into())),
-            "Remove Tailscale",
+            tr!("Remove Tailscale"),
             "",
         );
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
-        r.description = "Signs out, and deletes Tailscale.".into();
+        r.description = tr!("Signs out, and deletes Tailscale.").into();
     }
 
     /// Not on the box (yet): downloading, or failed.
     fn tailscale_download_rows(&self, t: &TailscaleStatus, rows: &mut Rows, ui: &SettingsWindow) {
         match (t.download, &t.download_error) {
             (Some(n), _) => {
-                let r = rows.info("Downloading Tailscale…", megabytes(n));
+                let r = rows.info(tr!("Downloading Tailscale…"), megabytes(n));
                 r.busy = true;
-                r.description = format!("About {SIZE}, once.").into();
+                r.description = tr!("About {}, once.", SIZE).into();
             }
             (None, error) => {
                 let r = rows.push(
                     RowId::Tailscale(TailscaleAction::Add),
                     if error.is_some() {
-                        "Try again"
+                        tr!("Try again")
                     } else {
-                        "Download Tailscale"
+                        tr!("Download Tailscale")
                     },
                     "",
                 );
@@ -230,13 +230,13 @@ impl Settings {
                         r.tone = tone::WARNING;
                         r.description = matte_settings::reason_or(
                             e,
-                            "Couldn't download Tailscale. Try again later.",
+                            tr!("Couldn't download Tailscale. Try again later."),
                         )
                         .into();
                     }
                     None => {
                         r.description =
-                            format!("About {SIZE}. Then sign in with your phone.").into()
+                            tr!("About {}. Then sign in with your phone.", SIZE).into()
                     }
                 }
             }
@@ -259,7 +259,7 @@ impl Settings {
             TailscaleAction::Update => self.net_request(NetRequest::TailscaleInstall),
             TailscaleAction::SignOut => {
                 self.net_request(NetRequest::TailscaleLogout);
-                self.flash("Signed out", 0);
+                self.flash(tr!("Signed out"), 0);
             }
         }
         Ok(())
@@ -286,7 +286,7 @@ impl Settings {
             s.vpn_at_startup.get_or_insert_with(|| TAILSCALE.into());
         });
         match r {
-            Ok(()) => self.flash("Tailscale added", 0),
+            Ok(()) => self.flash(tr!("Tailscale added"), 0),
             Err(e) => self.save_failed(e),
         }
     }

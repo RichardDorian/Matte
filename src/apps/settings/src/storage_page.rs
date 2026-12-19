@@ -69,19 +69,19 @@ impl Settings {
         let sizes = self.storage_sizes_complete();
         let apps = storage::app_order(&self.apps, sizes);
         if apps.is_empty() {
-            let r = rows.info("No apps", "");
-            r.header = "APPS".into();
+            let r = rows.info(tr!("No apps"), "");
+            r.header = tr!("APPS").into();
         }
         for (n, a) in apps.iter().enumerate() {
             let value = match sizes.and_then(|sizes| sizes.get(&a.id)) {
                 Some(&size) => format_size(size),
-                None => "Measuring…".into(),
+                None => tr!("Measuring…"),
             };
             let r = rows.push(RowId::App(a.id.clone()), &a.name, value);
             r.kind = kind::NAV;
             r.busy = sizes.is_none();
             if n == 0 {
-                r.header = "APPS".into();
+                r.header = tr!("APPS").into();
             }
             match self.app_icon(a.icon.as_deref(), ROW_ICON) {
                 Some(p) => {
@@ -98,7 +98,7 @@ impl Settings {
             let r = rows.info(&name, value);
             r.icon = icon("storage", ui);
             if n == 0 {
-                r.header = "USB DRIVES".into();
+                r.header = tr!("USB DRIVES").into();
             }
         }
         rows.finish()

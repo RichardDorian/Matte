@@ -23,21 +23,21 @@ impl Settings {
             return (step.title().into(), vec![], vec![]);
         };
         let mut rows = Rows::default();
-        let next = rows.push(RowId::SetupNext, "Continue", "");
+        let next = rows.push(RowId::SetupNext, tr!("Continue"), "");
         next.kind = kind::ACTION;
         match step {
             Step::Welcome => {
-                next.label = "Start".into();
-                next.description = "A few questions. Change any later in Settings.".into();
+                next.label = tr!("Start").into();
+                next.description = tr!("A few questions. Change any later in Settings.").into();
                 let powered = self
                     .bt
                     .as_ref()
                     .and_then(|b| b.adapter.as_ref())
                     .is_some_and(|a| a.powered);
                 if powered && self.store.get().bluetooth_enabled {
-                    let r = rows.push(RowId::BtPairPage, "Pair a Bluetooth remote", "Optional");
+                    let r = rows.push(RowId::BtPairPage, tr!("Pair a Bluetooth remote"), tr!("Optional"));
                     r.icon = icon("bluetooth", &ui);
-                    r.description = "USB and the TV's remote need nothing.".into();
+                    r.description = tr!("USB and the TV's remote need nothing.").into();
                 }
             }
             Step::Network => {
@@ -48,17 +48,17 @@ impl Settings {
                         } else {
                             "Wi-Fi"
                         };
-                        next.value = format!("Connected using {using}").into();
+                        next.value = tr!("Connected using {}", using).into();
                         next.tone = tone::SUCCESS;
                         next.description = if how == "Ethernet" && !self.store.get().wifi_enabled {
-                            "Wi-Fi is off: the cable does the work.".into()
+                            tr!("Wi-Fi is off: the cable does the work.").into()
                         } else {
-                            format!("The box is online through {how}.").into()
+                            tr!("The box is online through {}.", how).into()
                         };
                     }
                     None => {
-                        next.label = "Skip for now".into();
-                        next.description = "Drives and discs play without one.".into();
+                        next.label = tr!("Skip for now").into();
+                        next.description = tr!("Drives and discs play without one.").into();
                     }
                 }
                 // Not a VPN yet: Settings has it, for later.
@@ -71,15 +71,15 @@ impl Settings {
             }
             Step::TimeZone => {
                 next.description = match &self.store.get().time_zone {
-                    Some(z) => format!("The clock shows {}'s time.", zones::city(z)),
-                    None => "The clock shows UTC until you choose.".into(),
+                    Some(z) => tr!("The clock shows {}'s time.", zones::city(z)),
+                    None => tr!("The clock shows UTC until you choose.").into(),
                 }
                 .into();
                 // System > Time zone's regions, right here.
                 rows.take(self.zone_rows(None), |_| true);
             }
             Step::Keyboard => {
-                next.description = "Choose the layout printed on your keyboard's keys.".into();
+                next.description = tr!("Choose the layout printed on your keyboard's keys.").into();
                 let mut maps = Rows::default();
                 self.input_map_rows(&mut maps);
                 rows.take(maps.finish(), |id| {
@@ -87,21 +87,14 @@ impl Settings {
                 });
             }
             Step::Name => {
-                next.description = format!(
-                    "Phones, apps and your router see this box as “{}”.",
-                    self.store.get().device_name()
-                )
+                next.description = tr!("Phones, apps and your router see this box as “{}”.", self.store.get().device_name())
                 .into();
                 rows.take(self.name_rows(), |_| true);
             }
             Step::Display => {
                 next.description = match self.display() {
-                    Some(d) => format!(
-                        "The TV shows {} at {}. If the picture looks wrong, change it below.",
-                        d.ui_mode.size_label(),
-                        d.ui_mode.rate_label()
-                    ),
-                    None => "If the picture looks wrong, change it below.".into(),
+                    Some(d) => tr!("The TV shows {} at {}. If the picture looks wrong, change it below.", d.ui_mode.size_label(), d.ui_mode.rate_label()),
+                    None => tr!("If the picture looks wrong, change it below.").into(),
                 }
                 .into();
                 rows.take(self.display_rows(), |id| {
@@ -111,7 +104,7 @@ impl Settings {
                 rows.take(self.display_rows(), |id| *id == RowId::TakeOverInput);
                 if let Some(r) = rows.rows.get_mut(n) {
                     r.header = "TV".into();
-                    r.description = "Waking the box also switches the TV to it.".into();
+                    r.description = tr!("Waking the box also switches the TV to it.").into();
                 }
             }
             Step::Sound => {
@@ -120,21 +113,21 @@ impl Settings {
                     *id == RowId::Choice(ChoiceKind::AudioOutput)
                 });
                 rows.rows[0].description = if rows.ids.len() > n {
-                    "Sound goes to the device plugged in last. Choose another below."
+                    tr!("Sound goes to the device plugged in last. Choose another below.")
                 } else {
-                    "No sound device yet. Plug in or pair one: Settings > Sound has them."
+                    tr!("No sound device yet. Plug in or pair one: Settings > Sound has them.")
                 }
                 .into();
             }
             Step::Updates => {
                 next.description =
-                    "New versions of Matte bring fixes and features. Keep the box up to date on its own?"
+                    tr!("New versions of Matte bring fixes and features. Keep the box up to date on its own?")
                         .into();
                 self.automatic_updates_row(&mut rows);
             }
             Step::Done => {
-                next.label = "Go to Home".into();
-                next.description = "More apps are in the App Store, on Home.".into();
+                next.label = tr!("Go to Home").into();
+                next.description = tr!("More apps are in the App Store, on Home.").into();
             }
         }
         let (rows, ids) = rows.finish();

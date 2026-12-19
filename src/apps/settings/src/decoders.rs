@@ -19,11 +19,11 @@ pub enum Api {
 }
 
 impl Api {
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Api::Va => "VA-API",
-            Api::V4l2Stateful => "V4L2 stateful",
-            Api::V4l2Stateless => "V4L2 stateless",
+            Api::Va => tr!("VA-API"),
+            Api::V4l2Stateful => "V4L2 stateful".into(),
+            Api::V4l2Stateless => "V4L2 stateless".into(),
         }
     }
 }
@@ -484,8 +484,8 @@ fn v4l2_probe(node: &str) -> Option<Device> {
             .into_iter()
             .map(|(mut c, size)| {
                 c.detail = match size {
-                    Some((w, h)) => format!("Up to {w} × {h}"),
-                    None => "Yes".into(),
+                    Some((w, h)) => tr!("Up to {} × {}", w, h),
+                    None => tr!("Yes"),
                 };
                 c
             })

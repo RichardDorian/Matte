@@ -12,7 +12,7 @@ component SubtitlePreview {
     // 0 outline, 1 shadow, 2 semi-transparent box, 3 black box.
     in property <int> background;
     property <length> size: 60px * root.scale;
-    property <string> sample: "Subtitles look like this.";
+    property <string> sample: @tr("Subtitles look like this.");
     height: 240px;
     Rectangle {
         border-radius: Theme.radius-tile;
@@ -95,7 +95,7 @@ component SearchBar {
         }
         Text {
             horizontal-stretch: 1;
-            text: root.query != "" ? root.query : "Search settings";
+            text: root.query != "" ? root.query : @tr("Search settings");
             overflow: elide;
             vertical-alignment: center;
             color: root.focused ? Theme.ground : root.query != "" ? Theme.text : Theme.text-3;
@@ -186,7 +186,7 @@ component StorageSummary inherits Rectangle {
             }
         }
         if root.disk.segments.length == 0: Text {
-            text: "Storage usage unavailable";
+            text: @tr("Storage usage unavailable");
             font-size: 24px;
             color: Theme.text-2;
         }
@@ -237,7 +237,7 @@ export component SettingsScreen {
                 color: Theme.text-2;
             }
             Text {
-                text: "Home";
+                text: @tr("Home");
                 color: Theme.text-2;
                 font-family: Theme.ui-font;
                 font-size: 22px;
@@ -245,7 +245,7 @@ export component SettingsScreen {
             }
         }
         Text {
-            text: "Settings";
+            text: @tr("Settings");
             color: Theme.text;
             font-family: Theme.display-font;
             font-size: 56px;

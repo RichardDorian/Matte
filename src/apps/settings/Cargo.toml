@@ -11,6 +11,7 @@ name = "matte-settings"
 path = "src/main.rs"
 
 [dependencies]
+matte-i18n.workspace = true
 slint.workspace = true
 serde.workspace = true
 libc.workspace = true

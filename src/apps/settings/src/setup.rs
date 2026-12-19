@@ -51,32 +51,32 @@ impl Step {
     ];
 
     /// Its name in the list of steps.
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Step::Welcome => "Welcome",
-            Step::Network => "Network",
-            Step::TimeZone => "Time zone",
-            Step::Keyboard => "Keyboard",
-            Step::Name => "Name",
-            Step::Display => "Display",
-            Step::Sound => "Sound",
-            Step::Updates => "Updates",
-            Step::Done => "Done",
+            Step::Welcome => tr!("Welcome"),
+            Step::Network => tr!("Network"),
+            Step::TimeZone => tr!("Time zone"),
+            Step::Keyboard => tr!("Keyboard"),
+            Step::Name => tr!("Name"),
+            Step::Display => tr!("Display"),
+            Step::Sound => tr!("Sound"),
+            Step::Updates => tr!("Updates"),
+            Step::Done => tr!("Done"),
         }
     }
 
     /// Its title over its rows.
-    pub fn title(self) -> &'static str {
+    pub fn title(self) -> String {
         match self {
-            Step::Welcome => "Welcome to Matte",
-            Step::Network => "Connect to a network",
-            Step::TimeZone => "Where are you?",
-            Step::Keyboard => "Your keyboard",
-            Step::Name => "Name this TV",
-            Step::Display => "Your TV",
-            Step::Sound => "Your sound",
-            Step::Updates => "Stay up to date",
-            Step::Done => "All set",
+            Step::Welcome => tr!("Welcome to Matte"),
+            Step::Network => tr!("Connect to a network"),
+            Step::TimeZone => tr!("Where are you?"),
+            Step::Keyboard => tr!("Your keyboard"),
+            Step::Name => tr!("Name this TV"),
+            Step::Display => tr!("Your TV"),
+            Step::Sound => tr!("Your sound"),
+            Step::Updates => tr!("Stay up to date"),
+            Step::Done => tr!("All set"),
         }
     }
 
@@ -186,9 +186,9 @@ impl Settings {
                 .map(|r| std::mem::take(&mut r.description).to_string())
                 .unwrap_or_default()
         } else if self.bt_page == Some(BtPage::Pair) {
-            "Put it in pairing mode, then OK.".into()
+            tr!("Put it in pairing mode, then OK.").into()
         } else if matches!(self.system_pages.last(), Some(SystemPage::Region(_))) {
-            "The city whose time you keep.".into()
+            tr!("The city whose time you keep.").into()
         } else {
             String::new()
         };
