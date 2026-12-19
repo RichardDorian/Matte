@@ -377,12 +377,15 @@ try:
     check(wait_for("setup: starting (try 1)", 5), "a new box opens setup before Home")
     check(wait_for("apps: matte.settings drew its first frame", 15), "setup drew")
     time.sleep(0.6)
-    q.shot("02s-setup-welcome")
+    q.shot("02s-setup-language")
     # Home does nothing here: were Home on screen, the OKs below would
     # open apps and setup would never end.
     at = mark()
     q.key("home")
     time.sleep(0.5)
+    # The language comes first: Continue (English).
+    q.key("ret")
+    time.sleep(0.4)
     # Start, then Continue (eth0 is up); the time zone step starts on the
     # regions: up to Continue, no zone chosen (Settings > System does it
     # below). Every other step starts on Continue.

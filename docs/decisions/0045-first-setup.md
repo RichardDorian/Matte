@@ -7,6 +7,7 @@ already has, with its reasons (decisions 0004, 0013, 0025 and others).
 
 | Step | Shown | What it holds |
 |---|---|---|
+| Language | always | System > Language, English first: every step after it is in the language chosen (docs/i18n-plan.md) |
 | Welcome | always | **Start**, and **Pair a Bluetooth remote**, optional |
 | Keyboard | with a keyboard connected | Keyboard layout, before Network: a Wi-Fi password is typed with it |
 | Name | always | System > Name's names, "Television" in use, and **Another name** to type one (decision 0064). Before Network: DHCP gives the router this name |
@@ -36,7 +37,7 @@ the upper left. Pages opened from a step (Pair a new device, a region's
 cities, a Wi-Fi network) keep the left side with their own title.
 
 **On Ethernet, Wi-Fi off.** The first time setup sees Ethernet connected
-(on Welcome, Keyboard or Network) while Wi-Fi isn't joined, it saves Wi-Fi off: the
+(on Language, Welcome, Keyboard or Network) while Wi-Fi isn't joined, it saves Wi-Fi off: the
 cable does the work, and a radio scanning for nothing is noise for the
 neighbours and for Bluetooth. Network says so, the switch is right under
 Continue, and once the viewer has used it setup never touches it again.
@@ -56,10 +57,9 @@ has 0; a file written before the key existed is a box in use and reads as 1,
 so an update doesn't show setup to someone using the box. The shell starts
 setup again if Settings stops without saving it, three times, then gives way
 to Home with a toast: a broken Settings must not lock the viewer out. A
-power cut keeps every choice made; setup starts again at Welcome.
+power cut keeps every choice made; setup starts again at Language.
 
-**Left out.** Language (every label is in English: a step comes with
-translations), accounts and usage reports (there are none), installing apps
+**Left out.** Accounts and usage reports (there are none), installing apps
 (the App Store does it, on Home; Done says so), Screen saver and Power
 button (their defaults are fine and a visit to Settings away).
 

@@ -20,7 +20,7 @@ impl Settings {
     /// Title and rows of setup step `step`, on its own page.
     pub(crate) fn setup_rows(&self, step: Step) -> (String, Vec<SettingRow>, Vec<RowId>) {
         let Some(ui) = self.ui.upgrade() else {
-            return (step.title().into(), vec![], vec![]);
+            return (step.title(), vec![], vec![]);
         };
         let mut rows = Rows::default();
         let next = rows.push(RowId::SetupNext, tr!("Continue"), "");
@@ -72,11 +72,15 @@ impl Settings {
             Step::TimeZone => {
                 next.description = match &self.store.get().time_zone {
                     Some(z) => tr!("The clock shows {}'s time.", zones::city(z)),
-                    None => tr!("The clock shows UTC until you choose.").into(),
+                    None => tr!("The clock shows UTC until you choose."),
                 }
                 .into();
                 // System > Time zone's regions, right here.
                 rows.take(self.zone_rows(None), |_| true);
+            }
+            Step::Language => {
+                next.description = tr!("The menus and messages are in it. Settings > System changes it later.").into();
+                rows.take(self.system_rows(), |id| *id == RowId::Choice(ChoiceKind::Language));
             }
             Step::Keyboard => {
                 next.description = tr!("Choose the layout printed on your keyboard's keys.").into();
@@ -94,7 +98,7 @@ impl Settings {
             Step::Display => {
                 next.description = match self.display() {
                     Some(d) => tr!("The TV shows {} at {}. If the picture looks wrong, change it below.", d.ui_mode.size_label(), d.ui_mode.rate_label()),
-                    None => tr!("If the picture looks wrong, change it below.").into(),
+                    None => tr!("If the picture looks wrong, change it below."),
                 }
                 .into();
                 rows.take(self.display_rows(), |id| {
@@ -131,7 +135,7 @@ impl Settings {
             }
         }
         let (rows, ids) = rows.finish();
-        (step.title().into(), rows, ids)
+        (step.title(), rows, ids)
     }
 
     /// How the box is online, if it is: "Ethernet", or the Wi-Fi network.

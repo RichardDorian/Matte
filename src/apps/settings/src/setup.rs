@@ -14,6 +14,8 @@ pub const URI: &str = "settings:setup";
 /// Setup's steps, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
+    /// The language, first: every step after it is in it.
+    Language,
     /// What setup is, the devices that work already, and (optional)
     /// pairing a Bluetooth remote.
     Welcome,
@@ -37,7 +39,8 @@ pub enum Step {
 }
 
 impl Step {
-    pub const ALL: [Step; 9] = [
+    pub const ALL: [Step; 10] = [
+        Step::Language,
         Step::Welcome,
         // Before Network: a Wi-Fi password is typed with that layout.
         Step::Keyboard,
@@ -53,6 +56,7 @@ impl Step {
     /// Its name in the list of steps.
     pub fn label(self) -> String {
         match self {
+            Step::Language => tr!("Language"),
             Step::Welcome => tr!("Welcome"),
             Step::Network => tr!("Network"),
             Step::TimeZone => tr!("Time zone"),
@@ -68,6 +72,7 @@ impl Step {
     /// Its title over its rows.
     pub fn title(self) -> String {
         match self {
+            Step::Language => tr!("Choose your language"),
             Step::Welcome => tr!("Welcome to Matte"),
             Step::Network => tr!("Connect to a network"),
             Step::TimeZone => tr!("Where are you?"),
@@ -82,6 +87,7 @@ impl Step {
 
     pub fn icon(self) -> &'static str {
         match self {
+            Step::Language => "globe",
             Step::Welcome => "remote",
             Step::Network => "wifi",
             Step::TimeZone => "info",
@@ -100,7 +106,9 @@ impl Step {
         match self {
             Step::Welcome | Step::Keyboard => CAT_DEVICES,
             Step::Network => CAT_NETWORK,
-            Step::Name | Step::TimeZone | Step::Updates | Step::Done => CAT_SYSTEM,
+            Step::Language | Step::Name | Step::TimeZone | Step::Updates | Step::Done => {
+                CAT_SYSTEM
+            }
             Step::Display => CAT_DISPLAY,
             Step::Sound => CAT_SOUND,
         }
@@ -125,7 +133,7 @@ impl Settings {
 
     /// Show step `step`, its own rows, focus on its first.
     pub fn setup_go(&mut self, step: Step) {
-        log::info!("setup: step {}", step.label());
+        log::info!("setup: step {step:?}");
         self.setup = Some(step);
         self.audio_page = None;
         self.disabled_page = false;
@@ -186,9 +194,9 @@ impl Settings {
                 .map(|r| std::mem::take(&mut r.description).to_string())
                 .unwrap_or_default()
         } else if self.bt_page == Some(BtPage::Pair) {
-            tr!("Put it in pairing mode, then OK.").into()
+            tr!("Put it in pairing mode, then OK.")
         } else if matches!(self.system_pages.last(), Some(SystemPage::Region(_))) {
-            tr!("The city whose time you keep.").into()
+            tr!("The city whose time you keep.")
         } else {
             String::new()
         };
@@ -201,7 +209,10 @@ impl Settings {
     pub fn setup_wifi_check(&mut self) {
         let Some(step) = self.setup else { return };
         if self.setup_wifi_decided
-            || !matches!(step, Step::Welcome | Step::Keyboard | Step::Network)
+            || !matches!(
+                step,
+                Step::Language | Step::Welcome | Step::Keyboard | Step::Network
+            )
         {
             return;
         }

@@ -225,6 +225,17 @@ pub enum KeyboardLayout {
 impl KeyboardLayout {
     pub const ALL: [Self; 3] = [Self::Us, Self::French, Self::German];
 
+    /// The layout keyboards sold where `language` (a BCP 47 tag) is
+    /// spoken usually have, among these: what Settings suggests with it.
+    pub fn for_language(language: &str) -> Option<Self> {
+        match language.split(['-', '_']).next().unwrap_or("") {
+            "en" => Some(Self::Us),
+            "fr" => Some(Self::French),
+            "de" => Some(Self::German),
+            _ => None,
+        }
+    }
+
     pub fn label(self) -> String {
         match self {
             Self::Us => tr!("US (QWERTY)"),

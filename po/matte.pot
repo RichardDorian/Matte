@@ -949,6 +949,17 @@ msgid "What this keyboard types. Each keyboard keeps its own."
 msgstr ""
 
 #: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Language"
+msgstr ""
+
+#: src/apps/settings/src/choice.rs
+msgid "The language of the menus and messages. Apps that offer it follow it."
+msgstr ""
+
+#: src/apps/settings/src/choice.rs
 #: src/apps/settings/src/rows/display.rs
 msgid "Resolution"
 msgstr ""
@@ -1540,6 +1551,10 @@ msgstr ""
 #: src/apps/settings/src/setup.rs
 #: src/bin/shell/src/app/keyboard_view.rs
 msgid "Done"
+msgstr ""
+
+#: src/apps/settings/src/setup.rs
+msgid "Choose your language"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
@@ -3036,6 +3051,10 @@ msgid "The clock shows UTC until you choose."
 msgstr ""
 
 #: src/apps/settings/src/rows/setup.rs
+msgid "The menus and messages are in it. Settings > System changes it later."
+msgstr ""
+
+#: src/apps/settings/src/rows/setup.rs
 msgid "Choose the layout printed on your keyboard's keys."
 msgstr ""
 
@@ -3534,6 +3553,18 @@ msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
 msgid "Keys the TV forwards, through {}."
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
+msgid "LANGUAGE"
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
+msgid "Use the {} keyboard layout"
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
+msgid "For keyboards without their own. Now: {}."
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
@@ -4936,10 +4967,6 @@ msgstr ""
 #: src/bin/shell/src/app/player.rs
 #: src/ui/player.slint
 msgid "AUDIO"
-msgstr ""
-
-#: src/bin/shell/src/app/player.rs
-msgid "Language"
 msgstr ""
 
 #: src/bin/shell/src/app/player.rs

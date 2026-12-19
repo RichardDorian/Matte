@@ -33,6 +33,8 @@ impl Settings {
             .unwrap_or(0.0) as u64;
         rows.info(tr!("Uptime"), format!("{}h {:02}m", up / 3600, (up / 60) % 60));
 
+        self.language_rows(&mut rows);
+
         let zone = self.store.get().time_zone.clone();
         let r = rows.push(
             RowId::System(SystemPage::Zones),
@@ -522,6 +524,33 @@ impl Settings {
                     r.description = tr!("Keys the TV forwards, through {}.", adapter).into();
                 }
             }
+        }
+    }
+
+    /// The language, and the keyboard layout that goes with it when it
+    /// isn't the one chosen.
+    pub(super) fn language_rows(&self, rows: &mut Rows) {
+        let s = self.store.get();
+        let language = matte_i18n::resolve(s.language.as_deref());
+        let r = rows.push(
+            RowId::Choice(ChoiceKind::Language),
+            tr!("Language"),
+            matte_i18n::endonym(language),
+        );
+        r.header = tr!("LANGUAGE").into();
+        let suggested = KeyboardLayout::for_language(language).filter(|l| *l != s.keyboard_layout);
+        if let Some(layout) = suggested {
+            let r = rows.push(
+                RowId::KeyboardForLanguage(layout),
+                tr!("Use the {} keyboard layout", layout.label()),
+                "",
+            );
+            r.kind = kind::ACTION;
+            r.description = tr!(
+                "For keyboards without their own. Now: {}.",
+                s.keyboard_layout.label()
+            )
+            .into();
         }
     }
 

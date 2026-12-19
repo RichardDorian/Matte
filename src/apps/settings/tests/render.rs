@@ -150,9 +150,9 @@ fn a_time_zone_is_chosen_by_region_and_city() {
         "JP\tJapan\nDE\tGermany\nFR\tFrance\nGB\tBritain (UK)\n",
     )
     .unwrap();
-    // System > Time zone (after Name, Version, Kernel, Uptime) > Europe
-    // (after UTC, Asia) > Paris (after Berlin, London): System again.
-    let system = "net-demo left down down down down down down right down down down down";
+    // System > Time zone (after Name, Version, Kernel, Uptime, Language) >
+    // Europe (after UTC, Asia) > Paris (after Berlin, London): System again.
+    let system = "net-demo left down down down down down down right down down down down down";
     render("zone", &format!("{system} ok down down ok down down ok"));
     let saved = std::fs::read_to_string(dir.join("data-zone/settings.toml")).unwrap();
     assert!(saved.contains("time_zone = \"Europe/Paris\""), "{saved}");
@@ -178,12 +178,12 @@ fn the_box_is_named_from_system() {
     render("name-default", &format!("{system} ok down down down ok ok up up up ok"));
     let saved = std::fs::read_to_string(dir.join("data-name-default/settings.toml")).unwrap();
     assert!(!saved.contains("device_name"), "{saved}");
-    // Setup asks it after Welcome and Keyboard: Continue, then the names.
-    // One chosen, setup goes on to Network as Continue does.
-    let chosen = render("name-setup", "open:settings:setup ok ok down down ok");
+    // Setup asks it after Language, Welcome and Keyboard: Continue, then
+    // the names. One chosen, setup goes on to Network as Continue does.
+    let chosen = render("name-setup", "open:settings:setup ok ok ok down down ok");
     let saved = std::fs::read_to_string(dir.join("data-name-setup/settings.toml")).unwrap();
     assert!(saved.contains("device_name = \"Living room TV\""), "{saved}");
-    let next = render("name-setup-continue", "open:settings:setup ok ok ok");
+    let next = render("name-setup-continue", "open:settings:setup ok ok ok ok");
     assert_eq!(
         std::fs::read(chosen).unwrap(),
         std::fs::read(next).unwrap(),

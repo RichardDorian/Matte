@@ -150,6 +150,8 @@ def setup(box):
     at = box.mark()
     q.key("home")  # Home does nothing during setup
     time.sleep(0.5)
+    q.key("ret")  # Continue (English)
+    time.sleep(0.5)
     q.key("ret")  # Start
     time.sleep(0.5)
     if box.wait(r"setup: step Keyboard", 1, at):

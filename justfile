@@ -62,7 +62,7 @@ screenshots $MATTE_LANGUAGE="": build
        search:hdr shot:shots/settings-search.png"
     MATTE_POLICY_DIR=policy MATTE_DATA_DIR=target-data \
     {{q}}src/target/debug/matte-settings --headless --script \
-      "tv net-demo input-demo audio-demo open:settings:setup shot:shots/setup-welcome.png ok ok ok shot:shots/setup-time-zone.png"
+      "tv net-demo input-demo audio-demo open:settings:setup shot:shots/setup-language.png ok shot:shots/setup-welcome.png ok ok ok shot:shots/setup-time-zone.png"
 
 # Configure a board's Buildroot output directory: qemu, amd, intel, nvidia,
 # rpi3, rpi4, rpi5, or a development variant (amd-dev, intel-dev,

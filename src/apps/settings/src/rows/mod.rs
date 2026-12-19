@@ -54,6 +54,8 @@ pub(super) enum RowId {
     DisplayAdvanced,
     /// Whether the box updates on its own (decision 0054).
     AutomaticUpdates,
+    /// Use this keyboard layout, the one of the language chosen.
+    KeyboardForLanguage(KeyboardLayout),
     /// A codec (FFmpeg's name) the CPU may decode, or not, while software
     /// video decoding is Partially allowed (decision 0063).
     SoftwareCodec(String),
@@ -605,6 +607,9 @@ impl Settings {
                 .store
                 .update(move |s| s.cec_follow_tv_standby = !s.cec_follow_tv_standby),
             // updated reads it at its next check (within a minute).
+            RowId::KeyboardForLanguage(layout) => {
+                self.store.update(move |s| s.keyboard_layout = layout)
+            }
             RowId::AutomaticUpdates => self
                 .store
                 .update(move |s| s.automatic_updates = !s.automatic_updates),

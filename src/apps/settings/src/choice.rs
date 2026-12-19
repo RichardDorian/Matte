@@ -28,6 +28,8 @@ pub(super) enum ChoiceKind {
     KeyboardLayout,
     /// One keyboard's own layout (its `InputDevice::key`).
     KeyboardLayoutOf(String),
+    /// The language of the box's text.
+    Language,
     Resolution,
     RefreshRate,
     /// What to do with a saved or connected Wi-Fi network.
@@ -62,6 +64,8 @@ pub(super) enum ChoiceValue {
     SubtitleBackground(SubtitleBackground),
     SubtitleHdrBrightness(SubtitleHdrBrightness),
     KeyboardLayout(KeyboardLayout),
+    /// An index in [`language_choices`].
+    Language(usize),
     /// The UI mode: the settings to save (None = Auto) and the TV's mode
     /// they give.
     UiMode {
@@ -125,6 +129,16 @@ pub(super) fn choice_row_height(o: &ChoiceOption) -> f32 {
 }
 
 pub(super) const SCREEN_SAVER_STEPS: [u32; 5] = [0, 5, 10, 30, 60];
+
+/// The languages offered: English, those with a catalogue, and the
+/// pseudo-language in development builds (to find text not translated).
+pub(super) fn language_choices() -> Vec<&'static str> {
+    let mut v = matte_i18n::languages();
+    if matte_ipc::logger::development() {
+        v.push(matte_i18n::PSEUDO);
+    }
+    v
+}
 
 impl Settings {
     // -------------------------------------------------------- choices ----
@@ -716,6 +730,22 @@ impl Settings {
                     })
                     .collect(),
             ),
+            ChoiceKind::Language => (
+                tr!("Language"),
+                tr!("The language of the menus and messages. Apps that offer it follow it."),
+                language_choices()
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, tag)| {
+                        opt(
+                            matte_i18n::endonym(tag),
+                            String::new(),
+                            None,
+                            ChoiceValue::Language(i),
+                        )
+                    })
+                    .collect(),
+            ),
             ChoiceKind::Wifi(_) | ChoiceKind::VpnRemove(_) => unreachable!("handled above"),
             ChoiceKind::Resolution => (
                 tr!("Resolution"),
@@ -783,6 +813,13 @@ impl Settings {
                 s.subtitle_hdr_brightness,
             )),
             ChoiceKind::KeyboardLayout => Some(ChoiceValue::KeyboardLayout(s.keyboard_layout)),
+            ChoiceKind::Language => {
+                let now = matte_i18n::resolve(s.language.as_deref());
+                language_choices()
+                    .iter()
+                    .position(|t| *t == now)
+                    .map(ChoiceValue::Language)
+            }
             ChoiceKind::KeyboardLayoutOf(ref key) => Some(ChoiceValue::KeyboardLayout(
                 s.keyboard_layout_of(Some(key.as_str())),
             )),
@@ -909,6 +946,19 @@ impl Settings {
                 s.keyboard_layouts.insert(target.clone(), v);
             }),
             ChoiceValue::KeyboardLayout(v) => self.store.update(move |s| s.keyboard_layout = v),
+            ChoiceValue::Language(i) => {
+                let tag = language_choices()
+                    .get(i)
+                    .copied()
+                    .unwrap_or(matte_i18n::SOURCE);
+                let saved = self.store.update(move |s| {
+                    s.language = (tag != matte_i18n::SOURCE).then(|| tag.to_string())
+                });
+                // Here at once; the shell, the other apps and the daemons
+                // when they see the file change.
+                matte_app::set_language(tag);
+                saved
+            }
             ChoiceValue::UiMode { size, hz, .. } => {
                 if i != page.current {
                     self.pick_mode(size, hz);
@@ -939,7 +989,12 @@ impl Settings {
         };
         match res {
             // The step's question answered: the next one.
-            Ok(()) if matches!(kind, ChoiceKind::KeyboardLayout | ChoiceKind::AudioOutput) => {
+            Ok(())
+                if matches!(
+                    kind,
+                    ChoiceKind::Language | ChoiceKind::KeyboardLayout | ChoiceKind::AudioOutput
+                ) =>
+            {
                 self.setup_answered()
             }
             Ok(()) => {}

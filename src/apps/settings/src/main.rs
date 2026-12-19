@@ -337,6 +337,7 @@ pub fn icon(name: &str, ui: &SettingsWindow) -> SharedString {
         "remote" => i.get_remote(),
         "accessibility" => i.get_accessibility(),
         "info" => i.get_info(),
+        "globe" => i.get_globe(),
         "activity" => i.get_activity(),
         "bluetooth" => i.get_bluetooth(),
         "gamepad" => i.get_gamepad(),
@@ -369,7 +370,7 @@ fn kernel_version() -> String {
         let rel = unsafe { std::ffi::CStr::from_ptr(uts.release.as_ptr()) };
         tr!("Linux {}", rel.to_string_lossy())
     } else {
-        tr!("Linux").into()
+        tr!("Linux")
     }
 }
 
@@ -514,7 +515,7 @@ impl Settings {
         }
         match e {
             Event::Open(uri) if uri.as_deref() == Some(setup::URI) => {
-                self.setup_go(setup::Step::Welcome)
+                self.setup_go(setup::Step::Language)
             }
             Event::Open(uri) => {
                 self.setup = None;
