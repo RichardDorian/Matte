@@ -1,8 +1,8 @@
 # Plan: translating Matte
 
-Status: proposal. When it lands, the decisions here move into an ADR
-(`docs/decisions/NNNN-languages.md`) and ADR 0045's "Left out: Language"
-is updated.
+Status: done, French and German shipped. The decisions are in
+[ADR 0066](decisions/0066-languages.md); this page keeps the steps, and
+says where the work differed from the plan.
 
 ## Where things stand
 
@@ -103,8 +103,9 @@ Mechanical and large; one commit per program, so each is reviewable.
   translated sentence.
 - Models built from Rust (Settings rows, Home rows, Quick settings) are
   rebuilt on `language_changed`.
-- Settings search (`search.rs`) indexes the translated titles, and the
-  English ones as well, so typing an English word still finds a setting.
+- Settings search (`search.rs`) matches the translated titles, accents
+  ignored ("ecran" finds "Écran"). Matching the English titles as well
+  was left out: it would build every page twice.
 - Order: `@matte` components and `matte-settings` labels/errors → Settings
   (which holds the most text and setup) → shell → Store, Files, Discs,
   IPTV.
@@ -141,8 +142,8 @@ developers, and so is the log.
 
 - Setup gets a first step, Language, before Welcome: a list of languages,
   each written in itself ("Deutsch", "Français", "日本語"), focus on the
-  one matching the TV's menu language when CEC reports one (`cecd`
-  already talks to the TV; CEC's Get Menu Language), else English. Moving the focus
+  English. (Focus on the TV's menu language, from CEC's Get Menu
+  Language, is left for later: cecd doesn't ask for it yet.) Moving the focus
   previews the language; OK keeps it. `SETUP_VERSION` is not raised: boxes
   already set up stay in English until someone changes it.
 - Settings > System > Language: the same list, and a row "Also change the
@@ -175,6 +176,9 @@ English without blocking a release. Image size: compiled tables are a few
 tens of KB per language per program, measured in step 2's commit.
 
 ## Later, not in this plan
+
+- The TV's menu language as setup's default (CEC Get Menu Language).
+- Time zone and country names, which come from tzdata in English.
 
 - Right-to-left (Arabic, Hebrew): Slint layout mirroring, a Noto Arabic /
   Hebrew fallback in `fonts.rs`, bidi text in the player's subtitles.
