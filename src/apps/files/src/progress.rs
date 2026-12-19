@@ -81,7 +81,7 @@ impl Progress {
         Channel {
             id: "continue".into(),
             kind: ChannelKind::ContinueWatching,
-            title: "Continue watching".into(),
+            title: tr!("Continue watching"),
             items: self
                 .entries
                 .iter()

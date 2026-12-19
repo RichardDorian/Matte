@@ -189,13 +189,13 @@ pub fn volume_info(v: &Volume) -> String {
 pub fn unavailable_reason(v: &Volume, supported: &str) -> Option<String> {
     match &v.state {
         VolumeState::Mounted { .. } => None,
-        VolumeState::AudioCd { .. } => Some("This is an audio CD: the CD/DVD/Blu-ray app plays it.".into()),
+        VolumeState::AudioCd { .. } => Some(tr!("This is an audio CD: the CD/DVD/Blu-ray app plays it.").into()),
         VolumeState::Unsupported => {
-            Some(format!("This drive is formatted as {}, which Matte doesn't read. Supported formats: {supported}.", v.format))
+            Some(tr!("This drive is formatted as {}, which Matte doesn't read. Supported formats: {}.", v.format, supported))
         }
-        VolumeState::NotMounted => Some("Drives aren't mounted in development mode (devd runs without --manage).".into()),
+        VolumeState::NotMounted => Some(tr!("Drives aren't mounted in development mode (devd runs without --manage).").into()),
         VolumeState::Failed { message } => {
-            let what = matte_settings::failure("This drive couldn't be opened", message);
+            let what = matte_settings::failure(tr!("This drive couldn't be opened"), message);
             Some(format!("{what}."))
         }
     }

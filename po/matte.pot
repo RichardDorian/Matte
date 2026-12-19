@@ -6,6 +6,86 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/apps/files/src/fs.rs
+msgid "This is an audio CD: the CD/DVD/Blu-ray app plays it."
+msgstr ""
+
+#: src/apps/files/src/fs.rs
+msgid "This drive is formatted as {}, which Matte doesn't read. Supported formats: {}."
+msgstr ""
+
+#: src/apps/files/src/fs.rs
+msgid "Drives aren't mounted in development mode (devd runs without --manage)."
+msgstr ""
+
+#: src/apps/files/src/fs.rs
+msgid "This drive couldn't be opened"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "Viewing photos isn't in this build"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "Matte can't open this kind of file"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "Files can't open this link"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "The drive with this video isn't plugged in"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "This video isn't on the drive any more"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "No drives"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "Plug in a USB drive."
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "This folder couldn't be read"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "Reading the folder…"
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "This drive is empty."
+msgstr ""
+
+#: src/apps/files/src/main.rs
+msgid "This folder is empty."
+msgstr ""
+
+#: src/apps/files/src/progress.rs
+#: src/bin/shell/src/app/apps_view.rs
+msgid "Continue watching"
+msgstr ""
+
+#: src/apps/files/ui/screen.slint
+#: src/apps/settings/ui/screen.slint
+#: src/apps/store/ui/screen.slint
+#: src/ui/topbar.slint
+msgid "Home"
+msgstr ""
+
+#: src/apps/files/ui/screen.slint
+msgid "Files"
+msgstr ""
+
+#: src/apps/files/ui/screen.slint
+msgid "Back to Home"
+msgstr ""
+
 #: src/apps/settings/src/app_page.rs
 msgid "The internet and your network"
 msgstr ""
@@ -3258,12 +3338,6 @@ msgstr ""
 
 #: src/apps/settings/ui/screen.slint
 #: src/apps/store/ui/screen.slint
-#: src/ui/topbar.slint
-msgid "Home"
-msgstr ""
-
-#: src/apps/settings/ui/screen.slint
-#: src/apps/store/ui/screen.slint
 #: src/ui/quick.slint
 msgid "Settings"
 msgstr ""
@@ -3715,10 +3789,6 @@ msgstr ""
 
 #: src/bin/shell/src/app/apps_view.rs
 msgid "{} stopped unexpectedly{}"
-msgstr ""
-
-#: src/bin/shell/src/app/apps_view.rs
-msgid "Continue watching"
 msgstr ""
 
 #: src/bin/shell/src/app/apps_view.rs

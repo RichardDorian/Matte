@@ -44,7 +44,7 @@ export component FilesScreen {
                 color: Theme.text-2;
             }
             Text {
-                text: "Home";
+                text: @tr("Home");
                 color: Theme.text-2;
                 font-family: Theme.ui-font;
                 font-size: 22px;
@@ -52,7 +52,7 @@ export component FilesScreen {
             }
         }
         Text {
-            text: "Files";
+            text: @tr("Files");
             color: Theme.text;
             font-family: Theme.display-font;
             font-size: 56px;
@@ -67,7 +67,7 @@ export component FilesScreen {
             focused: root.active && !root.in-list && root.drive == i;
         }
         if root.drives.length == 0: NavItem {
-            label: "Back to Home";
+            label: @tr("Back to Home");
             icon: Icons.chevron-left;
             current: false;
             focused: root.active;

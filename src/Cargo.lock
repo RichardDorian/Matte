@@ -3186,6 +3186,7 @@ dependencies = [
  "log",
  "matte-app",
  "matte-app-build",
+ "matte-i18n",
  "matte-ipc",
  "matte-policy",
  "matte-settings",

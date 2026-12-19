@@ -6,6 +6,9 @@
 //! video is kept (`progress`) and shown on Home as Continue watching; Home
 //! opens those `file://` URIs here, and they play from where they stopped.
 
+#[macro_use]
+extern crate matte_i18n;
+
 mod fs;
 mod progress;
 
@@ -313,10 +316,10 @@ impl Files {
             }
             fs::Kind::Image => self
                 .app
-                .flash("Viewing photos isn't in this build", Tone::Info),
+                .flash(tr!("Viewing photos isn't in this build"), Tone::Info),
             fs::Kind::Subtitle | fs::Kind::Other => self
                 .app
-                .flash("Matte can't open this kind of file", Tone::Info),
+                .flash(tr!("Matte can't open this kind of file"), Tone::Info),
         }
     }
 
@@ -404,7 +407,7 @@ impl Files {
             return;
         };
         let Some(file) = matte_app::uri::file_path(&uri) else {
-            self.app.flash("Files can't open this link", Tone::Warning);
+            self.app.flash(tr!("Files can't open this link"), Tone::Warning);
             return;
         };
         let found = self
@@ -420,12 +423,12 @@ impl Files {
             });
         let Some((drive, rest)) = found else {
             self.app
-                .flash("The drive with this video isn't plugged in", Tone::Info);
+                .flash(tr!("The drive with this video isn't plugged in"), Tone::Info);
             return;
         };
         if !file.is_file() {
             self.app
-                .flash("This video isn't on the drive any more", Tone::Info);
+                .flash(tr!("This video isn't on the drive any more"), Tone::Info);
             return;
         }
         let mut folders: Vec<String> = rest
@@ -566,27 +569,27 @@ impl Files {
         let mut loading = false;
         let (title, info, empty) = match self.volume() {
             None => (
-                "No drives".to_string(),
+                tr!("No drives"),
                 String::new(),
-                "Plug in a USB drive.".to_string(),
+                tr!("Plug in a USB drive."),
             ),
             Some(v) => {
                 let empty = if let Some(reason) = fs::unavailable_reason(v, &self.supported_formats)
                 {
                     reason
                 } else if let Some(e) = &self.error {
-                    matte_settings::failure("This folder couldn't be read", e) + "."
+                    matte_settings::failure(tr!("This folder couldn't be read"), e) + "."
                 } else if let Some((_, since)) = self.loading {
                     loading = since.elapsed() > Duration::from_millis(200);
                     if loading {
-                        "Reading the folder…".into()
+                        tr!("Reading the folder…").into()
                     } else {
                         String::new()
                     }
                 } else if self.path.is_empty() {
-                    "This drive is empty.".into()
+                    tr!("This drive is empty.").into()
                 } else {
-                    "This folder is empty.".into()
+                    tr!("This folder is empty.").into()
                 };
                 (fs::volume_name(v), fs::volume_info(v), empty)
             }

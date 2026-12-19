@@ -7,6 +7,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+matte-i18n.workspace = true
 slint.workspace = true
 serde.workspace = true
 serde_json.workspace = true
