@@ -1,0 +1,8 @@
+# Development builds only: iwd with its debug output (-d), in iwd.log on the
+# data partition. It says why each roam started (an access point's BSS
+# transition request, packet loss, beacon loss, a low signal) and why a
+# connection ended. Replaces the iwd service of services.toml.
+[[service]]
+name = "iwd"
+exec = ["/usr/libexec/iwd", "-d"]
+env = { STATE_DIRECTORY = "/data/iwd" }

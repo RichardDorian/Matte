@@ -23,7 +23,9 @@ pub(super) struct Config {
 }
 
 /// Extra services from `services.d/*.toml` next to the main file (a board
-/// adds its own without copying the whole list). Appended in file order.
+/// adds its own without copying the whole list). Appended in file order;
+/// a service named like one already listed replaces it where it stands
+/// (a development build runs it with other options).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ExtraConfig {
@@ -68,7 +70,12 @@ pub(super) fn load_config(path: &str) -> Result<Config, String> {
         cfg.dir.extend(x.dir);
         cfg.module.extend(x.module);
         cfg.node.extend(x.node);
-        cfg.service.extend(x.service);
+        for svc in x.service {
+            match cfg.service.iter_mut().find(|s| s.name == svc.name) {
+                Some(s) => *s = svc,
+                None => cfg.service.push(svc),
+            }
+        }
     }
     Ok(cfg)
 }

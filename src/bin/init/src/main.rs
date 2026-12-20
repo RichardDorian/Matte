@@ -615,6 +615,11 @@ mod tests {
         let cfg = load_config(dir.join("services.toml").to_str().unwrap()).unwrap();
         let names: Vec<&str> = cfg.service.iter().map(|s| s.name.as_str()).collect();
         assert!(names.contains(&"serial-shell") && names.contains(&"bridged"), "{names:?}");
+        // iwd with debug output replaces iwd, in its place (before netd).
+        assert_eq!(names.iter().filter(|n| **n == "iwd").count(), 1, "{names:?}");
+        let iwd = names.iter().position(|n| *n == "iwd").unwrap();
+        assert!(iwd < names.iter().position(|n| *n == "netd").unwrap());
+        assert_eq!(cfg.service[iwd].exec, ["/usr/libexec/iwd", "-d"]);
         assert!(cfg.dir.iter().any(|d| d.path == "/data/bridge"));
         let _ = std::fs::remove_dir_all(&dir);
     }
