@@ -9,8 +9,10 @@ app.open_uri("settings:network");
 
 The shell finds the app that handles it and opens it with
 `Event::Open(Some(uri))`. An app already open is brought back (whatever was
-opened over it closes) and gets the event again; otherwise it starts. No app
-for it: the viewer is told, nothing opens.
+opened over it closes) and gets the event again; otherwise it starts, and
+`matte-app` draws nothing before that first `Open` (half a second at most):
+the first frame is already the page the URI names, never the start screen.
+No app for it: the viewer is told, nothing opens.
 
 Home's cards open their URI the same way.
 

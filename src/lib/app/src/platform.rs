@@ -89,6 +89,10 @@ impl slint::platform::EventLoopProxy for Proxy {
     }
 }
 
+/// The longest an app waits for the shell to say what it is opened on
+/// before drawing its first frame.
+const OPEN_WAIT: Duration = Duration::from_millis(500);
+
 /// The shared memory frames are drawn into.
 struct Surface {
     ptr: *mut PremultipliedRgbaColor,
@@ -199,6 +203,26 @@ impl AppPlatform {
     fn run_shell(&self, surface: &RefCell<Surface>, link: &Link) {
         // The surface is ours until the frame drawn in it is with the shell.
         let mut free = true;
+        // The shell opens the app as it starts it (`Open`, after the
+        // system's news): nothing is drawn before, so the first frame is
+        // of what it was opened on (Settings' setup, not its first page).
+        // Not longer than OPEN_WAIT, should the shell not say.
+        let until = Instant::now() + OPEN_WAIT;
+        loop {
+            let left = until.saturating_duration_since(Instant::now());
+            let msg = match self.rx.recv_timeout(left) {
+                Ok(m) => m,
+                Err(RecvTimeoutError::Timeout) => break,
+                Err(RecvTimeoutError::Disconnected) => return,
+            };
+            let opened = matches!(msg, Msg::Event(AppEvent::Open { .. }));
+            if !self.handle(msg, &mut free) {
+                return;
+            }
+            if opened {
+                break;
+            }
+        }
         loop {
             slint::platform::update_timers_and_animations();
             if let (true, Drawer::Gpu(g)) = (free, &self.window) {
@@ -253,29 +277,37 @@ impl AppPlatform {
             };
             let mut next = first;
             while let Some(msg) = next {
-                match msg {
-                    Msg::Event(AppEvent::FrameDone) => free = true,
-                    Msg::Event(AppEvent::Release { buffer }) => {
-                        if let Drawer::Gpu(g) = &self.window {
-                            g.release(buffer);
-                        }
-                    }
-                    Msg::Event(AppEvent::Resize {
-                        width,
-                        height,
-                        scale,
-                    }) => self.resize(width, height, scale),
-                    Msg::Event(AppEvent::Stop) | Msg::Closed => {
-                        deliver(Event::Stop);
-                        return;
-                    }
-                    Msg::Event(e) => event(e),
-                    Msg::Invoke(f) => f(),
-                    Msg::Quit => return,
+                if !self.handle(msg, &mut free) {
+                    return;
                 }
                 next = self.rx.try_recv().ok();
             }
         }
+    }
+
+    /// One message from the shell or the app; false: the app ends.
+    fn handle(&self, msg: Msg, free: &mut bool) -> bool {
+        match msg {
+            Msg::Event(AppEvent::FrameDone) => *free = true,
+            Msg::Event(AppEvent::Release { buffer }) => {
+                if let Drawer::Gpu(g) = &self.window {
+                    g.release(buffer);
+                }
+            }
+            Msg::Event(AppEvent::Resize {
+                width,
+                height,
+                scale,
+            }) => self.resize(width, height, scale),
+            Msg::Event(AppEvent::Stop) | Msg::Closed => {
+                deliver(Event::Stop);
+                return false;
+            }
+            Msg::Event(e) => event(e),
+            Msg::Invoke(f) => f(),
+            Msg::Quit => return false,
+        }
+        true
     }
 
     fn resize(&self, width: u32, height: u32, scale: f32) {
