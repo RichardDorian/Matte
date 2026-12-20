@@ -48,8 +48,32 @@ pub(super) fn iface_status(
     }
 }
 
+/// How long a Wi-Fi link may lose its association and keep its address.
+/// Roaming to another access point of the same network, or an access point
+/// dropping the box and iwd joining again (band steering), takes well under
+/// a second; iwd finding the network again after losing it, a few seconds.
+/// Keeping the address meanwhile keeps connections (a stream) alive: the
+/// network is the same one (iwd changing networks drops it, `Rejoin`).
+pub(super) const WIFI_HOLD: Duration = Duration::from_secs(10);
+
+/// What a Wi-Fi link that just lost its association does with its lease.
+pub(super) fn holds_lease(kind: LinkKind, has_lease: bool) -> bool {
+    kind == LinkKind::Wifi && has_lease
+}
+
+/// Whether a `Rejoin` (iwd changed networks) leaves the lease alone: one
+/// granted after the link last went down, within 3 s, is already the new
+/// network's (Wi-Fi polls iwd every second). A lease from before (held
+/// through the drop, `WIFI_HOLD`) is the old network's.
+pub(super) fn rejoin_keeps(last_down: Option<Instant>, lease_got: Option<Instant>) -> bool {
+    last_down.is_some_and(|d| {
+        d.elapsed() < Duration::from_secs(3) && lease_got.is_none_or(|got| got > d)
+    })
+}
+
 /// One managed link: DHCP while it is up (cable in, or Wi-Fi associated),
-/// nothing while it's down, until it goes away. Fed by the kernel's link
+/// nothing while it's down (Wi-Fi: once `WIFI_HOLD` has passed), until it
+/// goes away. Fed by the kernel's link
 /// events (links.rs) and, for Wi-Fi, by iwd changing networks.
 pub(super) struct Link<'a> {
     pub(super) name: String,
@@ -65,6 +89,9 @@ pub(super) struct Link<'a> {
     pub(super) last_down: Option<Instant>,
     /// When to act next (start DHCP, renew, rebind, give up the lease).
     pub(super) next: Instant,
+    /// The lease was held while Wi-Fi was down: ask its server to confirm
+    /// it at the next step.
+    pub(super) confirm: bool,
 }
 
 /// What a link event asks of the thread.
@@ -172,23 +199,20 @@ impl Link<'_> {
         match ev {
             links::Event::Gone => After::Exit,
             links::Event::Rejoin => {
-                // Wi-Fi polls iwd every second: a link that went down since
-                // already dropped the old network's lease (one held now is
-                // from the new network).
-                if self
-                    .last_down
-                    .is_some_and(|t| t.elapsed() < Duration::from_secs(3))
-                {
+                if rejoin_keeps(self.last_down, self.lease.as_ref().map(|(_, got)| *got)) {
                     return After::Continue;
                 }
                 if self.lease.is_some() {
                     self.drop_lease("joined another network");
                 }
+                self.confirm = false;
                 ra::rejoined(self.shared, &self.name);
                 self.next = Instant::now();
-                if self.up {
-                    self.set(LinkState::Configuring);
-                }
+                self.set(if self.up {
+                    LinkState::Configuring
+                } else {
+                    LinkState::NoCarrier
+                });
                 After::Restart
             }
             links::Event::Flags(f) => {
@@ -207,11 +231,26 @@ impl Link<'_> {
                 self.up = up;
                 if up {
                     self.next = Instant::now();
-                    self.set(LinkState::Configuring);
+                    if self.lease.is_some() {
+                        // Held through a Wi-Fi drop: still Connected.
+                        log::info!("{}: link back, address kept", self.name);
+                        self.confirm = true;
+                    } else {
+                        self.set(LinkState::Configuring);
+                    }
                 } else {
                     self.last_down = Some(Instant::now());
-                    self.drop_lease("link down");
-                    self.set(LinkState::NoCarrier);
+                    self.confirm = false;
+                    if holds_lease(self.kind, self.lease.is_some()) {
+                        log::info!(
+                            "{}: link down, address kept for {} s",
+                            self.name,
+                            WIFI_HOLD.as_secs()
+                        );
+                    } else {
+                        self.drop_lease("link down");
+                        self.set(LinkState::NoCarrier);
+                    }
                 }
                 After::Restart
             }
@@ -253,6 +292,9 @@ impl Link<'_> {
             }
             return After::Continue;
         };
+        if std::mem::take(&mut self.confirm) {
+            return self.confirm_lease(rx, &lease, got);
+        }
         let phase = lease.phase(got.elapsed());
         match phase {
             dhcp::Phase::Bound => self.next = got + lease.t1(),
@@ -292,6 +334,48 @@ impl Link<'_> {
         }
         After::Continue
     }
+
+    /// Back on the network after a Wi-Fi drop with the lease held: a
+    /// REQUEST to its server (RFC 2131 4.4.5) confirms the address is still
+    /// ours. The address stays in use meanwhile; only a NAK takes it away.
+    /// No answer keeps it, on the lease's own schedule.
+    fn confirm_lease(
+        &mut self,
+        rx: &Receiver<links::Event>,
+        lease: &dhcp::Lease,
+        got: Instant,
+    ) -> After {
+        let r = renew(&self.name, self.mac, lease, dhcp::Phase::Renewing);
+        let after = self.drain(rx);
+        if !matches!(after, After::Continue) {
+            return after;
+        }
+        match r {
+            Renewal::Extended(l) => self.apply(l),
+            Renewal::Refused => {
+                self.drop_lease("the DHCP server refused the address after the link came back");
+                self.set(LinkState::Configuring);
+                self.next = Instant::now();
+            }
+            Renewal::NoAnswer => {
+                log::debug!("{}: no answer confirming the lease; keeping it", self.name);
+                self.next = Instant::now().max(got + lease.t1());
+            }
+        }
+        After::Continue
+    }
+
+    /// Wi-Fi stayed down for `WIFI_HOLD`: the held address goes.
+    fn hold_expired(&mut self) {
+        self.drop_lease("link down");
+        self.set(LinkState::NoCarrier);
+    }
+
+    /// When a link that is down must give up its held lease.
+    fn hold_deadline(&self) -> Option<Instant> {
+        self.lease.as_ref()?;
+        self.last_down.map(|d| d + WIFI_HOLD)
+    }
 }
 
 /// Manage one interface until it goes away (`flags`: its flags when it
@@ -322,6 +406,7 @@ pub fn manage_link(
         lease: None,
         last_down: None,
         next: Instant::now(),
+        confirm: false,
     };
     link.set(if link.up {
         LinkState::Configuring
@@ -333,6 +418,15 @@ pub fn manage_link(
             match rx.recv_timeout(link.next.saturating_duration_since(Instant::now())) {
                 Ok(ev) => Some(ev),
                 Err(RecvTimeoutError::Timeout) => None,
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+        } else if let Some(deadline) = link.hold_deadline() {
+            match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                Ok(ev) => Some(ev),
+                Err(RecvTimeoutError::Timeout) => {
+                    link.hold_expired();
+                    continue;
+                }
                 Err(RecvTimeoutError::Disconnected) => break,
             }
         } else {
@@ -353,4 +447,32 @@ pub fn manage_link(
     // status must go too.
     link.drop_lease("gone");
     shared.lock().unwrap().remove_iface(&link.name);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_wifi_holds_its_lease() {
+        assert!(holds_lease(LinkKind::Wifi, true));
+        assert!(!holds_lease(LinkKind::Wifi, false));
+        assert!(!holds_lease(LinkKind::Ethernet, true));
+    }
+
+    #[test]
+    fn rejoin_drops_a_lease_held_through_the_drop() {
+        let got = Instant::now();
+        let down = got + Duration::from_millis(5);
+        std::thread::sleep(Duration::from_millis(10));
+        // Held from before the drop: the old network's.
+        assert!(!rejoin_keeps(Some(down), Some(got)));
+        // Granted after the drop: the new network's.
+        let fresh = Instant::now();
+        assert!(rejoin_keeps(Some(down), Some(fresh)));
+        // DHCP still running after a recent drop.
+        assert!(rejoin_keeps(Some(down), None));
+        // Never down: iwd switched networks under a link that stayed up.
+        assert!(!rejoin_keeps(None, Some(got)));
+    }
 }
