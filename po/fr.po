@@ -1087,7 +1087,6 @@ msgid "{}-bit"
 msgstr "{} bits"
 
 #: src/apps/settings/src/diagnostics.rs
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/mod.rs
 msgid "Display"
@@ -1484,7 +1483,6 @@ msgid "Speaker"
 msgstr "Enceinte"
 
 #: src/apps/settings/src/net.rs
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/system.rs
 msgid "Keyboard"
 msgstr "Clavier"
@@ -1633,10 +1631,6 @@ msgid "On"
 msgstr "Activé"
 
 #: src/apps/settings/src/setup.rs
-msgid "Welcome"
-msgstr "Bienvenue"
-
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/bin/shell/src/app/mod.rs
 msgid "Network"
@@ -1645,13 +1639,8 @@ msgstr "Réseau"
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/system.rs
-msgid "Time zone"
-msgstr "Fuseau horaire"
-
-#: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/rows/mod.rs
-msgid "Sound"
-msgstr "Son"
+msgid "Location"
+msgstr "Lieu"
 
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/system.rs
@@ -1664,12 +1653,8 @@ msgid "Done"
 msgstr "Terminé"
 
 #: src/apps/settings/src/setup.rs
-msgid "Choose your language"
-msgstr "Choisissez votre langue"
-
-#: src/apps/settings/src/setup.rs
-msgid "Welcome to Matte"
-msgstr "Bienvenue dans Matte"
+msgid "Which language do you speak?"
+msgstr "Quelle langue parlez-vous ?"
 
 #: src/apps/settings/src/setup.rs
 msgid "Connect to a network"
@@ -1680,28 +1665,28 @@ msgid "Where are you?"
 msgstr "Où êtes-vous ?"
 
 #: src/apps/settings/src/setup.rs
-msgid "Your keyboard"
-msgstr "Votre clavier"
-
-#: src/apps/settings/src/setup.rs
 msgid "Name this TV"
 msgstr "Nommez cette TV"
-
-#: src/apps/settings/src/setup.rs
-msgid "Your TV"
-msgstr "Votre TV"
-
-#: src/apps/settings/src/setup.rs
-msgid "Your sound"
-msgstr "Votre son"
 
 #: src/apps/settings/src/setup.rs
 msgid "Stay up to date"
 msgstr "Restez à jour"
 
 #: src/apps/settings/src/setup.rs
-msgid "All set"
-msgstr "C'est prêt"
+msgid "Welcome to your new TV"
+msgstr "Bienvenue sur votre nouvelle TV"
+
+#: src/apps/settings/src/setup.rs
+msgid "The menus and messages are in it. Settings > System changes it later."
+msgstr "Les menus et les messages sont dans cette langue. Réglages > Système la change plus tard."
+
+#: src/apps/settings/src/setup.rs
+msgid "The clock and the keyboard layout follow your country."
+msgstr "L'horloge et la disposition du clavier suivent votre pays."
+
+#: src/apps/settings/src/setup.rs
+msgid "Phones, apps and your router see this box by the name you choose."
+msgstr "Les téléphones, les apps et la box internet voient cette box sous le nom choisi."
 
 #: src/apps/settings/src/setup.rs
 msgid "Put it in pairing mode, then OK."
@@ -2190,7 +2175,6 @@ msgid "Required"
 msgstr "Obligatoire"
 
 #: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/setup.rs
 msgid "Optional"
 msgstr "Facultatif"
 
@@ -2824,6 +2808,10 @@ msgid "Network & internet"
 msgstr "Réseau et internet"
 
 #: src/apps/settings/src/rows/mod.rs
+msgid "Sound"
+msgstr "Son"
+
+#: src/apps/settings/src/rows/mod.rs
 msgid "Remotes & devices"
 msgstr "Télécommandes et appareils"
 
@@ -3031,6 +3019,11 @@ msgstr "Redémarrage"
 
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/system.rs
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/system.rs
 msgid "Diagnostics"
 msgstr "Diagnostic"
 
@@ -3190,24 +3183,12 @@ msgid "Instead of the network's. Empty: Automatic."
 msgstr "À la place de ceux du réseau. Vide : Automatique."
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "Start"
-msgstr "Commencer"
+msgid "Continue with Ethernet"
+msgstr "Continuer avec Ethernet"
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "A few questions. Change any later in Settings."
-msgstr "Quelques questions. Tout se change ensuite dans Réglages."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Pair a Bluetooth remote"
-msgstr "Appairer une télécommande Bluetooth"
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "USB and the TV's remote need nothing."
-msgstr "L'USB et la télécommande de la TV n'ont besoin de rien."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Connected using {}"
-msgstr "Connecté par {}"
+msgid "Continue with Wi-Fi"
+msgstr "Continuer avec le Wi-Fi"
 
 #: src/apps/settings/src/rows/setup.rs
 msgid "Wi-Fi is off: the cable does the work."
@@ -3226,56 +3207,12 @@ msgid "Drives and discs play without one."
 msgstr "Les disques et clés se lisent sans réseau."
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "The clock shows {}'s time."
-msgstr "L'horloge affiche l'heure de {}."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The clock shows UTC until you choose."
-msgstr "L'horloge affiche l'heure UTC jusqu'à votre choix."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The menus and messages are in it. Settings > System changes it later."
-msgstr "Les menus et les messages sont dans cette langue. Réglages > Système la change plus tard."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Choose the layout printed on your keyboard's keys."
-msgstr "Choisissez la disposition imprimée sur les touches de votre clavier."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Phones, apps and your router see this box as “{}”."
-msgstr "Les téléphones, les apps et votre box internet voient cette box sous le nom « {} »."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The TV shows {} at {}. If the picture looks wrong, change it below."
-msgstr "La TV affiche {} à {}. Si l'image semble incorrecte, changez-la ci-dessous."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "If the picture looks wrong, change it below."
-msgstr "Si l'image semble incorrecte, changez-la ci-dessous."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Waking the box also switches the TV to it."
-msgstr "Réveiller la box fait aussi passer la TV sur elle."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Sound goes to the device plugged in last. Choose another below."
-msgstr "Le son va vers le dernier appareil branché. Choisissez-en un autre ci-dessous."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "No sound device yet. Plug in or pair one: Settings > Sound has them."
-msgstr "Pas encore d'appareil audio. Branchez-en ou appairez-en un : Réglages > Son les liste."
-
-#: src/apps/settings/src/rows/setup.rs
 msgid "New versions of Matte bring fixes and features. Keep the box up to date on its own?"
 msgstr "Les nouvelles versions de Matte apportent corrections et nouveautés. Garder la box à jour toute seule ?"
 
 #: src/apps/settings/src/rows/setup.rs
 msgid "Go to Home"
 msgstr "Aller à l'accueil"
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "More apps are in the App Store, on Home."
-msgstr "D'autres apps sont dans l'App Store, sur l'accueil."
 
 #: src/apps/settings/src/rows/sound.rs
 msgid "No audio device"
@@ -3453,6 +3390,10 @@ msgid "Uptime"
 msgstr "Temps de fonctionnement"
 
 #: src/apps/settings/src/rows/system.rs
+msgid "Your country: it sets the time zone."
+msgstr "Votre pays : il règle le fuseau horaire."
+
+#: src/apps/settings/src/rows/system.rs
 msgid "CLOCK"
 msgstr "HORLOGE"
 
@@ -3609,6 +3550,14 @@ msgstr "Tapez le nom que vous voulez."
 #: src/apps/settings/src/rows/system.rs
 msgid "REGIONS"
 msgstr "RÉGIONS"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "SUGGESTED"
+msgstr "SUGGÉRÉS"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "ALL COUNTRIES"
+msgstr "TOUS LES PAYS"
 
 #: src/apps/settings/src/rows/system.rs
 msgid "The only one asked for the time."
@@ -5761,6 +5710,26 @@ msgstr "Partiellement autorisé"
 #: src/lib/settings/src/lib.rs
 msgid "Disallowed"
 msgstr "Interdit"
+
+#: src/lib/settings/src/lib.rs
+msgid "Television"
+msgstr "Téléviseur"
+
+#: src/lib/settings/src/lib.rs
+msgid "Living room TV"
+msgstr "TV du salon"
+
+#: src/lib/settings/src/lib.rs
+msgid "Bedroom TV"
+msgstr "TV de la chambre"
+
+#: src/lib/settings/src/lib.rs
+msgid "Kitchen TV"
+msgstr "TV de la cuisine"
+
+#: src/lib/settings/src/lib.rs
+msgid "Office TV"
+msgstr "TV du bureau"
 
 #: src/lib/settings/src/lib.rs
 msgid "{} isn't an IPv4 or IPv6 address"

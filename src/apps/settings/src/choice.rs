@@ -141,6 +141,38 @@ pub(super) fn language_choices() -> Vec<&'static str> {
 }
 
 impl Settings {
+    /// Language `i` of [`language_choices`] chosen: saved and shown at
+    /// once (the shell, the other apps and the daemons follow the file).
+    /// In setup, the language's keyboard layout too, until a country says
+    /// better.
+    pub(super) fn language_chosen(&mut self, i: usize) -> std::io::Result<()> {
+        let tag = language_choices()
+            .get(i)
+            .copied()
+            .unwrap_or(matte_i18n::SOURCE);
+        let layout = self
+            .setup
+            .and_then(|_| KeyboardLayout::for_language(tag));
+        let saved = self.store.update(move |s| {
+            s.language = (tag != matte_i18n::SOURCE).then(|| tag.to_string());
+            if let Some(l) = layout {
+                s.keyboard_layout = l;
+            }
+        });
+        matte_app::set_language(tag);
+        saved
+    }
+
+    /// Setup's Language step: the languages, each in itself. Choosing one
+    /// goes on to the next step.
+    pub(super) fn language_rows_setup(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+        let mut rows = Rows::default();
+        for (i, tag) in language_choices().into_iter().enumerate() {
+            rows.push(RowId::Language(i), matte_i18n::endonym(tag), "").kind = kind::ACTION;
+        }
+        rows.finish()
+    }
+
     // -------------------------------------------------------- choices ----
 
     /// Why HDR "Auto" can't work on this TV, if it can't.
@@ -946,19 +978,7 @@ impl Settings {
                 s.keyboard_layouts.insert(target.clone(), v);
             }),
             ChoiceValue::KeyboardLayout(v) => self.store.update(move |s| s.keyboard_layout = v),
-            ChoiceValue::Language(i) => {
-                let tag = language_choices()
-                    .get(i)
-                    .copied()
-                    .unwrap_or(matte_i18n::SOURCE);
-                let saved = self.store.update(move |s| {
-                    s.language = (tag != matte_i18n::SOURCE).then(|| tag.to_string())
-                });
-                // Here at once; the shell, the other apps and the daemons
-                // when they see the file change.
-                matte_app::set_language(tag);
-                saved
-            }
+            ChoiceValue::Language(i) => self.language_chosen(i),
             ChoiceValue::UiMode { size, hz, .. } => {
                 if i != page.current {
                     self.pick_mode(size, hz);

@@ -26,30 +26,15 @@ impl Settings {
         let next = rows.push(RowId::SetupNext, tr!("Continue"), "");
         next.kind = kind::ACTION;
         match step {
-            Step::Welcome => {
-                next.label = tr!("Start").into();
-                next.description = tr!("A few questions. Change any later in Settings.").into();
-                let powered = self
-                    .bt
-                    .as_ref()
-                    .and_then(|b| b.adapter.as_ref())
-                    .is_some_and(|a| a.powered);
-                if powered && self.store.get().bluetooth_enabled {
-                    let r = rows.push(RowId::BtPairPage, tr!("Pair a Bluetooth remote"), tr!("Optional"));
-                    r.icon = icon("bluetooth", &ui);
-                    r.description = tr!("USB and the TV's remote need nothing.").into();
-                }
-            }
             Step::Network => {
                 match self.connection() {
                     Some(how) => {
-                        let using = if how == "Ethernet" {
-                            "Ethernet"
+                        next.label = if how == "Ethernet" {
+                            tr!("Continue with Ethernet")
                         } else {
-                            "Wi-Fi"
-                        };
-                        next.value = tr!("Connected using {}", using).into();
-                        next.tone = tone::SUCCESS;
+                            tr!("Continue with Wi-Fi")
+                        }
+                        .into();
                         next.description = if how == "Ethernet" && !self.store.get().wifi_enabled {
                             tr!("Wi-Fi is off: the cable does the work.").into()
                         } else {
@@ -69,59 +54,22 @@ impl Settings {
                     )
                 });
             }
-            Step::TimeZone => {
-                next.description = match &self.store.get().time_zone {
-                    Some(z) => tr!("The clock shows {}'s time.", zones::city(z)),
-                    None => tr!("The clock shows UTC until you choose."),
-                }
-                .into();
-                // System > Time zone's regions, right here.
-                rows.take(self.zone_rows(None), |_| true);
+            Step::Location => {
+                // System > Location's countries, no Continue: OK on one
+                // goes on (by its cities when it has several).
+                let (rows, ids) = self.country_rows();
+                return (step.title(), rows, ids);
             }
             Step::Language => {
-                next.description = tr!("The menus and messages are in it. Settings > System changes it later.").into();
-                rows.take(self.system_rows(), |id| *id == RowId::Choice(ChoiceKind::Language));
-            }
-            Step::Keyboard => {
-                next.description = tr!("Choose the layout printed on your keyboard's keys.").into();
-                let mut maps = Rows::default();
-                self.input_map_rows(&mut maps);
-                rows.take(maps.finish(), |id| {
-                    *id == RowId::Choice(ChoiceKind::KeyboardLayout)
-                });
+                // The languages themselves, no Continue: the one in use
+                // (English) is focused, OK on it goes on.
+                let (rows, ids) = self.language_rows_setup();
+                return (step.title(), rows, ids);
             }
             Step::Name => {
-                next.description = tr!("Phones, apps and your router see this box as “{}”.", self.store.get().device_name())
-                .into();
-                rows.take(self.name_rows(), |_| true);
-            }
-            Step::Display => {
-                next.description = match self.display() {
-                    Some(d) => tr!("The TV shows {} at {}. If the picture looks wrong, change it below.", d.ui_mode.size_label(), d.ui_mode.rate_label()),
-                    None => tr!("If the picture looks wrong, change it below."),
-                }
-                .into();
-                rows.take(self.display_rows(), |id| {
-                    matches!(id, RowId::Resolution | RowId::RefreshRate)
-                });
-                let n = rows.ids.len();
-                rows.take(self.display_rows(), |id| *id == RowId::TakeOverInput);
-                if let Some(r) = rows.rows.get_mut(n) {
-                    r.header = "TV".into();
-                    r.description = tr!("Waking the box also switches the TV to it.").into();
-                }
-            }
-            Step::Sound => {
-                let n = rows.ids.len();
-                rows.take(self.sound_rows(&ui), |id| {
-                    *id == RowId::Choice(ChoiceKind::AudioOutput)
-                });
-                rows.rows[0].description = if rows.ids.len() > n {
-                    tr!("Sound goes to the device plugged in last. Choose another below.")
-                } else {
-                    tr!("No sound device yet. Plug in or pair one: Settings > Sound has them.")
-                }
-                .into();
+                // The names themselves, no Continue: OK on one goes on.
+                let (rows, ids) = self.name_rows();
+                return (step.title(), rows, ids);
             }
             Step::Updates => {
                 next.description =
@@ -129,10 +77,9 @@ impl Settings {
                         .into();
                 self.automatic_updates_row(&mut rows);
             }
-            Step::Done => {
-                next.label = tr!("Go to Home").into();
-                next.description = tr!("More apps are in the App Store, on Home.").into();
-            }
+            // The welcome covers the screen: this row isn't drawn, OK on
+            // it goes to Home before the welcome ends.
+            Step::Done => next.label = tr!("Go to Home").into(),
         }
         let (rows, ids) = rows.finish();
         (step.title(), rows, ids)

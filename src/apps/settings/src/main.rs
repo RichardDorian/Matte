@@ -149,6 +149,10 @@ pub enum SystemPage {
     Advanced,
     /// System updates (decision 0054).
     Updates,
+    /// Location: the countries (decision 0045).
+    Countries,
+    /// The time zones of one country (its ISO 3166 code) that has several.
+    Country(String),
     /// Time zone: the regions.
     Zones,
     /// One region's cities.
@@ -338,6 +342,7 @@ pub fn icon(name: &str, ui: &SettingsWindow) -> SharedString {
         "accessibility" => i.get_accessibility(),
         "info" => i.get_info(),
         "globe" => i.get_globe(),
+        "map-pin" => i.get_map_pin(),
         "activity" => i.get_activity(),
         "bluetooth" => i.get_bluetooth(),
         "gamepad" => i.get_gamepad(),
@@ -949,6 +954,7 @@ impl Settings {
 
     /// Push the state to the window.
     fn sync(&mut self) {
+        self.setup_language_preview();
         self.setup_wifi_check();
         self.refresh_search();
         self.bt_scan_check(Instant::now());

@@ -132,6 +132,11 @@ pub(super) enum RowId {
     System(SystemPage),
     /// A name for the box (`None`: one to type): uses it.
     DeviceName(Option<String>),
+    /// A language, the index of `language_choices`: uses it (setup's
+    /// Language step).
+    Language(usize),
+    /// A country (its ISO 3166 code): where the box is.
+    Country(String),
     /// A time zone (`None`: UTC): uses it.
     Zone(Option<String>),
     /// On it: the time server to type.
@@ -663,22 +668,7 @@ impl Settings {
                 Ok(())
             }
             RowId::System(page) => {
-                self.system_pages.truncate(self.nav.sub_depth());
-                self.system_pages.push(page);
-                self.nav.open_sub_page();
-                // On the zone or name in use, or the way to it.
-                let ids = self.build_rows(CAT_SYSTEM).2;
-                let zone = self.store.get().time_zone.clone();
-                let region = zone.as_deref().and_then(|z| z.split('/').next());
-                let name = self.store.get().device_name().to_string();
-                if let Some(i) = ids.iter().position(|id| match id {
-                    RowId::Zone(z) => *z == zone,
-                    RowId::DeviceName(n) => n.as_deref() == Some(&name),
-                    RowId::System(SystemPage::Region(r)) => Some(r.as_str()) == region,
-                    _ => false,
-                }) {
-                    self.nav.settings_row = i;
-                }
+                self.open_system_page(page);
                 Ok(())
             }
             RowId::Zone(zone) => {
@@ -695,6 +685,14 @@ impl Settings {
             RowId::DeviceName(Some(name)) => {
                 self.name_chosen(name);
                 Ok(())
+            }
+            RowId::Country(code) => self.country_chosen(code),
+            RowId::Language(i) => {
+                let r = self.language_chosen(i);
+                if r.is_ok() {
+                    self.setup_answered();
+                }
+                r
             }
             RowId::DeviceName(None) => {
                 let request = TextRequest {
@@ -853,6 +851,29 @@ impl Settings {
         }
     }
 
+    /// Open System's page `page`, on the zone, country or name in use, or
+    /// the way to it.
+    pub(crate) fn open_system_page(&mut self, page: SystemPage) {
+        self.system_pages.truncate(self.nav.sub_depth());
+        self.system_pages.push(page);
+        self.nav.open_sub_page();
+        // On the zone or name in use, or the way to it.
+        let ids = self.build_rows(CAT_SYSTEM).2;
+        let zone = self.store.get().time_zone.clone();
+        let region = zone.as_deref().and_then(|z| z.split('/').next());
+        let name = self.store.get().device_name().to_string();
+        let country = self.store.get().country.clone();
+        if let Some(i) = ids.iter().position(|id| match id {
+            RowId::Zone(z) => *z == zone,
+            RowId::Country(c) => Some(c) == country.as_ref(),
+            RowId::DeviceName(n) => n.as_deref() == Some(&name),
+            RowId::System(SystemPage::Region(r)) => Some(r.as_str()) == region,
+            _ => false,
+        }) {
+            self.nav.settings_row = i;
+        }
+    }
+
     // ------------------------------------------------------------ rows ----
 
     /// Title, rows and row actions of the page on screen: a setup step's
@@ -881,6 +902,8 @@ impl Settings {
             (_, Some(BtPage::Pair)) => tr!("Pair a new device"),
             _ if cat == CAT_SYSTEM && self.system_page().is_some() => match self.system_page() {
                 Some(SystemPage::Region(r)) => r,
+                Some(SystemPage::Country(c)) => self.country_name(&c),
+                Some(SystemPage::Countries) => tr!("Location"),
                 Some(SystemPage::Zones) => tr!("Time zone"),
                 Some(SystemPage::Name) => tr!("Name"),
                 Some(SystemPage::Diagnostics) => tr!("Diagnostics"),
@@ -963,6 +986,8 @@ impl Settings {
                 Some(SystemPage::Updates) => self.update_rows(),
                 Some(SystemPage::Zones) => self.zone_rows(None),
                 Some(SystemPage::Region(r)) => self.zone_rows(Some(&r)),
+                Some(SystemPage::Countries) => self.country_rows(),
+                Some(SystemPage::Country(c)) => self.country_zone_rows(&c),
                 Some(SystemPage::Name) => self.name_rows(),
                 Some(SystemPage::Diagnostics) => self.diagnostics_rows(),
                 Some(SystemPage::Diag(p)) => self.diag_page_rows(p),

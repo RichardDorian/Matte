@@ -236,6 +236,19 @@ impl KeyboardLayout {
         }
     }
 
+    /// The layout keyboards sold in `country` (ISO 3166) usually have,
+    /// among these, for someone speaking `language`; else the language's.
+    pub fn for_place(country: &str, language: &str) -> Option<Self> {
+        match country {
+            "FR" | "BE" | "MC" => Some(Self::French),
+            // Swiss and Luxembourg keyboards are QWERTZ, as German ones.
+            "DE" | "AT" | "CH" | "LI" | "LU" => Some(Self::German),
+            // Canadian French keyboards are QWERTY.
+            "CA" | "US" | "GB" | "IE" | "AU" | "NZ" => Some(Self::Us),
+            _ => Self::for_language(language),
+        }
+    }
+
     pub fn label(self) -> String {
         match self {
             Self::Us => tr!("US (QWERTY)"),
@@ -540,6 +553,11 @@ pub struct Settings {
     /// it ([`hostname_of`]). `None`: [`DEFAULT_DEVICE_NAME`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_name: Option<String>,
+    /// Where the box is, an ISO 3166 code ("FR"), chosen in setup's
+    /// Location step or System > Location; its time zone and keyboard
+    /// layout follow from it. `None`: not said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
     /// The time zone ("Europe/Paris"); `None`: UTC.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_zone: Option<String>,
@@ -636,6 +654,7 @@ impl Default for Settings {
             vpn_at_startup: None,
             vpn_kill_switch: Vec::new(),
             device_name: None,
+            country: None,
             time_zone: None,
             time_server: None,
             dns_servers: Default::default(),
@@ -1103,14 +1122,25 @@ pub fn parse_time_server(s: &str) -> Option<(String, u16)> {
 pub const DEFAULT_DEVICE_NAME: &str = "Television";
 
 /// The names Settings offers, before one typed.
-pub const DEVICE_NAMES: [&str; 6] = [
+pub const DEVICE_NAMES: [&str; 5] = [
     DEFAULT_DEVICE_NAME,
     "Living room TV",
     "Bedroom TV",
     "Kitchen TV",
     "Office TV",
-    "Kids' room TV",
 ];
+
+/// The names Settings offers, in the language the text is in: the
+/// default first. English, they are [`DEVICE_NAMES`].
+pub fn device_names() -> Vec<String> {
+    vec![
+        tr!("Television"),
+        tr!("Living room TV"),
+        tr!("Bedroom TV"),
+        tr!("Kitchen TV"),
+        tr!("Office TV"),
+    ]
+}
 
 /// The longest name, in characters.
 pub const MAX_DEVICE_NAME: usize = 40;
@@ -1635,6 +1665,7 @@ mod tests {
         assert_eq!(hostname_of("テレビ"), "matte");
         assert_eq!(hostname_of(&"a".repeat(80)).len(), 63);
         assert_eq!(Settings::default().hostname(), "television");
+        assert_eq!(super::device_names(), DEVICE_NAMES);
         for n in DEVICE_NAMES {
             assert_eq!(clean_device_name(n).as_deref(), Some(n));
         }

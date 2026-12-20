@@ -1086,7 +1086,6 @@ msgid "{}-bit"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/mod.rs
 msgid "Display"
@@ -1483,7 +1482,6 @@ msgid "Speaker"
 msgstr ""
 
 #: src/apps/settings/src/net.rs
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/system.rs
 msgid "Keyboard"
 msgstr ""
@@ -1632,10 +1630,6 @@ msgid "On"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
-msgid "Welcome"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/bin/shell/src/app/mod.rs
 msgid "Network"
@@ -1644,12 +1638,7 @@ msgstr ""
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/system.rs
-msgid "Time zone"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/rows/mod.rs
-msgid "Sound"
+msgid "Location"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
@@ -1663,11 +1652,7 @@ msgid "Done"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
-msgid "Choose your language"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
-msgid "Welcome to Matte"
+msgid "Which language do you speak?"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
@@ -1679,19 +1664,7 @@ msgid "Where are you?"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
-msgid "Your keyboard"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
 msgid "Name this TV"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
-msgid "Your TV"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
-msgid "Your sound"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
@@ -1699,7 +1672,19 @@ msgid "Stay up to date"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
-msgid "All set"
+msgid "Welcome to your new TV"
+msgstr ""
+
+#: src/apps/settings/src/setup.rs
+msgid "The menus and messages are in it. Settings > System changes it later."
+msgstr ""
+
+#: src/apps/settings/src/setup.rs
+msgid "The clock and the keyboard layout follow your country."
+msgstr ""
+
+#: src/apps/settings/src/setup.rs
+msgid "Phones, apps and your router see this box by the name you choose."
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
@@ -2189,7 +2174,6 @@ msgid "Required"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/setup.rs
 msgid "Optional"
 msgstr ""
 
@@ -2823,6 +2807,10 @@ msgid "Network & internet"
 msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
+msgid "Sound"
+msgstr ""
+
+#: src/apps/settings/src/rows/mod.rs
 msgid "Remotes & devices"
 msgstr ""
 
@@ -3030,6 +3018,11 @@ msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/system.rs
+msgid "Time zone"
+msgstr ""
+
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/system.rs
 msgid "Diagnostics"
 msgstr ""
 
@@ -3189,23 +3182,11 @@ msgid "Instead of the network's. Empty: Automatic."
 msgstr ""
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "Start"
+msgid "Continue with Ethernet"
 msgstr ""
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "A few questions. Change any later in Settings."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Pair a Bluetooth remote"
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "USB and the TV's remote need nothing."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Connected using {}"
+msgid "Continue with Wi-Fi"
 msgstr ""
 
 #: src/apps/settings/src/rows/setup.rs
@@ -3225,55 +3206,11 @@ msgid "Drives and discs play without one."
 msgstr ""
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "The clock shows {}'s time."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The clock shows UTC until you choose."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The menus and messages are in it. Settings > System changes it later."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Choose the layout printed on your keyboard's keys."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Phones, apps and your router see this box as “{}”."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The TV shows {} at {}. If the picture looks wrong, change it below."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "If the picture looks wrong, change it below."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Waking the box also switches the TV to it."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Sound goes to the device plugged in last. Choose another below."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "No sound device yet. Plug in or pair one: Settings > Sound has them."
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
 msgid "New versions of Matte bring fixes and features. Keep the box up to date on its own?"
 msgstr ""
 
 #: src/apps/settings/src/rows/setup.rs
 msgid "Go to Home"
-msgstr ""
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "More apps are in the App Store, on Home."
 msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
@@ -3452,6 +3389,10 @@ msgid "Uptime"
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
+msgid "Your country: it sets the time zone."
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
 msgid "CLOCK"
 msgstr ""
 
@@ -3607,6 +3548,14 @@ msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
 msgid "REGIONS"
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
+msgid "SUGGESTED"
+msgstr ""
+
+#: src/apps/settings/src/rows/system.rs
+msgid "ALL COUNTRIES"
 msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
@@ -5759,6 +5708,26 @@ msgstr ""
 
 #: src/lib/settings/src/lib.rs
 msgid "Disallowed"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Television"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Living room TV"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Bedroom TV"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Kitchen TV"
+msgstr ""
+
+#: src/lib/settings/src/lib.rs
+msgid "Office TV"
 msgstr ""
 
 #: src/lib/settings/src/lib.rs

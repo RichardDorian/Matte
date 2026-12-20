@@ -14,6 +14,11 @@ pub struct Zone {
     pub id: String,
     /// "France"
     pub country: String,
+    /// "FR": the country's ISO 3166 code.
+    pub code: String,
+    /// What part of the country it is, for a country with several:
+    /// "Eastern (most areas)". Empty for the others.
+    pub comment: String,
 }
 
 impl Zone {
@@ -59,11 +64,63 @@ fn parse(zones: &str, countries: &str) -> Vec<Zone> {
             Some(Zone {
                 id: r.get(2).filter(|z| valid(z))?.to_string(),
                 country: name(r[0]),
+                code: r[0].to_string(),
+                comment: r.get(3).map(|c| c.to_string()).unwrap_or_default(),
             })
         })
         .collect();
     out.sort_by_cached_key(|z| (z.region().to_string(), z.city()));
     out
+}
+
+/// The countries `zones` has, (code, name), by name.
+pub fn countries(zones: &[Zone]) -> Vec<(&str, &str)> {
+    let mut out: Vec<(&str, &str)> = zones
+        .iter()
+        .filter(|z| !z.country.is_empty())
+        .map(|z| (z.code.as_str(), z.country.as_str()))
+        .collect();
+    out.sort_by_cached_key(|c| (matte_i18n::sort_key(c.1), c.0));
+    out.dedup();
+    out
+}
+
+/// Country `code`'s zones, in `zones`'s order.
+pub fn of_country<'a>(zones: &'a [Zone], code: &str) -> Vec<&'a Zone> {
+    zones.iter().filter(|z| z.code == code).collect()
+}
+
+/// The countries where `language` (a BCP 47 tag) is spoken most, those
+/// the location step offers first: a short list, the rest by name below.
+pub fn countries_for_language(language: &str) -> &'static [&'static str] {
+    match language {
+        "pt-BR" => return &["BR", "PT"],
+        "zh-TW" => return &["TW", "HK"],
+        _ => {}
+    }
+    match language.split(['-', '_']).next().unwrap_or("") {
+        "en" => &["US", "GB", "CA", "AU", "IE", "NZ", "IN", "ZA"],
+        "fr" => &["FR", "BE", "CA", "CH", "LU", "MC"],
+        "de" => &["DE", "AT", "CH", "LU", "LI"],
+        "es" => &["ES", "MX", "AR", "CO", "CL", "PE", "US"],
+        "it" => &["IT", "CH", "SM"],
+        "nl" => &["NL", "BE"],
+        "pt" => &["PT", "BR"],
+        "pl" => &["PL"],
+        "sv" => &["SE", "FI"],
+        "da" => &["DK"],
+        "nb" => &["NO"],
+        "fi" => &["FI"],
+        "cs" => &["CZ"],
+        "ru" => &["RU", "BY", "KZ"],
+        "uk" => &["UA"],
+        "el" => &["GR", "CY"],
+        "tr" => &["TR", "CY"],
+        "ja" => &["JP"],
+        "ko" => &["KR"],
+        "zh" => &["CN", "SG"],
+        _ => &[],
+    }
 }
 
 /// A zone's name, and nothing that leads out of the data's folder.
@@ -137,6 +194,26 @@ mod tests {
                 ("Europe", "Paris".into(), "France"),
             ]
         );
+        assert_eq!(l[0].code, "AR");
+        assert_eq!(l[0].comment, "Buenos Aires (BA, CF)");
+        assert_eq!(l[2].comment, "");
+    }
+
+    #[test]
+    fn countries_once_each_by_name_with_their_zones() {
+        let l = parse(
+            "US\t+0\tAmerica/New_York\tEastern (most areas)\nUS\t+0\tAmerica/Chicago\tCentral (most areas)\nAX\t+0\tEurope/Mariehamn\nFR\t+0\tEurope/Paris\n",
+            "US\tUnited States\nAX\tÅland Islands\nFR\tFrance\n",
+        );
+        assert_eq!(
+            countries(&l),
+            [("AX", "Åland Islands"), ("FR", "France"), ("US", "United States")]
+        );
+        let us: Vec<_> = of_country(&l, "US").iter().map(|z| z.city()).collect();
+        assert_eq!(us, ["Chicago", "New York"]);
+        assert_eq!(countries_for_language("fr-CA")[0], "FR");
+        assert_eq!(countries_for_language("pt-BR")[0], "BR");
+        assert!(countries_for_language("xx").is_empty());
     }
 
     #[test]

@@ -46,6 +46,9 @@ export component SettingsWindow inherits Window {
     in property <string> setup-intro;
     in property <int> setup-steps;
     in property <int> setup-step;
+    // Setup's last step: the welcome on the whole screen.
+    in property <bool> setup-finale;
+    in property <string> setup-page;
 
     in property <string> choice-parent;
     in property <string> choice-title;
@@ -76,6 +79,8 @@ export component SettingsWindow inherits Window {
             row-index: root.settings-row;
             steps: root.setup-steps;
             step: root.setup-step;
+            finale: root.setup-finale;
+            page: root.setup-page;
         }
         SettingsScreen {
             visible: !root.setup;

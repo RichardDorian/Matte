@@ -6,6 +6,72 @@ import { Theme } from "@matte/theme.slint";
 import { SettingRow } from "@matte/types.slint";
 import { Icon, ListRow, SectionHeader, Entrance } from "@matte/components.slint";
 
+// The welcome: the light swells from the middle, the words rise into
+// place, stay, then the whole grows towards the viewer and fades to the
+// ground, where Home comes in when the app goes. With reduced motion, only fades.
+component Finale {
+    in property <string> title;
+    property <duration> since;
+    init => { self.since = animation-tick(); }
+    // Seconds since it began, until it is over (nothing redraws after).
+    property <float> s: min((animation-tick() - root.since) / 1s, 3.6);
+    property <bool> still: Theme.reduce-motion;
+    // 0 to 1 between a and b seconds, eased out.
+    function ease(a: float, b: float) -> float {
+        1 - pow(1 - clamp((root.s - a) / (b - a), 0, 1), 3)
+    }
+    property <float> glow: ease(0, 1.6);
+    property <float> words: ease(0.35, 1.25);
+    property <float> line: ease(0.9, 1.8);
+    property <float> out: clamp((root.s - 2.8) / 0.8, 0, 1);
+
+    // Ends on the bare ground, which Home fades in over.
+    Rectangle { background: Theme.ground; }
+    Rectangle {
+        opacity: 1 - root.out;
+        // The light, from a point to the whole screen.
+        Rectangle {
+            width: 2600px;
+            height: 2600px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.light;
+            opacity: root.glow;
+            transform-scale: root.still ? 1 : 0.2 + 0.8 * root.glow + 0.3 * root.out;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 36px;
+            transform-scale: root.still ? 1 : 1 + 0.12 * root.out * root.out;
+            Rectangle {
+                height: words.preferred-height;
+                words := Text {
+                    y: root.still ? 0px : 48px * (1 - root.words);
+                    width: parent.width;
+                    horizontal-alignment: center;
+                    text: root.title;
+                    color: Theme.text;
+                    font-family: Theme.display-font;
+                    font-size: 112px;
+                    font-weight: 600;
+                    letter-spacing: root.still ? -1px : -1px + 12px * (1 - root.words);
+                    opacity: root.words;
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 240px * root.line;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.accent;
+                    opacity: root.line;
+                }
+            }
+        }
+    }
+}
+
 export component SetupScreen {
     in property <bool> active;
     in property <string> icon;
@@ -16,6 +82,12 @@ export component SetupScreen {
     // Step `step` (from 0) of `steps`.
     in property <int> steps;
     in property <int> step;
+    // The last step: the welcome (its title) on the whole screen, then
+    // Home, which the app's going reveals. As long as setup.rs's FINALE.
+    in property <bool> finale;
+    // Which page is on screen (the step and the pages opened from it): a
+    // new one comes in; the same one in another language doesn't.
+    in property <string> page;
     // Bottom of the focused row in the list, reported by the row itself.
     property <length> focus-bottom;
     width: 1920px;
@@ -30,9 +102,16 @@ export component SetupScreen {
         y: -1100px;
     }
 
+    if root.finale: Finale {
+        width: root.width;
+        height: root.height;
+        title: root.title;
+    }
+
     // A new step arrives (issue #101): the question and its choices.
     Entrance {
-        key: root.title;
+        visible: !root.finale;
+        key: root.page;
         width: root.width;
         height: root.height;
         // The question

@@ -1087,7 +1087,6 @@ msgid "{}-bit"
 msgstr "{} Bit"
 
 #: src/apps/settings/src/diagnostics.rs
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/mod.rs
 msgid "Display"
@@ -1484,7 +1483,6 @@ msgid "Speaker"
 msgstr "Lautsprecher"
 
 #: src/apps/settings/src/net.rs
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/system.rs
 msgid "Keyboard"
 msgstr "Tastatur"
@@ -1633,10 +1631,6 @@ msgid "On"
 msgstr "An"
 
 #: src/apps/settings/src/setup.rs
-msgid "Welcome"
-msgstr "Willkommen"
-
-#: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/bin/shell/src/app/mod.rs
 msgid "Network"
@@ -1645,13 +1639,8 @@ msgstr "Netzwerk"
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/system.rs
-msgid "Time zone"
-msgstr "Zeitzone"
-
-#: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/rows/mod.rs
-msgid "Sound"
-msgstr "Ton"
+msgid "Location"
+msgstr "Standort"
 
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/system.rs
@@ -1664,12 +1653,8 @@ msgid "Done"
 msgstr "Fertig"
 
 #: src/apps/settings/src/setup.rs
-msgid "Choose your language"
-msgstr "Wählen Sie Ihre Sprache"
-
-#: src/apps/settings/src/setup.rs
-msgid "Welcome to Matte"
-msgstr "Willkommen bei Matte"
+msgid "Which language do you speak?"
+msgstr "Welche Sprache sprechen Sie?"
 
 #: src/apps/settings/src/setup.rs
 msgid "Connect to a network"
@@ -1680,28 +1665,28 @@ msgid "Where are you?"
 msgstr "Wo sind Sie?"
 
 #: src/apps/settings/src/setup.rs
-msgid "Your keyboard"
-msgstr "Ihre Tastatur"
-
-#: src/apps/settings/src/setup.rs
 msgid "Name this TV"
 msgstr "Diesen Fernseher benennen"
-
-#: src/apps/settings/src/setup.rs
-msgid "Your TV"
-msgstr "Ihr Fernseher"
-
-#: src/apps/settings/src/setup.rs
-msgid "Your sound"
-msgstr "Ihr Ton"
 
 #: src/apps/settings/src/setup.rs
 msgid "Stay up to date"
 msgstr "Auf dem neuesten Stand bleiben"
 
 #: src/apps/settings/src/setup.rs
-msgid "All set"
-msgstr "Alles bereit"
+msgid "Welcome to your new TV"
+msgstr "Willkommen bei Ihrem neuen Fernseher"
+
+#: src/apps/settings/src/setup.rs
+msgid "The menus and messages are in it. Settings > System changes it later."
+msgstr "Menüs und Meldungen sind in dieser Sprache. Einstellungen > System ändert sie später."
+
+#: src/apps/settings/src/setup.rs
+msgid "The clock and the keyboard layout follow your country."
+msgstr "Uhr und Tastaturlayout richten sich nach Ihrem Land."
+
+#: src/apps/settings/src/setup.rs
+msgid "Phones, apps and your router see this box by the name you choose."
+msgstr "Telefone, Apps und Ihr Router sehen diese Box unter dem Namen, den Sie wählen."
 
 #: src/apps/settings/src/setup.rs
 msgid "Put it in pairing mode, then OK."
@@ -2190,7 +2175,6 @@ msgid "Required"
 msgstr "Erforderlich"
 
 #: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/setup.rs
 msgid "Optional"
 msgstr "Optional"
 
@@ -2824,6 +2808,10 @@ msgid "Network & internet"
 msgstr "Netzwerk & Internet"
 
 #: src/apps/settings/src/rows/mod.rs
+msgid "Sound"
+msgstr "Ton"
+
+#: src/apps/settings/src/rows/mod.rs
 msgid "Remotes & devices"
 msgstr "Fernbedienungen & Geräte"
 
@@ -3031,6 +3019,11 @@ msgstr "Neustart"
 
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/system.rs
+msgid "Time zone"
+msgstr "Zeitzone"
+
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/system.rs
 msgid "Diagnostics"
 msgstr "Diagnose"
 
@@ -3190,24 +3183,12 @@ msgid "Instead of the network's. Empty: Automatic."
 msgstr "Statt der des Netzwerks. Leer: Automatisch."
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "Start"
-msgstr "Los geht's"
+msgid "Continue with Ethernet"
+msgstr "Weiter mit Ethernet"
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "A few questions. Change any later in Settings."
-msgstr "Ein paar Fragen. Alles lässt sich später in den Einstellungen ändern."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Pair a Bluetooth remote"
-msgstr "Bluetooth-Fernbedienung koppeln"
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "USB and the TV's remote need nothing."
-msgstr "USB und die Fernbedienung des Fernsehers brauchen nichts."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Connected using {}"
-msgstr "Verbunden über {}"
+msgid "Continue with Wi-Fi"
+msgstr "Weiter mit WLAN"
 
 #: src/apps/settings/src/rows/setup.rs
 msgid "Wi-Fi is off: the cable does the work."
@@ -3226,56 +3207,12 @@ msgid "Drives and discs play without one."
 msgstr "Laufwerke und Discs spielen auch ohne."
 
 #: src/apps/settings/src/rows/setup.rs
-msgid "The clock shows {}'s time."
-msgstr "Die Uhr zeigt die Zeit von {}."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The clock shows UTC until you choose."
-msgstr "Die Uhr zeigt UTC, bis Sie wählen."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The menus and messages are in it. Settings > System changes it later."
-msgstr "Menüs und Meldungen sind in dieser Sprache. Einstellungen > System ändert sie später."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Choose the layout printed on your keyboard's keys."
-msgstr "Wählen Sie das Layout, das auf den Tasten Ihrer Tastatur steht."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Phones, apps and your router see this box as “{}”."
-msgstr "Telefone, Apps und Ihr Router sehen diese Box als „{}“."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "The TV shows {} at {}. If the picture looks wrong, change it below."
-msgstr "Der Fernseher zeigt {} mit {}. Wenn das Bild falsch aussieht, ändern Sie es unten."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "If the picture looks wrong, change it below."
-msgstr "Wenn das Bild falsch aussieht, ändern Sie es unten."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Waking the box also switches the TV to it."
-msgstr "Das Aufwecken der Box schaltet auch den Fernseher auf sie."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "Sound goes to the device plugged in last. Choose another below."
-msgstr "Der Ton geht an das zuletzt angeschlossene Gerät. Wählen Sie unten ein anderes."
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "No sound device yet. Plug in or pair one: Settings > Sound has them."
-msgstr "Noch kein Audiogerät. Schließen Sie eines an oder koppeln Sie eines: Einstellungen > Ton listet sie."
-
-#: src/apps/settings/src/rows/setup.rs
 msgid "New versions of Matte bring fixes and features. Keep the box up to date on its own?"
 msgstr "Neue Versionen von Matte bringen Korrekturen und Funktionen. Die Box selbst aktuell halten?"
 
 #: src/apps/settings/src/rows/setup.rs
 msgid "Go to Home"
 msgstr "Zur Startseite"
-
-#: src/apps/settings/src/rows/setup.rs
-msgid "More apps are in the App Store, on Home."
-msgstr "Weitere Apps gibt es im App Store, auf der Startseite."
 
 #: src/apps/settings/src/rows/sound.rs
 msgid "No audio device"
@@ -3453,6 +3390,10 @@ msgid "Uptime"
 msgstr "Laufzeit"
 
 #: src/apps/settings/src/rows/system.rs
+msgid "Your country: it sets the time zone."
+msgstr "Ihr Land: Es legt die Zeitzone fest."
+
+#: src/apps/settings/src/rows/system.rs
 msgid "CLOCK"
 msgstr "UHR"
 
@@ -3609,6 +3550,14 @@ msgstr "Tippen Sie den gewünschten Namen ein."
 #: src/apps/settings/src/rows/system.rs
 msgid "REGIONS"
 msgstr "REGIONEN"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "SUGGESTED"
+msgstr "VORGESCHLAGEN"
+
+#: src/apps/settings/src/rows/system.rs
+msgid "ALL COUNTRIES"
+msgstr "ALLE LÄNDER"
 
 #: src/apps/settings/src/rows/system.rs
 msgid "The only one asked for the time."
@@ -5761,6 +5710,26 @@ msgstr "Teilweise erlaubt"
 #: src/lib/settings/src/lib.rs
 msgid "Disallowed"
 msgstr "Nicht erlaubt"
+
+#: src/lib/settings/src/lib.rs
+msgid "Television"
+msgstr "Fernseher"
+
+#: src/lib/settings/src/lib.rs
+msgid "Living room TV"
+msgstr "Wohnzimmer-TV"
+
+#: src/lib/settings/src/lib.rs
+msgid "Bedroom TV"
+msgstr "Schlafzimmer-TV"
+
+#: src/lib/settings/src/lib.rs
+msgid "Kitchen TV"
+msgstr "Küchen-TV"
+
+#: src/lib/settings/src/lib.rs
+msgid "Office TV"
+msgstr "Büro-TV"
 
 #: src/lib/settings/src/lib.rs
 msgid "{} isn't an IPv4 or IPv6 address"

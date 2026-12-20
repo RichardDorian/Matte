@@ -142,7 +142,7 @@ def qr(png):
 
 def setup(box):
     """A new box: setup (as tools/qemu-smoke.py goes through it), on
-    Ethernet, no time zone chosen."""
+    Ethernet, no country chosen."""
     q = box.q
     check(box.wait(r"setup: starting", 60), "setup opens on a new box")
     check(box.wait(r"apps: matte.settings drew its first frame", 30), "setup drew")
@@ -150,17 +150,16 @@ def setup(box):
     at = box.mark()
     q.key("home")  # Home does nothing during setup
     time.sleep(0.5)
-    q.key("ret")  # Continue (English)
+    q.key("ret")  # English
     time.sleep(0.5)
-    q.key("ret")  # Start
+    check(box.wait(r"setup: step Location", 5, at), "setup asks where the box is")
+    q.key("down", "ret")  # Britain: one time zone
     time.sleep(0.5)
-    if box.wait(r"setup: step Keyboard", 1, at):
-        q.key("ret")  # Continue (US)
-        time.sleep(0.5)
+    q.key("ret")  # Name: the first one
+    time.sleep(0.5)
     check(box.wait(r"setup: step Network", 5, at), "setup asks for the network")
     q.key("ret")  # Continue: eth0 is up
     time.sleep(0.5)
-    q.key("up", "up", "ret")  # time zone: from the regions up to Continue
     for _ in range(6):
         if "setup: done" in box.text()[at:]:
             break

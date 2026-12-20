@@ -136,30 +136,45 @@ fn the_time_server_is_in_systems_advanced_page() {
     );
 }
 
-#[test]
-fn a_time_zone_is_chosen_by_region_and_city() {
+/// The time zone data the renders read: a few zones, the United States
+/// with two of them. Written by every test that needs it, the same each
+/// time.
+fn zoneinfo() -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settings-render");
     std::fs::create_dir_all(dir.join("zoneinfo")).unwrap();
-    std::fs::write(
-        dir.join("zoneinfo/zone.tab"),
-        "JP\t+0\tAsia/Tokyo\nDE\t+0\tEurope/Berlin\nFR\t+0\tEurope/Paris\nGB\t+0\tEurope/London\n",
-    )
-    .unwrap();
-    std::fs::write(
-        dir.join("zoneinfo/iso3166.tab"),
-        "JP\tJapan\nDE\tGermany\nFR\tFrance\nGB\tBritain (UK)\n",
-    )
-    .unwrap();
-    // System > Time zone (after Name, Version, Kernel, Uptime, Language) >
-    // Europe (after UTC, Asia) > Paris (after Berlin, London): System again.
-    let system = "net-demo left down down down down down down right down down down down down";
-    render("zone", &format!("{system} ok down down ok down down ok"));
+    let write = |name: &str, text: &str| {
+        let path = dir.join("zoneinfo").join(name);
+        if std::fs::read_to_string(&path).ok().as_deref() != Some(text) {
+            let tmp = path.with_extension(format!("{}", std::process::id()));
+            std::fs::write(&tmp, text).unwrap();
+            std::fs::rename(tmp, path).unwrap();
+        }
+    };
+    write(
+        "zone.tab",
+        "JP\t+0\tAsia/Tokyo\nDE\t+0\tEurope/Berlin\nFR\t+0\tEurope/Paris\nGB\t+0\tEurope/London\nUS\t+0\tAmerica/New_York\tEastern (most areas)\nUS\t+0\tAmerica/Chicago\tCentral (most areas)\n",
+    );
+    write(
+        "iso3166.tab",
+        "JP\tJapan\nDE\tGermany\nFR\tFrance\nGB\tBritain (UK)\nUS\tUnited States\n",
+    );
+    dir
+}
+
+#[test]
+fn a_time_zone_is_chosen_by_region_and_city() {
+    let dir = zoneinfo();
+    // System > Time zone (after Name, Version, Kernel, Uptime, Language,
+    // Location) > Europe (after UTC, America, Asia) > Paris (after Berlin,
+    // London): System again.
+    let system = "net-demo left down down down down down down right down down down down down down";
+    render("zone", &format!("{system} ok down down down ok down down ok"));
     let saved = std::fs::read_to_string(dir.join("data-zone/settings.toml")).unwrap();
     assert!(saved.contains("time_zone = \"Europe/Paris\""), "{saved}");
     // Opened again, the pages start on it; UTC is the first of them.
     render(
         "zone-utc",
-        &format!("{system} ok down down ok down down ok ok ok ok ok up up ok"),
+        &format!("{system} ok down down down ok down down ok ok ok ok ok up up up ok"),
     );
     let saved = std::fs::read_to_string(dir.join("data-zone-utc/settings.toml")).unwrap();
     assert!(!saved.contains("time_zone"), "{saved}");
@@ -167,7 +182,7 @@ fn a_time_zone_is_chosen_by_region_and_city() {
 
 #[test]
 fn the_box_is_named_from_system() {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settings-render");
+    let dir = zoneinfo();
     // System > Name (its first row) > Kitchen TV (after Television, Living
     // room TV, Bedroom TV).
     let system = "net-demo left down down down down down down right";
@@ -178,17 +193,62 @@ fn the_box_is_named_from_system() {
     render("name-default", &format!("{system} ok down down down ok ok up up up ok"));
     let saved = std::fs::read_to_string(dir.join("data-name-default/settings.toml")).unwrap();
     assert!(!saved.contains("device_name"), "{saved}");
-    // Setup asks it after Language, Welcome and Keyboard: Continue, then
-    // the names. One chosen, setup goes on to Network as Continue does.
-    let chosen = render("name-setup", "open:settings:setup ok ok ok down down ok");
+    // Setup asks it after Language and Location (Britain, after the
+    // United States): the names, no Continue. One chosen, setup goes on
+    // to Network.
+    let chosen = render("name-setup", "open:settings:setup ok down ok down ok");
     let saved = std::fs::read_to_string(dir.join("data-name-setup/settings.toml")).unwrap();
     assert!(saved.contains("device_name = \"Living room TV\""), "{saved}");
-    let next = render("name-setup-continue", "open:settings:setup ok ok ok ok");
+    let next = render("name-setup-continue", "open:settings:setup ok down ok ok");
     assert_eq!(
         std::fs::read(chosen).unwrap(),
         std::fs::read(next).unwrap(),
         "a name chosen: the Network step"
     );
+}
+
+#[test]
+fn setup_lists_the_languages_on_its_first_step() {
+    let dir = zoneinfo();
+    // English, Deutsch, Français: on English, in use; Deutsch chosen is
+    // saved with its keyboard layout, and setup goes on to Location.
+    render("language-de", "open:settings:setup down ok");
+    let s = std::fs::read_to_string(dir.join("data-language-de/settings.toml")).unwrap();
+    assert!(s.contains("language = \"de\""), "{s}");
+    assert!(s.contains("keyboard_layout = \"german\""), "{s}");
+}
+
+#[test]
+fn setup_infers_the_time_zone_and_keyboard_from_the_country() {
+    let dir = zoneinfo();
+    let saved = |name: &str| {
+        std::fs::read_to_string(dir.join(format!("data-{name}/settings.toml"))).unwrap()
+    };
+    // Location (after Language) starts on the countries where
+    // English is spoken most, no Continue: United States, then Britain.
+    // Britain has one time zone: it is used, and setup goes on to Name.
+    let gb = render("location-gb", "open:settings:setup ok down ok");
+    let s = saved("location-gb");
+    assert!(s.contains("country = \"GB\""), "{s}");
+    assert!(s.contains("time_zone = \"Europe/London\""), "{s}");
+    // The United States have two: their cities (Chicago, New York), then
+    // Name.
+    let us = render("location-us", "open:settings:setup ok ok down ok");
+    assert_eq!(
+        std::fs::read(gb).unwrap(),
+        std::fs::read(us).unwrap(),
+        "a country chosen, or its city: the Name step"
+    );
+    let s = saved("location-us");
+    assert!(s.contains("country = \"US\""), "{s}");
+    assert!(s.contains("time_zone = \"America/New_York\""), "{s}");
+    assert!(s.contains("keyboard_layout = \"us\""), "{s}");
+    // France, among all countries (Britain (UK), France...): the French
+    // keyboard layout, as keyboards sold there have.
+    render("location-fr", "open:settings:setup ok down down down ok");
+    let s = saved("location-fr");
+    assert!(s.contains("time_zone = \"Europe/Paris\""), "{s}");
+    assert!(s.contains("keyboard_layout = \"french\""), "{s}");
 }
 
 #[test]

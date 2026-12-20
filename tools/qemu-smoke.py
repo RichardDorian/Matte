@@ -383,23 +383,21 @@ try:
     at = mark()
     q.key("home")
     time.sleep(0.5)
-    # The language comes first: Continue (English).
+    # The languages, on English: OK chooses it.
     q.key("ret")
     time.sleep(0.4)
-    # Start, then Continue (eth0 is up); the time zone step starts on the
-    # regions: up to Continue, no zone chosen (Settings > System does it
-    # below). Every other step starts on Continue.
+    # Location: Britain (after the United States), one time zone, London
+    # (Settings > System changes it below). Name: the first name. Every
+    # other step starts on Continue; the welcome ends on OK too.
+    check(wait_for("setup: step Location", 3, at), "setup asks where the box is")
+    q.shot("02k-setup-location")
+    q.key("down", "ret")
+    time.sleep(0.4)
     q.key("ret")
     time.sleep(0.4)
-    # The keyboard layout comes first when QEMU's keyboard counts as one:
-    # Continue (US).
-    if wait_for("setup: step Keyboard", 1, at):
-        q.shot("02k-setup-keyboard")
-        q.key("ret")
-        time.sleep(0.4)
     check(wait_for("setup: step Network", 3, at), "setup asks for the network")
     # On Ethernet (eth0 is up, Wi-Fi not joined), setup switches Wi-Fi off
-    # already on the Welcome step (before `at` above); the switch, under
+    # as soon as netd says so, maybe before `at` above; the switch, under
     # Continue, turns it on again (the Wi-Fi checks below need it), then Continue.
     check(wait_for("setup: on Ethernet, Wi-Fi off", 5), "on Ethernet, setup switched Wi-Fi off")
     q.shot("02t-setup-network")
@@ -407,8 +405,6 @@ try:
     time.sleep(0.4)
     q.shot("02u-setup-wifi-on")
     q.key("up", "ret")
-    # Time zone: focus on the regions, up to Continue, none chosen.
-    q.key("up", "up", "ret")
     for _ in range(6):
         if "setup: done" in serial_text()[at:]:
             break
@@ -525,10 +521,11 @@ try:
     qemu.stdin.flush()
     check(wait_for(f"sys={today} rtc={today}", 5, at), "the system's clock and the hardware's are right")
 
-    # Time zone (after Version, Kernel and Uptime) > Europe > Amsterdam, the
+    # Time zone (after Name, Version, Kernel, Uptime, Language and
+    # Location) > Europe (in use: London, from setup) > Amsterdam, the
     # first: the shell's clock and every process started from now on.
     at = mark()
-    q.key("down", "down", "down", "ret", *["down"] * 8, "ret")  # UTC, seven regions, [Europe]
+    q.key(*["down"] * 6, "ret", "ret", *["up"] * 40)
     time.sleep(0.5)
     q.shot("07d-time-zone-europe")
     q.key("ret")

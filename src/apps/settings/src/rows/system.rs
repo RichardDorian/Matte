@@ -34,6 +34,15 @@ impl Settings {
         rows.info(tr!("Uptime"), format!("{}h {:02}m", up / 3600, (up / 60) % 60));
 
         self.language_rows(&mut rows);
+        let country = self.store.get().country.clone();
+        let r = rows.push(
+            RowId::System(SystemPage::Countries),
+            tr!("Location"),
+            country.as_deref().map(|c| self.country_name(c)).unwrap_or_default(),
+        );
+        if country.is_none() {
+            r.description = tr!("Your country: it sets the time zone.").into();
+        }
 
         let zone = self.store.get().time_zone.clone();
         let r = rows.push(
@@ -176,16 +185,22 @@ impl Settings {
     /// isn't one of them, and a row to type another.
     pub(crate) fn name_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
-        let used = self.store.get().device_name().to_string();
-        let typed = (!matte_settings::DEVICE_NAMES.contains(&used.as_str())).then_some(&used);
+        // In the language the text is in; none saved is the first of them.
+        let names = matte_settings::device_names();
+        let used = (self.store.get().device_name.clone()).unwrap_or_else(|| names[0].clone());
+        let typed = (!names.contains(&used)).then_some(&used);
         for (i, name) in typed
-            .map(String::as_str)
             .into_iter()
-            .chain(matte_settings::DEVICE_NAMES)
+            .chain(&names)
+            .map(String::as_str)
             .enumerate()
         {
             let r = rows.push(RowId::DeviceName(Some(name.into())), name, "");
             r.kind = kind::ACTION;
+            // Setup asks for one: nothing is in use yet.
+            if self.setup.is_some() {
+                continue;
+            }
             if name == used {
                 r.value = tr!("In use").into();
                 r.tone = tone::SUCCESS;
@@ -251,6 +266,110 @@ impl Settings {
             }
         }
         rows.finish()
+    }
+
+    /// Country `code`'s name, as the time zone data has it.
+    pub(crate) fn country_name(&self, code: &str) -> String {
+        let all = self.zones.get_or_init(zones::list);
+        all.iter()
+            .find(|z| z.code == code)
+            .map_or_else(|| code.to_string(), |z| z.country.clone())
+    }
+
+    /// System > Location, and setup's Location step: the countries where
+    /// the box's language is spoken most, then every one by name.
+    pub(crate) fn country_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+        let mut rows = Rows::default();
+        let all = self.zones.get_or_init(zones::list);
+        let countries = zones::countries(all);
+        let s = self.store.get();
+        let language = s.language.as_deref().unwrap_or(matte_i18n::SOURCE);
+        let suggested: Vec<_> = zones::countries_for_language(language)
+            .iter()
+            .filter_map(|c| countries.iter().find(|(code, _)| code == c))
+            .collect();
+        let mut push = |code: &str, name: &str, header: Option<String>| {
+            let r = rows.push(RowId::Country(code.into()), name, "");
+            r.kind = kind::ACTION;
+            if s.country.as_deref() == Some(code) {
+                r.value = tr!("In use").into();
+                r.tone = tone::SUCCESS;
+            }
+            if let Some(h) = header {
+                r.header = h.into();
+            }
+        };
+        for (i, (code, name)) in suggested.iter().enumerate() {
+            push(code, name, (i == 0).then(|| tr!("SUGGESTED")));
+        }
+        for (i, (code, name)) in countries.iter().enumerate() {
+            push(code, name, (i == 0).then(|| tr!("ALL COUNTRIES")));
+        }
+        rows.finish()
+    }
+
+    /// A country with several time zones: them, by city, with the part of
+    /// the country each is for.
+    pub(super) fn country_zone_rows(&self, code: &str) -> (Vec<SettingRow>, Vec<RowId>) {
+        let mut rows = Rows::default();
+        let all = self.zones.get_or_init(zones::list);
+        let used = self.store.get().time_zone.clone();
+        let mut list = zones::of_country(all, code);
+        list.sort_by_cached_key(|z| matte_i18n::sort_key(&z.city()));
+        for z in list {
+            let r = rows.push(RowId::Zone(Some(z.id.clone())), z.city(), "");
+            r.kind = kind::ACTION;
+            r.description = z.comment.as_str().into();
+            if used.as_ref() == Some(&z.id) {
+                r.value = tr!("In use").into();
+                r.tone = tone::SUCCESS;
+            }
+        }
+        rows.finish()
+    }
+
+    /// Country `code` chosen: saved, with its time zone when it has one
+    /// (else its zones open to choose the city) and, in setup, the
+    /// keyboard layout sold there.
+    pub(super) fn country_chosen(&mut self, code: String) -> std::io::Result<()> {
+        let all = self.zones.get_or_init(zones::list);
+        let zones: Vec<String> = zones::of_country(all, &code)
+            .iter()
+            .map(|z| z.id.clone())
+            .collect();
+        let s = self.store.get();
+        let language = matte_i18n::resolve(s.language.as_deref());
+        let layout = self
+            .setup
+            .and_then(|_| KeyboardLayout::for_place(&code, language));
+        // Its only zone; with several, the one in use if it is there.
+        let zone = match zones.as_slice() {
+            [one] => Some(one.clone()),
+            _ => s.time_zone.clone().filter(|z| zones.contains(z)),
+        };
+        let several = zones.len() > 1;
+        let country = code.clone();
+        let zone_now = zone.clone();
+        self.store.update(move |s| {
+            s.country = Some(country.clone());
+            if let Some(z) = &zone_now {
+                s.time_zone = Some(z.clone());
+            }
+            if let Some(l) = layout {
+                s.keyboard_layout = l;
+            }
+        })?;
+        if several {
+            // The city, on a page of its own (on the one in use, if any).
+            self.open_system_page(SystemPage::Country(code));
+            Ok(())
+        } else {
+            while self.nav.sub_depth() > 0 {
+                self.nav.close_sub_page();
+            }
+            self.setup_answered();
+            Ok(())
+        }
     }
 
     /// System > Advanced: what hardly anyone needs to change.
@@ -538,7 +657,11 @@ impl Settings {
             matte_i18n::endonym(language),
         );
         r.header = tr!("LANGUAGE").into();
-        let suggested = KeyboardLayout::for_language(language).filter(|l| *l != s.keyboard_layout);
+        let suggested = match &s.country {
+            Some(c) => KeyboardLayout::for_place(c, language),
+            None => KeyboardLayout::for_language(language),
+        }
+        .filter(|l| *l != s.keyboard_layout);
         if let Some(layout) = suggested {
             let r = rows.push(
                 RowId::KeyboardForLanguage(layout),

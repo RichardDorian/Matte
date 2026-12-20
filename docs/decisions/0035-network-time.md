@@ -40,7 +40,9 @@ chosen by its address in Advanced. Otherwise, the kill switch has to be
 turned off for a moment.
 
 **Time zone.** *Settings > System > Time zone*, by region, then city (each
-with its country). UTC until one is chosen: the network doesn't say where the
+with its country). Choosing the country (setup's Location step, or *System >
+Location*) sets it too: the country's zone, or, for a country with several,
+the city chosen on its own page (decision 0045). UTC until one is chosen: the network doesn't say where the
 box is, and asking a website where its address is would tell it about the
 box. The image has the IANA zones (Buildroot's tzdata), so summer time changes
 by itself; new rules come with a new image. The system's clock and the
