@@ -129,6 +129,13 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
             written_us = 0;
             replay.clear();
             held = false;
+            if sh.reopen_audio.swap(false, Ordering::AcqRel) && pcm.is_some() {
+                log::info!("sound: reopening Bluetooth after an audio track switch");
+                pcm = None;
+                // The next turn opens the new stream before taking any
+                // of the new track's samples.
+                continue;
+            }
         }
         let playing = sh.playing.load(Ordering::Relaxed);
         if !playing {
