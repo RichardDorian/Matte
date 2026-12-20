@@ -52,6 +52,8 @@ export component AppWindow inherits Window {
     callback key-up(string) -> bool;
 
     in property <int> screen; // 0 splash, 1 home (its tabs), 3 app, 4 player, 5 keyboard
+    // The splash stays over setup until Settings has drawn (setup.rs).
+    in property <bool> splash-hold;
     in property <int> tab; // on Home: 0 Home, 1 Live, 2 Apps
     // Home has the Live tab: some provider published channels.
     in property <bool> live-tab: true;
@@ -633,7 +635,7 @@ export component AppWindow inherits Window {
 
         // Boot splash: the first frame the UI ever draws (splash.slint).
         Splash {
-            shown: root.screen == 0;
+            shown: root.screen == 0 || root.splash-hold;
         }
 
         if root.ui-fps >= 0: Rectangle {

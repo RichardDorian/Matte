@@ -585,7 +585,8 @@ impl Shell {
             return;
         };
         let image = slint::Image::from_rgba8_premultiplied(frame);
-        if r.frame.is_none() {
+        let first = r.frame.is_none();
+        if first {
             log::info!("apps: {} drew its first frame", r.id);
         }
         r.frame = Some(image.clone());
@@ -594,6 +595,9 @@ impl Shell {
                 ui.set_app_frame(image);
                 ui.set_app_has_frame(true);
             }
+        }
+        if first {
+            self.setup_drew(Some(generation));
         }
     }
 
@@ -627,7 +631,8 @@ impl Shell {
                 return;
             }
         };
-        if r.frame.is_none() {
+        let first = r.frame.is_none();
+        if first {
             log::info!("apps: {} drew its first frame (on the GPU)", r.id);
         }
         r.frame = Some(image.clone());
@@ -643,6 +648,9 @@ impl Shell {
                 r.send(&AppEvent::Release { buffer: b });
             }
             r.send(&AppEvent::FrameDone);
+        }
+        if first {
+            self.setup_drew(Some(generation));
         }
     }
 

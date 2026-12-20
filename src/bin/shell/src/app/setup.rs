@@ -6,6 +6,10 @@ use super::*;
 /// What opens setup: the Settings app's setup steps.
 const SETUP_URI: &str = "settings:setup";
 
+/// The longest the splash waits for setup's first frame: a slow or stuck
+/// Settings still gets the screen.
+const SPLASH_HOLD: std::time::Duration = std::time::Duration::from_secs(8);
+
 /// Setup that stops this many times without being done gives way to Home:
 /// a broken Settings must not lock the viewer out of the box.
 const SETUP_TRIES: u32 = 3;
@@ -20,6 +24,10 @@ pub(super) struct SetupGate {
     pub app: Option<u64>,
     /// How many times setup was started since the shell started.
     pub tries: u32,
+    /// The splash stays over setup until Settings draws its first frame:
+    /// a new box goes from the splash straight to setup's first question.
+    /// Keys wait meanwhile.
+    pub splash_hold: bool,
 }
 
 impl Default for SetupGate {
@@ -28,11 +36,40 @@ impl Default for SetupGate {
             on: true,
             app: None,
             tries: 0,
+            splash_hold: false,
         }
     }
 }
 
 impl Shell {
+    /// The splash is over: setup, under the splash until it has drawn,
+    /// if the box needs it.
+    pub(super) fn setup_after_splash(&mut self) {
+        let wanted = !self.store.get().setup_done() && self.setup.on;
+        self.setup_check();
+        if wanted && self.setup.app.is_some() {
+            log::info!("setup: the splash stays until setup draws");
+            self.setup.splash_hold = true;
+            slint::Timer::single_shot(SPLASH_HOLD, || {
+                crate::with_shell(|s| {
+                    if s.setup.splash_hold {
+                        log::warn!("setup: no frame yet; the splash goes");
+                        s.setup_drew(None);
+                    }
+                });
+            });
+        }
+    }
+
+    /// A frame from the app `generation` (None: the wait is over): the
+    /// splash goes once it is setup's.
+    pub(super) fn setup_drew(&mut self, generation: Option<u64>) {
+        if self.setup.splash_hold && (generation.is_none() || generation == self.setup.app) {
+            self.setup.splash_hold = false;
+            self.sync();
+        }
+    }
+
     /// Whether this shell shows setup to a box never set up (headless
     /// renders don't).
     pub fn set_setup_gate(&mut self, on: bool) {

@@ -72,8 +72,11 @@ paired from Settings > Remotes & devices, never by a scan started without
 asking, which would pair whatever is in range.
 
 **When it shows.** `setup_version` in settings.toml: below
-`SETUP_VERSION` (1), the shell opens setup when the splash ends, and Home,
-Menu and a held Home do nothing until Settings saves it. A step added later
+`SETUP_VERSION` (1), the shell opens setup when the splash ends, under
+the splash: it stays, its line still sweeping, until Settings has drawn
+its first frame (8 s at most), so the box goes from the splash straight to
+the first question, never through Settings opening; keys wait meanwhile.
+Home, Menu and a held Home do nothing until Settings saves it. A step added later
 for boxes already set up raises `SETUP_VERSION`. A box with no settings file
 has 0; a file written before the key existed is a box in use and reads as 1,
 so an update doesn't show setup to someone using the box. The shell starts

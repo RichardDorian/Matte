@@ -610,7 +610,7 @@ impl Shell {
         // (decision 0054).
         let _ = std::fs::write(matte_ipc::run_dir().join("home-shown"), b"");
         self.nav.splash_done();
-        self.setup_check();
+        self.setup_after_splash();
         self.sync();
     }
 
@@ -677,6 +677,10 @@ impl Shell {
     }
 
     pub fn action(&mut self, action: Action) {
+        // The splash still covers setup: nothing to act on yet.
+        if self.setup.splash_hold {
+            return;
+        }
         // Development builds log what the user does, to follow a session on
         // real hardware afterwards. Never on the keyboard screen: the keys
         // pressed there spell what is typed (a Wi-Fi password).
@@ -1552,6 +1556,7 @@ impl Shell {
         let n = &self.nav;
         ui.set_reduce_motion(self.store.get().reduce_motion);
         ui.set_screen(n.screen.index());
+        ui.set_splash_hold(self.setup.splash_hold);
         ui.set_quick_open(n.quick_open);
         ui.set_dialog_open(n.dialog.is_some());
         ui.set_dialog_focus(n.dialog.map(|d| d.focus as i32).unwrap_or(0));
