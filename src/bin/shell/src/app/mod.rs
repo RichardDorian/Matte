@@ -504,6 +504,7 @@ impl Shell {
             keyboard: self.keyboard.rows(),
             keyboard_symbols: self.keyboard.symbols,
             live: self.live_counts(),
+            live_tab: self.live_has_channels(),
             live_shift: self
                 .live_span()
                 .map(|(at, len)| at < len || self.player.state != Some(PlaybackState::Playing)),

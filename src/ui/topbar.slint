@@ -12,6 +12,8 @@ export component TopBar {
     in property <int> top-focus;
     in property <[string]> tabs: [@tr("Home"), @tr("Live"), @tr("Apps")];
     in property <int> tab;
+    // The Live tab (1) is there: some provider published channels.
+    in property <bool> live: true;
     in property <string> clock;
     in property <string> unread; // unread notifications, "" when none
     // Where the quick settings button starts, for the toast beside it.
@@ -101,11 +103,18 @@ export component TopBar {
         }
 
         // The tabs: the one shown is bright; focused, it is white.
+        // Each tab but the first keeps 8px on its left, so a tab left out
+        // (Live, without channels) leaves no gap.
         HorizontalLayout {
-            spacing: 8px;
-            for t[i] in root.tabs: tb := Rectangle {
+            for t[i] in root.tabs: Rectangle {
+            property <bool> hidden: i == 1 && !root.live;
+            visible: !self.hidden;
+            width: self.hidden ? 0px : tb.width + (i > 0 ? 8px : 0px);
+            tb := Rectangle {
                 property <bool> f: root.f-top && root.top-focus == 3 && root.tab == i;
                 property <bool> shown: root.tab == i;
+                x: i > 0 ? 8px : 0px;
+                height: parent.height;
                 width: label.preferred-width + 48px;
                 border-radius: 32px;
                 background: self.f ? Theme.focus : transparent;
@@ -127,6 +136,7 @@ export component TopBar {
                     border-radius: 1.5px;
                     background: Theme.text;
                 }
+            }
             }
         }
         }

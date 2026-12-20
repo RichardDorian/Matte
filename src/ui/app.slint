@@ -53,6 +53,8 @@ export component AppWindow inherits Window {
 
     in property <int> screen; // 0 splash, 1 home (its tabs), 3 app, 4 player, 5 keyboard
     in property <int> tab; // on Home: 0 Home, 1 Live, 2 Apps
+    // Home has the Live tab: some provider published channels.
+    in property <bool> live-tab: true;
     property <bool> home-on: root.screen == 1 && !root.overlay;
     in property <bool> quick-open;
     in property <bool> dialog-open;
@@ -325,6 +327,7 @@ export component AppWindow inherits Window {
                 focused: root.home-on && root.home-zone == 0;
                 top-focus: root.home-top;
                 tab: root.tab;
+                live: root.live-tab;
                 clock: root.clock;
                 unread: root.unread-notifications;
                 music: root.quick-music;

@@ -23,6 +23,7 @@ fn counts() -> Counts {
         player_controls: false,
         keyboard: keyboard::rows(keyboard::Page::Letters, false),
         keyboard_symbols: false,
+        live_tab: true,
         live: None,
         live_shift: None,
     }
@@ -236,6 +237,20 @@ fn the_top_bar_goes_through_the_tabs_then_quick_settings() {
     // Back on the tabs: Home's tab, on its apps.
     n.handle(Action::Back, &c);
     assert_eq!((n.tab, n.home_zone, n.home_app), (Tab::Home, HomeZone::Apps, 0));
+}
+
+#[test]
+fn without_channels_there_is_no_live_tab() {
+    let c = Counts {
+        live_tab: false,
+        ..counts()
+    };
+    let mut n = booted();
+    n.handle(Action::Up, &c);
+    n.handle(Action::Right, &c);
+    assert_eq!((n.home_top, n.tab), (TOP_TAB, Tab::Apps), "Home, then Apps");
+    n.handle(Action::Left, &c);
+    assert_eq!((n.home_top, n.tab), (TOP_TAB, Tab::Home));
 }
 
 #[test]

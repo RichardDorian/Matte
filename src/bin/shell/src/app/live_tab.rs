@@ -277,6 +277,14 @@ impl Shell {
             .collect()
     }
 
+    /// Whether any provider has published a channel: without one, Home
+    /// has no Live tab.
+    pub(super) fn live_has_channels(&self) -> bool {
+        self.live_providers()
+            .iter()
+            .any(|(id, _)| self.live_channels_of(id) > 0)
+    }
+
     /// Read what the providers published again.
     fn live_tab_reload(&mut self) {
         let now = time::now();
@@ -358,6 +366,15 @@ impl Shell {
     /// are old publish again), what is kept changed, the preview follows
     /// focus once it rests.
     pub(super) fn live_tab_follow(&mut self) {
+        // No channels (none yet, or the last provider gone): no Live tab,
+        // Home's instead.
+        if self.nav.tab == Tab::Live && !self.live_has_channels() {
+            self.nav.tab = Tab::Home;
+            if self.nav.home_zone != HomeZone::Top {
+                self.nav.home_zone = HomeZone::Apps;
+                self.nav.home_app = 0;
+            }
+        }
         let shown = self.live_tab_shown();
         if shown && !self.live.tab.shown {
             self.live.tab.shown = true;
@@ -583,6 +600,7 @@ impl Shell {
     /// Push the tab to the window.
     pub(super) fn sync_live_tab(&mut self, ui: &AppWindow) {
         ui.set_tab(self.nav.tab.index());
+        ui.set_live_tab(self.live_has_channels());
         if !self.live.tab.shown {
             return;
         }

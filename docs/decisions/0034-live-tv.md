@@ -257,7 +257,9 @@ right, beside what is on it, as on Google TV.
 ## The Live tab
 
 Home's top bar has three tabs right of the logo: Home, Live and Apps.
-Focusing one shows it; Down goes into it, and Up from its top (or Back)
+Live is there only once a provider has published channels: a box without
+any shows Home and Apps, and a Live tab on screen when the last channels
+go gives way to Home. Focusing one shows it; Down goes into it, and Up from its top (or Back)
 comes back to the tabs. Under the bar, as Google TV's Live tab:
 
 - **The top** describes what is focused: the channel (logo, number, name,

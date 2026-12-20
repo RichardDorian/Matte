@@ -14,12 +14,18 @@ enum TopItem {
 }
 
 impl Nav {
-    fn top_items(music: bool) -> Vec<TopItem> {
+    fn top_items(music: bool, live: bool) -> Vec<TopItem> {
         let mut items = Vec::new();
         if music {
             items.push(TopItem::Music);
         }
-        items.extend(Tab::ALL.map(TopItem::Tab));
+        // No channels: no Live tab.
+        items.extend(
+            Tab::ALL
+                .into_iter()
+                .filter(|t| live || *t != Tab::Live)
+                .map(TopItem::Tab),
+        );
         items.extend([TopItem::Quick, TopItem::Settings]);
         items
     }
@@ -34,8 +40,8 @@ impl Nav {
     }
 
     /// Left or Right in the top bar: a tab focused is the tab shown.
-    fn top_step(&mut self, d: i32, music: bool) -> Vec<Effect> {
-        let items = Self::top_items(music);
+    fn top_step(&mut self, d: i32, music: bool, live: bool) -> Vec<Effect> {
+        let items = Self::top_items(music, live);
         let Some(at) = items.iter().position(|i| *i == self.top_item()) else {
             return vec![];
         };
@@ -78,8 +84,8 @@ impl Nav {
 
     fn handle_top(&mut self, action: Action, c: &Counts) -> Vec<Effect> {
         match action {
-            Action::Left => self.top_step(-1, c.music),
-            Action::Right => self.top_step(1, c.music),
+            Action::Left => self.top_step(-1, c.music, c.live_tab),
+            Action::Right => self.top_step(1, c.music, c.live_tab),
             Action::Down => self.enter_tab(c),
             Action::Ok => match self.home_top {
                 TOP_SETTINGS => vec![Effect::OpenUri("settings:")],

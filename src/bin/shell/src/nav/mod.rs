@@ -254,6 +254,8 @@ pub struct Counts {
     pub keyboard: Vec<Vec<keyboard::Cap>>,
     /// It shows the symbols: Back goes to the letters first.
     pub keyboard_symbols: bool,
+    /// Home has its Live tab: some provider published channels.
+    pub live_tab: bool,
     /// Live TV plays (decision 0034): the channels zapped through, and the
     /// one on.
     pub live: Option<(usize, usize)>,
