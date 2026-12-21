@@ -4879,18 +4879,6 @@ msgid "OK  Add to favourites"
 msgstr "OK  Zu Favoriten hinzufügen"
 
 #: src/bin/shell/src/app/live_view.rs
-msgid "The channel's app gave no stream"
-msgstr "Die App des Senders hat keinen Stream geliefert"
-
-#: src/bin/shell/src/app/live_view.rs
-msgid "The channel's app didn't answer"
-msgstr "Die App des Senders hat nicht geantwortet"
-
-#: src/bin/shell/src/app/live_view.rs
-msgid "The channel's app stopped"
-msgstr "Die App des Senders wurde beendet"
-
-#: src/bin/shell/src/app/live_view.rs
 msgid "This channel isn't available any more"
 msgstr "Dieser Sender ist nicht mehr verfügbar"
 
@@ -4901,19 +4889,6 @@ msgstr "Die App des Senders kann nicht gestartet werden"
 #: src/bin/shell/src/app/live_view.rs
 msgid "Couldn't play this channel."
 msgstr "Dieser Sender konnte nicht abgespielt werden."
-
-#: src/bin/shell/src/app/live_view.rs
-#: src/ui/topbar.slint
-msgid "Live"
-msgstr "Live"
-
-#: src/bin/shell/src/app/live_view.rs
-msgid "Next  {}  {}"
-msgstr "Danach  {}  {}"
-
-#: src/bin/shell/src/app/live_view.rs
-msgid "Tuning…"
-msgstr "Einstellen…"
 
 #: src/bin/shell/src/app/music.rs
 msgid "Nothing to play"
@@ -5120,6 +5095,31 @@ msgstr "Als Nächstes"
 #: src/bin/shell/src/app/apps_view/home.rs
 msgid "Trending"
 msgstr "Im Trend"
+
+#: src/bin/shell/src/app/live_view/providers.rs
+msgid "The channel's app gave no stream"
+msgstr "Die App des Senders hat keinen Stream geliefert"
+
+#: src/bin/shell/src/app/live_view/providers.rs
+msgid "The channel's app didn't answer"
+msgstr "Die App des Senders hat nicht geantwortet"
+
+#: src/bin/shell/src/app/live_view/providers.rs
+msgid "The channel's app stopped"
+msgstr "Die App des Senders wurde beendet"
+
+#: src/bin/shell/src/app/live_view/sync.rs
+#: src/ui/topbar.slint
+msgid "Live"
+msgstr "Live"
+
+#: src/bin/shell/src/app/live_view/sync.rs
+msgid "Next  {}  {}"
+msgstr "Danach  {}  {}"
+
+#: src/bin/shell/src/app/live_view/sync.rs
+msgid "Tuning…"
+msgstr "Einstellen…"
 
 #: src/bin/shell/src/app/music/tags.rs
 #: src/lib/playback/src/engine/describe.rs
