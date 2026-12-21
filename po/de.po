@@ -15,6 +15,7 @@ msgstr "Titel {}"
 
 #: src/apps/discs/src/cd.rs
 #: src/apps/discs/src/main.rs
+#: src/apps/discs/src/volumes.rs
 #: src/bin/devd/src/storage.rs
 msgid "Audio CD"
 msgstr "Audio-CD"
@@ -40,101 +41,101 @@ msgstr "Disc"
 msgid "Drive"
 msgstr "Laufwerk"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/play.rs
 msgid "This disc is copy-protected: Matte can't play it"
 msgstr "Diese Disc ist kopiergeschützt: Matte kann sie nicht abspielen"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/play.rs
 msgid "{} · Title {}"
 msgstr "{} · Titel {}"
 
-#: src/apps/discs/src/main.rs
-msgid "Copper Coast"
-msgstr "Copper Coast"
-
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Resume"
 msgstr "Fortsetzen"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "from {}"
 msgstr "ab {}"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Play from the beginning"
 msgstr "Von vorne abspielen"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Play"
 msgstr "Abspielen"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "OTHER TITLES"
 msgstr "WEITERE TITEL"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Title {}"
 msgstr "Titel {}"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "TRACKS"
 msgstr "TITEL"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Eject"
 msgstr "Auswerfen"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "No disc"
 msgstr "Keine Disc"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Insert a CD, a DVD or a Blu-ray, or plug in a copy."
 msgstr "Legen Sie eine CD, DVD oder Blu-ray ein, oder schließen Sie eine Kopie an."
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Reading the disc…"
 msgstr "Disc wird gelesen…"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "No film on this disc: its files are in Files."
 msgstr "Kein Film auf dieser Disc: Ihre Dateien sind in Dateien."
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "{n} track"
 msgid_plural "{n} tracks"
 msgstr[0] "{n} Titel"
 msgstr[1] "{n} Titel"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Looking it up online…"
 msgstr "Online-Suche…"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "Names can be looked up online: Settings › Sound"
 msgstr "Namen können online gesucht werden: Einstellungen › Ton"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "This disc can't be read"
 msgstr "Diese Disc kann nicht gelesen werden"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "{} · Copy-protected: Matte can't play protected discs yet."
 msgstr "{} · Kopiergeschützt: Matte spielt geschützte Discs noch nicht ab."
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
 msgstr[0] "{n} Kapitel"
 msgstr[1] "{n} Kapitel"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/view.rs
 msgid "{} · No titles to play"
 msgstr "{} · Keine Titel zum Abspielen"
 
-#: src/apps/discs/src/main.rs
+#: src/apps/discs/src/volumes.rs
 msgid "The disc can't be ejected now"
 msgstr "Die Disc kann gerade nicht ausgeworfen werden"
+
+#: src/apps/discs/src/volumes.rs
+msgid "Copper Coast"
+msgstr "Copper Coast"
 
 #: src/apps/discs/ui/screen.slint
 #: src/apps/files/ui/screen.slint
