@@ -40,42 +40,93 @@ pub(super) fn take_back(
 }
 
 pub(super) fn audio_loop(sh: Arc<Shared>) {
-    let mut pcm: Option<(Sink, AudioFormat, Pcm)> = None;
+    SoundThread::new(sh).run();
+}
+
+/// The sound thread's state: the device open, and what was written to it.
+struct SoundThread {
+    sh: Arc<Shared>,
+    pcm: Option<(Sink, AudioFormat, Pcm)>,
     // The output and format that couldn't be opened, and when to try
     // again: an HDMI device is busy or gone for a moment while the display
     // changes mode, then plays again (issue #96).
-    let mut failed: Option<((Sink, AudioFormat), Instant)> = None;
-    let mut gen = sh.generation.load(Ordering::Relaxed);
-    let mut was_playing = false;
+    failed: Option<((Sink, AudioFormat), Instant)>,
+    gen: u64,
+    was_playing: bool,
     // The gain the last chunk ended at: a change ramps over the next one.
-    let mut gain = sh.gain();
+    gain: f32,
     // Sound written to the device lately (oldest first) and how long it
     // plays: a pause takes back what the device hadn't played yet...
-    let mut written: VecDeque<Chunk> = VecDeque::new();
-    let mut written_us = 0i64;
+    written: VecDeque<Chunk>,
+    written_us: i64,
     // ...which is written first on resume (already at its volume).
-    let mut replay: VecDeque<Chunk> = VecDeque::new();
+    replay: VecDeque<Chunk>,
     // The sound queued starts later than the picture: it waits its time.
-    let mut held = false;
-    loop {
-        sh.pcm_open.store(pcm.is_some(), Ordering::Relaxed);
-        if sh.stop.load(Ordering::Relaxed) {
-            return;
+    held: bool,
+}
+
+impl SoundThread {
+    fn new(sh: Arc<Shared>) -> Self {
+        let gen = sh.generation.load(Ordering::Relaxed);
+        let gain = sh.gain();
+        Self {
+            sh,
+            pcm: None,
+            failed: None,
+            gen,
+            was_playing: false,
+            gain,
+            written: VecDeque::new(),
+            written_us: 0,
+            replay: VecDeque::new(),
+            held: false,
         }
-        // Follow the active output (headphones plugged in, ...) and the
-        // format (passthrough or not, chosen again when either changes).
-        let f = sh.fmt();
+    }
+
+    /// Each time round: the output followed, then a chunk written (or a
+    /// wait). Until stopped.
+    fn run(mut self) {
+        loop {
+            self.sh.pcm_open.store(self.pcm.is_some(), Ordering::Relaxed);
+            if self.sh.stop.load(Ordering::Relaxed) {
+                return;
+            }
+            // Follow the active output (headphones plugged in, ...) and the
+            // format (passthrough or not, chosen again when either changes).
+            let f = self.sh.fmt();
+            self.follow_output(f);
+            let g = self.sh.generation.load(Ordering::Acquire);
+            if g != self.gen {
+                self.new_generation(g);
+            }
+            let playing = self.sh.playing.load(Ordering::Relaxed);
+            if !playing {
+                self.paused();
+                continue;
+            }
+            self.was_playing = true;
+            let Some((chunk, replayed)) = self.next_chunk(&f) else {
+                continue;
+            };
+            self.write(&f, chunk, replayed);
+        }
+    }
+
+    /// The device for the output and format `f` wanted, opened again when
+    /// either changed (or a failed open is due another try).
+    fn follow_output(&mut self, f: AudioFormat) {
+        let sh = &self.sh;
         let want = sh.sink.lock().unwrap().clone().map(|s| (s, f));
-        let retry = match &failed {
+        let retry = match &self.failed {
             Some((f, at)) => want.as_ref() != Some(f) || Instant::now() >= *at,
             None => true,
         };
-        if pcm.as_ref().map(|p| (&p.0, &p.1)) != want.as_ref().map(|w| (&w.0, &w.1)) && retry {
-            pcm = None;
+        if self.pcm.as_ref().map(|p| (&p.0, &p.1)) != want.as_ref().map(|w| (&w.0, &w.1)) && retry {
+            self.pcm = None;
             sh.audio_clock.store(false, Ordering::Relaxed);
-            written.clear();
-            written_us = 0;
-            replay.clear();
+            self.written.clear();
+            self.written_us = 0;
+            self.replay.clear();
             if let Some((s, f)) = &want {
                 match open_pcm(s, f) {
                     Ok((p, dev)) => {
@@ -86,12 +137,13 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
                             f.label(),
                             s.delay_ms
                         );
-                        pcm = Some((s.clone(), *f, p));
-                        failed = None;
+                        self.pcm = Some((s.clone(), *f, p));
+                        self.failed = None;
                     }
                     Err(e) => {
                         // Said once per output, then tried again quietly.
-                        let again = failed
+                        let again = self
+                            .failed
                             .as_ref()
                             .is_some_and(|(w, _)| Some(w) == want.as_ref());
                         if !again {
@@ -100,47 +152,53 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
                                 message: matte_i18n::tr!("No sound: {}", e),
                             });
                         }
-                        failed = want.clone().map(|w| (w, Instant::now() + REOPEN_AFTER));
+                        self.failed = want.clone().map(|w| (w, Instant::now() + REOPEN_AFTER));
                     }
                 }
             }
-            if pcm.is_none() {
+            if self.pcm.is_none() {
                 // The system clock takes over from where sound was.
                 sh.run_system_clock(None);
             }
         }
-        let g = sh.generation.load(Ordering::Acquire);
-        if g != gen {
-            gen = g;
-            if let Some((_, _, p)) = &mut pcm {
+    }
+
+    /// A seek made generation `g`: nothing written before it plays.
+    fn new_generation(&mut self, g: u64) {
+        self.gen = g;
+        if let Some((_, _, p)) = &mut self.pcm {
+            p.drop_buffered();
+        }
+        self.written.clear();
+        self.written_us = 0;
+        self.replay.clear();
+        self.held = false;
+    }
+
+    /// Paused: silence at once, then wait. What the device hadn't
+    /// played yet comes back first on resume.
+    fn paused(&mut self) {
+        if self.was_playing {
+            if let Some((_, pf, p)) = &mut self.pcm {
+                let mut back = take_back(&mut self.written, p.delay_us(), pf);
+                back.append(&mut self.replay);
+                self.replay = back;
                 p.drop_buffered();
             }
-            written.clear();
-            written_us = 0;
-            replay.clear();
-            held = false;
+            self.written.clear();
+            self.written_us = 0;
         }
-        let playing = sh.playing.load(Ordering::Relaxed);
-        if !playing {
-            // Paused: silence at once, then wait. What the device hadn't
-            // played yet comes back first on resume.
-            if was_playing {
-                if let Some((_, pf, p)) = &mut pcm {
-                    let mut back = take_back(&mut written, p.delay_us(), pf);
-                    back.append(&mut replay);
-                    replay = back;
-                    p.drop_buffered();
-                }
-                written.clear();
-                written_us = 0;
-            }
-            was_playing = false;
-            let q = sh.audio.lock().unwrap();
-            let _ = sh.audio_cv.wait_timeout(q, Duration::from_millis(20));
-            continue;
-        }
-        was_playing = true;
-        let (chunk, replayed) = match replay.pop_front() {
+        self.was_playing = false;
+        let q = self.sh.audio.lock().unwrap();
+        let _ = self.sh.audio_cv.wait_timeout(q, Duration::from_millis(20));
+    }
+
+    /// The chunk to write next, and whether it is one taken back at a
+    /// pause; None when there is none to write yet (it waited a little).
+    fn next_chunk(&mut self, f: &AudioFormat) -> Option<(Chunk, bool)> {
+        let sh = &self.sh;
+        let gen = self.gen;
+        let (chunk, replayed) = match self.replay.pop_front() {
             Some(c) => (Some(c), true),
             None => {
                 let mut q = sh.audio.lock().unwrap();
@@ -150,19 +208,19 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
                 let first = q
                     .chunks
                     .front()
-                    .filter(|c| c.0 == gen && written.is_empty() && sh.has_video)
+                    .filter(|c| c.0 == gen && self.written.is_empty() && sh.has_video)
                     .map(|c| c.1);
-                if let (Some(pts), Some((sink, _, _))) = (first, &pcm) {
+                if let (Some(pts), Some((sink, _, _))) = (first, &self.pcm) {
                     let due = pts + sink.delay_ms as i64 * 1000;
-                    let ahead = if held { due } else { due.min(pts) } - sh.now_us();
+                    let ahead = if self.held { due } else { due.min(pts) } - sh.now_us();
                     if ahead > 0 {
-                        held = true;
+                        self.held = true;
                         drop(q);
                         sh.play_without_sound(gen);
                         std::thread::sleep(Duration::from_micros(ahead.min(20_000) as u64));
-                        continue;
+                        return None;
                     }
-                    held = false;
+                    self.held = false;
                 }
                 let c = match q.chunks.pop_front() {
                     Some(c) => {
@@ -173,11 +231,11 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
                         if sh.eof.load(Ordering::Relaxed) && !sh.audio_done.load(Ordering::Relaxed)
                         {
                             drop(q);
-                            if let Some((_, _, p)) = &mut pcm {
+                            if let Some((_, _, p)) = &mut self.pcm {
                                 p.drain();
                             }
                             sh.audio_done.store(true, Ordering::Relaxed);
-                            continue;
+                            return None;
                         }
                         let _ = sh.audio_cv.wait_timeout(q, Duration::from_millis(20));
                         // Decoded to the end, all sound written: what
@@ -191,26 +249,32 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
                 (c, false)
             }
         };
-        let Some((cgen, pts, mut samples)) = chunk else {
-            continue;
-        };
+        chunk.map(|c| (c, replayed))
+    }
+
+    /// `chunk` to the device (scaled to the volume, unless it was taken
+    /// back at a pause), and the clock set by what is heard.
+    fn write(&mut self, f: &AudioFormat, chunk: Chunk, replayed: bool) {
+        let sh = &self.sh;
+        let gen = self.gen;
+        let (cgen, pts, mut samples) = chunk;
         if cgen != gen {
-            continue;
+            return;
         }
-        let Some((sink, _, p)) = &mut pcm else {
-            continue; // no device: the system clock runs, samples are dropped
+        let Some((sink, _, p)) = &mut self.pcm else {
+            return; // no device: the system clock runs, samples are dropped
         };
         if f.passthrough.is_none() && !replayed {
             let to = sh.gain();
-            scale(&mut samples, f.bits, f.channels as usize, gain, to);
-            gain = to;
+            scale(&mut samples, f.bits, f.channels as usize, self.gain, to);
+            self.gain = to;
         }
         if let Err(e) = p.write(&samples) {
             // Opened again on the next turn (the display changing mode
             // takes an HDMI device away for a moment).
             log::warn!("sound: {e}; opening the output again");
-            pcm = None;
-            continue;
+            self.pcm = None;
+            return;
         }
         let dur = f.us(samples.len());
         let end = pts + dur;
@@ -224,11 +288,13 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
             mono_ns: mono_ns(),
             rate: 1,
         });
-        written.push_back((cgen, pts, samples));
-        written_us += dur;
-        while written.len() > 1 && written_us - f.us(written[0].2.len()) >= WRITTEN_KEEP_US {
-            let (_, _, old) = written.pop_front().unwrap();
-            written_us -= f.us(old.len());
+        self.written.push_back((cgen, pts, samples));
+        self.written_us += dur;
+        while self.written.len() > 1
+            && self.written_us - f.us(self.written[0].2.len()) >= WRITTEN_KEEP_US
+        {
+            let (_, _, old) = self.written.pop_front().unwrap();
+            self.written_us -= f.us(old.len());
         }
     }
 }
