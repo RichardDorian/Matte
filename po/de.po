@@ -539,8 +539,8 @@ msgstr "Berechtigungen"
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
-#: src/bin/shell/src/app/mod.rs
 #: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/window.rs
 #: src/lib/playback/src/display.rs
 msgid "None"
 msgstr "Keine"
@@ -967,7 +967,7 @@ msgstr "Audio"
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/display.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/window.rs
 msgid "Service not running"
 msgstr "Dienst läuft nicht"
 
@@ -993,7 +993,7 @@ msgstr "In Gebrauch"
 #: src/apps/settings/src/rows/system.rs
 #: src/apps/settings/src/vpn/rows.rs
 #: src/apps/settings/src/vpn/stats.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/window.rs
 msgid "Connected"
 msgstr "Verbunden"
 
@@ -1003,7 +1003,7 @@ msgstr "Verbunden"
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/vpn/rows.rs
 #: src/apps/settings/src/vpn/stats.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/window.rs
 msgid "Not connected"
 msgstr "Nicht verbunden"
 
@@ -1118,12 +1118,12 @@ msgid "restart that service"
 msgstr "diesen Dienst neu starten"
 
 #: src/apps/settings/src/main.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/power.rs
 msgid "do that"
 msgstr "das tun"
 
 #: src/apps/settings/src/main.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/power.rs
 msgid "The box couldn't {}. Try again."
 msgstr "Die Box konnte nicht {}. Versuchen Sie es erneut."
 
@@ -1294,9 +1294,9 @@ msgstr "An"
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/vpn/rows.rs
-#: src/bin/shell/src/app/mod.rs
 #: src/bin/shell/src/app/sleep_timer.rs
 #: src/bin/shell/src/app/tracks.rs
+#: src/bin/shell/src/app/window.rs
 #: src/lib/settings/src/choices.rs
 msgid "Off"
 msgstr "Aus"
@@ -1310,7 +1310,7 @@ msgstr "Sprache"
 
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/network.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/window.rs
 msgid "Network"
 msgstr "Netzwerk"
 
@@ -1924,7 +1924,7 @@ msgstr "Nicht verbunden. Schließen Sie es an, um es auszuwählen."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/sound.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/window.rs
 msgid "Audio output"
 msgstr "Audioausgang"
 
@@ -3228,13 +3228,13 @@ msgid "POWER"
 msgstr "EIN/AUS"
 
 #: src/apps/settings/src/rows/system.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/actions.rs
 #: src/ui/quick.slint
 msgid "Restart"
 msgstr "Neu starten"
 
 #: src/apps/settings/src/rows/system.rs
-#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/actions.rs
 #: src/lib/settings/src/choices.rs
 #: src/ui/quick.slint
 msgid "Power off"
@@ -3708,9 +3708,9 @@ msgstr "{} entfernen?"
 
 #: src/apps/settings/src/vpn/rows.rs
 #: src/apps/store/ui/screen.slint
+#: src/bin/shell/src/app/actions.rs
 #: src/bin/shell/src/app/home_apps.rs
 #: src/bin/shell/src/app/installs.rs
-#: src/bin/shell/src/app/mod.rs
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -4441,6 +4441,53 @@ msgstr "Der Name des VPN-Servers wurde nicht gefunden"
 msgid "The VPN server has no IPv4 address"
 msgstr "Der VPN-Server hat keine IPv4-Adresse"
 
+#: src/bin/shell/src/app/actions.rs
+msgid "Refresh rate not kept"
+msgstr "Bildwiederholrate nicht übernommen"
+
+#: src/bin/shell/src/app/actions.rs
+msgid "Power"
+msgstr "Ein/Aus"
+
+#: src/bin/shell/src/app/actions.rs
+#: src/lib/settings/src/choices.rs
+#: src/ui/quick.slint
+msgid "Sleep"
+msgstr "Ruhezustand"
+
+#: src/bin/shell/src/app/actions.rs
+msgid "Keep {}?"
+msgstr "{} behalten?"
+
+#: src/bin/shell/src/app/actions.rs
+msgid "Going back to {} in {} s."
+msgstr "Zurück zu {} in {} s."
+
+#: src/bin/shell/src/app/actions.rs
+msgid "Keep"
+msgstr "Behalten"
+
+#: src/bin/shell/src/app/actions.rs
+msgid "Go back"
+msgstr "Zurück"
+
+#: src/bin/shell/src/app/actions.rs
+#: src/bin/shell/src/app/window.rs
+msgid "Sleep timer"
+msgstr "Sleep-Timer"
+
+#: src/bin/shell/src/app/actions.rs
+msgid "Going to sleep in {} s. The TV turns off too."
+msgstr "Ruhezustand in {} s. Der Fernseher geht auch aus."
+
+#: src/bin/shell/src/app/actions.rs
+msgid "Keep watching"
+msgstr "Weiterschauen"
+
+#: src/bin/shell/src/app/actions.rs
+msgid "Sleep now"
+msgstr "Jetzt in den Ruhezustand"
+
 #: src/bin/shell/src/app/app_stream.rs
 msgid "Only the app on screen can play"
 msgstr "Nur die App auf dem Bildschirm kann abspielen"
@@ -4519,6 +4566,171 @@ msgstr "Erlauben"
 #: src/bin/shell/src/app/bridge.rs
 msgid "Don't allow"
 msgstr "Nicht erlauben"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "day, short month, time"
+msgid "{0} {1} {2}"
+msgstr "{0}. {1} {2}"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Jan"
+msgstr "Jan."
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Feb"
+msgstr "Feb."
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Mar"
+msgstr "März"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Apr"
+msgstr "Apr."
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "May"
+msgstr "Mai"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Jun"
+msgstr "Juni"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Jul"
+msgstr "Juli"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Aug"
+msgstr "Aug."
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Sep"
+msgstr "Sept."
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Oct"
+msgstr "Okt."
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Nov"
+msgstr "Nov."
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month, short"
+msgid "Dec"
+msgstr "Dez."
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "January"
+msgstr "Januar"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "February"
+msgstr "Februar"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "March"
+msgstr "März"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "April"
+msgstr "April"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "May"
+msgstr "Mai"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "June"
+msgstr "Juni"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "July"
+msgstr "Juli"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "August"
+msgstr "August"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "September"
+msgstr "September"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "October"
+msgstr "Oktober"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "November"
+msgstr "November"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Month"
+msgid "December"
+msgstr "Dezember"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Weekday"
+msgid "Sunday"
+msgstr "Sonntag"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Weekday"
+msgid "Monday"
+msgstr "Montag"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Weekday"
+msgid "Tuesday"
+msgstr "Dienstag"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Weekday"
+msgid "Wednesday"
+msgstr "Mittwoch"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Weekday"
+msgid "Thursday"
+msgstr "Donnerstag"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Weekday"
+msgid "Friday"
+msgstr "Freitag"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "Weekday"
+msgid "Saturday"
+msgstr "Samstag"
+
+#: src/bin/shell/src/app/clock.rs
+msgctxt "weekday, day, month"
+msgid "{0} {1} {2}"
+msgstr "{0}, {1}. {2}"
 
 #: src/bin/shell/src/app/featured_view.rs
 msgid "No app has this title yet"
@@ -4710,258 +4922,6 @@ msgstr "Danach  {}  {}"
 #: src/bin/shell/src/app/live_view.rs
 msgid "Tuning…"
 msgstr "Einstellen…"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "day, short month, time"
-msgid "{0} {1} {2}"
-msgstr "{0}. {1} {2}"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Jan"
-msgstr "Jan."
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Feb"
-msgstr "Feb."
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Mar"
-msgstr "März"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Apr"
-msgstr "Apr."
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "May"
-msgstr "Mai"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Jun"
-msgstr "Juni"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Jul"
-msgstr "Juli"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Aug"
-msgstr "Aug."
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Sep"
-msgstr "Sept."
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Oct"
-msgstr "Okt."
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Nov"
-msgstr "Nov."
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month, short"
-msgid "Dec"
-msgstr "Dez."
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "January"
-msgstr "Januar"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "February"
-msgstr "Februar"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "March"
-msgstr "März"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "April"
-msgstr "April"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "May"
-msgstr "Mai"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "June"
-msgstr "Juni"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "July"
-msgstr "Juli"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "August"
-msgstr "August"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "September"
-msgstr "September"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "October"
-msgstr "Oktober"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "November"
-msgstr "November"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Month"
-msgid "December"
-msgstr "Dezember"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Weekday"
-msgid "Sunday"
-msgstr "Sonntag"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Weekday"
-msgid "Monday"
-msgstr "Montag"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Weekday"
-msgid "Tuesday"
-msgstr "Dienstag"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Weekday"
-msgid "Wednesday"
-msgstr "Mittwoch"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Weekday"
-msgid "Thursday"
-msgstr "Donnerstag"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Weekday"
-msgid "Friday"
-msgstr "Freitag"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "Weekday"
-msgid "Saturday"
-msgstr "Samstag"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Refresh rate not kept"
-msgstr "Bildwiederholrate nicht übernommen"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Power"
-msgstr "Ein/Aus"
-
-#: src/bin/shell/src/app/mod.rs
-#: src/lib/settings/src/choices.rs
-#: src/ui/quick.slint
-msgid "Sleep"
-msgstr "Ruhezustand"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Keep {}?"
-msgstr "{} behalten?"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Going back to {} in {} s."
-msgstr "Zurück zu {} in {} s."
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Keep"
-msgstr "Behalten"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Go back"
-msgstr "Zurück"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Sleep timer"
-msgstr "Sleep-Timer"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Going to sleep in {} s. The TV turns off too."
-msgstr "Ruhezustand in {} s. Der Fernseher geht auch aus."
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Keep watching"
-msgstr "Weiterschauen"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Sleep now"
-msgstr "Jetzt in den Ruhezustand"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Couldn't reach the TV over HDMI-CEC."
-msgstr "Der Fernseher war über HDMI-CEC nicht erreichbar."
-
-#: src/bin/shell/src/app/mod.rs
-msgid "No HDMI-CEC connection to the TV"
-msgstr "Keine HDMI-CEC-Verbindung zum Fernseher"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "restart"
-msgstr "neu starten"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "power off"
-msgstr "ausschalten"
-
-#: src/bin/shell/src/app/mod.rs
-#: src/bin/shell/src/app/system.rs
-msgid "{} connected"
-msgstr "{} verbunden"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Couldn't eject the drive"
-msgstr "Das Laufwerk konnte nicht ausgeworfen werden"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Playback stopped: the player exited"
-msgstr "Wiedergabe gestoppt: Der Player wurde beendet"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "The player stopped"
-msgstr "Der Player wurde beendet"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "no answer"
-msgstr "keine Antwort"
-
-#: src/bin/shell/src/app/mod.rs
-msgid "Blocked by VPN"
-msgstr "Durch VPN gesperrt"
-
-#: src/bin/shell/src/app/mod.rs
-msgctxt "weekday, day, month"
-msgid "{0} {1} {2}"
-msgstr "{0}, {1}. {2}"
 
 #: src/bin/shell/src/app/music.rs
 #: src/lib/playback/src/engine/describe.rs
@@ -5290,6 +5250,22 @@ msgstr "Untertitel"
 msgid "Ends at {}:{}"
 msgstr "Endet um {}:{}"
 
+#: src/bin/shell/src/app/power.rs
+msgid "Couldn't reach the TV over HDMI-CEC."
+msgstr "Der Fernseher war über HDMI-CEC nicht erreichbar."
+
+#: src/bin/shell/src/app/power.rs
+msgid "No HDMI-CEC connection to the TV"
+msgstr "Keine HDMI-CEC-Verbindung zum Fernseher"
+
+#: src/bin/shell/src/app/power.rs
+msgid "restart"
+msgstr "neu starten"
+
+#: src/bin/shell/src/app/power.rs
+msgid "power off"
+msgstr "ausschalten"
+
 #: src/bin/shell/src/app/setup.rs
 msgid "Setup couldn't finish. Settings has every step."
 msgstr "Die Einrichtung konnte nicht abgeschlossen werden. Die Einstellungen enthalten jeden Schritt."
@@ -5317,6 +5293,11 @@ msgstr "Noch {}"
 #: src/bin/shell/src/app/system.rs
 msgid "The VPN isn't connected: its kill switch blocks the internet"
 msgstr "Das VPN ist nicht verbunden: Sein Kill Switch sperrt das Internet"
+
+#: src/bin/shell/src/app/system.rs
+#: src/bin/shell/src/app/updates.rs
+msgid "{} connected"
+msgstr "{} verbunden"
 
 #: src/bin/shell/src/app/system.rs
 msgid "{} disconnected"
@@ -5378,6 +5359,10 @@ msgstr "Zurück zu {}"
 msgid "Couldn't go back to {}"
 msgstr "Zurück zu {} nicht möglich"
 
+#: src/bin/shell/src/app/tick.rs
+msgid "no answer"
+msgstr "keine Antwort"
+
 #: src/bin/shell/src/app/tracks.rs
 msgid "Forced"
 msgstr "Erzwungen"
@@ -5399,9 +5384,25 @@ msgstr "Aus · {} verfügbar"
 msgid "DOLBY ATMOS"
 msgstr "DOLBY ATMOS"
 
+#: src/bin/shell/src/app/updates.rs
+msgid "Couldn't eject the drive"
+msgstr "Das Laufwerk konnte nicht ausgeworfen werden"
+
+#: src/bin/shell/src/app/updates.rs
+msgid "Playback stopped: the player exited"
+msgstr "Wiedergabe gestoppt: Der Player wurde beendet"
+
+#: src/bin/shell/src/app/updates.rs
+msgid "The player stopped"
+msgstr "Der Player wurde beendet"
+
 #: src/bin/shell/src/app/volume.rs
 msgid "The volume can't be changed on this device"
 msgstr "Die Lautstärke kann an diesem Gerät nicht geändert werden"
+
+#: src/bin/shell/src/app/window.rs
+msgid "Blocked by VPN"
+msgstr "Durch VPN gesperrt"
 
 #: src/lib/ipc/src/proto/devd.rs
 msgctxt "Battery"
