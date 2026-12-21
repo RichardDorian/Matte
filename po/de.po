@@ -276,7 +276,7 @@ msgstr "Adresse der Playlist"
 
 #: src/apps/iptv/src/main.rs
 #: src/apps/settings/src/vpn.rs
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/repositories.rs
 msgid "Add"
 msgstr "Hinzufügen"
 
@@ -449,7 +449,7 @@ msgid "Your drives (read and change)"
 msgstr "Ihre Laufwerke (lesen und ändern)"
 
 #: src/apps/settings/src/app_page.rs
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/sync.rs
 msgid "Installs and uninstalls apps"
 msgstr "Installiert und deinstalliert Apps"
 
@@ -492,7 +492,7 @@ msgstr "Diese App wurde entfernt."
 
 #: src/apps/settings/src/app_page.rs
 #: src/apps/settings/src/rows/system.rs
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/sync.rs
 msgid "Version {}"
 msgstr "Version {}"
 
@@ -514,7 +514,7 @@ msgstr "In Matte enthalten"
 
 #: src/apps/settings/src/app_page.rs
 #: src/apps/settings/src/rows/system.rs
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/sync.rs
 msgid "Installed"
 msgstr "Installiert"
 
@@ -1600,7 +1600,7 @@ msgid "WEP networks aren't supported: WEP is no longer secure"
 msgstr "WEP-Netzwerke werden nicht unterstützt: WEP ist nicht mehr sicher"
 
 #: src/apps/settings/src/search.rs
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/input.rs
 #: src/apps/store/ui/screen.slint
 msgid "Search"
 msgstr "Suchen"
@@ -3789,331 +3789,98 @@ msgstr "Speichernutzung nicht verfügbar"
 msgid "Settings"
 msgstr "Einstellungen"
 
+#: src/apps/store/src/accounts.rs
+#: src/apps/store/src/sync.rs
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: src/apps/store/src/accounts.rs
+msgid "Where: github.com for private GitHub repositories and their packages, or a registry such as registry.example.org"
+msgstr "Wo: github.com für private GitHub-Repositorys und ihre Pakete, oder eine Registry wie registry.example.org"
+
+#: src/apps/store/src/accounts.rs
+msgid "Next"
+msgstr "Weiter"
+
+#: src/apps/store/src/accounts.rs
+msgid "User name"
+msgstr "Benutzername"
+
+#: src/apps/store/src/accounts.rs
+msgid "For {}. Empty with a GitHub token."
+msgstr "Für {}. Leer mit einem GitHub-Token."
+
+#: src/apps/store/src/accounts.rs
+msgid "Password or token"
+msgstr "Passwort oder Token"
+
+#: src/apps/store/src/accounts.rs
+msgid "For {}. A GitHub token needs read access to the repository and its packages."
+msgstr "Für {}. Ein GitHub-Token braucht Lesezugriff auf das Repository und seine Pakete."
+
+#: src/apps/store/src/accounts.rs
+msgid "Signed in to {}"
+msgstr "Bei {} angemeldet"
+
+#: src/apps/store/src/accounts.rs
+msgid "Couldn't sign in to {}. Try again later."
+msgstr "Anmeldung bei {} fehlgeschlagen. Versuchen Sie es später erneut."
+
+#: src/apps/store/src/accounts.rs
+msgid "Signed out of {}"
+msgstr "Von {} abgemeldet"
+
+#: src/apps/store/src/accounts.rs
+msgid "Couldn't sign out of {}. Try again later."
+msgstr "Abmeldung von {} fehlgeschlagen. Versuchen Sie es später erneut."
+
 #: src/apps/store/src/fetch.rs
 msgid "there is no such file (404)"
 msgstr "diese Datei gibt es nicht (404)"
 
-#: src/apps/store/src/main.rs
-msgid "it is {}, not {}"
-msgstr "es ist {}, nicht {}"
-
-#: src/apps/store/src/main.rs
-msgid "Uses the internet"
-msgstr "Nutzt das Internet"
-
-#: src/apps/store/src/main.rs
-msgid "Reaches servers on the internet and on your network"
-msgstr "Erreicht Server im Internet und in Ihrem Netzwerk"
-
-#: src/apps/store/src/main.rs
-msgid "Reads your drives"
-msgstr "Liest Ihre Laufwerke"
-
-#: src/apps/store/src/main.rs
-msgid "Sees the files of the USB drives and disks plugged in"
-msgstr "Sieht die Dateien angeschlossener USB-Laufwerke und Festplatten"
-
-#: src/apps/store/src/main.rs
-msgid "Reads and changes your drives"
-msgstr "Liest und ändert Ihre Laufwerke"
-
-#: src/apps/store/src/main.rs
-msgid "Adds, changes and deletes files on the drives plugged in"
-msgstr "Fügt Dateien auf angeschlossenen Laufwerken hinzu, ändert und löscht sie"
-
-#: src/apps/store/src/main.rs
-msgid "Asks the system for apps, and removes the ones it installed"
-msgstr "Fragt das System nach Apps und entfernt die, die sie installiert hat"
-
-#: src/apps/store/src/main.rs
-msgid "Sign in"
-msgstr "Anmelden"
-
-#: src/apps/store/src/main.rs
-msgid "Where: github.com for private GitHub repositories and their packages, or a registry such as registry.example.org"
-msgstr "Wo: github.com für private GitHub-Repositorys und ihre Pakete, oder eine Registry wie registry.example.org"
-
-#: src/apps/store/src/main.rs
-msgid "Next"
-msgstr "Weiter"
-
-#: src/apps/store/src/main.rs
-msgid "User name"
-msgstr "Benutzername"
-
-#: src/apps/store/src/main.rs
-msgid "For {}. Empty with a GitHub token."
-msgstr "Für {}. Leer mit einem GitHub-Token."
-
-#: src/apps/store/src/main.rs
-msgid "Password or token"
-msgstr "Passwort oder Token"
-
-#: src/apps/store/src/main.rs
-msgid "For {}. A GitHub token needs read access to the repository and its packages."
-msgstr "Für {}. Ein GitHub-Token braucht Lesezugriff auf das Repository und seine Pakete."
-
-#: src/apps/store/src/main.rs
-msgid "Signed in to {}"
-msgstr "Bei {} angemeldet"
-
-#: src/apps/store/src/main.rs
-msgid "Couldn't sign in to {}. Try again later."
-msgstr "Anmeldung bei {} fehlgeschlagen. Versuchen Sie es später erneut."
-
-#: src/apps/store/src/main.rs
-msgid "Signed out of {}"
-msgstr "Von {} abgemeldet"
-
-#: src/apps/store/src/main.rs
-msgid "Couldn't sign out of {}. Try again later."
-msgstr "Abmeldung von {} fehlgeschlagen. Versuchen Sie es später erneut."
-
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/input.rs
 msgid "The apps of every repository"
 msgstr "Die Apps aller Repositorys"
 
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/input.rs
 msgid "Empty: every app again"
 msgstr "Leer: wieder alle Apps"
 
-#: src/apps/store/src/main.rs
-msgid "Add a repository"
-msgstr "Repository hinzufügen"
-
-#: src/apps/store/src/main.rs
-msgid "{} is already there"
-msgstr "{} ist schon da"
-
-#: src/apps/store/src/main.rs
-msgid "This one comes with Matte"
-msgstr "Dieses ist in Matte enthalten"
-
-#: src/apps/store/src/main.rs
-msgid "{} was removed: its installed apps stay"
-msgstr "{} wurde entfernt: Seine installierten Apps bleiben"
-
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/jobs.rs
 #: src/bin/shell/src/app/installs.rs
 msgid "it failed"
 msgstr "es ist fehlgeschlagen"
 
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/jobs.rs
 msgid "Couldn't update {}"
 msgstr "{} konnte nicht aktualisiert werden"
 
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/jobs.rs
 msgid "Couldn't remove {}"
 msgstr "{} konnte nicht entfernt werden"
 
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/jobs.rs
 msgid "Couldn't install {}"
 msgstr "{} konnte nicht installiert werden"
 
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/jobs.rs
 #: src/bin/shell/src/app/installs.rs
 #: src/lib/settings/src/errors.rs
 msgid "{}: {}"
 msgstr "{}: {}"
 
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/jobs.rs
 #: src/bin/shell/src/app/installs.rs
 msgid "{}. Try again later."
 msgstr "{}. Versuchen Sie es später erneut."
 
-#: src/apps/store/src/main.rs
+#: src/apps/store/src/jobs.rs
 msgid "{} was removed"
 msgstr "{} wurde entfernt"
 
-#: src/apps/store/src/main.rs
-msgid "Removing…"
-msgstr "Wird entfernt…"
-
-#: src/apps/store/src/main.rs
-msgid "Updating · {}%"
-msgstr "Update · {} %"
-
-#: src/apps/store/src/main.rs
-msgid "Installing · {}%"
-msgstr "Installation · {} %"
-
-#: src/apps/store/src/main.rs
-msgid "Part of the system"
-msgstr "Teil des Systems"
-
-#: src/apps/store/src/main.rs
-msgid "Installed from {}"
-msgstr "Installiert aus {}"
-
-#: src/apps/store/src/main.rs
-msgid "Update available"
-msgstr "Update verfügbar"
-
-#: src/apps/store/src/main.rs
-msgid "Needs Matte {}"
-msgstr "Benötigt Matte {}"
-
-#: src/apps/store/src/main.rs
-msgid "Its repository doesn't list it any more"
-msgstr "Sein Repository listet sie nicht mehr"
-
-#: src/apps/store/src/main.rs
-msgid "{} for “{}”  ·  in {}"
-msgstr "{} für „{}“  ·  in {}"
-
-#: src/apps/store/src/main.rs
-msgid "{}  ·  {} installed"
-msgstr "{}  ·  {} installiert"
-
-#: src/apps/store/src/main.rs
-msgid "No app matches “{}”. Back shows every app again."
-msgstr "Keine App passt zu „{}“. Zurück zeigt wieder alle Apps."
-
-#: src/apps/store/src/main.rs
-msgid "Reading the repositories…"
-msgstr "Repositorys werden gelesen…"
-
-#: src/apps/store/src/main.rs
-msgid "{} can't be read{}. Try again later."
-msgstr "{} kann nicht gelesen werden{}. Versuchen Sie es später erneut."
-
-#: src/apps/store/src/main.rs
-msgid "No repository lists an app yet. Add one in Settings, at the top right."
-msgstr "Noch listet kein Repository eine App. Fügen Sie eines in den Einstellungen oben rechts hinzu."
-
-#: src/apps/store/src/main.rs
-msgid "Reading…"
-msgstr "Wird gelesen…"
-
-#: src/apps/store/src/main.rs
-msgid "Can't be read{}"
-msgstr "Kann nicht gelesen werden{}"
-
-#: src/apps/store/src/main.rs
-msgid "Couldn't refresh{}: showing the copy kept"
-msgstr "Aktualisierung fehlgeschlagen{}: gespeicherte Kopie wird gezeigt"
-
-#: src/apps/store/src/main.rs
-msgid "{n} app"
-msgid_plural "{n} apps"
-msgstr[0] "{n} App"
-msgstr[1] "{n} Apps"
-
-#: src/apps/store/src/main.rs
-msgid "{} · {} skipped{}"
-msgstr "{} · {} übersprungen{}"
-
-#: src/apps/store/src/main.rs
-msgid "comes with Matte"
-msgstr "in Matte enthalten"
-
-#: src/apps/store/src/main.rs
-msgid "added by you"
-msgstr "von Ihnen hinzugefügt"
-
-#: src/apps/store/src/main.rs
-msgid "Remove {}? OK again"
-msgstr "{} entfernen? Noch einmal OK"
-
-#: src/apps/store/src/main.rs
-msgid "Sign out of {}? OK again"
-msgstr "Von {} abmelden? Noch einmal OK"
-
-#: src/apps/store/src/main.rs
-msgid "{}  ·  signed in"
-msgstr "{}  ·  angemeldet"
-
-#: src/apps/store/src/main.rs
-msgid "With a token"
-msgstr "Mit einem Token"
-
-#: src/apps/store/src/main.rs
-msgid "As {}"
-msgstr "Als {}"
-
-#: src/apps/store/src/main.rs
-msgid "For private repositories and registries"
-msgstr "Für private Repositorys und Registrys"
-
-#: src/apps/store/src/main.rs
-#: src/bin/shell/src/app/live_tab.rs
-msgid "From {}"
-msgstr "Von {}"
-
-#: src/apps/store/src/main.rs
-msgid "Installed from another repository: its updates come from there"
-msgstr "Aus einem anderen Repository installiert: Ihre Updates kommen von dort"
-
-#: src/apps/store/src/main.rs
-msgid "Version {} is out  ·  {} is installed"
-msgstr "Version {} ist erschienen  ·  {} ist installiert"
-
-#: src/apps/store/src/main.rs
-msgid "Version {} is installed  ·  couldn't look for updates{}"
-msgstr "Version {} ist installiert  ·  Suche nach Updates fehlgeschlagen{}"
-
-#: src/apps/store/src/main.rs
-msgid "Version {} is installed  ·  looking for updates…"
-msgstr "Version {} ist installiert  ·  suche nach Updates…"
-
-#: src/apps/store/src/main.rs
-msgid "Version {} is installed and up to date"
-msgstr "Version {} ist installiert und aktuell"
-
-#: src/apps/store/src/main.rs
-msgid "Can't be installed. {}"
-msgstr "Kann nicht installiert werden. {}"
-
-#: src/apps/store/src/main.rs
-msgid "Needs Matte {} or later: this is {}"
-msgstr "Benötigt Matte {} oder neuer: Dies ist {}"
-
-#: src/apps/store/src/main.rs
-msgid "Looking for its latest release…"
-msgstr "Suche nach der neuesten Version…"
-
-#: src/apps/store/src/main.rs
-msgid "Can't install it{}"
-msgstr "Installation nicht möglich{}"
-
-#: src/apps/store/src/main.rs
-msgid "Installed  ·  no updates: its repository doesn't list it any more"
-msgstr "Installiert  ·  keine Updates: Ihr Repository listet sie nicht mehr"
-
-#: src/apps/store/src/main.rs
-msgid "Installing…"
-msgstr "Wird installiert…"
-
-#: src/apps/store/src/main.rs
-msgid "Asking the system…"
-msgstr "System wird gefragt…"
-
-#: src/apps/store/src/main.rs
-msgid "Downloading  ·  {} of {}"
-msgstr "Download  ·  {} von {}"
-
-#: src/apps/store/src/main.rs
-msgid "Wait until the other app is installed"
-msgstr "Warten Sie, bis die andere App installiert ist"
-
-#: src/apps/store/src/main.rs
-msgid "Install"
-msgstr "Installieren"
-
-#: src/apps/store/src/main.rs
-msgid "Update"
-msgstr "Aktualisieren"
-
-#: src/apps/store/src/main.rs
-#: src/apps/store/ui/screen.slint
-#: src/ui/allapps.slint
-msgid "Open"
-msgstr "Öffnen"
-
-#: src/apps/store/src/main.rs
-#: src/bin/shell/src/app/installs.rs
-msgid "Uninstall {}?"
-msgstr "{} deinstallieren?"
+#: src/apps/store/src/releases.rs
+msgid "it is {}, not {}"
+msgstr "es ist {}, nicht {}"
 
 #: src/apps/store/src/repo.rs
 msgid "A repository is read over https only"
@@ -4202,6 +3969,241 @@ msgstr "Ihr Repository listet sie falsch{}."
 #: src/apps/store/src/repo.rs
 msgid "{}: a path next to the repository file, or an https URL"
 msgstr "{}: ein Pfad neben der Repository-Datei oder eine https-URL"
+
+#: src/apps/store/src/repositories.rs
+#: src/apps/store/src/sync.rs
+msgid "Add a repository"
+msgstr "Repository hinzufügen"
+
+#: src/apps/store/src/repositories.rs
+msgid "{} is already there"
+msgstr "{} ist schon da"
+
+#: src/apps/store/src/repositories.rs
+msgid "This one comes with Matte"
+msgstr "Dieses ist in Matte enthalten"
+
+#: src/apps/store/src/repositories.rs
+msgid "{} was removed: its installed apps stay"
+msgstr "{} wurde entfernt: Seine installierten Apps bleiben"
+
+#: src/apps/store/src/sync.rs
+msgid "Uses the internet"
+msgstr "Nutzt das Internet"
+
+#: src/apps/store/src/sync.rs
+msgid "Reaches servers on the internet and on your network"
+msgstr "Erreicht Server im Internet und in Ihrem Netzwerk"
+
+#: src/apps/store/src/sync.rs
+msgid "Reads your drives"
+msgstr "Liest Ihre Laufwerke"
+
+#: src/apps/store/src/sync.rs
+msgid "Sees the files of the USB drives and disks plugged in"
+msgstr "Sieht die Dateien angeschlossener USB-Laufwerke und Festplatten"
+
+#: src/apps/store/src/sync.rs
+msgid "Reads and changes your drives"
+msgstr "Liest und ändert Ihre Laufwerke"
+
+#: src/apps/store/src/sync.rs
+msgid "Adds, changes and deletes files on the drives plugged in"
+msgstr "Fügt Dateien auf angeschlossenen Laufwerken hinzu, ändert und löscht sie"
+
+#: src/apps/store/src/sync.rs
+msgid "Asks the system for apps, and removes the ones it installed"
+msgstr "Fragt das System nach Apps und entfernt die, die sie installiert hat"
+
+#: src/apps/store/src/sync.rs
+msgid "Removing…"
+msgstr "Wird entfernt…"
+
+#: src/apps/store/src/sync.rs
+msgid "Updating · {}%"
+msgstr "Update · {} %"
+
+#: src/apps/store/src/sync.rs
+msgid "Installing · {}%"
+msgstr "Installation · {} %"
+
+#: src/apps/store/src/sync.rs
+msgid "Part of the system"
+msgstr "Teil des Systems"
+
+#: src/apps/store/src/sync.rs
+msgid "Installed from {}"
+msgstr "Installiert aus {}"
+
+#: src/apps/store/src/sync.rs
+msgid "Update available"
+msgstr "Update verfügbar"
+
+#: src/apps/store/src/sync.rs
+msgid "Needs Matte {}"
+msgstr "Benötigt Matte {}"
+
+#: src/apps/store/src/sync.rs
+msgid "Its repository doesn't list it any more"
+msgstr "Sein Repository listet sie nicht mehr"
+
+#: src/apps/store/src/sync.rs
+msgid "{} for “{}”  ·  in {}"
+msgstr "{} für „{}“  ·  in {}"
+
+#: src/apps/store/src/sync.rs
+msgid "{}  ·  {} installed"
+msgstr "{}  ·  {} installiert"
+
+#: src/apps/store/src/sync.rs
+msgid "No app matches “{}”. Back shows every app again."
+msgstr "Keine App passt zu „{}“. Zurück zeigt wieder alle Apps."
+
+#: src/apps/store/src/sync.rs
+msgid "Reading the repositories…"
+msgstr "Repositorys werden gelesen…"
+
+#: src/apps/store/src/sync.rs
+msgid "{} can't be read{}. Try again later."
+msgstr "{} kann nicht gelesen werden{}. Versuchen Sie es später erneut."
+
+#: src/apps/store/src/sync.rs
+msgid "No repository lists an app yet. Add one in Settings, at the top right."
+msgstr "Noch listet kein Repository eine App. Fügen Sie eines in den Einstellungen oben rechts hinzu."
+
+#: src/apps/store/src/sync.rs
+msgid "Reading…"
+msgstr "Wird gelesen…"
+
+#: src/apps/store/src/sync.rs
+msgid "Can't be read{}"
+msgstr "Kann nicht gelesen werden{}"
+
+#: src/apps/store/src/sync.rs
+msgid "Couldn't refresh{}: showing the copy kept"
+msgstr "Aktualisierung fehlgeschlagen{}: gespeicherte Kopie wird gezeigt"
+
+#: src/apps/store/src/sync.rs
+msgid "{n} app"
+msgid_plural "{n} apps"
+msgstr[0] "{n} App"
+msgstr[1] "{n} Apps"
+
+#: src/apps/store/src/sync.rs
+msgid "{} · {} skipped{}"
+msgstr "{} · {} übersprungen{}"
+
+#: src/apps/store/src/sync.rs
+msgid "comes with Matte"
+msgstr "in Matte enthalten"
+
+#: src/apps/store/src/sync.rs
+msgid "added by you"
+msgstr "von Ihnen hinzugefügt"
+
+#: src/apps/store/src/sync.rs
+msgid "Remove {}? OK again"
+msgstr "{} entfernen? Noch einmal OK"
+
+#: src/apps/store/src/sync.rs
+msgid "Sign out of {}? OK again"
+msgstr "Von {} abmelden? Noch einmal OK"
+
+#: src/apps/store/src/sync.rs
+msgid "{}  ·  signed in"
+msgstr "{}  ·  angemeldet"
+
+#: src/apps/store/src/sync.rs
+msgid "With a token"
+msgstr "Mit einem Token"
+
+#: src/apps/store/src/sync.rs
+msgid "As {}"
+msgstr "Als {}"
+
+#: src/apps/store/src/sync.rs
+msgid "For private repositories and registries"
+msgstr "Für private Repositorys und Registrys"
+
+#: src/apps/store/src/sync.rs
+#: src/bin/shell/src/app/live_tab.rs
+msgid "From {}"
+msgstr "Von {}"
+
+#: src/apps/store/src/sync.rs
+msgid "Installed  ·  no updates: its repository doesn't list it any more"
+msgstr "Installiert  ·  keine Updates: Ihr Repository listet sie nicht mehr"
+
+#: src/apps/store/src/sync.rs
+#: src/bin/shell/src/app/installs.rs
+msgid "Uninstall {}?"
+msgstr "{} deinstallieren?"
+
+#: src/apps/store/src/sync.rs
+msgid "Installed from another repository: its updates come from there"
+msgstr "Aus einem anderen Repository installiert: Ihre Updates kommen von dort"
+
+#: src/apps/store/src/sync.rs
+msgid "Version {} is out  ·  {} is installed"
+msgstr "Version {} ist erschienen  ·  {} ist installiert"
+
+#: src/apps/store/src/sync.rs
+msgid "Version {} is installed  ·  couldn't look for updates{}"
+msgstr "Version {} ist installiert  ·  Suche nach Updates fehlgeschlagen{}"
+
+#: src/apps/store/src/sync.rs
+msgid "Version {} is installed  ·  looking for updates…"
+msgstr "Version {} ist installiert  ·  suche nach Updates…"
+
+#: src/apps/store/src/sync.rs
+msgid "Version {} is installed and up to date"
+msgstr "Version {} ist installiert und aktuell"
+
+#: src/apps/store/src/sync.rs
+msgid "Can't be installed. {}"
+msgstr "Kann nicht installiert werden. {}"
+
+#: src/apps/store/src/sync.rs
+msgid "Needs Matte {} or later: this is {}"
+msgstr "Benötigt Matte {} oder neuer: Dies ist {}"
+
+#: src/apps/store/src/sync.rs
+msgid "Looking for its latest release…"
+msgstr "Suche nach der neuesten Version…"
+
+#: src/apps/store/src/sync.rs
+msgid "Can't install it{}"
+msgstr "Installation nicht möglich{}"
+
+#: src/apps/store/src/sync.rs
+msgid "Installing…"
+msgstr "Wird installiert…"
+
+#: src/apps/store/src/sync.rs
+msgid "Asking the system…"
+msgstr "System wird gefragt…"
+
+#: src/apps/store/src/sync.rs
+msgid "Downloading  ·  {} of {}"
+msgstr "Download  ·  {} von {}"
+
+#: src/apps/store/src/sync.rs
+msgid "Wait until the other app is installed"
+msgstr "Warten Sie, bis die andere App installiert ist"
+
+#: src/apps/store/src/sync.rs
+msgid "Install"
+msgstr "Installieren"
+
+#: src/apps/store/src/sync.rs
+msgid "Update"
+msgstr "Aktualisieren"
+
+#: src/apps/store/src/sync.rs
+#: src/apps/store/ui/screen.slint
+#: src/ui/allapps.slint
+msgid "Open"
+msgstr "Öffnen"
 
 #: src/apps/store/ui/screen.slint
 msgid "App Store"
