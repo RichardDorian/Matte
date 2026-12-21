@@ -1,0 +1,213 @@
+use super::*;
+
+#[test]
+fn app_bounds_preserve_letterboxing() {
+    assert_eq!(
+        placed(
+            Some([5000, 0, 5000, 5000]),
+            (0, 120, 3840, 1920),
+            (3840, 2160)
+        ),
+        (1920, 60, 1920, 960)
+    );
+    assert_eq!(
+        placed(None, (10, 20, 800, 400), (1920, 1080)),
+        (10, 20, 800, 400)
+    );
+}
+
+#[test]
+fn ui_blends_over_the_picture_only_where_it_paints() {
+    let ring = Ring::create(4, 2, 2).unwrap();
+    let path = ring.path().to_path_buf();
+    let i = ring.acquire().unwrap();
+    ring.frame_mut(i)
+        .chunks_mut(4)
+        .for_each(|p| p.copy_from_slice(&[0x40, 0x80, 0xC0, 0])); // B G R X
+    ring.publish(i, 0, 0);
+    let mut v = VideoLayer::open(&path, (4, 2), None, &mut None).unwrap();
+    assert!(v.tick(Duration::ZERO));
+    // Row 1, pixel 0: half-transparent white (premultiplied 128).
+    v.overlay[4] = PremultipliedRgbaColor {
+        red: 128,
+        green: 128,
+        blue: 128,
+        alpha: 128,
+    };
+    v.ui_rendered(&[(0, 0, 4, 2)]);
+    // A wider scanout buffer (pitch > width), like real ones.
+    let mut dst = vec![0xDEAD_BEEFu32; 6 * 2];
+    v.compose(&mut dst, 6);
+    assert_eq!(dst[0], 0xC08040, "untouched picture");
+    assert_eq!(
+        dst[6],
+        (128 + (0xC0 * 127 + 127) / 255) << 16
+            | (128 + (0x80 * 127 + 127) / 255) << 8
+            | (128 + (0x40 * 127 + 127) / 255)
+    );
+    assert_eq!(dst[7], 0xC08040);
+    assert_eq!(dst[4], 0xDEAD_BEEF, "padding past the width is left alone");
+}
+
+#[test]
+fn ui_plane_pixels_are_premultiplied_argb() {
+    let half_white = PremultipliedRgbaColor {
+        red: 128,
+        green: 128,
+        blue: 128,
+        alpha: 128,
+    };
+    assert_eq!(argb(&half_white), 0x8080_8080);
+    assert_eq!(argb(&CLEAR), 0);
+    // In PQ, SDR white is 203 nits: about 58% of the signal, premultiplied.
+    let conv = SdrInHdr::new(Eotf::Pq);
+    let mut cache = ColourCache::new();
+    let white = PremultipliedRgbaColor {
+        red: 255,
+        green: 255,
+        blue: 255,
+        alpha: 255,
+    };
+    let w10 = cache.premultiplied10(&conv, &white);
+    assert_eq!(
+        w10,
+        matte_display::hdr::pack10(
+            conv.components(255, 255, 255)[0],
+            conv.components(255, 255, 255)[1],
+            conv.components(255, 255, 255)[2]
+        )
+    );
+    let w = argb_from10(w10, 255);
+    assert_eq!(w >> 24, 255);
+    let r = (w >> 16) & 0xff;
+    assert!((145..=150).contains(&r), "{r}");
+    // Half white: half the signal's white, premultiplied; the cache
+    // gives the same as converting again.
+    let h10 = cache.premultiplied10(&conv, &half_white);
+    assert_eq!(h10, cache.premultiplied10(&conv, &half_white));
+    assert_eq!(argb_from10(h10, 128) >> 24, 128);
+    assert!(((h10 >> 20) as i32 - (w10 >> 20) as i32 / 2).abs() <= 2);
+}
+
+/// `cargo test --release -p matte-shell -- --ignored compose_4k_hdr --nocapture`
+#[test]
+#[ignore]
+fn compose_4k_hdr_with_a_panel() {
+    let (w, h) = (3840u32, 2160u32);
+    let ring = Ring::create(w, h, 2).unwrap();
+    let path = ring.path().to_path_buf();
+    let i = ring.acquire().unwrap();
+    ring.frame_mut(i).fill(0x40);
+    ring.publish(i, 0, 0);
+    let mut v = VideoLayer::open(&path, (w, h), Some(Eotf::Pq), &mut None).unwrap();
+    v.tick(Duration::ZERO);
+    // A panel over the right third: varied colours, partly transparent.
+    for y in 0..h as usize {
+        for x in (w as usize * 2 / 3)..w as usize {
+            let a = if x % 7 == 0 { 200 } else { 255 };
+            let c = ((x * 3 + y) % 256) as u8;
+            v.overlay[y * w as usize + x] = PremultipliedRgbaColor {
+                red: (c as u32 * a / 255) as u8,
+                green: (c as u32 * a / 255) as u8,
+                blue: 40,
+                alpha: a as u8,
+            };
+        }
+    }
+    let t = Instant::now();
+    v.ui_rendered(&[(0, 0, w, h)]);
+    let convert = t.elapsed();
+    let mut dst = vec![0u32; (w * h) as usize];
+    let t = Instant::now();
+    for _ in 0..10 {
+        v.compose(&mut dst, w as usize);
+    }
+    let per_frame = t.elapsed() / 10;
+    // The way it was: every UI pixel converted on every frame.
+    let conv = SdrInHdr::new(Eotf::Pq);
+    let t = Instant::now();
+    let mut acc = 0u32;
+    for p in &v.overlay {
+        acc ^= conv.blend((p.red, p.green, p.blue, p.alpha), 0x1004_0100);
+    }
+    let old = t.elapsed();
+    println!("UI converted once: {convert:?}; compose per frame: {per_frame:?}; old per-frame blend alone: {old:?} ({acc})");
+}
+
+#[test]
+fn hdr_ui_blends_as_converted_once() {
+    // HDR: the UI's colour, converted when it was drawn, over the frame.
+    let ring = Ring::create(2, 1, 2).unwrap();
+    let path = ring.path().to_path_buf();
+    let i = ring.acquire().unwrap();
+    ring.frame_mut(i).fill(0);
+    ring.publish(i, 0, 0);
+    let mut v = VideoLayer::open(&path, (2, 1), Some(Eotf::Pq), &mut None).unwrap();
+    assert!(v.tick(Duration::ZERO));
+    v.overlay[0] = PremultipliedRgbaColor {
+        red: 255,
+        green: 255,
+        blue: 255,
+        alpha: 255,
+    };
+    v.overlay[1] = PremultipliedRgbaColor {
+        red: 128,
+        green: 128,
+        blue: 128,
+        alpha: 128,
+    };
+    v.ui_rendered(&[(0, 0, 2, 1)]);
+    let mut dst = vec![0u32; 2];
+    v.compose(&mut dst, 2);
+    let conv = SdrInHdr::new(Eotf::Pq);
+    assert_eq!(dst[0], conv.blend((255, 255, 255, 255), 0));
+    // Over black, a premultiplied half white is the converted colour
+    // scaled by its alpha (the old per-frame blend rounds the same way).
+    let old = conv.blend((128, 128, 128, 128), 0);
+    assert!(
+        ((dst[1] >> 20) as i32 - (old >> 20) as i32).abs() <= 1,
+        "{:x} vs {:x}",
+        dst[1],
+        old
+    );
+}
+
+#[test]
+fn the_ui_goes_over_the_subtitles() {
+    let opaque_red = 0xFFFF_0000;
+    assert_eq!(over(opaque_red, 0xFF00_FF00), opaque_red);
+    assert_eq!(
+        over(0, 0x8040_4040),
+        0x8040_4040,
+        "clear UI shows the subtitle"
+    );
+    // Half-transparent white over opaque black text outline.
+    assert_eq!(over(0x8080_8080, 0xFF00_0000), 0xFF80_8080);
+}
+
+#[test]
+fn a_plane_ring_composes_black_under_the_ui() {
+    let ring = Ring::create_planes(4, 2, 2).unwrap();
+    let path = ring.path().to_path_buf();
+    let i = ring.acquire().unwrap();
+    ring.publish_plane(
+        i,
+        &matte_media::video::PlaneFrame {
+            surface: 0,
+            src: [0, 0, 4, 2],
+            dst: (0, 0, 4, 2),
+            encoding: Encoding::Bt709,
+            full_range: false,
+            subtitles: None,
+            hdr: None,
+        },
+        0,
+        0,
+    );
+    let mut v = VideoLayer::open(&path, (4, 2), None, &mut None).unwrap();
+    assert!(v.planes() && !v.on_plane());
+    assert!(v.tick(Duration::ZERO));
+    let mut dst = vec![0xDEAD_BEEFu32; 4 * 2];
+    v.compose(&mut dst, 4);
+    assert!(dst.iter().all(|&p| p == 0));
+}
