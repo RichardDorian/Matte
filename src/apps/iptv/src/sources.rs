@@ -234,36 +234,7 @@ pub fn refresh(sources: &[Source], dir: &Path, now: i64) -> Refreshed {
             .filter(|e| e.url.starts_with("http://") || e.url.starts_with("https://"))
             .collect();
         s.skipped = list.entries.len() - entries.len();
-        // The guide, for the channels of this playlist only.
-        let ids: HashSet<String> = entries.iter().map(|e| e.tvg_id.clone()).collect();
-        let names: HashSet<String> = entries
-            .iter()
-            .flat_map(|e| [e.name.to_lowercase(), e.tvg_name.to_lowercase()])
-            .collect();
-        let guide = match guide_bytes(&s, &list, dir) {
-            None => None,
-            Some(Err(e)) => {
-                log::warn!("{}: {e}", s.name);
-                s.guide_error = Some(e);
-                None
-            }
-            Some(Ok(bytes)) => {
-                // Channels are matched by id, or by name when the guide
-                // has its channels first (as XMLTV files do): every
-                // programme of an unknown id is read meanwhile.
-                let r = xmltv::read(guide_reader(bytes), now, now + GUIDE_AHEAD, |c| {
-                    ids.is_empty() || ids.contains(c) || !names.is_empty()
-                });
-                match r {
-                    Ok(g) => Some(g),
-                    Err(e) => {
-                        log::warn!("{}: {e}", s.name);
-                        s.guide_error = Some(matte_settings::failure(tr!("Couldn't read the guide"), e));
-                        None
-                    }
-                }
-            }
-        };
+        let guide = read_guide(&mut s, &list, &entries, dir, now);
         let mut seen: HashMap<String, u32> = HashMap::new();
         let mut with_guide = 0;
         for e in entries {
@@ -322,13 +293,7 @@ pub fn refresh(sources: &[Source], dir: &Path, now: i64) -> Refreshed {
             channels: channels[before..].to_vec(),
             guides: guides[before..].to_vec(),
         };
-        if let Ok(b) = serde_json::to_vec(&kept) {
-            let path = kept_path(dir, &s.id);
-            let _ = std::fs::create_dir_all(dir.join("kept"));
-            if let Err(e) = std::fs::write(&path, b) {
-                log::warn!("{}: {e}", path.display());
-            }
-        }
+        save_kept(dir, &s.id, &kept);
         log::info!(
             "{}: {} channels, {} with a guide, {} not http(s)",
             s.name,
@@ -342,6 +307,58 @@ pub fn refresh(sources: &[Source], dir: &Path, now: i64) -> Refreshed {
         channels,
         guides,
         sources: out,
+    }
+}
+
+/// Playlist `s`'s guide, read for its `entries` (the channels that can
+/// play here); why it can't be, in `s.guide_error`.
+fn read_guide(
+    s: &mut Source,
+    list: &m3u::Playlist,
+    entries: &[&m3u::Entry],
+    dir: &Path,
+    now: i64,
+) -> Option<xmltv::Guide> {
+    // The guide, for the channels of this playlist only.
+    let ids: HashSet<String> = entries.iter().map(|e| e.tvg_id.clone()).collect();
+    let names: HashSet<String> = entries
+        .iter()
+        .flat_map(|e| [e.name.to_lowercase(), e.tvg_name.to_lowercase()])
+        .collect();
+    match guide_bytes(s, list, dir) {
+        None => None,
+        Some(Err(e)) => {
+            log::warn!("{}: {e}", s.name);
+            s.guide_error = Some(e);
+            None
+        }
+        Some(Ok(bytes)) => {
+            // Channels are matched by id, or by name when the guide
+            // has its channels first (as XMLTV files do): every
+            // programme of an unknown id is read meanwhile.
+            let r = xmltv::read(guide_reader(bytes), now, now + GUIDE_AHEAD, |c| {
+                ids.is_empty() || ids.contains(c) || !names.is_empty()
+            });
+            match r {
+                Ok(g) => Some(g),
+                Err(e) => {
+                    log::warn!("{}: {e}", s.name);
+                    s.guide_error = Some(matte_settings::failure(tr!("Couldn't read the guide"), e));
+                    None
+                }
+            }
+        }
+    }
+}
+
+/// Keep what playlist `id` gave, for when it can't be fetched.
+fn save_kept(dir: &Path, id: &str, kept: &Kept) {
+    if let Ok(b) = serde_json::to_vec(kept) {
+        let path = kept_path(dir, id);
+        let _ = std::fs::create_dir_all(dir.join("kept"));
+        if let Err(e) = std::fs::write(&path, b) {
+            log::warn!("{}: {e}", path.display());
+        }
     }
 }
 

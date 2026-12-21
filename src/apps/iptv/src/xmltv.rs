@@ -2,7 +2,7 @@
 //! read as they stream in (they can be hundreds of megabytes): channels,
 //! and the programmes of a time window.
 
-use quick_xml::events::{BytesStart, Event};
+use quick_xml::events::{BytesRef, BytesStart, Event};
 use quick_xml::reader::Reader;
 use std::collections::HashMap;
 use std::io::BufRead;
@@ -149,33 +149,7 @@ pub fn read<R: BufRead>(
                 let empty = matches!(ev, Event::Empty(_));
                 match e.name().as_ref() {
                     b"programme" => {
-                        let channel = attr(e, "channel").unwrap_or_default();
-                        let start = attr(e, "start").and_then(|s| parse_time(&s));
-                        let stop = attr(e, "stop").and_then(|s| parse_time(&s));
-                        prog = match (start, stop) {
-                            (Some(start), Some(end))
-                                if end > from && start < to && end > start && wanted(&channel) =>
-                            {
-                                Some((
-                                    channel,
-                                    Programme {
-                                        start,
-                                        end,
-                                        ..Default::default()
-                                    },
-                                ))
-                            }
-                            // No stop: the next programme's start, later.
-                            (Some(start), None) if start < to && wanted(&channel) => Some((
-                                channel,
-                                Programme {
-                                    start,
-                                    end: 0,
-                                    ..Default::default()
-                                },
-                            )),
-                            _ => None,
-                        };
+                        prog = programme(e, from, to, &wanted);
                         episode_onscreen.clear();
                         episode_ns.clear();
                         if empty {
@@ -214,40 +188,11 @@ pub fn read<R: BufRead>(
             Event::CData(e) if field != Field::None => {
                 text.push_str(&e.decode().map_err(|e| e.to_string())?);
             }
-            Event::GeneralRef(e) if field != Field::None => {
-                if let Ok(Some(c)) = e.resolve_char_ref() {
-                    text.push(c);
-                } else {
-                    match e.decode().map_err(|e| e.to_string())?.as_ref() {
-                        "amp" => text.push('&'),
-                        "lt" => text.push('<'),
-                        "gt" => text.push('>'),
-                        "quot" => text.push('"'),
-                        "apos" => text.push('\''),
-                        _ => {}
-                    }
-                }
-            }
+            Event::GeneralRef(e) if field != Field::None => push_ref(&mut text, &e)?,
             Event::End(ref e) => {
                 let t = text.trim();
                 if let Some((_, p)) = prog.as_mut() {
-                    match field {
-                        // The first of each (others are other languages).
-                        Field::Title if p.title.is_empty() => p.title = t.into(),
-                        Field::SubTitle if p.subtitle.is_empty() => p.subtitle = t.into(),
-                        Field::Desc if p.description.is_empty() => {
-                            p.description = t.chars().take(1500).collect()
-                        }
-                        Field::Category if !t.is_empty() && p.categories.len() < 6 => {
-                            if !p.categories.iter().any(|c| c == t) {
-                                p.categories.push(t.into());
-                            }
-                        }
-                        Field::Episode { onscreen: true } => episode_onscreen = t.into(),
-                        Field::Episode { onscreen: false } => episode_ns = xmltv_ns(t),
-                        Field::Rating if p.rating.is_empty() => p.rating = t.into(),
-                        _ => {}
-                    }
+                    field_ended(p, field, t, &mut episode_onscreen, &mut episode_ns);
                 }
                 if let (Some(c), Field::DisplayName) = (chan.as_mut(), field) {
                     if !t.is_empty() {
@@ -281,8 +226,96 @@ pub fn read<R: BufRead>(
         }
         buf.clear();
     }
-    // Programmes without a stop end where the next starts; others are
-    // kept as they are (the shell orders them and cuts overlaps).
+    end_where_next_starts(&mut guide, from);
+    Ok(guide)
+}
+
+/// A `<programme>` opening: its channel and times, if it is one to keep
+/// (in the window, for a channel `wanted` keeps).
+fn programme(
+    e: &BytesStart,
+    from: i64,
+    to: i64,
+    wanted: &impl Fn(&str) -> bool,
+) -> Option<(String, Programme)> {
+    let channel = attr(e, "channel").unwrap_or_default();
+    let start = attr(e, "start").and_then(|s| parse_time(&s));
+    let stop = attr(e, "stop").and_then(|s| parse_time(&s));
+    match (start, stop) {
+        (Some(start), Some(end))
+            if end > from && start < to && end > start && wanted(&channel) =>
+        {
+            Some((
+                channel,
+                Programme {
+                    start,
+                    end,
+                    ..Default::default()
+                },
+            ))
+        }
+        // No stop: the next programme's start, later.
+        (Some(start), None) if start < to && wanted(&channel) => Some((
+            channel,
+            Programme {
+                start,
+                end: 0,
+                ..Default::default()
+            },
+        )),
+        _ => None,
+    }
+}
+
+/// A character or entity reference in a field's text: what it stands for.
+fn push_ref(text: &mut String, e: &BytesRef) -> Result<(), String> {
+    if let Ok(Some(c)) = e.resolve_char_ref() {
+        text.push(c);
+    } else {
+        match e.decode().map_err(|e| e.to_string())?.as_ref() {
+            "amp" => text.push('&'),
+            "lt" => text.push('<'),
+            "gt" => text.push('>'),
+            "quot" => text.push('"'),
+            "apos" => text.push('\''),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// A field of programme `p` was read whole: its text `t` kept. The
+/// episode, in either system, is chosen when the programme ends.
+fn field_ended(
+    p: &mut Programme,
+    field: Field,
+    t: &str,
+    episode_onscreen: &mut String,
+    episode_ns: &mut String,
+) {
+    match field {
+        // The first of each (others are other languages).
+        Field::Title if p.title.is_empty() => p.title = t.into(),
+        Field::SubTitle if p.subtitle.is_empty() => p.subtitle = t.into(),
+        Field::Desc if p.description.is_empty() => {
+            p.description = t.chars().take(1500).collect()
+        }
+        Field::Category if !t.is_empty() && p.categories.len() < 6 => {
+            if !p.categories.iter().any(|c| c == t) {
+                p.categories.push(t.into());
+            }
+        }
+        Field::Episode { onscreen: true } => *episode_onscreen = t.into(),
+        Field::Episode { onscreen: false } => *episode_ns = xmltv_ns(t),
+        Field::Rating if p.rating.is_empty() => p.rating = t.into(),
+        _ => {}
+    }
+}
+
+/// Programmes without a stop end where the next starts; others are
+/// kept as they are (the shell orders them and cuts overlaps). Those
+/// over before `from` go.
+fn end_where_next_starts(guide: &mut Guide, from: i64) {
     for list in guide.programmes.values_mut() {
         list.sort_by_key(|p| p.start);
         for i in 0..list.len() {
@@ -292,7 +325,6 @@ pub fn read<R: BufRead>(
         }
         list.retain(|p| p.end > from && p.end > p.start);
     }
-    Ok(guide)
 }
 
 #[cfg(test)]
