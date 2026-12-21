@@ -21,14 +21,14 @@ msgid "Audio CD"
 msgstr "CD audio"
 
 #: src/apps/discs/src/main.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/stats.rs
 #: src/bin/shell/src/app/sleep_timer.rs
 #: src/bin/shell/src/app/tracks.rs
 msgid "{} min"
 msgstr "{} min"
 
 #: src/apps/discs/src/main.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/stats.rs
 msgid "{} h {} min"
 msgstr "{} h {} min"
 
@@ -255,7 +255,7 @@ msgid "Playlist address"
 msgstr "Adresse de la playlist"
 
 #: src/apps/iptv/src/input.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 #: src/apps/store/src/repositories.rs
 msgid "Add"
 msgstr "Ajouter"
@@ -269,8 +269,8 @@ msgid "An XMLTV file: what is on each channel. Empty: the playlist's own."
 msgstr "Un fichier XMLTV : ce qui passe sur chaque chaîne. Vide : celui de la playlist."
 
 #: src/apps/iptv/src/input.rs
-#: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/activate.rs
+#: src/apps/settings/src/vpn/actions.rs
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -311,7 +311,7 @@ msgid "{} added: its channels are coming"
 msgstr "{} ajoutée : ses chaînes arrivent"
 
 #: src/apps/iptv/src/playlists.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/actions.rs
 msgid "{} removed"
 msgstr "{} supprimée"
 
@@ -403,7 +403,7 @@ msgid "Remove: OK again to remove it"
 msgstr "Supprimer : OK à nouveau pour la supprimer"
 
 #: src/apps/iptv/src/view.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 #: src/ui/home.slint
 msgid "Remove"
 msgstr "Supprimer"
@@ -987,20 +987,22 @@ msgid "In use"
 msgstr "Utilisé"
 
 #: src/apps/settings/src/diagnostics.rs
-#: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/vpn/rows.rs
+#: src/apps/settings/src/vpn/stats.rs
 #: src/bin/shell/src/app/mod.rs
 msgid "Connected"
 msgstr "Connecté"
 
 #: src/apps/settings/src/diagnostics.rs
-#: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/vpn/rows.rs
+#: src/apps/settings/src/vpn/stats.rs
 #: src/bin/shell/src/app/mod.rs
 msgid "Not connected"
 msgstr "Non connecté"
@@ -1189,7 +1191,7 @@ msgid "Weak signal"
 msgstr "Signal faible"
 
 #: src/apps/settings/src/net.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/actions.rs
 msgid "The network service isn't responding. Try again."
 msgstr "Le service réseau ne répond pas. Réessayez."
 
@@ -1296,10 +1298,10 @@ msgstr "Activé"
 
 #: src/apps/settings/src/search.rs
 #: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/network.rs
+#: src/apps/settings/src/vpn/rows.rs
 #: src/bin/shell/src/app/mod.rs
 #: src/bin/shell/src/app/sleep_timer.rs
 #: src/bin/shell/src/app/tracks.rs
@@ -1443,18 +1445,18 @@ msgid "Your own devices. About {}, once."
 msgstr "Vos propres appareils. Environ {}, une fois."
 
 #: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Not available"
 msgstr "Indisponible"
 
 #: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "The network service isn't running."
 msgstr "Le service réseau ne tourne pas."
 
 #: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Use this VPN"
 msgstr "Utiliser ce VPN"
 
@@ -1463,7 +1465,7 @@ msgid "Waiting for you to sign in."
 msgstr "En attente de votre connexion."
 
 #: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "One VPN is used at a time."
 msgstr "Un seul VPN est utilisé à la fois."
 
@@ -1540,7 +1542,7 @@ msgid "Couldn't update Tailscale. Try again later."
 msgstr "Impossible de mettre Tailscale à jour. Réessayez plus tard."
 
 #: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "It reconnects if in use."
 msgstr "Il se reconnecte s'il est utilisé."
 
@@ -1557,7 +1559,7 @@ msgid "Remove Tailscale"
 msgstr "Supprimer Tailscale"
 
 #: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Signs out, and deletes Tailscale."
 msgstr "Vous déconnecte et supprime Tailscale."
 
@@ -1599,14 +1601,17 @@ msgstr "Clé privée"
 
 #: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/vpn/stats.rs
 msgid "Address"
 msgstr "Adresse"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Server's public key"
 msgstr "Clé publique du serveur"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Server"
 msgstr "Serveur"
 
@@ -1619,10 +1624,12 @@ msgid "Preshared key"
 msgstr "Clé prépartagée"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Persistent keepalive"
 msgstr "Keepalive persistant"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Listen port"
 msgstr "Port d'écoute"
 
@@ -1683,10 +1690,6 @@ msgid "DNS servers are IPv4 addresses, like 10.8.0.1"
 msgstr "Les serveurs DNS sont des adresses IPv4, comme 10.8.0.1"
 
 #: src/apps/settings/src/vpn.rs
-msgid "{} Mbit/s"
-msgstr "{} Mbit/s"
-
-#: src/apps/settings/src/vpn.rs
 msgid "The file couldn't be read"
 msgstr "Le fichier n'a pas pu être lu"
 
@@ -1695,6 +1698,7 @@ msgid "This isn't a WireGuard configuration"
 msgstr "Ce n'est pas une configuration WireGuard"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Everything"
 msgstr "Tout"
 
@@ -1703,10 +1707,12 @@ msgid "{}, {}, {} and {} more"
 msgstr "{}, {}, {} et {} autres"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Statistics"
 msgstr "Statistiques"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Edit"
 msgstr "Modifier"
 
@@ -1715,347 +1721,19 @@ msgid "Edit {}"
 msgstr "Modifier {}"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Add a VPN"
 msgstr "Ajouter un VPN"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "From a USB drive"
 msgstr "Depuis une clé USB"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/vpn/rows.rs
 msgid "Type it in"
 msgstr "Le saisir"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Its networks are blocked until it connects."
-msgstr "Ses réseaux sont bloqués jusqu'à sa connexion."
-
-#: src/apps/settings/src/vpn.rs
-msgid "The internet is blocked until it connects."
-msgstr "Internet est bloqué jusqu'à sa connexion."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Sign-in needed"
-msgstr "Connexion requise"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Scan the code on Tailscale's page with your phone."
-msgstr "Scannez le code sur la page de Tailscale avec votre téléphone."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Disconnecting…"
-msgstr "Déconnexion…"
-
-#: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/devices.rs
-#: src/apps/settings/src/rows/network.rs
-msgid "Connecting…"
-msgstr "Connexion…"
-
-#: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "No network"
-msgstr "Pas de réseau"
-
-#: src/apps/settings/src/vpn.rs
-msgid "It connects once Ethernet or Wi-Fi does."
-msgstr "Il se connecte dès qu'Ethernet ou le Wi-Fi l'est."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Blocked"
-msgstr "Bloqué"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Couldn't connect{}. {} The box keeps trying."
-msgstr "Impossible de se connecter{}. {} La box continue d'essayer."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Couldn't connect{}. The box keeps trying; meanwhile nothing goes through the VPN."
-msgstr "Impossible de se connecter{}. La box continue d'essayer ; en attendant rien ne passe par le VPN."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Reach a private network from this box."
-msgstr "Accédez à un réseau privé depuis cette box."
-
-#: src/apps/settings/src/vpn.rs
-msgid "SAVED"
-msgstr "ENREGISTRÉS"
-
-#: src/apps/settings/src/vpn.rs
-msgid " · Connects at startup"
-msgstr " · Se connecte au démarrage"
-
-#: src/apps/settings/src/vpn.rs
-msgid "WireGuard · {}{}"
-msgstr "WireGuard · {}{}"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Tailscale · {}{}"
-msgstr "Tailscale · {}{}"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Tailscale · Signed out{}"
-msgstr "Tailscale · Déconnecté{}"
-
-#: src/apps/settings/src/vpn.rs
-msgid "WireGuard or Tailscale."
-msgstr "WireGuard ou Tailscale."
-
-#: src/apps/settings/src/vpn.rs
-msgid "WIREGUARD"
-msgstr "WIREGUARD"
-
-#: src/apps/settings/src/vpn.rs
-msgid "A .conf file, at the top of the drive or in a folder named wireguard."
-msgstr "Un fichier .conf, à la racine du disque ou dans un dossier nommé wireguard."
-
-#: src/apps/settings/src/vpn.rs
-msgid "The keys and addresses, with the remote or a keyboard plugged in."
-msgstr "Les clés et les adresses, avec la télécommande ou un clavier branché."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Not supported yet"
-msgstr "Pas encore pris en charge"
-
-#: src/apps/settings/src/vpn.rs
-msgid "OTHER VPNS"
-msgstr "AUTRES VPN"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Looking for files…"
-msgstr "Recherche de fichiers…"
-
-#: src/apps/settings/src/vpn.rs
-msgid "No configuration found"
-msgstr "Aucune configuration trouvée"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Plug in a drive with a .conf file."
-msgstr "Branchez un disque avec un fichier .conf."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Save changes"
-msgstr "Enregistrer les modifications"
-
-#: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/setup.rs
-msgid "Continue"
-msgstr "Continuer"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Shows what this VPN does before it is added."
-msgstr "Montre ce que fait ce VPN avant de l'ajouter."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Add and connect"
-msgstr "Ajouter et se connecter"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Unchanged"
-msgstr "Inchangé"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Required"
-msgstr "Obligatoire"
-
-#: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/sound.rs
-#: src/apps/settings/src/rows/system.rs
-#: src/bin/shell/src/app/system.rs
-#: src/lib/settings/src/choices.rs
-msgid "Auto"
-msgstr "Auto"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Optional"
-msgstr "Facultatif"
-
-#: src/apps/settings/src/vpn.rs
-msgid "ADVANCED"
-msgstr "AVANCÉ"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Remove the preshared key"
-msgstr "Supprimer la clé prépartagée"
-
-#: src/apps/settings/src/vpn.rs
-msgid "If the server no longer asks for one."
-msgstr "Si le serveur n'en demande plus."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Removed"
-msgstr "Supprimé"
-
-#: src/apps/settings/src/vpn.rs
-msgid "This VPN is no longer saved."
-msgstr "Ce VPN n'est plus enregistré."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Its name, server, networks, DNS and keys."
-msgstr "Son nom, son serveur, ses réseaux, ses DNS et ses clés."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Data received and sent, speed, time connected."
-msgstr "Données reçues et envoyées, débit, durée de connexion."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Remove this VPN"
-msgstr "Supprimer ce VPN"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Deletes its keys from the box."
-msgstr "Efface ses clés de la box."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Connect at startup"
-msgstr "Se connecter au démarrage"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Used each time the box starts, even if it was off before."
-msgstr "Utilisé à chaque démarrage de la box, même s'il était désactivé avant."
-
-#: src/apps/settings/src/vpn.rs
-msgid "{} connects at startup now; this one would instead."
-msgstr "{} se connecte au démarrage actuellement ; celui-ci le remplacerait."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Off: after a restart, it is used only once you turn it on."
-msgstr "Désactivé : après un redémarrage, il n'est utilisé qu'une fois activé."
-
-#: src/apps/settings/src/vpn.rs
-msgid "the internet is blocked"
-msgstr "internet est bloqué"
-
-#: src/apps/settings/src/vpn.rs
-msgid "its networks are blocked"
-msgstr "ses réseaux sont bloqués"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Kill switch"
-msgstr "Coupe-circuit"
-
-#: src/apps/settings/src/vpn.rs
-msgid "The box couldn't set it: traffic may go out directly."
-msgstr "La box n'a pas pu l'activer : le trafic peut sortir directement."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Off: if the VPN drops, the box goes out directly."
-msgstr "Désactivé : si le VPN tombe, la box sort directement."
-
-#: src/apps/settings/src/vpn.rs
-msgid "If the VPN drops, {} until it's back. Your local network still works."
-msgstr "Si le VPN tombe, {} jusqu'à son retour. Votre réseau local fonctionne toujours."
-
-#: src/apps/settings/src/vpn.rs
-msgid "If the VPN drops, {} until it's back. After a restart, only once you use this VPN."
-msgstr "Si le VPN tombe, {} jusqu'à son retour. Après un redémarrage, seulement une fois ce VPN utilisé."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Statistics are counted while this VPN is connected."
-msgstr "Les statistiques sont comptées tant que ce VPN est connecté."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Connected for"
-msgstr "Connecté depuis"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Received"
-msgstr "Reçu"
-
-#: src/apps/settings/src/vpn.rs
-msgid "DATA"
-msgstr "DONNÉES"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Since this connection began."
-msgstr "Depuis le début de cette connexion."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Sent"
-msgstr "Envoyé"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Download"
-msgstr "Réception"
-
-#: src/apps/settings/src/vpn.rs
-msgid "SPEED NOW"
-msgstr "DÉBIT ACTUEL"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Upload"
-msgstr "Envoi"
-
-#: src/apps/settings/src/vpn.rs
-msgid "SERVER"
-msgstr "SERVEUR"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Last handshake"
-msgstr "Dernier handshake"
-
-#: src/apps/settings/src/vpn.rs
-msgid "{} ago"
-msgstr "Il y a {}"
-
-#: src/apps/settings/src/vpn.rs
-msgid "New keys every 2 to 3 minutes."
-msgstr "De nouvelles clés toutes les 2 à 3 minutes."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Its keys are deleted."
-msgstr "Ses clés sont effacées."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Remove {}?"
-msgstr "Supprimer {} ?"
-
-#: src/apps/settings/src/vpn.rs
-#: src/apps/store/ui/screen.slint
-#: src/bin/shell/src/app/home_apps.rs
-#: src/bin/shell/src/app/installs.rs
-#: src/bin/shell/src/app/mod.rs
-msgid "Cancel"
-msgstr "Annuler"
-
-#: src/apps/settings/src/vpn.rs
-msgid "{} is missing or wrong"
-msgstr "{} manque ou est incorrect"
-
-#: src/apps/settings/src/vpn.rs
-msgid "{} added"
-msgstr "{} ajouté"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Changes saved"
-msgstr "Modifications enregistrées"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Through the VPN"
-msgstr "Par le VPN"
-
-#: src/apps/settings/src/vpn.rs
-msgid "DETAILS"
-msgstr "DÉTAILS"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Your local network is always reached directly."
-msgstr "Votre réseau local est toujours joint directement."
-
-#: src/apps/settings/src/vpn.rs
-msgid "Address in the VPN"
-msgstr "Adresse dans le VPN"
-
-#: src/apps/settings/src/vpn.rs
-msgid "The network's own"
-msgstr "Ceux du réseau"
-
-#: src/apps/settings/src/vpn.rs
-msgid "Not used"
-msgstr "Non utilisé"
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/display.rs
@@ -2074,6 +1752,17 @@ msgstr "Fréquence d'affichage"
 #: src/apps/settings/src/choice/options.rs
 msgid "Whether the TV is switched to HDR for HDR video."
 msgstr "Si la TV passe en HDR pour les vidéos HDR."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/vpn/rows.rs
+#: src/bin/shell/src/app/system.rs
+#: src/lib/settings/src/choices.rs
+msgid "Auto"
+msgstr "Auto"
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/display.rs
@@ -2452,6 +2141,12 @@ msgstr "Non appairé"
 #: src/apps/settings/src/rows/devices.rs
 msgid "Forgotten. Pair it again to use it."
 msgstr "Oublié. Appairez-le à nouveau pour l'utiliser."
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Connecting…"
+msgstr "Connexion…"
 
 #: src/apps/settings/src/rows/devices.rs
 msgid "Connected · battery {}"
@@ -3281,6 +2976,11 @@ msgid "Instead of the network's. Empty: Automatic."
 msgstr "À la place de ceux du réseau. Vide : Automatique."
 
 #: src/apps/settings/src/rows/setup.rs
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Continue"
+msgstr "Continuer"
+
+#: src/apps/settings/src/rows/setup.rs
 msgid "Continue with Ethernet"
 msgstr "Continuer avec Ethernet"
 
@@ -3722,6 +3422,11 @@ msgid "A root shell for a computer on this network, once you allow it here."
 msgstr "Un shell root pour un ordinateur sur ce réseau, une fois autorisé ici."
 
 #: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/vpn/rows.rs
+msgid "No network"
+msgstr "Pas de réseau"
+
+#: src/apps/settings/src/rows/system.rs
 msgid "This box's key: {}."
 msgstr "La clé de cette box : {}."
 
@@ -3780,6 +3485,314 @@ msgstr "il y a {} h"
 #: src/apps/settings/src/rows/system.rs
 msgid "{} days ago"
 msgstr "il y a {} jours"
+
+#: src/apps/settings/src/vpn/actions.rs
+msgid "{} is missing or wrong"
+msgstr "{} manque ou est incorrect"
+
+#: src/apps/settings/src/vpn/actions.rs
+msgid "{} added"
+msgstr "{} ajouté"
+
+#: src/apps/settings/src/vpn/actions.rs
+msgid "Changes saved"
+msgstr "Modifications enregistrées"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Its networks are blocked until it connects."
+msgstr "Ses réseaux sont bloqués jusqu'à sa connexion."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "The internet is blocked until it connects."
+msgstr "Internet est bloqué jusqu'à sa connexion."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Sign-in needed"
+msgstr "Connexion requise"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Scan the code on Tailscale's page with your phone."
+msgstr "Scannez le code sur la page de Tailscale avec votre téléphone."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Disconnecting…"
+msgstr "Déconnexion…"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "It connects once Ethernet or Wi-Fi does."
+msgstr "Il se connecte dès qu'Ethernet ou le Wi-Fi l'est."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Blocked"
+msgstr "Bloqué"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Couldn't connect{}. {} The box keeps trying."
+msgstr "Impossible de se connecter{}. {} La box continue d'essayer."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Couldn't connect{}. The box keeps trying; meanwhile nothing goes through the VPN."
+msgstr "Impossible de se connecter{}. La box continue d'essayer ; en attendant rien ne passe par le VPN."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Reach a private network from this box."
+msgstr "Accédez à un réseau privé depuis cette box."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "SAVED"
+msgstr "ENREGISTRÉS"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid " · Connects at startup"
+msgstr " · Se connecte au démarrage"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "WireGuard · {}{}"
+msgstr "WireGuard · {}{}"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Tailscale · {}{}"
+msgstr "Tailscale · {}{}"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Tailscale · Signed out{}"
+msgstr "Tailscale · Déconnecté{}"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "WireGuard or Tailscale."
+msgstr "WireGuard ou Tailscale."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "WIREGUARD"
+msgstr "WIREGUARD"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "A .conf file, at the top of the drive or in a folder named wireguard."
+msgstr "Un fichier .conf, à la racine du disque ou dans un dossier nommé wireguard."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "The keys and addresses, with the remote or a keyboard plugged in."
+msgstr "Les clés et les adresses, avec la télécommande ou un clavier branché."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Not supported yet"
+msgstr "Pas encore pris en charge"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "OTHER VPNS"
+msgstr "AUTRES VPN"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Looking for files…"
+msgstr "Recherche de fichiers…"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "No configuration found"
+msgstr "Aucune configuration trouvée"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Plug in a drive with a .conf file."
+msgstr "Branchez un disque avec un fichier .conf."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Save changes"
+msgstr "Enregistrer les modifications"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Shows what this VPN does before it is added."
+msgstr "Montre ce que fait ce VPN avant de l'ajouter."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Add and connect"
+msgstr "Ajouter et se connecter"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Unchanged"
+msgstr "Inchangé"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Required"
+msgstr "Obligatoire"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Optional"
+msgstr "Facultatif"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "ADVANCED"
+msgstr "AVANCÉ"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Remove the preshared key"
+msgstr "Supprimer la clé prépartagée"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "If the server no longer asks for one."
+msgstr "Si le serveur n'en demande plus."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Removed"
+msgstr "Supprimé"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "This VPN is no longer saved."
+msgstr "Ce VPN n'est plus enregistré."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Its name, server, networks, DNS and keys."
+msgstr "Son nom, son serveur, ses réseaux, ses DNS et ses clés."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Data received and sent, speed, time connected."
+msgstr "Données reçues et envoyées, débit, durée de connexion."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Remove this VPN"
+msgstr "Supprimer ce VPN"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Deletes its keys from the box."
+msgstr "Efface ses clés de la box."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Connect at startup"
+msgstr "Se connecter au démarrage"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Used each time the box starts, even if it was off before."
+msgstr "Utilisé à chaque démarrage de la box, même s'il était désactivé avant."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "{} connects at startup now; this one would instead."
+msgstr "{} se connecte au démarrage actuellement ; celui-ci le remplacerait."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Off: after a restart, it is used only once you turn it on."
+msgstr "Désactivé : après un redémarrage, il n'est utilisé qu'une fois activé."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "the internet is blocked"
+msgstr "internet est bloqué"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "its networks are blocked"
+msgstr "ses réseaux sont bloqués"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Kill switch"
+msgstr "Coupe-circuit"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "The box couldn't set it: traffic may go out directly."
+msgstr "La box n'a pas pu l'activer : le trafic peut sortir directement."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Off: if the VPN drops, the box goes out directly."
+msgstr "Désactivé : si le VPN tombe, la box sort directement."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "If the VPN drops, {} until it's back. Your local network still works."
+msgstr "Si le VPN tombe, {} jusqu'à son retour. Votre réseau local fonctionne toujours."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "If the VPN drops, {} until it's back. After a restart, only once you use this VPN."
+msgstr "Si le VPN tombe, {} jusqu'à son retour. Après un redémarrage, seulement une fois ce VPN utilisé."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Its keys are deleted."
+msgstr "Ses clés sont effacées."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Remove {}?"
+msgstr "Supprimer {} ?"
+
+#: src/apps/settings/src/vpn/rows.rs
+#: src/apps/store/ui/screen.slint
+#: src/bin/shell/src/app/home_apps.rs
+#: src/bin/shell/src/app/installs.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Through the VPN"
+msgstr "Par le VPN"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "DETAILS"
+msgstr "DÉTAILS"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Your local network is always reached directly."
+msgstr "Votre réseau local est toujours joint directement."
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Address in the VPN"
+msgstr "Adresse dans le VPN"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "The network's own"
+msgstr "Ceux du réseau"
+
+#: src/apps/settings/src/vpn/rows.rs
+msgid "Not used"
+msgstr "Non utilisé"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "{} Mbit/s"
+msgstr "{} Mbit/s"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "Statistics are counted while this VPN is connected."
+msgstr "Les statistiques sont comptées tant que ce VPN est connecté."
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "Connected for"
+msgstr "Connecté depuis"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "Received"
+msgstr "Reçu"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "DATA"
+msgstr "DONNÉES"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "Since this connection began."
+msgstr "Depuis le début de cette connexion."
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "Sent"
+msgstr "Envoyé"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "Download"
+msgstr "Réception"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "SPEED NOW"
+msgstr "DÉBIT ACTUEL"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "Upload"
+msgstr "Envoi"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "SERVER"
+msgstr "SERVEUR"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "Last handshake"
+msgstr "Dernier handshake"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "{} ago"
+msgstr "Il y a {}"
+
+#: src/apps/settings/src/vpn/stats.rs
+msgid "New keys every 2 to 3 minutes."
+msgstr "De nouvelles clés toutes les 2 à 3 minutes."
 
 #: src/apps/settings/ui/screen.slint
 msgid "Subtitles look like this."
