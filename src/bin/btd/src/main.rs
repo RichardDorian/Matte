@@ -304,46 +304,7 @@ fn run(shared: Shared) {
         let bus = system.wait();
         match follower.objects() {
             Some(objs) => {
-                // Observing only: nothing to register.
-                let owner = if managing() {
-                    bus_owner(&bus, BLUEZ)
-                } else {
-                    None
-                };
-                if let Some(owner) = owner.filter(|o| agent_owner.as_ref() != Some(o)) {
-                    let path = ObjectPath::try_from(AGENT_PATH).unwrap();
-                    let r = bus
-                        .call_method(
-                            Some(BLUEZ),
-                            "/org/bluez",
-                            Some("org.bluez.AgentManager1"),
-                            "RegisterAgent",
-                            &(path.clone(), "KeyboardDisplay"),
-                        )
-                        .and_then(|_| {
-                            bus.call_method(
-                                Some(BLUEZ),
-                                "/org/bluez",
-                                Some("org.bluez.AgentManager1"),
-                                "RequestDefaultAgent",
-                                &(path,),
-                            )
-                        });
-                    match r {
-                        Ok(_) => {
-                            if agent_owner.as_ref().is_some_and(|(b, _)| *b != owner.0) {
-                                // A new bluetoothd: paired headphones are
-                                // asked back at once, as at boot.
-                                log::info!("bt: bluetoothd restarted; agent registered again");
-                                next_try.clear();
-                            } else {
-                                log::info!("bt: connected to bluetoothd");
-                            }
-                            agent_owner = Some(owner);
-                        }
-                        Err(e) => log::warn!("bt: cannot register the agent: {e}"),
-                    }
-                }
+                register_agent(&bus, &mut agent_owner, &mut next_try);
                 let apath = adapter(&objs).map(|(p, a)| {
                     (
                         p,
@@ -351,41 +312,7 @@ fn run(shared: Shared) {
                         prop::<String>(a, "Address"),
                     )
                 });
-                match &apath {
-                    Some((p, powered, address)) => {
-                        if adapter_seen.as_deref() != Some(p.as_str()) {
-                            log::info!("bt: adapter {p} ({})", address.clone().unwrap_or_default());
-                            adapter_seen = Some(p.clone());
-                        }
-                        // The adapter as the setting says. Off, BlueZ
-                        // disconnects every device and stops any scan.
-                        let want = settings.get().bluetooth_enabled;
-                        if *powered != want && managing() {
-                            let onoff = if want { "on" } else { "off" };
-                            match set_prop(
-                                &bus,
-                                p,
-                                "org.bluez.Adapter1",
-                                "Powered",
-                                Value::from(want),
-                            ) {
-                                Ok(()) => log::info!("bt: adapter {onoff}"),
-                                Err(e) => log::warn!("bt: can't turn the adapter {onoff}: {e}"),
-                            }
-                            if want {
-                                // Back on: ask paired headphones to come
-                                // back at once, as at boot.
-                                next_try.clear();
-                            } else {
-                                let mut s = shared.lock().unwrap();
-                                s.scan_until = None;
-                                s.prompt = None;
-                            }
-                        }
-                    }
-                    None if adapter_seen.take().is_some() => log::info!("bt: adapter gone"),
-                    None => {}
-                }
+                follow_adapter(&bus, &apath, &mut adapter_seen, &mut settings, &mut next_try, &shared);
                 let (st, lease_over) = {
                     let mut s = shared.lock().unwrap();
                     let over = s.scan_until.is_some_and(|t| Instant::now() >= t);
@@ -402,28 +329,7 @@ fn run(shared: Shared) {
                     log::info!("bt: scan stopped (not renewed)");
                 }
                 // Log what the scan finds (the smoke test waits for it).
-                for d in st.devices.iter().filter(|d| !d.paired) {
-                    if !known.contains_key(&d.address) {
-                        known.insert(d.address.clone(), false);
-                        log::info!("bt: found {} ({:?}, {})", d.name, d.kind, d.address);
-                    }
-                }
-                // Log connections.
-                for d in st.devices.iter().filter(|d| d.paired) {
-                    if known.insert(d.address.clone(), d.connected) != Some(d.connected) {
-                        log::info!(
-                            "bt: {} ({:?}, {}) {}",
-                            d.name,
-                            d.kind,
-                            d.address,
-                            if d.connected {
-                                "connected"
-                            } else {
-                                "not connected"
-                            }
-                        );
-                    }
-                }
+                log_devices(&st, &mut known);
                 if managing() && st.adapter.as_ref().is_some_and(|a| a.powered) {
                     let off = settings.get().bt_auto_connect_off.clone();
                     auto_connect(&bus, &objs, &shared, &st, &off, &mut next_try);
@@ -458,6 +364,128 @@ fn run(shared: Shared) {
             .chain(next_try.values().copied().filter(|t| *t > now))
             .min();
         WAKE.wait(deadline);
+    }
+}
+
+/// Register the agent with bluetoothd, if it isn't yet with this one (and
+/// over this connection).
+fn register_agent(
+    bus: &Bus,
+    agent_owner: &mut Option<(String, String)>,
+    next_try: &mut HashMap<String, Instant>,
+) {
+    // Observing only: nothing to register.
+    let owner = if managing() {
+        bus_owner(bus, BLUEZ)
+    } else {
+        None
+    };
+    if let Some(owner) = owner.filter(|o| agent_owner.as_ref() != Some(o)) {
+        let path = ObjectPath::try_from(AGENT_PATH).unwrap();
+        let r = bus
+            .call_method(
+                Some(BLUEZ),
+                "/org/bluez",
+                Some("org.bluez.AgentManager1"),
+                "RegisterAgent",
+                &(path.clone(), "KeyboardDisplay"),
+            )
+            .and_then(|_| {
+                bus.call_method(
+                    Some(BLUEZ),
+                    "/org/bluez",
+                    Some("org.bluez.AgentManager1"),
+                    "RequestDefaultAgent",
+                    &(path,),
+                )
+            });
+        match r {
+            Ok(_) => {
+                if agent_owner.as_ref().is_some_and(|(b, _)| *b != owner.0) {
+                    // A new bluetoothd: paired headphones are
+                    // asked back at once, as at boot.
+                    log::info!("bt: bluetoothd restarted; agent registered again");
+                    next_try.clear();
+                } else {
+                    log::info!("bt: connected to bluetoothd");
+                }
+                *agent_owner = Some(owner);
+            }
+            Err(e) => log::warn!("bt: cannot register the agent: {e}"),
+        }
+    }
+}
+
+/// Log the adapter coming and going, and turn it on or off as the
+/// setting says.
+fn follow_adapter(
+    bus: &Bus,
+    apath: &Option<(String, bool, Option<String>)>,
+    adapter_seen: &mut Option<String>,
+    settings: &mut matte_settings::Reader,
+    next_try: &mut HashMap<String, Instant>,
+    shared: &Shared,
+) {
+    match apath {
+        Some((p, powered, address)) => {
+            if adapter_seen.as_deref() != Some(p.as_str()) {
+                log::info!("bt: adapter {p} ({})", address.clone().unwrap_or_default());
+                *adapter_seen = Some(p.clone());
+            }
+            // The adapter as the setting says. Off, BlueZ
+            // disconnects every device and stops any scan.
+            let want = settings.get().bluetooth_enabled;
+            if *powered != want && managing() {
+                let onoff = if want { "on" } else { "off" };
+                match set_prop(
+                    bus,
+                    p,
+                    "org.bluez.Adapter1",
+                    "Powered",
+                    Value::from(want),
+                ) {
+                    Ok(()) => log::info!("bt: adapter {onoff}"),
+                    Err(e) => log::warn!("bt: can't turn the adapter {onoff}: {e}"),
+                }
+                if want {
+                    // Back on: ask paired headphones to come
+                    // back at once, as at boot.
+                    next_try.clear();
+                } else {
+                    let mut s = shared.lock().unwrap();
+                    s.scan_until = None;
+                    s.prompt = None;
+                }
+            }
+        }
+        None if adapter_seen.take().is_some() => log::info!("bt: adapter gone"),
+        None => {}
+    }
+}
+
+/// Log the devices a scan finds, and connections.
+fn log_devices(st: &BtStatus, known: &mut HashMap<String, bool>) {
+    for d in st.devices.iter().filter(|d| !d.paired) {
+        if !known.contains_key(&d.address) {
+            known.insert(d.address.clone(), false);
+            log::info!("bt: found {} ({:?}, {})", d.name, d.kind, d.address);
+        }
+    }
+    // Log connections.
+    for d in st.devices.iter().filter(|d| d.paired) {
+        if known.insert(d.address.clone(), d.connected) != Some(d.connected) {
+            log::info!(
+                "bt: {} ({:?}, {}) {}",
+                d.name,
+                d.kind,
+                d.address,
+                if d.connected {
+                    "connected"
+                } else {
+                    "not connected"
+                }
+            );
+        }
     }
 }
 
