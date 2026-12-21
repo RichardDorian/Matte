@@ -77,8 +77,9 @@ fn bind(source: &Path, dest: &str, extra: &[&str]) -> Value {
     json!({ "destination": dest, "type": "bind", "source": path(source), "options": options })
 }
 
-/// The spec: `config.json` of the bundle.
-pub fn generate(i: &Input) -> Value {
+/// The process environment: ours, the GPU runtime's with the `gpu`
+/// permission, then the manifest's.
+fn env(i: &Input) -> Vec<String> {
     let m = i.manifest;
     let mut env: Vec<String> = vec![
         "PATH=/usr/local/bin:/usr/bin:/bin".into(),
@@ -106,7 +107,13 @@ pub fn generate(i: &Input) -> Value {
     }
     // The manifest's own, after: its names can't be ours (manifest rules).
     env.extend(m.env.iter().map(|(k, v)| format!("{k}={v}")));
+    env
+}
 
+/// The filesystems: the kernel's, the app's data and cache, then what its
+/// permissions and APIs bring.
+fn mounts(i: &Input) -> Vec<Value> {
+    let m = i.manifest;
     let mut mounts = vec![
         json!({ "destination": "/proc", "type": "proc", "source": "proc",
                 "options": ["nosuid", "noexec", "nodev"] }),
@@ -145,7 +152,12 @@ pub fn generate(i: &Input) -> Value {
             &["rw"],
         ));
     }
+    mounts
+}
 
+/// The device nodes of the container, and the cgroup rules that allow
+/// them (after denying everything).
+fn devices(m: &Manifest) -> (Vec<Value>, Vec<Value>) {
     let device = |p: &str, minor: i64| {
         json!({ "path": p, "type": "c", "major": 1, "minor": minor,
                 "fileMode": 0o666, "uid": 0, "gid": 0 })
@@ -173,6 +185,15 @@ pub fn generate(i: &Input) -> Value {
             "allow": true, "type": "c", "major": 226, "minor": 128, "access": "rwm"
         }));
     }
+    (devices, allowed_devices)
+}
+
+/// The spec: `config.json` of the bundle.
+pub fn generate(i: &Input) -> Value {
+    let m = i.manifest;
+    let env = env(i);
+    let mounts = mounts(i);
+    let (devices, allowed_devices) = devices(m);
 
     let mem = u64::from(m.limits.memory_mib) * 1024 * 1024;
     let mut args = m.entrypoint.clone();
