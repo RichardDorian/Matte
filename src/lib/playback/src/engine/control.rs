@@ -344,46 +344,9 @@ fn command_loop(
                 tags,
                 has_cover,
                 duration_ms,
-            } => {
-                let inner = inner.clone();
-                let turn = inner.looking_up.fetch_add(1, Ordering::SeqCst) + 1;
-                let spawned = std::thread::Builder::new()
-                    .name("lookup".into())
-                    .spawn(move || {
-                        let wanted = || inner.looking_up.load(Ordering::SeqCst) == turn;
-                        music::look_up(
-                            &uri,
-                            &tags,
-                            has_cover,
-                            duration_ms,
-                            &wanted,
-                            |tags, cover| inner.send(PlayerEvent::LookedUp { id, tags, cover }),
-                        );
-                    });
-                if let Err(e) = spawned {
-                    log::warn!("lookup: {e}");
-                }
-            }
+            } => look_up(&inner, id, uri, tags, has_cover, duration_ms),
             // On its own thread: a slow drive holds up no other command.
-            PlayerCommand::Probe { id, uri } => {
-                let inner = inner.clone();
-                let spawned = std::thread::Builder::new()
-                    .name("probe".into())
-                    .spawn(move || {
-                        let (tags, duration_ms) = music::probe(&uri).unwrap_or_else(|e| {
-                            log::info!("tags of {uri}: {e}");
-                            Default::default()
-                        });
-                        inner.send(PlayerEvent::Probed {
-                            id,
-                            tags,
-                            duration_ms,
-                        });
-                    });
-                if let Err(e) = spawned {
-                    log::warn!("tags: {e}");
-                }
-            }
+            PlayerCommand::Probe { id, uri } => probe(&inner, id, uri),
             PlayerCommand::Output {
                 width,
                 height,
@@ -402,45 +365,8 @@ fn command_loop(
                 matte_av::set_hw_device(caps.render_node.as_deref());
                 *inner.caps.lock().unwrap() = Some(caps)
             }
-            PlayerCommand::Play => {
-                let mut g = inner.session.lock().unwrap();
-                if let Some(s) = g.as_mut() {
-                    let was = s.sh.playing.load(Ordering::Relaxed);
-                    s.play();
-                    if !was {
-                        inner.progress(s, false);
-                        if let Some((behind, _)) = s.timeshift_status().filter(|t| t.0 > 0) {
-                            log::info!("live: plays {:.1} s behind live", behind as f64 / 1000.0);
-                        }
-                    }
-                    inner.timeshift(s);
-                    drop(g);
-                    inner.send(PlayerEvent::State {
-                        state: PlaybackState::Playing,
-                    });
-                }
-            }
-            PlayerCommand::Pause => {
-                let mut g = inner.session.lock().unwrap();
-                if let Some(s) = g.as_mut() {
-                    if !s.can_pause() {
-                        log::info!("live: this channel can't be paused");
-                        continue;
-                    }
-                    let was = s.sh.playing.load(Ordering::Relaxed);
-                    s.pause();
-                    let p = s.position_ms();
-                    if was {
-                        inner.progress(s, true);
-                    }
-                    inner.timeshift(s);
-                    drop(g);
-                    inner.send(PlayerEvent::State {
-                        state: PlaybackState::Paused,
-                    });
-                    inner.send(PlayerEvent::Position { position_ms: p });
-                }
-            }
+            PlayerCommand::Play => play(&inner),
+            PlayerCommand::Pause => pause(&inner),
             PlayerCommand::Seek { position_ms } => {
                 let mut g = inner.session.lock().unwrap();
                 if let Some(s) = g.as_mut() {
@@ -463,27 +389,7 @@ fn command_loop(
                     state: PlaybackState::Idle,
                 });
             }
-            PlayerCommand::SelectAudio { index } => {
-                // A custom input's source is opened here, before anything
-                // is held: its server may be slow, and neither the decode
-                // thread nor the session should wait on it.
-                let source = inner
-                    .session
-                    .lock()
-                    .unwrap()
-                    .as_ref()
-                    .and_then(|s| s.audio_source(index));
-                let opened =
-                    source.map(|(spec, closed)| (pipeline::open_audio(&spec, &closed), closed));
-                let mut g = inner.session.lock().unwrap();
-                let Some(s) = g.as_mut() else { continue };
-                match opened {
-                    // Another title meanwhile: what was opened isn't its.
-                    Some((_, closed)) if closed() => {}
-                    Some((media, _)) => s.select(TrackReq::Audio(index, Some(media))),
-                    None => s.select(TrackReq::Audio(index, None)),
-                }
-            }
+            PlayerCommand::SelectAudio { index } => select_audio(&inner, index),
             PlayerCommand::SelectSubtitle { index } => {
                 if let Some(s) = inner.session.lock().unwrap().as_mut() {
                     s.select(TrackReq::Subtitle(index));
@@ -498,24 +404,7 @@ fn command_loop(
                         .push(TrackReq::Subtitles(subtitles));
                 }
             }
-            PlayerCommand::Volume { output, percent } => {
-                if let Some(s) = inner.session.lock().unwrap().as_ref() {
-                    let ours =
-                        s.sh.output
-                            .lock()
-                            .unwrap()
-                            .as_ref()
-                            .is_some_and(|o| o.id == output && o.software_volume);
-                    if ours {
-                        *s.sh.sent_volume.lock().unwrap() = Some(SentVolume {
-                            output,
-                            percent,
-                            at: std::time::Instant::now(),
-                        });
-                        s.sh.set_volume(Some(percent));
-                    }
-                }
-            }
+            PlayerCommand::Volume { output, percent } => set_volume(&inner, output, percent),
             PlayerCommand::Decoders => {
                 let (video, audio) = super::decoders::decoders();
                 inner.send(PlayerEvent::Decoders { video, audio });
@@ -524,6 +413,145 @@ fn command_loop(
     }
     *inner.session.lock().unwrap() = None;
     log::info!("playback closed");
+}
+
+/// Look `uri` up (`PlayerCommand::LookUp`) on a thread of its own; an
+/// older look-up still running asks nothing more.
+fn look_up(
+    inner: &Arc<Inner>,
+    id: u64,
+    uri: String,
+    tags: MusicTags,
+    has_cover: bool,
+    duration_ms: u64,
+) {
+    let inner = inner.clone();
+    let turn = inner.looking_up.fetch_add(1, Ordering::SeqCst) + 1;
+    let spawned = std::thread::Builder::new()
+        .name("lookup".into())
+        .spawn(move || {
+            let wanted = || inner.looking_up.load(Ordering::SeqCst) == turn;
+            music::look_up(
+                &uri,
+                &tags,
+                has_cover,
+                duration_ms,
+                &wanted,
+                |tags, cover| inner.send(PlayerEvent::LookedUp { id, tags, cover }),
+            );
+        });
+    if let Err(e) = spawned {
+        log::warn!("lookup: {e}");
+    }
+}
+
+/// Read the tags of `uri` (`PlayerCommand::Probe`) on a thread of its own.
+fn probe(inner: &Arc<Inner>, id: u64, uri: String) {
+    let inner = inner.clone();
+    let spawned = std::thread::Builder::new()
+        .name("probe".into())
+        .spawn(move || {
+            let (tags, duration_ms) = music::probe(&uri).unwrap_or_else(|e| {
+                log::info!("tags of {uri}: {e}");
+                Default::default()
+            });
+            inner.send(PlayerEvent::Probed {
+                id,
+                tags,
+                duration_ms,
+            });
+        });
+    if let Err(e) = spawned {
+        log::warn!("tags: {e}");
+    }
+}
+
+/// Play: the state said, and where it is if it was paused.
+fn play(inner: &Arc<Inner>) {
+    let mut g = inner.session.lock().unwrap();
+    if let Some(s) = g.as_mut() {
+        let was = s.sh.playing.load(Ordering::Relaxed);
+        s.play();
+        if !was {
+            inner.progress(s, false);
+            if let Some((behind, _)) = s.timeshift_status().filter(|t| t.0 > 0) {
+                log::info!("live: plays {:.1} s behind live", behind as f64 / 1000.0);
+            }
+        }
+        inner.timeshift(s);
+        drop(g);
+        inner.send(PlayerEvent::State {
+            state: PlaybackState::Playing,
+        });
+    }
+}
+
+/// Pause (not a live channel that can't be): the state and where it is
+/// said.
+fn pause(inner: &Arc<Inner>) {
+    let mut g = inner.session.lock().unwrap();
+    if let Some(s) = g.as_mut() {
+        if !s.can_pause() {
+            log::info!("live: this channel can't be paused");
+            return;
+        }
+        let was = s.sh.playing.load(Ordering::Relaxed);
+        s.pause();
+        let p = s.position_ms();
+        if was {
+            inner.progress(s, true);
+        }
+        inner.timeshift(s);
+        drop(g);
+        inner.send(PlayerEvent::State {
+            state: PlaybackState::Paused,
+        });
+        inner.send(PlayerEvent::Position { position_ms: p });
+    }
+}
+
+/// Switch to audio track `index`.
+fn select_audio(inner: &Arc<Inner>, index: usize) {
+    // A custom input's source is opened here, before anything
+    // is held: its server may be slow, and neither the decode
+    // thread nor the session should wait on it.
+    let source = inner
+        .session
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|s| s.audio_source(index));
+    let opened =
+        source.map(|(spec, closed)| (pipeline::open_audio(&spec, &closed), closed));
+    let mut g = inner.session.lock().unwrap();
+    let Some(s) = g.as_mut() else { return };
+    match opened {
+        // Another title meanwhile: what was opened isn't its.
+        Some((_, closed)) if closed() => {}
+        Some((media, _)) => s.select(TrackReq::Audio(index, Some(media))),
+        None => s.select(TrackReq::Audio(index, None)),
+    }
+}
+
+/// The volume the shell sent for `output`, when its samples are scaled
+/// here.
+fn set_volume(inner: &Arc<Inner>, output: String, percent: u32) {
+    if let Some(s) = inner.session.lock().unwrap().as_ref() {
+        let ours =
+            s.sh.output
+                .lock()
+                .unwrap()
+                .as_ref()
+                .is_some_and(|o| o.id == output && o.software_volume);
+        if ours {
+            *s.sh.sent_volume.lock().unwrap() = Some(SentVolume {
+                output,
+                percent,
+                at: std::time::Instant::now(),
+            });
+            s.sh.set_volume(Some(percent));
+        }
+    }
 }
 
 fn open(
