@@ -4144,7 +4144,7 @@ msgid "For private repositories and registries"
 msgstr ""
 
 #: src/apps/store/src/sync.rs
-#: src/bin/shell/src/app/live_tab.rs
+#: src/bin/shell/src/app/live_tab/sync.rs
 msgid "From {}"
 msgstr ""
 
@@ -4841,42 +4841,6 @@ msgstr ""
 msgid "On at {} · {}"
 msgstr ""
 
-#: src/bin/shell/src/app/live_tab.rs
-msgid "No information"
-msgstr ""
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "Your channel apps are publishing their channels…"
-msgstr ""
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "No channels yet. Add some in IPTV or the App Store."
-msgstr ""
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "Open IPTV"
-msgstr ""
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "No channels yet. Install a channel app from the App Store."
-msgstr ""
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "OK  Watch"
-msgstr ""
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "No programme information for this channel."
-msgstr ""
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "OK  Remove from favourites"
-msgstr ""
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "OK  Add to favourites"
-msgstr ""
-
 #: src/bin/shell/src/app/live_view.rs
 msgid "This channel isn't available any more"
 msgstr ""
@@ -5093,6 +5057,42 @@ msgstr ""
 
 #: src/bin/shell/src/app/apps_view/home.rs
 msgid "Trending"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "No information"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "Your channel apps are publishing their channels…"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "No channels yet. Add some in IPTV or the App Store."
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "Open IPTV"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "No channels yet. Install a channel app from the App Store."
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "OK  Watch"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "No programme information for this channel."
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "OK  Remove from favourites"
+msgstr ""
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "OK  Add to favourites"
 msgstr ""
 
 #: src/bin/shell/src/app/live_view/providers.rs

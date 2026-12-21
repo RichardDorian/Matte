@@ -4145,7 +4145,7 @@ msgid "For private repositories and registries"
 msgstr "Für private Repositorys und Registrys"
 
 #: src/apps/store/src/sync.rs
-#: src/bin/shell/src/app/live_tab.rs
+#: src/bin/shell/src/app/live_tab/sync.rs
 msgid "From {}"
 msgstr "Von {}"
 
@@ -4842,42 +4842,6 @@ msgstr "{} ist kein Favorit mehr"
 msgid "On at {} · {}"
 msgstr "Um {} · {}"
 
-#: src/bin/shell/src/app/live_tab.rs
-msgid "No information"
-msgstr "Keine Informationen"
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "Your channel apps are publishing their channels…"
-msgstr "Ihre Sender-Apps veröffentlichen ihre Sender…"
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "No channels yet. Add some in IPTV or the App Store."
-msgstr "Noch keine Sender. Fügen Sie welche in IPTV oder im App Store hinzu."
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "Open IPTV"
-msgstr "IPTV öffnen"
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "No channels yet. Install a channel app from the App Store."
-msgstr "Noch keine Sender. Installieren Sie eine Sender-App aus dem App Store."
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "OK  Watch"
-msgstr "OK  Ansehen"
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "No programme information for this channel."
-msgstr "Keine Programminformationen für diesen Sender."
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "OK  Remove from favourites"
-msgstr "OK  Aus Favoriten entfernen"
-
-#: src/bin/shell/src/app/live_tab.rs
-msgid "OK  Add to favourites"
-msgstr "OK  Zu Favoriten hinzufügen"
-
 #: src/bin/shell/src/app/live_view.rs
 msgid "This channel isn't available any more"
 msgstr "Dieser Sender ist nicht mehr verfügbar"
@@ -5095,6 +5059,42 @@ msgstr "Als Nächstes"
 #: src/bin/shell/src/app/apps_view/home.rs
 msgid "Trending"
 msgstr "Im Trend"
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "No information"
+msgstr "Keine Informationen"
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "Your channel apps are publishing their channels…"
+msgstr "Ihre Sender-Apps veröffentlichen ihre Sender…"
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "No channels yet. Add some in IPTV or the App Store."
+msgstr "Noch keine Sender. Fügen Sie welche in IPTV oder im App Store hinzu."
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "Open IPTV"
+msgstr "IPTV öffnen"
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "No channels yet. Install a channel app from the App Store."
+msgstr "Noch keine Sender. Installieren Sie eine Sender-App aus dem App Store."
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "OK  Watch"
+msgstr "OK  Ansehen"
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "No programme information for this channel."
+msgstr "Keine Programminformationen für diesen Sender."
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "OK  Remove from favourites"
+msgstr "OK  Aus Favoriten entfernen"
+
+#: src/bin/shell/src/app/live_tab/sync.rs
+msgid "OK  Add to favourites"
+msgstr "OK  Zu Favoriten hinzufügen"
 
 #: src/bin/shell/src/app/live_view/providers.rs
 msgid "The channel's app gave no stream"
