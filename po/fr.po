@@ -8,8 +8,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: src/apps/discs/src/cd.rs
-#: src/bin/shell/src/app/music.rs
 #: src/bin/shell/src/app/tracks.rs
+#: src/bin/shell/src/app/music/tags.rs
 msgid "Track {}"
 msgstr "Piste {}"
 
@@ -33,7 +33,7 @@ msgid "{} h {} min"
 msgstr "{} h {} min"
 
 #: src/apps/discs/src/main.rs
-#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/music/tags.rs
 msgid "Disc"
 msgstr "Disque"
 
@@ -4916,72 +4916,6 @@ msgid "Tuning…"
 msgstr "Réglage…"
 
 #: src/bin/shell/src/app/music.rs
-#: src/lib/playback/src/engine/describe.rs
-msgid "Untitled"
-msgstr "Sans titre"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Artists"
-msgstr "Artistes"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Artist"
-msgstr "Artiste"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Album"
-msgstr "Album"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Album artist"
-msgstr "Artiste de l'album"
-
-#: src/bin/shell/src/app/music.rs
-#: src/bin/shell/src/app/player/info.rs
-msgid "Track"
-msgstr "Piste"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Date"
-msgstr "Date"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Genre"
-msgstr "Genre"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Composer"
-msgstr "Compositeur"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Label"
-msgstr "Label"
-
-#: src/bin/shell/src/app/music.rs
-msgid "ISRC"
-msgstr "ISRC"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Track gain"
-msgstr "Gain de la piste"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Album gain"
-msgstr "Gain de l'album"
-
-#: src/bin/shell/src/app/music.rs
-msgid "Comment"
-msgstr "Commentaire"
-
-#: src/bin/shell/src/app/music.rs
-msgid "LOSSLESS"
-msgstr "SANS PERTE"
-
-#: src/bin/shell/src/app/music.rs
-msgid "MONO"
-msgstr "MONO"
-
-#: src/bin/shell/src/app/music.rs
 msgid "Nothing to play"
 msgstr "Rien à lire"
 
@@ -5186,6 +5120,72 @@ msgstr "À suivre"
 #: src/bin/shell/src/app/apps_view/home.rs
 msgid "Trending"
 msgstr "Tendances"
+
+#: src/bin/shell/src/app/music/tags.rs
+#: src/lib/playback/src/engine/describe.rs
+msgid "Untitled"
+msgstr "Sans titre"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Artists"
+msgstr "Artistes"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Artist"
+msgstr "Artiste"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Album"
+msgstr "Album"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Album artist"
+msgstr "Artiste de l'album"
+
+#: src/bin/shell/src/app/music/tags.rs
+#: src/bin/shell/src/app/player/info.rs
+msgid "Track"
+msgstr "Piste"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Date"
+msgstr "Date"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Genre"
+msgstr "Genre"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Composer"
+msgstr "Compositeur"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Label"
+msgstr "Label"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "ISRC"
+msgstr "ISRC"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Track gain"
+msgstr "Gain de la piste"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Album gain"
+msgstr "Gain de l'album"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Comment"
+msgstr "Commentaire"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "LOSSLESS"
+msgstr "SANS PERTE"
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "MONO"
+msgstr "MONO"
 
 #: src/bin/shell/src/app/player/display.rs
 msgid "VRR · {} Hz · each frame ×{}"

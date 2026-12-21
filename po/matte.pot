@@ -7,8 +7,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: src/apps/discs/src/cd.rs
-#: src/bin/shell/src/app/music.rs
 #: src/bin/shell/src/app/tracks.rs
+#: src/bin/shell/src/app/music/tags.rs
 msgid "Track {}"
 msgstr ""
 
@@ -32,7 +32,7 @@ msgid "{} h {} min"
 msgstr ""
 
 #: src/apps/discs/src/main.rs
-#: src/bin/shell/src/app/music.rs
+#: src/bin/shell/src/app/music/tags.rs
 msgid "Disc"
 msgstr ""
 
@@ -4915,72 +4915,6 @@ msgid "Tuning…"
 msgstr ""
 
 #: src/bin/shell/src/app/music.rs
-#: src/lib/playback/src/engine/describe.rs
-msgid "Untitled"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Artists"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Artist"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Album"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Album artist"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-#: src/bin/shell/src/app/player/info.rs
-msgid "Track"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Date"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Genre"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Composer"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Label"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "ISRC"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Track gain"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Album gain"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "Comment"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "LOSSLESS"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
-msgid "MONO"
-msgstr ""
-
-#: src/bin/shell/src/app/music.rs
 msgid "Nothing to play"
 msgstr ""
 
@@ -5184,6 +5118,72 @@ msgstr ""
 
 #: src/bin/shell/src/app/apps_view/home.rs
 msgid "Trending"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+#: src/lib/playback/src/engine/describe.rs
+msgid "Untitled"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Artists"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Artist"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Album"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Album artist"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+#: src/bin/shell/src/app/player/info.rs
+msgid "Track"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Date"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Genre"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Composer"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Label"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "ISRC"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Track gain"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Album gain"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "Comment"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "LOSSLESS"
+msgstr ""
+
+#: src/bin/shell/src/app/music/tags.rs
+msgid "MONO"
 msgstr ""
 
 #: src/bin/shell/src/app/player/display.rs
