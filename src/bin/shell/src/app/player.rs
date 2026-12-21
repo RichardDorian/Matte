@@ -1,4 +1,14 @@
+//! The system player: the title playing, its controls, and what the
+//! playback tells. Its information panel, what the display does for a
+//! video, skip ranges and the player screen's sync are modules of their
+//! own.
+
 use super::*;
+
+mod display;
+mod info;
+mod skips;
+mod sync;
 
 /// What the player screen says about what plays.
 #[derive(Debug, Clone, Default)]
@@ -14,31 +24,6 @@ pub(super) struct NowPlaying {
     pub(super) trickplay: Vec<matte_ipc::app::TrickplayImage>,
     /// What playback passes over by itself, in time order (decision 0052).
     pub(super) skip: Vec<matte_ipc::app::SkipRange>,
-}
-
-/// How far into a skip range playback may be heard first and still pass
-/// over it: a little over one position report (4 a second) and a stall.
-const SKIP_REACH_MS: u64 = 3000;
-/// A skip range ending sooner than this after the playhead is played out.
-const SKIP_MIN_LEFT_MS: u64 = 1000;
-
-/// The skip range playback went into between `last` and `at`, the
-/// positions it was heard at (decision 0052). Gone into by playing, not by
-/// a jump; never one about to end anyway.
-fn skip_reached(
-    ranges: &[matte_ipc::app::SkipRange],
-    last: Option<u64>,
-    at: u64,
-) -> Option<&matte_ipc::app::SkipRange> {
-    ranges.iter().find(|r| {
-        let entered = match last {
-            Some(l) => l < r.start_ms && at >= r.start_ms,
-            // The title opened in it, at its very start (one that starts
-            // at 0).
-            None => at >= r.start_ms,
-        };
-        entered && at - r.start_ms < SKIP_REACH_MS && at + SKIP_MIN_LEFT_MS < r.end_ms
-    })
 }
 
 /// The About panel's poster: 2:3, at its size on the stage.
@@ -102,16 +87,6 @@ pub(super) struct Timeshift {
     pub(super) window_ms: u64,
 }
 
-/// One line of the player's information panel.
-#[derive(Debug, Clone, PartialEq)]
-pub struct InfoLine {
-    pub header: &'static str,
-    pub label: &'static str,
-    pub value: String,
-    /// Something isn't as good as it could be (late frames, HDR shown as SDR...).
-    pub warn: bool,
-}
-
 /// A codec's usual name.
 pub(super) fn codec_name(c: &str) -> String {
     match c {
@@ -142,26 +117,6 @@ pub(super) fn codec_name(c: &str) -> String {
         "webvtt" => tr!("WebVTT"),
         "mov_text" => "MP4 text".into(),
         other => other.to_uppercase(),
-    }
-}
-
-/// The passthrough format name audiod uses for a codec, if it has one.
-pub(super) fn passthrough_format(codec: &str, profile: &str) -> Option<&'static str> {
-    match codec {
-        "ac3" => Some("ac3"),
-        "eac3" => Some("eac3"),
-        "truehd" | "mlp" => Some("truehd"),
-        "dts" if profile.contains("MA") || profile.contains("HRA") => Some("dtshd-ma"),
-        "dts" => Some("dts"),
-        _ => None,
-    }
-}
-
-pub(super) fn kbps_text(k: u32) -> String {
-    if k >= 1000 {
-        tr!("{} Mb/s", format!("{:.1}", k as f64 / 1000.0))
-    } else {
-        format!("{k} kb/s")
     }
 }
 
@@ -243,40 +198,6 @@ impl Shell {
             muted: false,
         });
         true
-    }
-
-    /// Pass over the skip range playback just went into, if any (decision
-    /// 0052): on to its end, and the viewer told. Called with every
-    /// position the playback reports (4 a second).
-    pub(super) fn pass_skips(&mut self) {
-        let at = self.player.position_ms;
-        let last = self.player.skip_last.replace(at);
-        if self.live.session.is_some()
-            || self.player.seeking.scrub.is_some()
-            || self.player.state != Some(PlaybackState::Playing)
-        {
-            return;
-        }
-        let Some(now) = &self.player.now else { return };
-        let reached = skip_reached(&now.skip, last, at);
-        let Some(r) = reached.cloned() else { return };
-        let duration = self.player.info.as_ref().map_or(0, |i| i.duration_ms);
-        let to = if duration > 0 {
-            r.end_ms.min(duration)
-        } else {
-            r.end_ms
-        };
-        log::info!("player: passing over {}..{} ms", r.start_ms, to);
-        self.player.position_ms = to;
-        self.player.skip_last = Some(to);
-        self.services
-            .player(PlayerCommand::Seek { position_ms: to });
-        let label = if r.label.is_empty() {
-            tr!("Skipped")
-        } else {
-            r.label
-        };
-        self.flash(label, 1);
     }
 
     /// The window's scale changed: the poster shown is made again for it.
@@ -481,28 +402,7 @@ impl Shell {
                 }
             }
             PlayerEvent::Stats { stats } => self.player.stats = Some(stats),
-            PlayerEvent::Opened { info, title } => {
-                // Only for the title being opened: one the user already
-                // left (Back or Home while it opened, or another title
-                // since) must not switch the TV's refresh rate or HDR under
-                // the menus, nor play.
-                if title != self.player.title || self.player.info.is_some() || !self.title_wanted()
-                {
-                    log::info!("player: {} opened after it was left; ignored", info.uri);
-                    self.stream_opened_late(title);
-                    return;
-                }
-                if !self.music_opened(&info) {
-                    return;
-                }
-                self.player.info = Some(info);
-                self.music_preload();
-                // Live: the banner again as the picture comes (tuning took
-                // the time it shows for).
-                if self.live.session.is_some() {
-                    self.show_controls();
-                }
-            }
+            PlayerEvent::Opened { info, title } => self.player_opened(info, title),
             PlayerEvent::Next { info, title } => self.music_followed(info, title),
             // What the display should do for it, decided by the playback:
             // done here, which owns the display.
@@ -528,31 +428,7 @@ impl Shell {
                     self.music_progress(position_ms, duration_ms, paused);
                 }
             }
-            PlayerEvent::State { state } => {
-                if state == PlaybackState::Ended
-                    && self.live_player_failed(tr!("The channel stopped broadcasting"), None)
-                {
-                    return;
-                }
-                if self.music_on() {
-                    match state {
-                        // Of the piece before, while the next one opens: the
-                        // viewer skipped as it ended.
-                        PlaybackState::Ended if self.player.info.is_none() => {}
-                        PlaybackState::Ended => self.music_ended(),
-                        s => self.player.state = Some(s),
-                    }
-                    return;
-                }
-                self.player.state = Some(state);
-                if state == PlaybackState::Ended && self.nav.screen == Screen::Player {
-                    self.stop_playback();
-                }
-                if state == PlaybackState::Ended {
-                    // "When this ends" (decision 0049).
-                    self.sleep_timer_title_ended();
-                }
-            }
+            PlayerEvent::State { state } => self.player_state(state),
             PlayerEvent::Position { position_ms } => {
                 self.player.position_ms = position_ms;
                 self.pass_skips();
@@ -590,141 +466,75 @@ impl Shell {
                     tr!("Couldn't play this piece."),
                 ))
             }
-            PlayerEvent::Error { message, plain } => {
-                log::warn!("player: {message}");
-                // The player's words for the viewer, when it has some
-                // (decision 0062: what they can act on shows as it is).
-                self.toast(
-                    plain.unwrap_or_else(|| {
-                        matte_settings::reason_or(&message, tr!("Couldn't play this video."))
-                    }),
-                    2,
-                );
-                if self.nav.screen == Screen::Player {
-                    self.player.error = Some(message);
-                    self.stop_playback();
-                }
-            }
+            PlayerEvent::Error { message, plain } => self.player_failed(message, plain),
         }
     }
 
-    /// Do what the playback decided the display should do for this video
-    /// (decision 0004 for the rate, 0013 for HDR; the decision itself is
-    /// `matte-playback`'s): the notes say what happened. The rate and the
-    /// signal change together, so the TV resyncs once; frames are made for
-    /// the signal it gets.
-    fn apply_display_plan(&mut self, plan: DisplayPlan) {
-        use matte_display::hdr::{Eotf, Mastering};
-        self.player.linger_secs = Some(plan.linger_secs);
-        let Some(info) = self.player.info.clone() else {
+    /// The title asked for opened.
+    fn player_opened(&mut self, info: MediaInfo, title: u64) {
+        // Only for the title being opened: one the user already
+        // left (Back or Home while it opened, or another title
+        // since) must not switch the TV's refresh rate or HDR under
+        // the menus, nor play.
+        if title != self.player.title || self.player.info.is_some() || !self.title_wanted()
+        {
+            log::info!("player: {} opened after it was left; ignored", info.uri);
+            self.stream_opened_late(title);
             return;
-        };
-        self.player.display_note = plan.rate_note;
-        self.player.signal_note = plan.signal_note;
-        if info.width > 0 {
-            if let Some(v) = plan.vrr {
-                self.start_vrr(&info, v);
-            }
-            let hdr = plan.hdr.map(|h| {
-                let eotf = if h.signal == DynamicRange::Hlg {
-                    Eotf::Hlg
-                } else {
-                    Eotf::Pq
-                };
-                let m = h.mastering;
-                let mastering = Mastering {
-                    primaries: m.primaries,
-                    white: m.white,
-                    max_nits: m.max_nits,
-                    min_nits: m.min_nits,
-                    max_cll: m.max_cll,
-                    max_fall: m.max_fall,
-                };
-                (eotf, mastering, h.name)
-            });
-            let mode = plan
-                .mode
-                .map(|m| matte_display::Mode::new(m.width, m.height, m.refresh));
-            self.display_changed();
-            let (m, h) = self
-                .host
-                .switch_output(mode, hdr.as_ref().map(|(e, m, _)| (*e, *m)));
-            if let Some(mode) = mode {
-                self.mode_switched(&info, mode, m);
-            }
-            self.player.signal =
-                self.hdr_switched(&info, hdr.as_ref().map(|(_, _, name)| name.as_str()), h);
-            self.send_output();
+        }
+        if !self.music_opened(&info) {
+            return;
+        }
+        self.player.info = Some(info);
+        self.music_preload();
+        // Live: the banner again as the picture comes (tuning took
+        // the time it shows for).
+        if self.live.session.is_some() {
+            self.show_controls();
         }
     }
 
-    /// Seamless matching: VRR on, the mode stays.
-    fn start_vrr(&mut self, info: &MediaInfo, v: VrrPlan) {
-        let mode = self.display().map(|d| d.mode.label()).unwrap_or_default();
-        match self.set_vrr(true) {
-            Ok(()) => {
-                log::info!(
-                    "display: seamless: {:.3} fps content at {:.3} Hz with VRR (each frame x{}), mode stays {mode}",
-                    info.frame_rate(),
-                    v.refresh,
-                    v.repeat
-                );
-                self.vrr_on = true;
-                self.player.display_note =
-                    tr!("VRR · {} Hz · each frame ×{}", format!("{:.3}", v.refresh), v.repeat);
+    /// Playing, paused, ended...: the screen and the sleep timer follow.
+    fn player_state(&mut self, state: PlaybackState) {
+        if state == PlaybackState::Ended
+            && self.live_player_failed(tr!("The channel stopped broadcasting"), None)
+        {
+            return;
+        }
+        if self.music_on() {
+            match state {
+                // Of the piece before, while the next one opens: the
+                // viewer skipped as it ended.
+                PlaybackState::Ended if self.player.info.is_none() => {}
+                PlaybackState::Ended => self.music_ended(),
+                s => self.player.state = Some(s),
             }
-            Err(e) => {
-                log::warn!("display: VRR failed, staying at {mode}: {e}");
-                self.player.display_note = tr!("VRR failed{}", matte_settings::why(&e));
-            }
+            return;
+        }
+        self.player.state = Some(state);
+        if state == PlaybackState::Ended && self.nav.screen == Screen::Player {
+            self.stop_playback();
+        }
+        if state == PlaybackState::Ended {
+            // "When this ends" (decision 0049).
+            self.sleep_timer_title_ended();
         }
     }
 
-    /// How switching to the HDR signal `name` went (None: none was asked
-    /// for): the signal frames are made for.
-    fn hdr_switched(
-        &mut self,
-        info: &MediaInfo,
-        name: Option<&str>,
-        r: Result<(), String>,
-    ) -> DynamicRange {
-        let Some(name) = name else {
-            return DynamicRange::Sdr;
-        };
-        match r {
-            Ok(()) => {
-                self.hdr_on = true;
-                self.player.signal_note = tr!("{} · 10-bit BT.2020 RGB, as the video is", name);
-                info.dynamic_range
-            }
-            Err(e) => {
-                log::warn!("display: can't switch the TV to {name}: {e}");
-                let tone = self.store.get().tone_mapping.label();
-                log::info!("display: HDR video shown in SDR (switching to {name} failed), tone-mapped: {tone}");
-                self.player.signal_note = tr!("SDR · 8-bit RGB · HDR video tone-mapped: switching to {} failed{}", name, matte_settings::why(&e));
-                DynamicRange::Sdr
-            }
-        }
-    }
-
-    /// How switching to `mode` for this video went.
-    fn mode_switched(
-        &mut self,
-        info: &MediaInfo,
-        mode: matte_display::Mode,
-        r: Result<(), String>,
-    ) {
-        let fps = info.frame_rate();
-        match r {
-            Ok(()) => {
-                log::info!("display: {fps:.3} fps content -> {}", mode.label());
-                self.mode_switched = true;
-                self.player.display_note = tr!("Switched to {}", mode.rate_label());
-            }
-            Err(e) => {
-                log::warn!("display: mode switch failed: {e}");
-                self.player.display_note = tr!("Switch to {} failed{}", mode.rate_label(), matte_settings::why(&e));
-            }
+    /// The title can't play: the viewer is told, and the player closes.
+    fn player_failed(&mut self, message: String, plain: Option<String>) {
+        log::warn!("player: {message}");
+        // The player's words for the viewer, when it has some
+        // (decision 0062: what they can act on shows as it is).
+        self.toast(
+            plain.unwrap_or_else(|| {
+                matte_settings::reason_or(&message, tr!("Couldn't play this video."))
+            }),
+            2,
+        );
+        if self.nav.screen == Screen::Player {
+            self.player.error = Some(message);
+            self.stop_playback();
         }
     }
 
@@ -761,291 +571,6 @@ impl Shell {
         self.sync();
     }
 
-    /// The information panel's lines: values only.
-    pub(super) fn player_info_lines(&self) -> Vec<InfoLine> {
-        let mut out = Vec::new();
-        let mut line = |header: &'static str, label: &'static str, value: String, warn: bool| {
-            out.push(InfoLine {
-                header,
-                label,
-                value,
-                warn,
-            });
-        };
-        let p = &self.player;
-        let Some(st) = &p.stats else {
-            line(tr_noop!("PLAYBACK"), tr_noop!("Status"), tr!("Waiting for the player"), false);
-            return out;
-        };
-        let disp = self.display();
-        let music = self.music_look();
-        let many = p.info.as_ref().is_some_and(|i| i.audio_tracks.len() > 1);
-
-        match &st.video {
-            Some(v) => {
-                let codec = if v.profile.is_empty() {
-                    codec_name(&v.codec)
-                } else {
-                    format!("{} · {}", codec_name(&v.codec), v.profile)
-                };
-                line(tr_noop!("VIDEO"), tr_noop!("Codec"), codec, false);
-                line(
-                    tr_noop!("VIDEO"),
-                    tr_noop!("Picture"),
-                    tr!("{} × {} · {} fps", v.width, v.height, format!("{:.3}", v.frame_rate))
-                        .replace(".000 fps", " fps"),
-                    false,
-                );
-                let transfer = match v.transfer.as_str() {
-                    "smpte2084" => "PQ",
-                    "arib-std-b67" => "HLG",
-                    "" => "",
-                    t => t,
-                };
-                let mut fmt = vec![tr!("{}-bit", v.bit_depth), v.pixel_format.clone()];
-                if !v.primaries.is_empty() {
-                    fmt.push(v.primaries.to_uppercase().replace("BT", "BT."));
-                }
-                if !transfer.is_empty() {
-                    fmt.push(transfer.into());
-                }
-                if !v.range.is_empty() {
-                    fmt.push(v.range.clone());
-                }
-                line(tr_noop!("VIDEO"), tr_noop!("Format"), fmt.join(" · "), false);
-                if let Some(k) = v.bitrate_kbps.or(st.bitrate_kbps) {
-                    line(tr_noop!("VIDEO"), tr_noop!("Bitrate"), kbps_text(k), false);
-                }
-                let decoder = if v.gpu {
-                    let mut d = vec![tr!("VA-API")];
-                    if !v.gpu_driver.is_empty() {
-                        d.push(v.gpu_driver.trim_end_matches(" ()").to_string());
-                    }
-                    if !v.kernel_driver.is_empty() {
-                        d.push(v.kernel_driver.clone());
-                    }
-                    d.join(" · ")
-                } else {
-                    match v.threads.max(1) {
-                        1 => tr!("Software · 1 thread"),
-                        n => tr!("Software · {} threads", n),
-                    }
-                };
-                line(tr_noop!("VIDEO"), tr_noop!("Decoder"), decoder, false);
-                if v.plane {
-                    line(
-                        tr_noop!("VIDEO"),
-                        tr_noop!("Conversion"),
-                        tr!("{} on a display plane, to {} × {} by the display (no copy)", v.frame_format, v.output_width, v.output_height),
-                        false,
-                    );
-                } else {
-                    let to = if self.hdr_on { "XRGB2101010" } else { "BGRX" };
-                    let why = if !self.player.plane_refused.is_empty() {
-                        tr!(" · the display refused its plane: {}", self.player.plane_refused)
-                    } else if !v.plane_note.is_empty() {
-                        format!(" · {}", v.plane_note)
-                    } else {
-                        String::new()
-                    };
-                    line(
-                        tr_noop!("VIDEO"),
-                        tr_noop!("Conversion"),
-                        format!(
-                            "{} → {to} {} × {} (CPU{why})",
-                            v.frame_format, v.output_width, v.output_height
-                        ),
-                        false,
-                    );
-                }
-                if !v.tone_mapping.is_empty() {
-                    line(
-                        tr_noop!("VIDEO"),
-                        "HDR",
-                        tr!("Tone-mapped to SDR · {}", v.tone_mapping),
-                        false,
-                    );
-                }
-                match self.host.video_totals() {
-                    Some(t) => {
-                        line(
-                            tr_noop!("VIDEO"),
-                            tr_noop!("Frames"),
-                            match v.frames_skipped {
-                                0 => tr!("{} shown · {} dropped · {} queued", t.shown, t.dropped, v.frames_queued),
-                                s => tr!("{} shown · {} dropped · {} skipped (late) · {} queued", t.shown, t.dropped, s, v.frames_queued),
-                            },
-                            t.dropped + v.frames_skipped > t.shown / 100,
-                        );
-                        let avg = t.late_us_sum.checked_div(t.shown).unwrap_or(0) / 1000;
-                        line(tr_noop!("VIDEO"), tr_noop!("Lateness"), tr!("{} ms average", avg), avg > 20);
-                    }
-                    None => line(
-                        tr_noop!("VIDEO"),
-                        tr_noop!("Frames"),
-                        tr!("{} decoded", v.frames_decoded),
-                        false,
-                    ),
-                }
-            }
-            None if music => {}
-            None => line(tr_noop!("VIDEO"), tr_noop!("Video"), tr!("None"), false),
-        }
-
-        if music {
-            // Music has nothing to do with the display.
-        } else if let Some(d) = &disp {
-            let tv = d.tv_name.clone().unwrap_or_else(|| tr!("Unknown"));
-            line(
-                tr_noop!("DISPLAY"),
-                tr_noop!("Output"),
-                format!("{} · {tv}", d.connector),
-                false,
-            );
-            line(tr_noop!("DISPLAY"), tr_noop!("Mode"), d.mode.label(), false);
-            if !p.display_note.is_empty() {
-                line(tr_noop!("DISPLAY"), tr_noop!("Rate match"), p.display_note.clone(), false);
-            }
-            let vrr = match (self.vrr_on, d.tv_vrr, d.vrr_capable) {
-                (true, Some((lo, hi)), _) => tr!("On · {}–{} Hz", format!("{:.0}", lo), format!("{:.0}", hi)),
-                (true, None, _) => tr!("On"),
-                (false, Some((lo, hi)), true) => tr!("Off · {}–{} Hz available", format!("{:.0}", lo), format!("{:.0}", hi)),
-                (false, Some(_), false) => tr!("Off · not supported by the GPU driver"),
-                (false, None, _) => tr!("Off · not supported by the TV"),
-            };
-            line(tr_noop!("DISPLAY"), "VRR", vrr, false);
-            let signal = if p.signal_note.is_empty() {
-                "SDR · 8-bit RGB".to_string()
-            } else {
-                p.signal_note.clone()
-            };
-            line(tr_noop!("DISPLAY"), tr_noop!("Signal"), signal, false);
-            let tv_hdr = match (d.hdr_pq, d.hdr_hlg) {
-                (true, true) => "HDR10 · HLG".into(),
-                (true, false) => "HDR10".into(),
-                (false, true) => "HLG".into(),
-                _ => tr!("None"),
-            };
-            line(tr_noop!("DISPLAY"), tr_noop!("TV HDR"), tv_hdr, false);
-        } else {
-            line(tr_noop!("DISPLAY"), tr_noop!("Output"), tr!("None"), false);
-        }
-
-        match &st.audio {
-            Some(a) => {
-                let mut t = vec![codec_name(&a.codec)];
-                if !a.profile.is_empty() && !codec_name(&a.codec).contains(&a.profile) {
-                    t.push(a.profile.clone());
-                }
-                t.push(if a.layout.is_empty() {
-                    format!("{} ch", a.channels)
-                } else {
-                    a.layout.clone()
-                });
-                t.push(matte_settings::labels::rate(a.sample_rate));
-                if let Some(k) = a.bitrate_kbps {
-                    t.push(kbps_text(k));
-                }
-                if let Some(which) = self.audio_track_summary().filter(|_| !music || many) {
-                    line(tr_noop!("AUDIO"), tr_noop!("Language"), which, false);
-                }
-                if let Some(i) = p.info.as_ref().filter(|i| i.sample_bits > 0) {
-                    t.push(tr!("{}-bit", i.sample_bits));
-                }
-                line(tr_noop!("AUDIO"), tr_noop!("Track"), t.join(" · "), false);
-                let out = self.audio.as_ref().and_then(|s| {
-                    s.outputs
-                        .iter()
-                        .find(|o| o.pcm.is_some() && o.pcm == a.device)
-                });
-                match (&a.device, out) {
-                    (Some(dev), Some(o)) => {
-                        let name = self.store.get().audio_name(&o.id, &o.name);
-                        line(
-                            tr_noop!("AUDIO"),
-                            tr_noop!("Device"),
-                            format!(
-                                "{name} · {} · {dev}",
-                                matte_settings::labels::output_kind(o.kind)
-                            ),
-                            false,
-                        )
-                    }
-                    (Some(dev), None) => line(tr_noop!("AUDIO"), tr_noop!("Device"), dev.clone(), false),
-                    (None, _) => line(tr_noop!("AUDIO"), tr_noop!("Device"), tr!("None"), true),
-                }
-                let passing = a.output_format.starts_with("IEC 61937");
-                if passing {
-                    line(
-                        tr_noop!("AUDIO"),
-                        tr_noop!("Decoding"),
-                        tr!("None: sent as is, {} · {} ch · {}", a.output_format, a.output_channels, matte_settings::labels::rate(a.output_rate)),
-                        false,
-                    );
-                } else {
-                    let mut dec = tr!("Software → PCM {} · {} ch · {}", a.output_format, a.output_channels, matte_settings::labels::rate(a.output_rate));
-                    if a.output_channels < a.channels {
-                        dec.push_str(&tr!(" · downmix from {} ch", a.channels));
-                    }
-                    line(tr_noop!("AUDIO"), tr_noop!("Decoding"), dec, false);
-                }
-                let pass = match (passthrough_format(&a.codec, &a.profile), out) {
-                    (None, _) => tr!("n/a"),
-                    _ if passing => tr!("Yes: the device decodes it"),
-                    (Some(_), None) => tr!("No"),
-                    (Some(f), Some(o)) if o.passthrough.iter().any(|x| x == f) => tr!("Starting"),
-                    (Some(f), Some(o)) if o.supported_passthrough.iter().any(|x| x == f) => {
-                        tr!("Off in device settings")
-                    }
-                    (Some(_), Some(_)) => tr!("Not supported by the device"),
-                };
-                if !music || pass != "n/a" {
-                    line(tr_noop!("AUDIO"), tr_noop!("Passthrough"), pass, false);
-                }
-                if a.device.is_some() {
-                    line(
-                        tr_noop!("AUDIO"),
-                        tr_noop!("Buffer"),
-                        format!("{} ms", a.device_delay_ms),
-                        false,
-                    );
-                    if !music {
-                        line(tr_noop!("AUDIO"), tr_noop!("Lip-sync"), format!("{} ms", a.lipsync_ms), false);
-                    }
-                }
-            }
-            None => line(tr_noop!("AUDIO"), tr_noop!("Track"), tr!("None"), false),
-        }
-
-        line(
-            tr_noop!("PLAYBACK"),
-            tr_noop!("Clock"),
-            if st.clock == "sound" {
-                tr!("Audio")
-            } else {
-                tr!("System")
-            },
-            false,
-        );
-        let source = p
-            .info
-            .as_ref()
-            .map(|i| i.uri.trim_start_matches("file://").to_string())
-            .unwrap_or_default();
-        if !source.is_empty() {
-            line(tr_noop!("PLAYBACK"), tr_noop!("Source"), source, false);
-        }
-        let mut c = st.container.clone();
-        if let Some(k) = st.bitrate_kbps {
-            c.push_str(&format!(" · {}", kbps_text(k)));
-        }
-        line(tr_noop!("PLAYBACK"), tr_noop!("Container"), c, false);
-        if let Some(subs) = self.subtitle_summary() {
-            line(tr_noop!("PLAYBACK"), tr_noop!("Subtitles"), subs, false);
-        }
-        out
-    }
-
     /// Something plays, or live TV is paused (what is kept would go with
     /// the screen saver's wait): the screen saver waits.
     pub(super) fn watching(&self) -> bool {
@@ -1058,332 +583,5 @@ impl Shell {
             Some(PlaybackState::Paused) => self.live_span().is_some(),
             _ => false,
         }
-    }
-
-    /// The player controls are up: paused (unless Back hid them), just
-    /// touched, or focus on its buttons (and their panels).
-    pub(super) fn player_controls_shown(&self) -> bool {
-        let p = &self.player;
-        self.nav.player_button.is_some()
-            || self.music_look()
-            || self.nav.live_guide.is_some()
-            || self.live_error().is_some()
-            || p.seeking.scrub.is_some()
-            || (p.state != Some(PlaybackState::Playing) && !p.controls_hidden)
-            || p.controls_until.is_some_and(|t| Instant::now() < t)
-    }
-
-    pub(super) fn sync_player_controls(&self, ui: &AppWindow) {
-        let shown = self.player_controls_shown();
-        ui.set_player_controls(shown);
-        self.sync_player_time(ui, shown);
-    }
-
-    /// How far the music is, on its card in Quick settings: only while the
-    /// panel is open.
-    pub(super) fn sync_quick_music_progress(&self, ui: &AppWindow) {
-        if !self.nav.quick_open || !self.music_on() {
-            return;
-        }
-        let p = &self.player;
-        let dur = p.info.as_ref().map(|i| i.duration_ms).unwrap_or(0);
-        let at = if dur == 0 {
-            0.0
-        } else {
-            p.position_ms as f32 / dur as f32
-        };
-        ui.set_quick_music_progress(at.clamp(0.0, 1.0));
-        let on = if dur > 0 { p.position_ms.min(dur) } else { p.position_ms };
-        ui.set_quick_music_elapsed(data::fmt_duration(on).into());
-        ui.set_quick_music_duration(if dur > 0 {
-            data::fmt_duration(dur).into()
-        } else {
-            "".into()
-        });
-    }
-
-    /// The time and progress bar, only while the controls show them
-    /// (hidden, they'd be redrawn for nothing; they're set again when the
-    /// controls come up).
-    pub(super) fn sync_player_time(&self, ui: &AppWindow, shown: bool) {
-        let p = &self.player;
-        let Some(_) = &p.now else { return };
-        if !shown || self.nav.screen != Screen::Player {
-            return;
-        }
-        if self.live.session.is_some() {
-            return self.sync_live_time(ui);
-        }
-        let known = p.info.as_ref().map(|i| i.duration_ms).unwrap_or(0);
-        let dur = known.max(1);
-        // Seeking: the time where the viewer takes it, its picture, and
-        // the fill where it plays.
-        let scrub = p.seeking.scrub.map(|s| s.to_ms);
-        let at = scrub.unwrap_or(p.position_ms);
-        ui.set_player_scrubbing(scrub.is_some());
-        ui.set_player_head((at as f32 / dur as f32).clamp(0.0, 1.0));
-        let trick = scrub.and(p.seeking.shown.as_ref()).map(|s| s.1.clone());
-        ui.set_player_has_trick(trick.is_some());
-        if let Some(t) = trick {
-            ui.set_player_trick(t);
-        }
-        let left = dur.saturating_sub(at);
-        ui.set_player_elapsed(data::fmt_duration(at).into());
-        ui.set_player_remaining(if known > 0 {
-            format!("-{}", data::fmt_duration(left)).into()
-        } else {
-            "".into()
-        });
-        ui.set_player_progress((p.position_ms as f32 / dur as f32).clamp(0.0, 1.0));
-        // When it ends, played from here at its pace (a stream never ends).
-        let ends = if known > 0 {
-            let tm = local_time(unix_now() + (left / 1000) as i64);
-            tr!("Ends at {}:{}", format!("{:02}", tm.tm_hour), format!("{:02}", tm.tm_min))
-        } else {
-            String::new()
-        };
-        ui.set_player_ends_at(ends.into());
-        // The chapter in use moves with playback.
-        if self.nav.player_panel && self.nav.player_button == Some(PlayerButton::Chapters) {
-            self.sync_player_list(PlayerButton::Chapters);
-        }
-    }
-
-    /// After the player's position or figures: its controls and its Info
-    /// panel, nothing else.
-    pub(super) fn sync_player_light(&mut self) {
-        if self.asleep {
-            return;
-        }
-        let Some(ui) = self.ui.upgrade() else { return };
-        self.sync_player_controls(&ui);
-        self.sync_quick_music_progress(&ui);
-        self.lyrics_follow();
-        if self.nav.screen == Screen::Player {
-            self.sync_lyrics(&ui);
-        }
-        if self.info_panel_open() {
-            self.sync_player_info();
-        }
-    }
-
-    /// The lyrics in place of the cover, if they are.
-    pub(super) fn sync_lyrics(&self, ui: &AppWindow) {
-        let v = self.lyrics_view();
-        ui.set_player_lyrics_on(v.is_some());
-        if let Some(v) = v {
-            update_model(&self.m_player.lyrics, v.rows);
-            ui.set_player_lyrics_scroll(v.scroll);
-        }
-    }
-
-    pub(super) fn info_panel_open(&self) -> bool {
-        self.nav.screen == Screen::Player
-            && self.nav.player_panel
-            && self.nav.player_button == Some(PlayerButton::Info)
-    }
-
-    /// The Info panel's rows: video and display on the left, sound and the
-    /// rest on the right.
-    pub(super) fn sync_player_info(&self) {
-        let (mut left, mut right) = (Vec::new(), Vec::new());
-        let music = self.music_look();
-        let mut last = "";
-        for l in self.player_info_lines() {
-            let header = if l.header != last { l.header } else { "" };
-            last = l.header;
-            let row = InfoRow {
-                header: matte_i18n::translate("", header, &[]).into(),
-                label: matte_i18n::translate("", l.label, &[]).into(),
-                value: l.value.into(),
-                warn: l.warn,
-            };
-            if matches!(l.header, "VIDEO" | "DISPLAY") || (music && l.header == "AUDIO") {
-                left.push(row)
-            } else {
-                right.push(row)
-            }
-        }
-        update_model(&self.m_player.info_left, left);
-        update_model(&self.m_player.info_right, right);
-    }
-
-    /// A list panel's rows.
-    pub(super) fn sync_player_list(&self, b: PlayerButton) {
-        let rows = self
-            .panel_lines(b)
-            .into_iter()
-            .map(|l| PanelRow {
-                label: l.label.into(),
-                detail: l.detail.into(),
-                selected: l.selected,
-            })
-            .collect();
-        update_model(&self.m_player.list, rows);
-    }
-
-    /// The player screen: what plays, its buttons, the open panel.
-    pub(super) fn sync_player(&self, ui: &AppWindow) {
-        let p = &self.player;
-        let screen = self.nav.screen;
-        let m = &self.m_player;
-        if let Some(now) = &p.now {
-            ui.set_player_title(now.title.as_str().into());
-            ui.set_player_subtitle(now.subtitle.as_str().into());
-            update_model(
-                &m.badges,
-                self.player_badges()
-                    .into_iter()
-                    .map(SharedString::from)
-                    .collect(),
-            );
-            let dur = p.info.as_ref().map_or(0, |i| i.duration_ms);
-            update_model(
-                &m.segments,
-                tracks::bar_segments(&now.chapters, dur)
-                    .into_iter()
-                    .map(|(start, end)| BarSegment { start, end })
-                    .collect(),
-            );
-            match &now.about {
-                Some(a) => {
-                    ui.set_player_about_title(
-                        if a.title.is_empty() {
-                            now.title.as_str()
-                        } else {
-                            a.title.as_str()
-                        }
-                        .into(),
-                    );
-                    ui.set_player_about_details(tracks::about_details(a).into());
-                    ui.set_player_about_overview(a.overview.as_str().into());
-                    update_model(
-                        &m.credits,
-                        a.credits
-                            .iter()
-                            .map(|(role, name)| InfoRow {
-                                header: "".into(),
-                                label: role.into(),
-                                value: name.into(),
-                                warn: false,
-                            })
-                            .collect(),
-                    );
-                }
-                None => update_model(&m.credits, vec![]),
-            }
-            let music = self.music_look();
-            let art = self.music.art.as_ref().filter(|_| music);
-            // The app's own picture, else the cover.
-            let poster = p.poster.as_ref().or(art.map(|a| &a.about));
-            ui.set_player_about_has_poster(poster.is_some());
-            ui.set_player_about_poster(poster.cloned().unwrap_or_default());
-            ui.set_player_about_square(p.poster.is_none() && art.is_some());
-            ui.set_player_music(music);
-            ui.set_player_has_cover(art.is_some());
-            ui.set_player_thumb(art.map(|a| a.quick.clone()).unwrap_or_default());
-            ui.set_player_cover(art.map(|a| a.cover.clone()).unwrap_or_default());
-            ui.set_player_backdrop(art.map(|a| a.backdrop.clone()).unwrap_or_default());
-        }
-        ui.set_player_video(p.video && screen == Screen::Player);
-        ui.set_player_playing(p.state == Some(PlaybackState::Playing));
-        ui.set_player_opening(p.state == Some(PlaybackState::Opening));
-        self.sync_player_controls(ui);
-        self.sync_lyrics(ui);
-
-        let buttons = self.player_buttons();
-        let kind = |b: PlayerButton| match b {
-            PlayerButton::About => 0,
-            PlayerButton::Subtitles => 1,
-            PlayerButton::Audio => 2,
-            PlayerButton::Chapters => 3,
-            PlayerButton::Info => 4,
-            PlayerButton::Live => 5,
-            PlayerButton::Previous => 6,
-            PlayerButton::Next => 7,
-            PlayerButton::Shuffle => 8,
-            PlayerButton::Repeat => match self.music.session.as_ref().map(|s| s.queue.repeat) {
-                Some(Repeat::One) => 10,
-                _ => 9,
-            },
-            PlayerButton::Queue => 11,
-            PlayerButton::Lyrics => 12,
-        };
-        let queue = self.music.session.as_ref().map(|s| &s.queue);
-        ui.set_player_shuffle(queue.is_some_and(|q| q.shuffle));
-        ui.set_player_repeat(queue.is_some_and(|q| q.repeat != Repeat::Off));
-        update_model(&m.buttons, buttons.iter().map(|b| kind(*b)).collect());
-        let focus = self
-            .nav
-            .player_button
-            .and_then(|b| buttons.iter().position(|x| *x == b));
-        // In the lyrics: neither a button nor the progress bar (-1) has it.
-        ui.set_player_button_focus(match self.nav.player_lyrics {
-            Some(_) => buttons.len() as i32,
-            None => focus.map_or(-1, |i| i as i32),
-        });
-        let open = self.nav.player_panel && screen == Screen::Player;
-        ui.set_player_panel_open(open);
-        ui.set_player_list_focus(self.nav.player_row as i32);
-        ui.set_player_scroll(self.nav.player_row as i32);
-        match self.nav.player_button {
-            Some(PlayerButton::Info) if open => self.sync_player_info(),
-            Some(b) if open && b.is_list() => self.sync_player_list(b),
-            _ => {}
-        }
-    }
-}
-
-#[cfg(test)]
-mod skip_tests {
-    use super::*;
-    use matte_ipc::app::SkipRange;
-
-    fn ranges() -> Vec<SkipRange> {
-        vec![
-            SkipRange {
-                start_ms: 0,
-                end_ms: 8_000,
-                label: "Intro skipped".into(),
-            },
-            SkipRange {
-                start_ms: 60_000,
-                end_ms: 90_000,
-                label: String::new(),
-            },
-        ]
-    }
-
-    #[test]
-    fn playing_into_a_range_passes_over_it() {
-        let r = ranges();
-        assert_eq!(
-            skip_reached(&r, Some(59_800), 60_050).unwrap().end_ms,
-            90_000
-        );
-        assert!(skip_reached(&r, Some(59_000), 59_250).is_none(), "not yet");
-        // A title that starts in its first range, at 0.
-        assert_eq!(skip_reached(&r, None, 120).unwrap().end_ms, 8_000);
-    }
-
-    #[test]
-    fn a_seek_into_a_range_plays_it() {
-        let r = ranges();
-        // The seek left `last` where it landed: inside.
-        assert!(skip_reached(&r, Some(70_000), 70_250).is_none());
-        // Opened well into it (resumed there).
-        assert!(skip_reached(&r, None, 75_000).is_none());
-        // A jump over its start, from before it, isn't playing into it.
-        assert!(skip_reached(&r, Some(10_000), 65_000).is_none());
-    }
-
-    #[test]
-    fn a_range_about_to_end_plays_out() {
-        let short = vec![SkipRange {
-            start_ms: 1_000,
-            end_ms: 1_800,
-            label: String::new(),
-        }];
-        assert!(skip_reached(&short, Some(900), 1_100).is_none());
     }
 }

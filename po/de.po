@@ -508,7 +508,7 @@ msgid "ABOUT"
 msgstr "INFO"
 
 #: src/apps/settings/src/app_page.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Source"
 msgstr "Quelle"
 
@@ -539,8 +539,8 @@ msgstr "Berechtigungen"
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
-#: src/bin/shell/src/app/player.rs
 #: src/bin/shell/src/app/window.rs
+#: src/bin/shell/src/app/player/info.rs
 #: src/lib/playback/src/display.rs
 msgid "None"
 msgstr "Keine"
@@ -567,7 +567,7 @@ msgstr "Reihen auf der Startseite"
 
 #: src/apps/settings/src/app_page.rs
 #: src/apps/settings/src/rows/devices.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Status"
 msgstr "Status"
 
@@ -715,7 +715,7 @@ msgid "{} forgotten"
 msgstr "{} vergessen"
 
 #: src/apps/settings/src/decoders.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "VA-API"
 msgstr "VA-API"
 
@@ -729,7 +729,7 @@ msgid "Yes"
 msgstr "Ja"
 
 #: src/apps/settings/src/diagnostics.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "No"
 msgstr "Nein"
 
@@ -739,7 +739,7 @@ msgstr "{} kHz"
 
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/mod.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "{}-bit"
 msgstr "{} Bit"
 
@@ -775,7 +775,7 @@ msgid "Native resolution"
 msgstr "Native Auflösung"
 
 #: src/apps/settings/src/diagnostics.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Unknown"
 msgstr "Unbekannt"
 
@@ -960,7 +960,7 @@ msgstr "Standardmäßig Underscan"
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/diagnostics.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Audio"
 msgstr "Audio"
 
@@ -1025,7 +1025,7 @@ msgstr "Gemeldete Latenz"
 
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/sound.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Passthrough"
 msgstr "Passthrough"
 
@@ -1284,7 +1284,7 @@ msgstr "Der Name einer Einstellung oder was sie tut"
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/diagnostics.rs
 #: src/bin/shell/src/app/live_view.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "On"
 msgstr "An"
 
@@ -1304,7 +1304,7 @@ msgstr "Aus"
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/system.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Language"
 msgstr "Sprache"
 
@@ -1380,7 +1380,7 @@ msgstr "Interner Speicher"
 
 #: src/apps/settings/src/storage.rs
 #: src/apps/settings/src/rows/mod.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "System"
 msgstr "System"
 
@@ -1889,7 +1889,7 @@ msgstr "Bis {}: Inhalte mit mehr Kanälen werden heruntergemischt."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/sound.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Codec"
 msgstr "Codec"
 
@@ -2339,7 +2339,7 @@ msgid "Resolutions"
 msgstr "Auflösungen"
 
 #: src/apps/settings/src/rows/diagnostics.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Signal"
 msgstr "Signal"
 
@@ -2472,7 +2472,7 @@ msgid "Video may switch to its own rate, then back."
 msgstr "Videos können auf ihre eigene Frequenz wechseln und dann zurück."
 
 #: src/apps/settings/src/rows/display.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "VIDEO"
 msgstr "VIDEO"
 
@@ -4945,7 +4945,7 @@ msgid "Album artist"
 msgstr "Album-Interpret"
 
 #: src/bin/shell/src/app/music.rs
-#: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/player/info.rs
 msgid "Track"
 msgstr "Titel"
 
@@ -5022,233 +5022,16 @@ msgid "WebVTT"
 msgstr "WebVTT"
 
 #: src/bin/shell/src/app/player.rs
-msgid "{} Mb/s"
-msgstr "{} Mb/s"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Skipped"
-msgstr "Übersprungen"
+msgid "Couldn't play this piece."
+msgstr "Dieses Stück konnte nicht abgespielt werden."
 
 #: src/bin/shell/src/app/player.rs
 msgid "The channel stopped broadcasting"
 msgstr "Der Sender hat die Ausstrahlung beendet"
 
 #: src/bin/shell/src/app/player.rs
-msgid "Couldn't play this piece."
-msgstr "Dieses Stück konnte nicht abgespielt werden."
-
-#: src/bin/shell/src/app/player.rs
 msgid "Couldn't play this video."
 msgstr "Dieses Video konnte nicht abgespielt werden."
-
-#: src/bin/shell/src/app/player.rs
-msgid "VRR · {} Hz · each frame ×{}"
-msgstr "VRR · {} Hz · jedes Bild ×{}"
-
-#: src/bin/shell/src/app/player.rs
-msgid "VRR failed{}"
-msgstr "VRR fehlgeschlagen{}"
-
-#: src/bin/shell/src/app/player.rs
-msgid "{} · 10-bit BT.2020 RGB, as the video is"
-msgstr "{} · 10-Bit BT.2020 RGB, wie das Video"
-
-#: src/bin/shell/src/app/player.rs
-msgid "SDR · 8-bit RGB · HDR video tone-mapped: switching to {} failed{}"
-msgstr "SDR · 8-Bit RGB · HDR-Video umgerechnet: Wechsel zu {} fehlgeschlagen{}"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Switched to {}"
-msgstr "Gewechselt zu {}"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Switch to {} failed{}"
-msgstr "Wechsel zu {} fehlgeschlagen{}"
-
-#: src/bin/shell/src/app/player.rs
-msgid "PLAYBACK"
-msgstr "WIEDERGABE"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Waiting for the player"
-msgstr "Warten auf den Player"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Picture"
-msgstr "Bild"
-
-#: src/bin/shell/src/app/player.rs
-msgid "{} × {} · {} fps"
-msgstr "{} × {} · {} fps"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Format"
-msgstr "Format"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Bitrate"
-msgstr "Bitrate"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Software · 1 thread"
-msgstr "Software · 1 Thread"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Software · {} threads"
-msgstr "Software · {} Threads"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Decoder"
-msgstr "Decoder"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Conversion"
-msgstr "Umwandlung"
-
-#: src/bin/shell/src/app/player.rs
-msgid "{} on a display plane, to {} × {} by the display (no copy)"
-msgstr "{} auf einer Anzeigeebene, auf {} × {} durch die Anzeige (ohne Kopie)"
-
-#: src/bin/shell/src/app/player.rs
-msgid " · the display refused its plane: {}"
-msgstr " · die Anzeige hat ihre Ebene abgelehnt: {}"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Tone-mapped to SDR · {}"
-msgstr "Auf SDR umgerechnet · {}"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Frames"
-msgstr "Bilder"
-
-#: src/bin/shell/src/app/player.rs
-msgid "{} shown · {} dropped · {} queued"
-msgstr "{} gezeigt · {} verworfen · {} in der Warteschlange"
-
-#: src/bin/shell/src/app/player.rs
-msgid "{} shown · {} dropped · {} skipped (late) · {} queued"
-msgstr "{} gezeigt · {} verworfen · {} übersprungen (zu spät) · {} in der Warteschlange"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Lateness"
-msgstr "Verspätung"
-
-#: src/bin/shell/src/app/player.rs
-msgid "{} ms average"
-msgstr "{} ms im Mittel"
-
-#: src/bin/shell/src/app/player.rs
-msgid "{} decoded"
-msgstr "{} dekodiert"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Video"
-msgstr "Video"
-
-#: src/bin/shell/src/app/player.rs
-msgid "DISPLAY"
-msgstr "ANZEIGE"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Output"
-msgstr "Ausgang"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Mode"
-msgstr "Modus"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Rate match"
-msgstr "Frequenzanpassung"
-
-#: src/bin/shell/src/app/player.rs
-msgid "On · {}–{} Hz"
-msgstr "An · {}–{} Hz"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Off · {}–{} Hz available"
-msgstr "Aus · {}–{} Hz verfügbar"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Off · not supported by the GPU driver"
-msgstr "Aus · vom GPU-Treiber nicht unterstützt"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Off · not supported by the TV"
-msgstr "Aus · vom Fernseher nicht unterstützt"
-
-#: src/bin/shell/src/app/player.rs
-msgid "TV HDR"
-msgstr "HDR des Fernsehers"
-
-#: src/bin/shell/src/app/player.rs
-#: src/ui/player.slint
-msgid "AUDIO"
-msgstr "AUDIO"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Device"
-msgstr "Gerät"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Decoding"
-msgstr "Dekodierung"
-
-#: src/bin/shell/src/app/player.rs
-msgid "None: sent as is, {} · {} ch · {}"
-msgstr "Keine: unverändert gesendet, {} · {} Kanäle · {}"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Software → PCM {} · {} ch · {}"
-msgstr "Software → PCM {} · {} Kanäle · {}"
-
-#: src/bin/shell/src/app/player.rs
-msgid " · downmix from {} ch"
-msgstr " · heruntergemischt von {} Kanälen"
-
-#: src/bin/shell/src/app/player.rs
-msgid "n/a"
-msgstr "k. A."
-
-#: src/bin/shell/src/app/player.rs
-msgid "Yes: the device decodes it"
-msgstr "Ja: Das Gerät dekodiert es"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Starting"
-msgstr "Wird gestartet"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Off in device settings"
-msgstr "In den Geräteeinstellungen aus"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Not supported by the device"
-msgstr "Vom Gerät nicht unterstützt"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Buffer"
-msgstr "Puffer"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Lip-sync"
-msgstr "Lippensynchronität"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Clock"
-msgstr "Uhr"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Container"
-msgstr "Container"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Subtitles"
-msgstr "Untertitel"
-
-#: src/bin/shell/src/app/player.rs
-msgid "Ends at {}:{}"
-msgstr "Endet um {}:{}"
 
 #: src/bin/shell/src/app/power.rs
 msgid "Couldn't reach the TV over HDMI-CEC."
@@ -5403,6 +5186,223 @@ msgstr "Die Lautstärke kann an diesem Gerät nicht geändert werden"
 #: src/bin/shell/src/app/window.rs
 msgid "Blocked by VPN"
 msgstr "Durch VPN gesperrt"
+
+#: src/bin/shell/src/app/player/display.rs
+msgid "VRR · {} Hz · each frame ×{}"
+msgstr "VRR · {} Hz · jedes Bild ×{}"
+
+#: src/bin/shell/src/app/player/display.rs
+msgid "VRR failed{}"
+msgstr "VRR fehlgeschlagen{}"
+
+#: src/bin/shell/src/app/player/display.rs
+msgid "{} · 10-bit BT.2020 RGB, as the video is"
+msgstr "{} · 10-Bit BT.2020 RGB, wie das Video"
+
+#: src/bin/shell/src/app/player/display.rs
+msgid "SDR · 8-bit RGB · HDR video tone-mapped: switching to {} failed{}"
+msgstr "SDR · 8-Bit RGB · HDR-Video umgerechnet: Wechsel zu {} fehlgeschlagen{}"
+
+#: src/bin/shell/src/app/player/display.rs
+msgid "Switched to {}"
+msgstr "Gewechselt zu {}"
+
+#: src/bin/shell/src/app/player/display.rs
+msgid "Switch to {} failed{}"
+msgstr "Wechsel zu {} fehlgeschlagen{}"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "{} Mb/s"
+msgstr "{} Mb/s"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "PLAYBACK"
+msgstr "WIEDERGABE"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Waiting for the player"
+msgstr "Warten auf den Player"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Picture"
+msgstr "Bild"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "{} × {} · {} fps"
+msgstr "{} × {} · {} fps"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Format"
+msgstr "Format"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Bitrate"
+msgstr "Bitrate"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Software · 1 thread"
+msgstr "Software · 1 Thread"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Software · {} threads"
+msgstr "Software · {} Threads"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Decoder"
+msgstr "Decoder"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Conversion"
+msgstr "Umwandlung"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "{} on a display plane, to {} × {} by the display (no copy)"
+msgstr "{} auf einer Anzeigeebene, auf {} × {} durch die Anzeige (ohne Kopie)"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid " · the display refused its plane: {}"
+msgstr " · die Anzeige hat ihre Ebene abgelehnt: {}"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Tone-mapped to SDR · {}"
+msgstr "Auf SDR umgerechnet · {}"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Frames"
+msgstr "Bilder"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "{} shown · {} dropped · {} queued"
+msgstr "{} gezeigt · {} verworfen · {} in der Warteschlange"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "{} shown · {} dropped · {} skipped (late) · {} queued"
+msgstr "{} gezeigt · {} verworfen · {} übersprungen (zu spät) · {} in der Warteschlange"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Lateness"
+msgstr "Verspätung"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "{} ms average"
+msgstr "{} ms im Mittel"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "{} decoded"
+msgstr "{} dekodiert"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Video"
+msgstr "Video"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "DISPLAY"
+msgstr "ANZEIGE"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Output"
+msgstr "Ausgang"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Mode"
+msgstr "Modus"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Rate match"
+msgstr "Frequenzanpassung"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "On · {}–{} Hz"
+msgstr "An · {}–{} Hz"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Off · {}–{} Hz available"
+msgstr "Aus · {}–{} Hz verfügbar"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Off · not supported by the GPU driver"
+msgstr "Aus · vom GPU-Treiber nicht unterstützt"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Off · not supported by the TV"
+msgstr "Aus · vom Fernseher nicht unterstützt"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "TV HDR"
+msgstr "HDR des Fernsehers"
+
+#: src/bin/shell/src/app/player/info.rs
+#: src/ui/player.slint
+msgid "AUDIO"
+msgstr "AUDIO"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Device"
+msgstr "Gerät"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Decoding"
+msgstr "Dekodierung"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "None: sent as is, {} · {} ch · {}"
+msgstr "Keine: unverändert gesendet, {} · {} Kanäle · {}"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Software → PCM {} · {} ch · {}"
+msgstr "Software → PCM {} · {} Kanäle · {}"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid " · downmix from {} ch"
+msgstr " · heruntergemischt von {} Kanälen"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "n/a"
+msgstr "k. A."
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Yes: the device decodes it"
+msgstr "Ja: Das Gerät dekodiert es"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Starting"
+msgstr "Wird gestartet"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Off in device settings"
+msgstr "In den Geräteeinstellungen aus"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Not supported by the device"
+msgstr "Vom Gerät nicht unterstützt"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Buffer"
+msgstr "Puffer"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Lip-sync"
+msgstr "Lippensynchronität"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Clock"
+msgstr "Uhr"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Container"
+msgstr "Container"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "Subtitles"
+msgstr "Untertitel"
+
+#: src/bin/shell/src/app/player/skips.rs
+msgid "Skipped"
+msgstr "Übersprungen"
+
+#: src/bin/shell/src/app/player/sync.rs
+msgid "Ends at {}:{}"
+msgstr "Endet um {}:{}"
 
 #: src/lib/ipc/src/proto/devd.rs
 msgctxt "Battery"
