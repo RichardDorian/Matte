@@ -558,163 +558,7 @@ pub fn serve(appd: Arc<Appd>, stream: UnixStream) {
         if rpc::builtin(&mut c, &req, "appd", &[(INTERFACE, idl::APPD)]).unwrap_or(true) {
             continue;
         }
-        let r: Result<(), Fault> = (|| {
-            match req.method.as_str() {
-                LIST => rpc::reply(&mut c, &appd.list()?, false, &[]),
-                INSPECT => {
-                    let p: Reference = req.params()?;
-                    rpc::reply(&mut c, &appd.inspect(crate::jobs::SYSTEM, &p.reference)?, false, &[])
-                }
-                INSTALL => {
-                    let p: Reference = req.params()?;
-                    let r = appd.install(&mut c, &req, &p.reference)?;
-                    rpc::reply(&mut c, &r, false, &[])
-                }
-                UNINSTALL => {
-                    let id = id_param(&req)?;
-                    appd.uninstall(&id)?;
-                    rpc::reply(&mut c, &Empty {}, false, &[])
-                }
-                JOBS if req.more => {
-                    let s = c
-                        .stream()
-                        .try_clone()
-                        .map_err(|_| Fault::permission_denied())?;
-                    appd.jobs.watch(Connection::new(s), None);
-                    Ok(())
-                }
-                JOBS => rpc::reply(
-                    &mut c,
-                    &JobsReply {
-                        jobs: appd.jobs.list(None),
-                    },
-                    false,
-                    &[],
-                ),
-                CLEAR_DATA | ROLLBACK => {
-                    let id = id_param(&req)?;
-                    if appd.runner.is_running(&id).is_some() {
-                        return Err(fault(ERROR_RUNNING, "id", &id));
-                    }
-                    let mut store = appd.store.lock().map_err(|_| Fault::permission_denied())?;
-                    let err = |e: matte_appstore::Error| match e {
-                        matte_appstore::Error::State(_) if req.method == ROLLBACK => {
-                            fault(ERROR_NOTHING_TO_ROLL_BACK, "id", &id)
-                        }
-                        matte_appstore::Error::State(_) => fault(ERROR_NO_SUCH_APP, "id", &id),
-                        e => fault(ERROR_INSTALL_FAILED, "reason", &e.to_string()),
-                    };
-                    match req.method.as_str() {
-                        CLEAR_DATA => {
-                            store.clear_data(&id).map_err(err)?;
-                            rpc::reply(&mut c, &Empty {}, false, &[])
-                        }
-                        _ => {
-                            let v = store.rollback(&id).map_err(err)?;
-                            drop(store);
-                            appd.notify_change(&id);
-                            rpc::reply(&mut c, &VersionReply { version: v }, false, &[])
-                        }
-                    }
-                }
-                LAUNCH => {
-                    let id = id_param(&req)?;
-                    let (reply, fds) = appd.launch(&id)?;
-                    let borrowed: Vec<_> = fds.iter().map(|f| f.as_fd()).collect();
-                    rpc::reply(&mut c, &reply, false, &borrowed)
-                }
-                READY => {
-                    let id = id_param(&req)?;
-                    appd.ready(&id)?;
-                    rpc::reply(&mut c, &Empty {}, false, &[])
-                }
-                STOP | SUSPEND | RESUME => {
-                    let id = id_param(&req)?;
-                    let r = match req.method.as_str() {
-                        STOP => appd.runner.stop(&id),
-                        SUSPEND => appd.runner.suspend(&id),
-                        _ => appd.runner.resume(&id),
-                    };
-                    r.map_err(|_| fault(ERROR_NOT_RUNNING, "id", &id))?;
-                    rpc::reply(&mut c, &Empty {}, false, &[])
-                }
-                EXITS | CHANGES => {
-                    if !req.more {
-                        return Err(Fault::expected_more());
-                    }
-                    // The connection now belongs to the watchers.
-                    let s = c
-                        .stream()
-                        .try_clone()
-                        .map_err(|_| Fault::permission_denied())?;
-                    let watchers = if req.method == EXITS {
-                        &appd.exit_watchers
-                    } else {
-                        &appd.change_watchers
-                    };
-                    if let Ok(mut w) = watchers.lock() {
-                        w.push(Connection::new(s));
-                    }
-                    Ok(())
-                }
-                SET_REPOSITORY_KEYS => {
-                    let p: SetRepositoryKeys = req.params()?;
-                    let mut keys = appd.keys.lock().map_err(|_| Fault::permission_denied())?;
-                    keys.set(crate::jobs::SYSTEM, &p.repository, &p.text)
-                        .map_err(|e| fault(ERROR_NOT_VERIFIED, "reason", &e))?;
-                    rpc::reply(&mut c, &Empty {}, false, &[])
-                }
-                SET_CREDENTIAL => {
-                    let p: SetCredential = req.params()?;
-                    let mut cr = appd
-                        .credentials
-                        .lock()
-                        .map_err(|_| Fault::permission_denied())?;
-                    cr.set(&p.host, &p.username, &p.secret)
-                        .map_err(|e| fault(ERROR_UNSUPPORTED, "reason", &e))?;
-                    log::info!("signed in to {} (as {:?})", p.host, p.username);
-                    rpc::reply(&mut c, &Empty {}, false, &[])
-                }
-                REMOVE_CREDENTIAL => {
-                    let p: Host = req.params()?;
-                    let mut cr = appd
-                        .credentials
-                        .lock()
-                        .map_err(|_| Fault::permission_denied())?;
-                    cr.remove(&p.host)
-                        .map_err(|e| fault(ERROR_UNSUPPORTED, "reason", &e))?;
-                    log::info!("signed out of {}", p.host);
-                    rpc::reply(&mut c, &Empty {}, false, &[])
-                }
-                CREDENTIALS => {
-                    let cr = appd
-                        .credentials
-                        .lock()
-                        .map_err(|_| Fault::permission_denied())?;
-                    let hosts = cr
-                        .list()
-                        .into_iter()
-                        .map(|(host, username)| Credential { host, username })
-                        .collect();
-                    rpc::reply(&mut c, &CredentialsReply { hosts }, false, &[])
-                }
-                AUTHORIZATION => {
-                    let p: Url = req.params()?;
-                    let cr = appd
-                        .credentials
-                        .lock()
-                        .map_err(|_| Fault::permission_denied())?;
-                    let header = cr.authorization(&p.url);
-                    rpc::reply(&mut c, &AuthorizationReply { header }, false, &[])
-                }
-                m => return Err(Fault::method_not_found(m)),
-            }
-            .map_err(|e| match e {
-                matte_api::Error::Io(e) => fault(ERROR_INSTALL_FAILED, "reason", &e.to_string()),
-                e => fault(ERROR_INSTALL_FAILED, "reason", &e.to_string()),
-            })
-        })();
-        if let Err(f) = r {
+        if let Err(f) = call(&appd, &mut c, &req) {
             if rpc::reply_error(&mut c, &f).is_err() {
                 return;
             }
@@ -724,4 +568,162 @@ pub fn serve(appd: Arc<Appd>, stream: UnixStream) {
             return;
         }
     }
+}
+
+/// Answer one request; a fault is the caller's to send.
+fn call(appd: &Arc<Appd>, c: &mut Connection, req: &Request) -> Result<(), Fault> {
+    match req.method.as_str() {
+        LIST => rpc::reply(c, &appd.list()?, false, &[]),
+        INSPECT => {
+            let p: Reference = req.params()?;
+            rpc::reply(c, &appd.inspect(crate::jobs::SYSTEM, &p.reference)?, false, &[])
+        }
+        INSTALL => {
+            let p: Reference = req.params()?;
+            let r = appd.install(c, req, &p.reference)?;
+            rpc::reply(c, &r, false, &[])
+        }
+        UNINSTALL => {
+            let id = id_param(req)?;
+            appd.uninstall(&id)?;
+            rpc::reply(c, &Empty {}, false, &[])
+        }
+        JOBS if req.more => {
+            let s = c
+                .stream()
+                .try_clone()
+                .map_err(|_| Fault::permission_denied())?;
+            appd.jobs.watch(Connection::new(s), None);
+            Ok(())
+        }
+        JOBS => rpc::reply(
+            c,
+            &JobsReply {
+                jobs: appd.jobs.list(None),
+            },
+            false,
+            &[],
+        ),
+        CLEAR_DATA | ROLLBACK => {
+            let id = id_param(req)?;
+            if appd.runner.is_running(&id).is_some() {
+                return Err(fault(ERROR_RUNNING, "id", &id));
+            }
+            let mut store = appd.store.lock().map_err(|_| Fault::permission_denied())?;
+            let err = |e: matte_appstore::Error| match e {
+                matte_appstore::Error::State(_) if req.method == ROLLBACK => {
+                    fault(ERROR_NOTHING_TO_ROLL_BACK, "id", &id)
+                }
+                matte_appstore::Error::State(_) => fault(ERROR_NO_SUCH_APP, "id", &id),
+                e => fault(ERROR_INSTALL_FAILED, "reason", &e.to_string()),
+            };
+            match req.method.as_str() {
+                CLEAR_DATA => {
+                    store.clear_data(&id).map_err(err)?;
+                    rpc::reply(c, &Empty {}, false, &[])
+                }
+                _ => {
+                    let v = store.rollback(&id).map_err(err)?;
+                    drop(store);
+                    appd.notify_change(&id);
+                    rpc::reply(c, &VersionReply { version: v }, false, &[])
+                }
+            }
+        }
+        LAUNCH => {
+            let id = id_param(req)?;
+            let (reply, fds) = appd.launch(&id)?;
+            let borrowed: Vec<_> = fds.iter().map(|f| f.as_fd()).collect();
+            rpc::reply(c, &reply, false, &borrowed)
+        }
+        READY => {
+            let id = id_param(req)?;
+            appd.ready(&id)?;
+            rpc::reply(c, &Empty {}, false, &[])
+        }
+        STOP | SUSPEND | RESUME => {
+            let id = id_param(req)?;
+            let r = match req.method.as_str() {
+                STOP => appd.runner.stop(&id),
+                SUSPEND => appd.runner.suspend(&id),
+                _ => appd.runner.resume(&id),
+            };
+            r.map_err(|_| fault(ERROR_NOT_RUNNING, "id", &id))?;
+            rpc::reply(c, &Empty {}, false, &[])
+        }
+        EXITS | CHANGES => {
+            if !req.more {
+                return Err(Fault::expected_more());
+            }
+            // The connection now belongs to the watchers.
+            let s = c
+                .stream()
+                .try_clone()
+                .map_err(|_| Fault::permission_denied())?;
+            let watchers = if req.method == EXITS {
+                &appd.exit_watchers
+            } else {
+                &appd.change_watchers
+            };
+            if let Ok(mut w) = watchers.lock() {
+                w.push(Connection::new(s));
+            }
+            Ok(())
+        }
+        SET_REPOSITORY_KEYS => {
+            let p: SetRepositoryKeys = req.params()?;
+            let mut keys = appd.keys.lock().map_err(|_| Fault::permission_denied())?;
+            keys.set(crate::jobs::SYSTEM, &p.repository, &p.text)
+                .map_err(|e| fault(ERROR_NOT_VERIFIED, "reason", &e))?;
+            rpc::reply(c, &Empty {}, false, &[])
+        }
+        SET_CREDENTIAL => {
+            let p: SetCredential = req.params()?;
+            let mut cr = appd
+                .credentials
+                .lock()
+                .map_err(|_| Fault::permission_denied())?;
+            cr.set(&p.host, &p.username, &p.secret)
+                .map_err(|e| fault(ERROR_UNSUPPORTED, "reason", &e))?;
+            log::info!("signed in to {} (as {:?})", p.host, p.username);
+            rpc::reply(c, &Empty {}, false, &[])
+        }
+        REMOVE_CREDENTIAL => {
+            let p: Host = req.params()?;
+            let mut cr = appd
+                .credentials
+                .lock()
+                .map_err(|_| Fault::permission_denied())?;
+            cr.remove(&p.host)
+                .map_err(|e| fault(ERROR_UNSUPPORTED, "reason", &e))?;
+            log::info!("signed out of {}", p.host);
+            rpc::reply(c, &Empty {}, false, &[])
+        }
+        CREDENTIALS => {
+            let cr = appd
+                .credentials
+                .lock()
+                .map_err(|_| Fault::permission_denied())?;
+            let hosts = cr
+                .list()
+                .into_iter()
+                .map(|(host, username)| Credential { host, username })
+                .collect();
+            rpc::reply(c, &CredentialsReply { hosts }, false, &[])
+        }
+        AUTHORIZATION => {
+            let p: Url = req.params()?;
+            let cr = appd
+                .credentials
+                .lock()
+                .map_err(|_| Fault::permission_denied())?;
+            let header = cr.authorization(&p.url);
+            rpc::reply(c, &AuthorizationReply { header }, false, &[])
+        }
+        m => return Err(Fault::method_not_found(m)),
+    }
+    .map_err(|e| match e {
+        matte_api::Error::Io(e) => fault(ERROR_INSTALL_FAILED, "reason", &e.to_string()),
+        e => fault(ERROR_INSTALL_FAILED, "reason", &e.to_string()),
+    })
 }
