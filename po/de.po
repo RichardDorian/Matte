@@ -710,7 +710,7 @@ msgstr "Ob der Fernseher für HDR-Videos auf HDR umschaltet."
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
 #: src/bin/shell/src/app/system.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 msgid "Auto"
 msgstr "Auto"
 
@@ -728,7 +728,7 @@ msgstr "HDR nur während HDR-Videos. Menüs bleiben SDR."
 #: src/bin/shell/src/app/mod.rs
 #: src/bin/shell/src/app/sleep_timer.rs
 #: src/bin/shell/src/app/tracks.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 msgid "Off"
 msgstr "Aus"
 
@@ -772,7 +772,7 @@ msgid "How the output follows the frame rate of the video you watch."
 msgstr "Wie der Ausgang der Bildrate des angesehenen Videos folgt."
 
 #: src/apps/settings/src/choice.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 msgid "Always"
 msgstr "Immer"
 
@@ -782,7 +782,7 @@ msgid "The TV follows the video. It blanks for a moment."
 msgstr "Der Fernseher folgt dem Video. Er wird kurz schwarz."
 
 #: src/apps/settings/src/choice.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 msgid "Seamless only"
 msgstr "Nur nahtlos"
 
@@ -3364,8 +3364,8 @@ msgstr "Das einzige, das dieses Gerät annimmt."
 
 #: src/apps/settings/src/rows/sound.rs
 #: src/bin/shell/src/app/tracks.rs
+#: src/lib/settings/src/choices.rs
 #: src/lib/settings/src/labels.rs
-#: src/lib/settings/src/lib.rs
 msgid "Stereo"
 msgstr "Stereo"
 
@@ -3437,7 +3437,7 @@ msgstr "Neu starten"
 
 #: src/apps/settings/src/rows/system.rs
 #: src/bin/shell/src/app/mod.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 #: src/ui/quick.slint
 msgid "Power off"
 msgstr "Ausschalten"
@@ -4859,7 +4859,7 @@ msgid "Power"
 msgstr "Ein/Aus"
 
 #: src/bin/shell/src/app/mod.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 #: src/ui/quick.slint
 msgid "Sleep"
 msgstr "Ruhezustand"
@@ -5583,6 +5583,110 @@ msgstr "{}: Akku schwach ({} %)"
 msgid "{}: battery low"
 msgstr "{}: Akku schwach"
 
+#: src/lib/settings/src/choices.rs
+msgid "Natural"
+msgstr "Natürlich"
+
+#: src/lib/settings/src/choices.rs
+msgid "Bright"
+msgstr "Hell"
+
+#: src/lib/settings/src/choices.rs
+msgid "Filmic"
+msgstr "Filmisch"
+
+#: src/lib/settings/src/choices.rs
+msgid "Reference"
+msgstr "Referenz"
+
+#: src/lib/settings/src/choices.rs
+msgid "Decode to PCM"
+msgstr "In PCM dekodieren"
+
+#: src/lib/settings/src/choices.rs
+msgid "US (QWERTY)"
+msgstr "US (QWERTY)"
+
+#: src/lib/settings/src/choices.rs
+msgid "French (AZERTY)"
+msgstr "Französisch (AZERTY)"
+
+#: src/lib/settings/src/choices.rs
+msgid "German (QWERTZ)"
+msgstr "Deutsch (QWERTZ)"
+
+#: src/lib/settings/src/choices.rs
+msgid "Show menu"
+msgstr "Menü zeigen"
+
+#: src/lib/settings/src/choices.rs
+msgid "Small"
+msgstr "Klein"
+
+#: src/lib/settings/src/choices.rs
+msgid "Default"
+msgstr "Standard"
+
+#: src/lib/settings/src/choices.rs
+msgid "Large"
+msgstr "Groß"
+
+#: src/lib/settings/src/choices.rs
+msgid "Extra large"
+msgstr "Sehr groß"
+
+#: src/lib/settings/src/choices.rs
+msgid "White"
+msgstr "Weiß"
+
+#: src/lib/settings/src/choices.rs
+msgid "Yellow"
+msgstr "Gelb"
+
+#: src/lib/settings/src/choices.rs
+msgid "Cyan"
+msgstr "Cyan"
+
+#: src/lib/settings/src/choices.rs
+msgid "Green"
+msgstr "Grün"
+
+#: src/lib/settings/src/choices.rs
+msgid "Outline"
+msgstr "Kontur"
+
+#: src/lib/settings/src/choices.rs
+msgid "Drop shadow"
+msgstr "Schlagschatten"
+
+#: src/lib/settings/src/choices.rs
+msgid "Semi-transparent box"
+msgstr "Halbtransparenter Kasten"
+
+#: src/lib/settings/src/choices.rs
+msgid "Black box"
+msgstr "Schwarzer Kasten"
+
+#: src/lib/settings/src/choices.rs
+msgid "Dim"
+msgstr "Gedämpft"
+
+#: src/lib/settings/src/choices.rs
+msgid "Slightly dim"
+msgstr "Leicht gedämpft"
+
+#: src/lib/settings/src/choices.rs
+msgid "Allowed"
+msgstr "Erlaubt"
+
+#: src/lib/settings/src/choices.rs
+msgid "Partially allowed"
+msgstr "Teilweise erlaubt"
+
+#: src/lib/settings/src/choices.rs
+msgid "Disallowed"
+msgstr "Nicht erlaubt"
+
 #: src/lib/settings/src/errors.rs
 msgid " ({})"
 msgstr " ({})"
@@ -5607,139 +5711,35 @@ msgstr "GB"
 msgid "TB"
 msgstr "TB"
 
-#: src/lib/settings/src/lib.rs
-msgid "Natural"
-msgstr "Natürlich"
-
-#: src/lib/settings/src/lib.rs
-msgid "Bright"
-msgstr "Hell"
-
-#: src/lib/settings/src/lib.rs
-msgid "Filmic"
-msgstr "Filmisch"
-
-#: src/lib/settings/src/lib.rs
-msgid "Reference"
-msgstr "Referenz"
-
-#: src/lib/settings/src/lib.rs
-msgid "Decode to PCM"
-msgstr "In PCM dekodieren"
-
-#: src/lib/settings/src/lib.rs
-msgid "US (QWERTY)"
-msgstr "US (QWERTY)"
-
-#: src/lib/settings/src/lib.rs
-msgid "French (AZERTY)"
-msgstr "Französisch (AZERTY)"
-
-#: src/lib/settings/src/lib.rs
-msgid "German (QWERTZ)"
-msgstr "Deutsch (QWERTZ)"
-
-#: src/lib/settings/src/lib.rs
-msgid "Show menu"
-msgstr "Menü zeigen"
-
-#: src/lib/settings/src/lib.rs
-msgid "Small"
-msgstr "Klein"
-
-#: src/lib/settings/src/lib.rs
-msgid "Default"
-msgstr "Standard"
-
-#: src/lib/settings/src/lib.rs
-msgid "Large"
-msgstr "Groß"
-
-#: src/lib/settings/src/lib.rs
-msgid "Extra large"
-msgstr "Sehr groß"
-
-#: src/lib/settings/src/lib.rs
-msgid "White"
-msgstr "Weiß"
-
-#: src/lib/settings/src/lib.rs
-msgid "Yellow"
-msgstr "Gelb"
-
-#: src/lib/settings/src/lib.rs
-msgid "Cyan"
-msgstr "Cyan"
-
-#: src/lib/settings/src/lib.rs
-msgid "Green"
-msgstr "Grün"
-
-#: src/lib/settings/src/lib.rs
-msgid "Outline"
-msgstr "Kontur"
-
-#: src/lib/settings/src/lib.rs
-msgid "Drop shadow"
-msgstr "Schlagschatten"
-
-#: src/lib/settings/src/lib.rs
-msgid "Semi-transparent box"
-msgstr "Halbtransparenter Kasten"
-
-#: src/lib/settings/src/lib.rs
-msgid "Black box"
-msgstr "Schwarzer Kasten"
-
-#: src/lib/settings/src/lib.rs
-msgid "Dim"
-msgstr "Gedämpft"
-
-#: src/lib/settings/src/lib.rs
-msgid "Slightly dim"
-msgstr "Leicht gedämpft"
-
-#: src/lib/settings/src/lib.rs
-msgid "Allowed"
-msgstr "Erlaubt"
-
-#: src/lib/settings/src/lib.rs
-msgid "Partially allowed"
-msgstr "Teilweise erlaubt"
-
-#: src/lib/settings/src/lib.rs
-msgid "Disallowed"
-msgstr "Nicht erlaubt"
-
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Television"
 msgstr "Fernseher"
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Living room TV"
 msgstr "Wohnzimmer-TV"
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Bedroom TV"
 msgstr "Schlafzimmer-TV"
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Kitchen TV"
 msgstr "Küchen-TV"
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Office TV"
 msgstr "Büro-TV"
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "{} isn't an IPv4 or IPv6 address"
 msgstr "{} ist keine IPv4- oder IPv6-Adresse"
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "{} can't be a DNS server"
 msgstr "{} kann kein DNS-Server sein"
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "At most {} DNS servers"
 msgstr "Höchstens {} DNS-Server"
 

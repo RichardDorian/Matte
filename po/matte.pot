@@ -709,7 +709,7 @@ msgstr ""
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
 #: src/bin/shell/src/app/system.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 msgid "Auto"
 msgstr ""
 
@@ -727,7 +727,7 @@ msgstr ""
 #: src/bin/shell/src/app/mod.rs
 #: src/bin/shell/src/app/sleep_timer.rs
 #: src/bin/shell/src/app/tracks.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 msgid "Off"
 msgstr ""
 
@@ -771,7 +771,7 @@ msgid "How the output follows the frame rate of the video you watch."
 msgstr ""
 
 #: src/apps/settings/src/choice.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 msgid "Always"
 msgstr ""
 
@@ -781,7 +781,7 @@ msgid "The TV follows the video. It blanks for a moment."
 msgstr ""
 
 #: src/apps/settings/src/choice.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 msgid "Seamless only"
 msgstr ""
 
@@ -3363,8 +3363,8 @@ msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
 #: src/bin/shell/src/app/tracks.rs
+#: src/lib/settings/src/choices.rs
 #: src/lib/settings/src/labels.rs
-#: src/lib/settings/src/lib.rs
 msgid "Stereo"
 msgstr ""
 
@@ -3436,7 +3436,7 @@ msgstr ""
 
 #: src/apps/settings/src/rows/system.rs
 #: src/bin/shell/src/app/mod.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 #: src/ui/quick.slint
 msgid "Power off"
 msgstr ""
@@ -4858,7 +4858,7 @@ msgid "Power"
 msgstr ""
 
 #: src/bin/shell/src/app/mod.rs
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/choices.rs
 #: src/ui/quick.slint
 msgid "Sleep"
 msgstr ""
@@ -5582,6 +5582,110 @@ msgstr ""
 msgid "{}: battery low"
 msgstr ""
 
+#: src/lib/settings/src/choices.rs
+msgid "Natural"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Bright"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Filmic"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Reference"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Decode to PCM"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "US (QWERTY)"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "French (AZERTY)"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "German (QWERTZ)"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Show menu"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Small"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Default"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Large"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Extra large"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "White"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Yellow"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Cyan"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Green"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Outline"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Drop shadow"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Semi-transparent box"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Black box"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Dim"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Slightly dim"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Allowed"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Partially allowed"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Disallowed"
+msgstr ""
+
 #: src/lib/settings/src/errors.rs
 msgid " ({})"
 msgstr ""
@@ -5606,139 +5710,35 @@ msgstr ""
 msgid "TB"
 msgstr ""
 
-#: src/lib/settings/src/lib.rs
-msgid "Natural"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Bright"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Filmic"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Reference"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Decode to PCM"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "US (QWERTY)"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "French (AZERTY)"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "German (QWERTZ)"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Show menu"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Small"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Default"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Large"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Extra large"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "White"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Yellow"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Cyan"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Green"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Outline"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Drop shadow"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Semi-transparent box"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Black box"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Dim"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Slightly dim"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Allowed"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Partially allowed"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
-msgid "Disallowed"
-msgstr ""
-
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Television"
 msgstr ""
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Living room TV"
 msgstr ""
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Bedroom TV"
 msgstr ""
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Kitchen TV"
 msgstr ""
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "Office TV"
 msgstr ""
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "{} isn't an IPv4 or IPv6 address"
 msgstr ""
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "{} can't be a DNS server"
 msgstr ""
 
-#: src/lib/settings/src/lib.rs
+#: src/lib/settings/src/network.rs
 msgid "At most {} DNS servers"
 msgstr ""
 
