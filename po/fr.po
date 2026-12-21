@@ -672,6 +672,7 @@ msgid "Removes everything {} kept. It starts as new."
 msgstr "Efface tout ce que {} a gardé. Elle repart à neuf."
 
 #: src/apps/settings/src/choice.rs
+#: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/display.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/bin/shell/src/app/system.rs
@@ -697,354 +698,6 @@ msgstr "La résolution native de votre TV. {}"
 #: src/apps/settings/src/choice.rs
 msgid "Menus animate less smoothly at this rate."
 msgstr "Les menus sont moins fluides à cette fréquence."
-
-#: src/apps/settings/src/choice.rs
-msgid "the Refresh rate setting"
-msgstr "le réglage Fréquence d'affichage"
-
-#: src/apps/settings/src/choice.rs
-msgid "Whether the TV is switched to HDR for HDR video."
-msgstr "Si la TV passe en HDR pour les vidéos HDR."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/display.rs
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/sound.rs
-#: src/apps/settings/src/rows/system.rs
-#: src/bin/shell/src/app/system.rs
-#: src/lib/settings/src/choices.rs
-msgid "Auto"
-msgstr "Auto"
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "HDR only while HDR video plays. Menus stay SDR."
-msgstr "HDR seulement pendant les vidéos HDR. Les menus restent en SDR."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/search.rs
-#: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/diagnostics.rs
-#: src/apps/settings/src/rows/network.rs
-#: src/bin/shell/src/app/mod.rs
-#: src/bin/shell/src/app/sleep_timer.rs
-#: src/bin/shell/src/app/tracks.rs
-#: src/lib/settings/src/choices.rs
-msgid "Off"
-msgstr "Désactivé"
-
-#: src/apps/settings/src/choice.rs
-msgid "Never switches the TV to HDR. HDR video is tone-mapped to SDR."
-msgstr "Ne passe jamais la TV en HDR. Les vidéos HDR sont converties en SDR."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "Tone mapping"
-msgstr "Conversion HDR"
-
-#: src/apps/settings/src/choice.rs
-msgid "How HDR video looks on a TV that isn't in HDR."
-msgstr "L'aspect des vidéos HDR sur une TV qui n'est pas en HDR."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "Software video decoding"
-msgstr "Décodage vidéo logiciel"
-
-#: src/apps/settings/src/choice.rs
-msgid "Whether the processor decodes video the hardware can't. It can't keep up with every video."
-msgstr "Si le processeur décode les vidéos que le matériel ne sait pas décoder. Il ne suit pas toutes les vidéos."
-
-#: src/apps/settings/src/choice.rs
-msgid "Update channel"
-msgstr "Canal de mise à jour"
-
-#: src/apps/settings/src/choice.rs
-msgid "Which updates this box takes. It never goes back to an older version."
-msgstr "Les mises à jour que prend cette box. Elle ne revient jamais à une version plus ancienne."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "Match content frame rate"
-msgstr "Adapter à la fréquence du contenu"
-
-#: src/apps/settings/src/choice.rs
-msgid "How the output follows the frame rate of the video you watch."
-msgstr "Comment la sortie suit la fréquence d'images de la vidéo regardée."
-
-#: src/apps/settings/src/choice.rs
-#: src/lib/settings/src/choices.rs
-msgid "Always"
-msgstr "Toujours"
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "The TV follows the video. It blanks for a moment."
-msgstr "La TV suit la vidéo. L'écran devient noir un instant."
-
-#: src/apps/settings/src/choice.rs
-#: src/lib/settings/src/choices.rs
-msgid "Seamless only"
-msgstr "Sans coupure seulement"
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "Follows the video with VRR, without blanking."
-msgstr "Suit la vidéo avec le VRR, sans écran noir."
-
-#: src/apps/settings/src/choice.rs
-msgid "Video plays at {}, the Refresh rate setting."
-msgstr "La vidéo est lue à {}, le réglage Fréquence d'affichage."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Surround sound"
-msgstr "Son surround"
-
-#: src/apps/settings/src/choice.rs
-msgid "For surround sound, on this device."
-msgstr "Pour le son surround, sur cet appareil."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Audio delay"
-msgstr "Décalage audio"
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Sound later (+) or earlier (−), for lip sync."
-msgstr "Son plus tard (+) ou plus tôt (−), pour la synchro labiale."
-
-#: src/apps/settings/src/choice.rs
-msgid "In step with the picture, as the device reports it."
-msgstr "Calé sur l'image, comme l'indique l'appareil."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Sample rate"
-msgstr "Fréquence d'échantillonnage"
-
-#: src/apps/settings/src/choice.rs
-msgid "When sound is decoded here."
-msgstr "Quand le son est décodé ici."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/diagnostics.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Bit depth"
-msgstr "Profondeur"
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Channels"
-msgstr "Canaux"
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "As many as the content has, up to {}."
-msgstr "Autant que le contenu, jusqu'à {}."
-
-#: src/apps/settings/src/choice.rs
-msgid "Surround is mixed down to two channels."
-msgstr "Le surround est réduit à deux canaux."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Up to {}: content with more channels is mixed down."
-msgstr "Jusqu'à {} : un contenu avec plus de canaux est réduit."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-#: src/bin/shell/src/app/player.rs
-msgid "Codec"
-msgstr "Codec"
-
-#: src/apps/settings/src/choice.rs
-msgid "How sound travels to it. Sound stops a moment on a change."
-msgstr "Comment le son lui parvient. Le son s'interrompt un instant au changement."
-
-#: src/apps/settings/src/choice.rs
-msgid "The best this device takes: {} now. Order and codecs: bluetooth.toml."
-msgstr "Le meilleur que prend cet appareil : {} actuellement. Ordre et codecs : bluetooth.toml."
-
-#: src/apps/settings/src/choice.rs
-msgid "The best this device takes, in the order bluetooth.toml gives."
-msgstr "Le meilleur que prend cet appareil, dans l'ordre de bluetooth.toml."
-
-#: src/apps/settings/src/choice.rs
-msgid "The device plugged in last."
-msgstr "Le dernier appareil branché."
-
-#: src/apps/settings/src/choice.rs
-msgid "Bluetooth · Connecting…"
-msgstr "Bluetooth · Connexion…"
-
-#: src/apps/settings/src/choice.rs
-msgid "Bluetooth · Not connected: choosing it connects it"
-msgstr "Bluetooth · Non connecté : le choisir le connecte"
-
-#: src/apps/settings/src/choice.rs
-#: src/bin/shell/src/app/system.rs
-msgid "Not connected. Plug it in to choose it."
-msgstr "Non connecté. Branchez-le pour le choisir."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/sound.rs
-#: src/bin/shell/src/app/mod.rs
-msgid "Audio output"
-msgstr "Sortie audio"
-
-#: src/apps/settings/src/choice.rs
-msgid "Where sound goes. Each device keeps its own settings."
-msgstr "Où va le son. Chaque appareil garde ses propres réglages."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Screen saver"
-msgstr "Économiseur d'écran"
-
-#: src/apps/settings/src/choice.rs
-msgid "Screen off when idle. Not while video plays."
-msgstr "Écran éteint en cas d'inactivité. Pas pendant une vidéo."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Never"
-msgstr "Jamais"
-
-#: src/apps/settings/src/choice.rs
-msgid "The screen stays on."
-msgstr "L'écran reste allumé."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "After {} min"
-msgstr "Après {} min"
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Power button"
-msgstr "Bouton d'alimentation"
-
-#: src/apps/settings/src/choice.rs
-msgid "Asleep, any button wakes the box."
-msgstr "En veille, n'importe quel bouton réveille la box."
-
-#: src/apps/settings/src/choice.rs
-msgid "The screen and the TV turn off; the box stays ready."
-msgstr "L'écran et la TV s'éteignent ; la box reste prête."
-
-#: src/apps/settings/src/choice.rs
-msgid "The box shuts down at once."
-msgstr "La box s'éteint aussitôt."
-
-#: src/apps/settings/src/choice.rs
-msgid "Choose Sleep, Restart or Power off each time."
-msgstr "Choisir Veille, Redémarrer ou Éteindre à chaque fois."
-
-#: src/apps/settings/src/choice.rs
-msgid "Subtitle size"
-msgstr "Taille des sous-titres"
-
-#: src/apps/settings/src/choice.rs
-msgid "From the next title you play."
-msgstr "À partir du prochain titre lu."
-
-#: src/apps/settings/src/choice.rs
-msgid "Subtitle colour"
-msgstr "Couleur des sous-titres"
-
-#: src/apps/settings/src/choice.rs
-msgid "Plain text subtitles, from the next title."
-msgstr "Sous-titres en texte simple, à partir du prochain titre."
-
-#: src/apps/settings/src/choice.rs
-msgid "Subtitle background"
-msgstr "Fond des sous-titres"
-
-#: src/apps/settings/src/choice.rs
-msgid "A thin black edge around the letters."
-msgstr "Un fin contour noir autour des lettres."
-
-#: src/apps/settings/src/choice.rs
-msgid "A soft shadow under the letters."
-msgstr "Une ombre douce sous les lettres."
-
-#: src/apps/settings/src/choice.rs
-msgid "A dark box; the picture shows through."
-msgstr "Un cadre sombre ; l'image transparaît."
-
-#: src/apps/settings/src/choice.rs
-msgid "Easiest to read; covers more of the picture."
-msgstr "Le plus lisible ; couvre davantage l'image."
-
-#: src/apps/settings/src/choice.rs
-msgid "Subtitle brightness in HDR"
-msgstr "Luminosité des sous-titres en HDR"
-
-#: src/apps/settings/src/choice.rs
-msgid "Every subtitle, disc ones too, while the TV is in HDR. From the next title."
-msgstr "Tous les sous-titres, ceux des disques aussi, quand la TV est en HDR. À partir du prochain titre."
-
-#: src/apps/settings/src/choice.rs
-msgid "Half as bright: for a dark room."
-msgstr "Deux fois moins lumineux : pour une pièce sombre."
-
-#: src/apps/settings/src/choice.rs
-msgid "A little softer."
-msgstr "Un peu plus doux."
-
-#: src/apps/settings/src/choice.rs
-msgid "As bright as the TV shows SDR white."
-msgstr "Aussi lumineux que le blanc SDR de la TV."
-
-#: src/apps/settings/src/choice.rs
-msgid "Easier to read over bright scenes."
-msgstr "Plus lisible sur les scènes claires."
-
-#: src/apps/settings/src/choice.rs
-msgid "{} {} nits."
-msgstr "{} {} nits."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Keyboard layout"
-msgstr "Disposition du clavier"
-
-#: src/apps/settings/src/choice.rs
-msgid "Layout for physical USB and Bluetooth keyboards."
-msgstr "Disposition des claviers USB et Bluetooth."
-
-#: src/apps/settings/src/choice.rs
-msgid "What this keyboard types. Each keyboard keeps its own."
-msgstr "Ce que tape ce clavier. Chaque clavier garde la sienne."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/rows/system.rs
-#: src/bin/shell/src/app/player.rs
-msgid "Language"
-msgstr "Langue"
-
-#: src/apps/settings/src/choice.rs
-msgid "The language of the menus and messages. Apps that offer it follow it."
-msgstr "La langue des menus et des messages. Les apps qui la proposent la suivent."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "Resolution"
-msgstr "Résolution"
-
-#: src/apps/settings/src/choice.rs
-msgid "You'll confirm a new one. A black screen comes back by itself."
-msgstr "Vous confirmerez la nouvelle. Un écran noir revient tout seul."
-
-#: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "Refresh rate"
-msgstr "Fréquence d'affichage"
 
 #: src/apps/settings/src/choice.rs
 #: src/apps/settings/src/main.rs
@@ -1232,6 +885,12 @@ msgstr "Les vidéos HDR passent la TV en HDR."
 #: src/apps/settings/src/diagnostics.rs
 msgid "The driver can't send HDR metadata on this output."
 msgstr "Le pilote ne peut pas envoyer de métadonnées HDR sur cette sortie."
+
+#: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Bit depth"
+msgstr "Profondeur"
 
 #: src/apps/settings/src/diagnostics.rs
 msgid "Deep colour in RGB and YCbCr 4:4:4."
@@ -1632,6 +1291,26 @@ msgstr "Le nom d'un réglage, ou ce qu'il fait"
 #: src/bin/shell/src/app/player.rs
 msgid "On"
 msgstr "Activé"
+
+#: src/apps/settings/src/search.rs
+#: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/bin/shell/src/app/mod.rs
+#: src/bin/shell/src/app/sleep_timer.rs
+#: src/bin/shell/src/app/tracks.rs
+#: src/lib/settings/src/choices.rs
+msgid "Off"
+msgstr "Désactivé"
+
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Language"
+msgstr "Langue"
 
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/rows/network.rs
@@ -2178,6 +1857,17 @@ msgid "Required"
 msgstr "Obligatoire"
 
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+#: src/bin/shell/src/app/system.rs
+#: src/lib/settings/src/choices.rs
+msgid "Auto"
+msgstr "Auto"
+
+#: src/apps/settings/src/vpn.rs
 msgid "Optional"
 msgstr "Facultatif"
 
@@ -2364,6 +2054,317 @@ msgstr "Ceux du réseau"
 #: src/apps/settings/src/vpn.rs
 msgid "Not used"
 msgstr "Non utilisé"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Resolution"
+msgstr "Résolution"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "You'll confirm a new one. A black screen comes back by itself."
+msgstr "Vous confirmerez la nouvelle. Un écran noir revient tout seul."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Refresh rate"
+msgstr "Fréquence d'affichage"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Whether the TV is switched to HDR for HDR video."
+msgstr "Si la TV passe en HDR pour les vidéos HDR."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "HDR only while HDR video plays. Menus stay SDR."
+msgstr "HDR seulement pendant les vidéos HDR. Les menus restent en SDR."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Never switches the TV to HDR. HDR video is tone-mapped to SDR."
+msgstr "Ne passe jamais la TV en HDR. Les vidéos HDR sont converties en SDR."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Tone mapping"
+msgstr "Conversion HDR"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "How HDR video looks on a TV that isn't in HDR."
+msgstr "L'aspect des vidéos HDR sur une TV qui n'est pas en HDR."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Software video decoding"
+msgstr "Décodage vidéo logiciel"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Whether the processor decodes video the hardware can't. It can't keep up with every video."
+msgstr "Si le processeur décode les vidéos que le matériel ne sait pas décoder. Il ne suit pas toutes les vidéos."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Update channel"
+msgstr "Canal de mise à jour"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Which updates this box takes. It never goes back to an older version."
+msgstr "Les mises à jour que prend cette box. Elle ne revient jamais à une version plus ancienne."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "the Refresh rate setting"
+msgstr "le réglage Fréquence d'affichage"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Match content frame rate"
+msgstr "Adapter à la fréquence du contenu"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "How the output follows the frame rate of the video you watch."
+msgstr "Comment la sortie suit la fréquence d'images de la vidéo regardée."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/lib/settings/src/choices.rs
+msgid "Always"
+msgstr "Toujours"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "The TV follows the video. It blanks for a moment."
+msgstr "La TV suit la vidéo. L'écran devient noir un instant."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/lib/settings/src/choices.rs
+msgid "Seamless only"
+msgstr "Sans coupure seulement"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/display.rs
+msgid "Follows the video with VRR, without blanking."
+msgstr "Suit la vidéo avec le VRR, sans écran noir."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Video plays at {}, the Refresh rate setting."
+msgstr "La vidéo est lue à {}, le réglage Fréquence d'affichage."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Surround sound"
+msgstr "Son surround"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "For surround sound, on this device."
+msgstr "Pour le son surround, sur cet appareil."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Audio delay"
+msgstr "Décalage audio"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Sound later (+) or earlier (−), for lip sync."
+msgstr "Son plus tard (+) ou plus tôt (−), pour la synchro labiale."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "In step with the picture, as the device reports it."
+msgstr "Calé sur l'image, comme l'indique l'appareil."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Sample rate"
+msgstr "Fréquence d'échantillonnage"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "When sound is decoded here."
+msgstr "Quand le son est décodé ici."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Channels"
+msgstr "Canaux"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "As many as the content has, up to {}."
+msgstr "Autant que le contenu, jusqu'à {}."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Surround is mixed down to two channels."
+msgstr "Le surround est réduit à deux canaux."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Up to {}: content with more channels is mixed down."
+msgstr "Jusqu'à {} : un contenu avec plus de canaux est réduit."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/player.rs
+msgid "Codec"
+msgstr "Codec"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "How sound travels to it. Sound stops a moment on a change."
+msgstr "Comment le son lui parvient. Le son s'interrompt un instant au changement."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The best this device takes: {} now. Order and codecs: bluetooth.toml."
+msgstr "Le meilleur que prend cet appareil : {} actuellement. Ordre et codecs : bluetooth.toml."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The best this device takes, in the order bluetooth.toml gives."
+msgstr "Le meilleur que prend cet appareil, dans l'ordre de bluetooth.toml."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The device plugged in last."
+msgstr "Le dernier appareil branché."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Bluetooth · Connecting…"
+msgstr "Bluetooth · Connexion…"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Bluetooth · Not connected: choosing it connects it"
+msgstr "Bluetooth · Non connecté : le choisir le connecte"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/bin/shell/src/app/system.rs
+msgid "Not connected. Plug it in to choose it."
+msgstr "Non connecté. Branchez-le pour le choisir."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/bin/shell/src/app/mod.rs
+msgid "Audio output"
+msgstr "Sortie audio"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Where sound goes. Each device keeps its own settings."
+msgstr "Où va le son. Chaque appareil garde ses propres réglages."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Screen saver"
+msgstr "Économiseur d'écran"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Screen off when idle. Not while video plays."
+msgstr "Écran éteint en cas d'inactivité. Pas pendant une vidéo."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Never"
+msgstr "Jamais"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The screen stays on."
+msgstr "L'écran reste allumé."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "After {} min"
+msgstr "Après {} min"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Power button"
+msgstr "Bouton d'alimentation"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Asleep, any button wakes the box."
+msgstr "En veille, n'importe quel bouton réveille la box."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The screen and the TV turn off; the box stays ready."
+msgstr "L'écran et la TV s'éteignent ; la box reste prête."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The box shuts down at once."
+msgstr "La box s'éteint aussitôt."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Choose Sleep, Restart or Power off each time."
+msgstr "Choisir Veille, Redémarrer ou Éteindre à chaque fois."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Subtitle size"
+msgstr "Taille des sous-titres"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "From the next title you play."
+msgstr "À partir du prochain titre lu."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Subtitle colour"
+msgstr "Couleur des sous-titres"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Plain text subtitles, from the next title."
+msgstr "Sous-titres en texte simple, à partir du prochain titre."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Subtitle background"
+msgstr "Fond des sous-titres"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "A thin black edge around the letters."
+msgstr "Un fin contour noir autour des lettres."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "A soft shadow under the letters."
+msgstr "Une ombre douce sous les lettres."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "A dark box; the picture shows through."
+msgstr "Un cadre sombre ; l'image transparaît."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Easiest to read; covers more of the picture."
+msgstr "Le plus lisible ; couvre davantage l'image."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Subtitle brightness in HDR"
+msgstr "Luminosité des sous-titres en HDR"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Every subtitle, disc ones too, while the TV is in HDR. From the next title."
+msgstr "Tous les sous-titres, ceux des disques aussi, quand la TV est en HDR. À partir du prochain titre."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Half as bright: for a dark room."
+msgstr "Deux fois moins lumineux : pour une pièce sombre."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "A little softer."
+msgstr "Un peu plus doux."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "As bright as the TV shows SDR white."
+msgstr "Aussi lumineux que le blanc SDR de la TV."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Easier to read over bright scenes."
+msgstr "Plus lisible sur les scènes claires."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "{} {} nits."
+msgstr "{} {} nits."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Keyboard layout"
+msgstr "Disposition du clavier"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Layout for physical USB and Bluetooth keyboards."
+msgstr "Disposition des claviers USB et Bluetooth."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "What this keyboard types. Each keyboard keeps its own."
+msgstr "Ce que tape ce clavier. Chaque clavier garde la sienne."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The language of the menus and messages. Apps that offer it follow it."
+msgstr "La langue des menus et des messages. Les apps qui la proposent la suivent."
 
 #: src/apps/settings/src/rows/devices.rs
 msgid "{} · charging"
