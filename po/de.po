@@ -4354,44 +4354,12 @@ msgid "No time server answered"
 msgstr "Kein Zeitserver hat geantwortet"
 
 #: src/bin/netd/src/vpn.rs
-msgid "Too many VPNs are saved. Remove one first."
-msgstr "Zu viele VPNs gespeichert. Entfernen Sie zuerst eines."
-
-#: src/bin/netd/src/vpn.rs
-msgid "The VPN couldn't be saved. Try again."
-msgstr "Das VPN konnte nicht gespeichert werden. Versuchen Sie es erneut."
-
-#: src/bin/netd/src/vpn.rs
-msgid "This VPN isn't saved"
-msgstr "Dieses VPN ist nicht gespeichert"
-
-#: src/bin/netd/src/vpn.rs
-msgid "The VPN couldn't be removed. Try again."
-msgstr "Das VPN konnte nicht entfernt werden. Versuchen Sie es erneut."
-
-#: src/bin/netd/src/vpn.rs
 msgid "VPNs aren't available here"
 msgstr "VPNs sind hier nicht verfügbar"
 
 #: src/bin/netd/src/vpn.rs
 msgid "The VPN isn't connected"
 msgstr "Das VPN ist nicht verbunden"
-
-#: src/bin/netd/src/vpn.rs
-msgid "The box couldn't set up the VPN"
-msgstr "Die Box konnte das VPN nicht einrichten"
-
-#: src/bin/netd/src/vpn.rs
-msgid "The network connection was lost"
-msgstr "Die Netzwerkverbindung ist abgebrochen"
-
-#: src/bin/netd/src/vpn.rs
-msgid "The VPN server's name wasn't found"
-msgstr "Der Name des VPN-Servers wurde nicht gefunden"
-
-#: src/bin/netd/src/vpn.rs
-msgid "The VPN server has no IPv4 address"
-msgstr "Der VPN-Server hat keine IPv4-Adresse"
 
 #: src/bin/netd/src/wifi.rs
 msgid "Couldn't connect{}."
@@ -4440,6 +4408,38 @@ msgstr "WLAN ist aus"
 #: src/bin/netd/src/wifi.rs
 msgid "Wi-Fi couldn't do that"
 msgstr "WLAN konnte das nicht"
+
+#: src/bin/netd/src/vpn/files.rs
+msgid "Too many VPNs are saved. Remove one first."
+msgstr "Zu viele VPNs gespeichert. Entfernen Sie zuerst eines."
+
+#: src/bin/netd/src/vpn/files.rs
+msgid "The VPN couldn't be saved. Try again."
+msgstr "Das VPN konnte nicht gespeichert werden. Versuchen Sie es erneut."
+
+#: src/bin/netd/src/vpn/files.rs
+msgid "This VPN isn't saved"
+msgstr "Dieses VPN ist nicht gespeichert"
+
+#: src/bin/netd/src/vpn/files.rs
+msgid "The VPN couldn't be removed. Try again."
+msgstr "Das VPN konnte nicht entfernt werden. Versuchen Sie es erneut."
+
+#: src/bin/netd/src/vpn/tunnel.rs
+msgid "The box couldn't set up the VPN"
+msgstr "Die Box konnte das VPN nicht einrichten"
+
+#: src/bin/netd/src/vpn/tunnel.rs
+msgid "The network connection was lost"
+msgstr "Die Netzwerkverbindung ist abgebrochen"
+
+#: src/bin/netd/src/vpn/tunnel.rs
+msgid "The VPN server's name wasn't found"
+msgstr "Der Name des VPN-Servers wurde nicht gefunden"
+
+#: src/bin/netd/src/vpn/tunnel.rs
+msgid "The VPN server has no IPv4 address"
+msgstr "Der VPN-Server hat keine IPv4-Adresse"
 
 #: src/bin/shell/src/app/app_stream.rs
 msgid "Only the app on screen can play"

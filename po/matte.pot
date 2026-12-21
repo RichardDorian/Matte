@@ -4353,43 +4353,11 @@ msgid "No time server answered"
 msgstr ""
 
 #: src/bin/netd/src/vpn.rs
-msgid "Too many VPNs are saved. Remove one first."
-msgstr ""
-
-#: src/bin/netd/src/vpn.rs
-msgid "The VPN couldn't be saved. Try again."
-msgstr ""
-
-#: src/bin/netd/src/vpn.rs
-msgid "This VPN isn't saved"
-msgstr ""
-
-#: src/bin/netd/src/vpn.rs
-msgid "The VPN couldn't be removed. Try again."
-msgstr ""
-
-#: src/bin/netd/src/vpn.rs
 msgid "VPNs aren't available here"
 msgstr ""
 
 #: src/bin/netd/src/vpn.rs
 msgid "The VPN isn't connected"
-msgstr ""
-
-#: src/bin/netd/src/vpn.rs
-msgid "The box couldn't set up the VPN"
-msgstr ""
-
-#: src/bin/netd/src/vpn.rs
-msgid "The network connection was lost"
-msgstr ""
-
-#: src/bin/netd/src/vpn.rs
-msgid "The VPN server's name wasn't found"
-msgstr ""
-
-#: src/bin/netd/src/vpn.rs
-msgid "The VPN server has no IPv4 address"
 msgstr ""
 
 #: src/bin/netd/src/wifi.rs
@@ -4438,6 +4406,38 @@ msgstr ""
 
 #: src/bin/netd/src/wifi.rs
 msgid "Wi-Fi couldn't do that"
+msgstr ""
+
+#: src/bin/netd/src/vpn/files.rs
+msgid "Too many VPNs are saved. Remove one first."
+msgstr ""
+
+#: src/bin/netd/src/vpn/files.rs
+msgid "The VPN couldn't be saved. Try again."
+msgstr ""
+
+#: src/bin/netd/src/vpn/files.rs
+msgid "This VPN isn't saved"
+msgstr ""
+
+#: src/bin/netd/src/vpn/files.rs
+msgid "The VPN couldn't be removed. Try again."
+msgstr ""
+
+#: src/bin/netd/src/vpn/tunnel.rs
+msgid "The box couldn't set up the VPN"
+msgstr ""
+
+#: src/bin/netd/src/vpn/tunnel.rs
+msgid "The network connection was lost"
+msgstr ""
+
+#: src/bin/netd/src/vpn/tunnel.rs
+msgid "The VPN server's name wasn't found"
+msgstr ""
+
+#: src/bin/netd/src/vpn/tunnel.rs
+msgid "The VPN server has no IPv4 address"
 msgstr ""
 
 #: src/bin/shell/src/app/app_stream.rs
