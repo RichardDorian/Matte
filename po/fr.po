@@ -4983,30 +4983,6 @@ msgstr "{} : les disques {} ne sont pas pris en charge"
 msgid "{}: {} drives aren't supported"
 msgstr "{} : les disques au format {} ne sont pas pris en charge"
 
-#: src/bin/shell/src/app/system.rs
-msgid "No display is owned here"
-msgstr "Aucun écran n'est géré ici"
-
-#: src/bin/shell/src/app/system.rs
-msgid "The TV couldn't switch to {}"
-msgstr "La TV n'a pas pu passer à {}"
-
-#: src/bin/shell/src/app/system.rs
-msgid "not kept"
-msgstr "non conservé"
-
-#: src/bin/shell/src/app/system.rs
-msgid "Now {}"
-msgstr "Maintenant {}"
-
-#: src/bin/shell/src/app/system.rs
-msgid "Back to {}"
-msgstr "Retour à {}"
-
-#: src/bin/shell/src/app/system.rs
-msgid "Couldn't go back to {}"
-msgstr "Impossible de revenir à {}"
-
 #: src/bin/shell/src/app/tick.rs
 msgid "no answer"
 msgstr "pas de réponse"
@@ -5403,6 +5379,30 @@ msgstr "Passé"
 #: src/bin/shell/src/app/player/sync.rs
 msgid "Ends at {}:{}"
 msgstr "Se termine à {}:{}"
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "No display is owned here"
+msgstr "Aucun écran n'est géré ici"
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "The TV couldn't switch to {}"
+msgstr "La TV n'a pas pu passer à {}"
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "not kept"
+msgstr "non conservé"
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "Now {}"
+msgstr "Maintenant {}"
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "Back to {}"
+msgstr "Retour à {}"
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "Couldn't go back to {}"
+msgstr "Impossible de revenir à {}"
 
 #: src/lib/ipc/src/proto/devd.rs
 msgctxt "Battery"

@@ -4982,30 +4982,6 @@ msgstr ""
 msgid "{}: {} drives aren't supported"
 msgstr ""
 
-#: src/bin/shell/src/app/system.rs
-msgid "No display is owned here"
-msgstr ""
-
-#: src/bin/shell/src/app/system.rs
-msgid "The TV couldn't switch to {}"
-msgstr ""
-
-#: src/bin/shell/src/app/system.rs
-msgid "not kept"
-msgstr ""
-
-#: src/bin/shell/src/app/system.rs
-msgid "Now {}"
-msgstr ""
-
-#: src/bin/shell/src/app/system.rs
-msgid "Back to {}"
-msgstr ""
-
-#: src/bin/shell/src/app/system.rs
-msgid "Couldn't go back to {}"
-msgstr ""
-
 #: src/bin/shell/src/app/tick.rs
 msgid "no answer"
 msgstr ""
@@ -5401,6 +5377,30 @@ msgstr ""
 
 #: src/bin/shell/src/app/player/sync.rs
 msgid "Ends at {}:{}"
+msgstr ""
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "No display is owned here"
+msgstr ""
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "The TV couldn't switch to {}"
+msgstr ""
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "not kept"
+msgstr ""
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "Now {}"
+msgstr ""
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "Back to {}"
+msgstr ""
+
+#: src/bin/shell/src/app/system/modes.rs
+msgid "Couldn't go back to {}"
 msgstr ""
 
 #: src/lib/ipc/src/proto/devd.rs
