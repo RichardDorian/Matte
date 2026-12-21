@@ -3,7 +3,7 @@
 //! the box does with it. Values only, as the devices state them.
 
 use crate::DisplayState;
-use matte_display::edid::{Edid, VrrSource};
+use matte_display::edid::{Cta, Edid, VrrSource};
 use matte_display::Mode;
 use matte_ipc::{AudioOutput, AudioStatus};
 
@@ -275,6 +275,22 @@ fn identity_lines(e: &Edid) -> Vec<Line> {
 /// What signals the TV takes, and what the box can send.
 fn signal_lines(e: &Edid, d: &DisplayState) -> Vec<Line> {
     let mut out = Vec::new();
+    hdr_line(&mut out, e, d);
+    bit_depth_line(&mut out, e);
+    let cta = e.cta.as_ref();
+    if let Some(c) = cta {
+        colour_lines(&mut out, c);
+    }
+    vrr_lines(&mut out, e, d);
+    if let Some(c) = cta {
+        hdmi_lines(&mut out, c);
+    }
+    out
+}
+
+/// HDR: the formats the TV takes, its luminance, and whether HDR video
+/// switches it.
+fn hdr_line(out: &mut Vec<Line>, e: &Edid, d: &DisplayState) {
     let h = &e.hdr;
     let mut formats = Vec::new();
     if h.pq {
@@ -331,7 +347,10 @@ fn signal_lines(e: &Edid, d: &DisplayState) -> Vec<Line> {
     );
     l.description = desc.join(" ");
     out.push(l);
+}
 
+/// The bit depths the TV takes.
+fn bit_depth_line(out: &mut Vec<Line>, e: &Edid) {
     // Bit depths: 8 always, plus deep colour; EDID 1.4 states the panel's.
     let mut depths = vec![8u32];
     let cta = e.cta.as_ref();
@@ -365,27 +384,31 @@ fn signal_lines(e: &Edid, d: &DisplayState) -> Vec<Line> {
     }
     l.description = notes.join(" ");
     out.push(l);
+}
 
-    if let Some(c) = cta {
-        let mut f = vec!["RGB"];
-        if c.ycbcr444 {
-            f.push("YCbCr 4:4:4");
-        }
-        if c.ycbcr422 {
-            f.push("YCbCr 4:2:2");
-        }
-        if c.ycbcr420 {
-            f.push("YCbCr 4:2:0");
-        }
-        out.push(line(tr!("Colour formats"), f.join(" · ")));
-        let gamut = if c.colorimetry.is_empty() {
-            "BT.709".to_string()
-        } else {
-            format!("BT.709 · {}", c.colorimetry.join(" · "))
-        };
-        out.push(line(tr!("Colorimetry"), gamut));
+/// The colour formats and colorimetry of the TV's CTA block.
+fn colour_lines(out: &mut Vec<Line>, c: &Cta) {
+    let mut f = vec!["RGB"];
+    if c.ycbcr444 {
+        f.push("YCbCr 4:4:4");
     }
+    if c.ycbcr422 {
+        f.push("YCbCr 4:2:2");
+    }
+    if c.ycbcr420 {
+        f.push("YCbCr 4:2:0");
+    }
+    out.push(line(tr!("Colour formats"), f.join(" · ")));
+    let gamut = if c.colorimetry.is_empty() {
+        "BT.709".to_string()
+    } else {
+        format!("BT.709 · {}", c.colorimetry.join(" · "))
+    };
+    out.push(line(tr!("Colorimetry"), gamut));
+}
 
+/// VRR, and the refresh range the TV states.
+fn vrr_lines(out: &mut Vec<Line>, e: &Edid, d: &DisplayState) {
     // Variable refresh rate: the TV's range, and whether the GPU can use it.
     let mut l = line(
         "VRR",
@@ -418,42 +441,43 @@ fn signal_lines(e: &Edid, d: &DisplayState) -> Vec<Line> {
     if let Some((min, max)) = e.range_limits {
         out.push(line(tr!("Refresh range"), tr!("{}–{} Hz", min, max)));
     }
+}
 
-    if let Some(c) = cta {
-        if c.hdmi.is_some() || c.hdmi_forum.is_some() {
-            let version = if c.hdmi_forum.is_some() {
-                "HDMI 2.x"
-            } else {
-                "HDMI 1.x"
-            };
-            let tmds = c
-                .hdmi_forum
-                .as_ref()
-                .and_then(|h| h.max_tmds_mhz)
-                .or(c.hdmi.as_ref().and_then(|h| h.max_tmds_mhz))
-                .map(|m| tr!("TMDS {} MHz", m))
-                .unwrap_or_default();
-            let frl = c
-                .hdmi_forum
-                .as_ref()
-                .and_then(|h| h.max_frl)
-                .map(|(lanes, gbps)| tr!("FRL {} × {} Gbit/s", lanes, gbps))
-                .unwrap_or_default();
-            out.push(line("HDMI", join(&[version.into(), tmds, frl])));
-            if let Some(hf) = &c.hdmi_forum {
-                out.push(line(tr!("Auto low-latency mode"), yes_no(hf.allm)));
-            }
-            if let Some(h) = &c.hdmi {
-                let a = h.physical_address;
-                out.push(line(
-                    tr!("CEC physical address"),
-                    format!("{}.{}.{}.{}", a[0], a[1], a[2], a[3]),
-                ));
-            }
+/// The TV's HDMI version and link, its CEC address, and whether it
+/// underscans.
+fn hdmi_lines(out: &mut Vec<Line>, c: &Cta) {
+    if c.hdmi.is_some() || c.hdmi_forum.is_some() {
+        let version = if c.hdmi_forum.is_some() {
+            "HDMI 2.x"
+        } else {
+            "HDMI 1.x"
+        };
+        let tmds = c
+            .hdmi_forum
+            .as_ref()
+            .and_then(|h| h.max_tmds_mhz)
+            .or(c.hdmi.as_ref().and_then(|h| h.max_tmds_mhz))
+            .map(|m| tr!("TMDS {} MHz", m))
+            .unwrap_or_default();
+        let frl = c
+            .hdmi_forum
+            .as_ref()
+            .and_then(|h| h.max_frl)
+            .map(|(lanes, gbps)| tr!("FRL {} × {} Gbit/s", lanes, gbps))
+            .unwrap_or_default();
+        out.push(line("HDMI", join(&[version.into(), tmds, frl])));
+        if let Some(hf) = &c.hdmi_forum {
+            out.push(line(tr!("Auto low-latency mode"), yes_no(hf.allm)));
         }
-        out.push(line(tr!("Underscans by default"), yes_no(c.underscan)));
+        if let Some(h) = &c.hdmi {
+            let a = h.physical_address;
+            out.push(line(
+                tr!("CEC physical address"),
+                format!("{}.{}.{}.{}", a[0], a[1], a[2], a[3]),
+            ));
+        }
     }
-    out
+    out.push(line(tr!("Underscans by default"), yes_no(c.underscan)));
 }
 
 pub fn audio_lines(status: Option<&AudioStatus>) -> Vec<Line> {

@@ -331,6 +331,34 @@ impl Settings {
             }
         }
 
+        Self::passthrough_rows(&mut rows, &dev, out);
+
+        let r = if dev.disabled {
+            let r = rows.push(RowId::DeviceEnabled, tr!("Use this device again"), "");
+            r.description = tr!("Disabled: never used, hidden elsewhere.").into();
+            r
+        } else {
+            let r = rows.push(RowId::DeviceEnabled, tr!("Disable this device"), "");
+            r.tone = tone::DANGER;
+            r.description = tr!("Never used, hidden elsewhere.").into();
+            r
+        };
+        r.header = " ".into();
+        r.kind = kind::ACTION;
+        let r = rows.push(RowId::DeviceForget, tr!("Forget this device"), "");
+        r.kind = kind::ACTION;
+        r.tone = tone::DANGER;
+        r.description = tr!("Back to defaults next time it's plugged in.").into();
+        rows.finish()
+    }
+
+    /// A device's passthrough formats, each switched on or off (decoded
+    /// here); or why there are none.
+    fn passthrough_rows(
+        rows: &mut Rows,
+        dev: &matte_settings::AudioDevice,
+        out: Option<&AudioOutput>,
+    ) {
         match out {
             Some(o) if !o.supported_passthrough.is_empty() => {
                 for (i, f) in o.supported_passthrough.iter().enumerate() {
@@ -365,24 +393,6 @@ impl Settings {
                 r.description = tr!("The formats come from the device itself.").into();
             }
         }
-
-        let r = if dev.disabled {
-            let r = rows.push(RowId::DeviceEnabled, tr!("Use this device again"), "");
-            r.description = tr!("Disabled: never used, hidden elsewhere.").into();
-            r
-        } else {
-            let r = rows.push(RowId::DeviceEnabled, tr!("Disable this device"), "");
-            r.tone = tone::DANGER;
-            r.description = tr!("Never used, hidden elsewhere.").into();
-            r
-        };
-        r.header = " ".into();
-        r.kind = kind::ACTION;
-        let r = rows.push(RowId::DeviceForget, tr!("Forget this device"), "");
-        r.kind = kind::ACTION;
-        r.tone = tone::DANGER;
-        r.description = tr!("Back to defaults next time it's plugged in.").into();
-        rows.finish()
     }
 
     /// Sample rate, bit depth and channels of a device's PCM. A setting the

@@ -3180,6 +3180,14 @@ msgid "netd isn't reachable, so no network is configured."
 msgstr "netd ist nicht erreichbar, daher ist kein Netzwerk eingerichtet."
 
 #: src/apps/settings/src/rows/network.rs
+msgid "WI-FI"
+msgstr "WLAN"
+
+#: src/apps/settings/src/rows/network.rs
+msgid "This box has no Wi-Fi adapter that Matte supports."
+msgstr "Diese Box hat keinen WLAN-Adapter, den Matte unterstützt."
+
+#: src/apps/settings/src/rows/network.rs
 msgid "IP address"
 msgstr "IP-Adresse"
 
@@ -3214,14 +3222,6 @@ msgstr "Ethernet {}"
 #: src/apps/settings/src/rows/network.rs
 msgid "ETHERNET"
 msgstr "ETHERNET"
-
-#: src/apps/settings/src/rows/network.rs
-msgid "WI-FI"
-msgstr "WLAN"
-
-#: src/apps/settings/src/rows/network.rs
-msgid "This box has no Wi-Fi adapter that Matte supports."
-msgstr "Diese Box hat keinen WLAN-Adapter, den Matte unterstützt."
 
 #: src/apps/settings/src/rows/network.rs
 msgid "Off. Saved networks are kept."
@@ -3413,6 +3413,26 @@ msgid "In use: {}. This device takes {}."
 msgstr "In Gebrauch: {}. Dieses Gerät nimmt {} an."
 
 #: src/apps/settings/src/rows/sound.rs
+msgid "Use this device again"
+msgstr "Dieses Gerät wieder verwenden"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disabled: never used, hidden elsewhere."
+msgstr "Deaktiviert: nie verwendet, anderswo ausgeblendet."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disable this device"
+msgstr "Dieses Gerät deaktivieren"
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Never used, hidden elsewhere."
+msgstr "Nie verwendet, anderswo ausgeblendet."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Back to defaults next time it's plugged in."
+msgstr "Beim nächsten Anschließen wieder Standardwerte."
+
+#: src/apps/settings/src/rows/sound.rs
 msgid "PASSTHROUGH"
 msgstr "PASSTHROUGH"
 
@@ -3435,26 +3455,6 @@ msgstr "Angezeigt, wenn verbunden"
 #: src/apps/settings/src/rows/sound.rs
 msgid "The formats come from the device itself."
 msgstr "Die Formate stammen vom Gerät selbst."
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Use this device again"
-msgstr "Dieses Gerät wieder verwenden"
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Disabled: never used, hidden elsewhere."
-msgstr "Deaktiviert: nie verwendet, anderswo ausgeblendet."
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Disable this device"
-msgstr "Dieses Gerät deaktivieren"
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Never used, hidden elsewhere."
-msgstr "Nie verwendet, anderswo ausgeblendet."
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Back to defaults next time it's plugged in."
-msgstr "Beim nächsten Anschließen wieder Standardwerte."
 
 #: src/apps/settings/src/rows/sound.rs
 msgid "The only one this device takes."

@@ -339,13 +339,23 @@ impl Settings {
 
     /// The open app's page: what it is, its sizes, the two buttons.
     pub(super) fn app_page_rows(&self, id: &str) -> (Vec<SettingRow>, Vec<RowId>) {
-        use matte_app::AppSource;
         let mut rows = Rows::default();
         let Some(a) = self.app_info(id) else {
             let r = rows.info(tr!("Not installed"), "");
             r.description = tr!("This app was removed.").into();
             return rows.finish();
         };
+        let appd = self.app_appd.as_ref().filter(|x| x.id == id);
+        self.app_about_rows(&mut rows, a, appd);
+        self.app_storage_rows(&mut rows, id);
+        self.app_action_rows(&mut rows, a, id, appd);
+        rows.finish()
+    }
+
+    /// The app: its icon and name, where it comes from, what it may reach
+    /// and open, and whether it is open now.
+    fn app_about_rows(&self, rows: &mut Rows, a: &AppInfo, appd: Option<&matte_api::appd::App>) {
+        use matte_app::AppSource;
         // Its icon and name, at the top.
         let picture = self.app_icon(a.icon.as_deref(), CARD_ICON);
         let r = rows.info(&a.name, tr!("Version {}", a.version));
@@ -368,7 +378,6 @@ impl Settings {
         );
         r.description = a.dir.as_str().into();
         rows.info(tr!("Id"), a.id.as_str());
-        let appd = self.app_appd.as_ref().filter(|x| x.id == id);
         if let Some(x) = appd {
             let r = rows.info(
                 tr!("Permissions"),
@@ -413,7 +422,10 @@ impl Settings {
             let r = rows.info(tr!("Status"), tr!("Open now"));
             r.tone = tone::SUCCESS;
         }
+    }
 
+    /// What the app takes on the disk, once measured.
+    fn app_storage_rows(&self, rows: &mut Rows, id: &str) {
         let usage = self
             .app_usage
             .as_ref()
@@ -435,7 +447,12 @@ impl Settings {
         r.busy = usage.is_none();
         r.description = tr!("Emptied by itself when space runs short.").into();
         rows.info(tr!("Total"), size(Usage::total));
+    }
 
+    /// Uninstall, Go back, Clear cache and Clear local storage (or why
+    /// they wait).
+    fn app_action_rows(&self, rows: &mut Rows, a: &AppInfo, id: &str, appd: Option<&matte_api::appd::App>) {
+        use matte_app::AppSource;
         // Any sandboxed app, open or not (appd stops it first); never
         // one that comes with Matte.
         if a.source == AppSource::Sandboxed {
@@ -464,9 +481,9 @@ impl Settings {
                 tr!("{} is open. Leave it (Home) to clear its data.", a.name).into();
         };
         if a.running {
-            close_first(&mut rows, tr!("Clear cache"));
-            close_first(&mut rows, tr!("Clear local storage"));
-            return rows.finish();
+            close_first(rows, tr!("Clear cache"));
+            close_first(rows, tr!("Clear local storage"));
+            return;
         }
         let previous = appd.and_then(|x| {
             let current = x.current.as_deref().unwrap_or(&x.version);
@@ -496,7 +513,6 @@ impl Settings {
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
         r.description = tr!("Removes everything {} kept. It starts as new.", a.name).into();
-        rows.finish()
     }
 }
 

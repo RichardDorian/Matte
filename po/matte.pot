@@ -3179,6 +3179,14 @@ msgid "netd isn't reachable, so no network is configured."
 msgstr ""
 
 #: src/apps/settings/src/rows/network.rs
+msgid "WI-FI"
+msgstr ""
+
+#: src/apps/settings/src/rows/network.rs
+msgid "This box has no Wi-Fi adapter that Matte supports."
+msgstr ""
+
+#: src/apps/settings/src/rows/network.rs
 msgid "IP address"
 msgstr ""
 
@@ -3212,14 +3220,6 @@ msgstr ""
 
 #: src/apps/settings/src/rows/network.rs
 msgid "ETHERNET"
-msgstr ""
-
-#: src/apps/settings/src/rows/network.rs
-msgid "WI-FI"
-msgstr ""
-
-#: src/apps/settings/src/rows/network.rs
-msgid "This box has no Wi-Fi adapter that Matte supports."
 msgstr ""
 
 #: src/apps/settings/src/rows/network.rs
@@ -3412,6 +3412,26 @@ msgid "In use: {}. This device takes {}."
 msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
+msgid "Use this device again"
+msgstr ""
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disabled: never used, hidden elsewhere."
+msgstr ""
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disable this device"
+msgstr ""
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Never used, hidden elsewhere."
+msgstr ""
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Back to defaults next time it's plugged in."
+msgstr ""
+
+#: src/apps/settings/src/rows/sound.rs
 msgid "PASSTHROUGH"
 msgstr ""
 
@@ -3433,26 +3453,6 @@ msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
 msgid "The formats come from the device itself."
-msgstr ""
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Use this device again"
-msgstr ""
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Disabled: never used, hidden elsewhere."
-msgstr ""
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Disable this device"
-msgstr ""
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Never used, hidden elsewhere."
-msgstr ""
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Back to defaults next time it's plugged in."
 msgstr ""
 
 #: src/apps/settings/src/rows/sound.rs
