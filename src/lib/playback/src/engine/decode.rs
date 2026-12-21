@@ -279,6 +279,7 @@ pub(super) fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
         let fetched = media.poll_subtitles();
         if !reqs.is_empty() || fetched {
             let mut rechoose = false;
+            let mut fallback = false;
             for r in reqs {
                 let what = format!("{r:?}");
                 let res = match r {
@@ -290,6 +291,12 @@ pub(super) fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
                     TrackReq::Subtitles(list) => {
                         media.set_subtitles(&list);
                         Ok(())
+                    }
+                    TrackReq::PcmFallback(sink, fmt) => {
+                        // A newer selection or output change takes priority.
+                        fallback |=
+                            sh.fmt() == fmt && sh.sink.lock().unwrap().as_ref() == Some(&sink);
+                        continue;
                     }
                     TrackReq::Output => {
                         rechoose = true;
@@ -308,8 +315,19 @@ pub(super) fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
             }
             // The track or the output changed: passthrough or PCM, and
             // which PCM, are decided again (the seek below starts afresh).
-            if rechoose && sh.fmt().channels > 0 {
-                let out = sh.output.lock().unwrap().clone();
+            if (rechoose || fallback) && sh.fmt().channels > 0 {
+                let mut out = sh.output.lock().unwrap().clone();
+                if fallback && !rechoose {
+                    // Only for this selection. Leave audiod's capabilities
+                    // intact for the next track or device.
+                    if let Some(o) = &mut out {
+                        o.passthrough.clear();
+                    }
+                    if !sh.live {
+                        let now = sh.now_us();
+                        sh.seek_to.lock().unwrap().get_or_insert(now);
+                    }
+                }
                 match choose_audio(&mut media, out.as_ref(), sh.pcm_rates.as_deref()) {
                     Ok(f) => {
                         if f != sh.fmt() {
@@ -319,8 +337,14 @@ pub(super) fn decode_loop(sh: Arc<Shared>, mut media: Pipeline) {
                                 f.channels,
                                 f.label()
                             );
+                            // Never send queued IEC bursts to a PCM device
+                            // (or PCM to a receiver expecting bursts).
+                            let mut q = sh.audio.lock().unwrap();
+                            q.chunks.clear();
+                            q.queued_us = 0;
+                            merger.clear();
+                            *sh.audio_format.lock().unwrap() = f;
                         }
-                        *sh.audio_format.lock().unwrap() = f;
                     }
                     Err(e) => log::warn!("sound: can't set the output up: {e}"),
                 }

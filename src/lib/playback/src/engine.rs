@@ -164,6 +164,8 @@ struct Shared {
     clock: Mutex<ClockPoint>,
     playing: AtomicBool,
     generation: AtomicU64,
+    /// Reopen the Bluetooth stream at the next track switch's seek.
+    reopen_audio: AtomicBool,
     seek_to: Mutex<Option<i64>>,
     stop: AtomicBool,
     eof: AtomicBool,
@@ -292,6 +294,8 @@ enum TrackReq {
     Subtitles(Vec<SubtitleSpec>),
     /// The output or its settings changed: choose the sound's format again.
     Output,
+    /// This output repeatedly refused the selected bitstream.
+    PcmFallback(Sink, AudioFormat),
 }
 
 impl std::fmt::Debug for TrackReq {
@@ -301,6 +305,7 @@ impl std::fmt::Debug for TrackReq {
             Self::Subtitle(i) => write!(f, "Subtitle({i:?})"),
             Self::Subtitles(list) => write!(f, "Subtitles({} listed)", list.len()),
             Self::Output => write!(f, "Output"),
+            Self::PcmFallback(_, _) => write!(f, "PcmFallback"),
         }
     }
 }

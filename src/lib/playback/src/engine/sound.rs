@@ -94,6 +94,16 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
                         let again = failed
                             .as_ref()
                             .is_some_and(|(w, _)| Some(w) == want.as_ref());
+                        if again && f.passthrough.is_some() {
+                            // Give a transient HDMI failure one retry. After
+                            // that, ask the decoder for PCM on this output.
+                            let mut reqs = sh.track_req.lock().unwrap();
+                            // While paused the decoder can be waiting for
+                            // a free video slot. Queue this only once.
+                            if !reqs.iter().any(|r| matches!(r, TrackReq::PcmFallback(..))) {
+                                reqs.push(TrackReq::PcmFallback(s.clone(), *f));
+                            }
+                        }
                         if !again {
                             log::warn!("sound: can't open {}: {e}", s.pcm);
                             (sh.send)(PlayerEvent::Notice {
@@ -119,6 +129,13 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
             written_us = 0;
             replay.clear();
             held = false;
+            if sh.reopen_audio.swap(false, Ordering::AcqRel) && pcm.is_some() {
+                log::info!("sound: reopening Bluetooth after an audio track switch");
+                pcm = None;
+                // The next turn opens the new stream before taking any
+                // of the new track's samples.
+                continue;
+            }
         }
         let playing = sh.playing.load(Ordering::Relaxed);
         if !playing {
@@ -144,6 +161,11 @@ pub(super) fn audio_loop(sh: Arc<Shared>) {
             Some(c) => (Some(c), true),
             None => {
                 let mut q = sh.audio.lock().unwrap();
+                // The decoder may have changed formats while we opened
+                // the device. Leave its new chunks for the right device.
+                if sh.fmt() != f {
+                    continue;
+                }
                 // Nothing is in the device yet and this sound is ahead of
                 // the clock: writing it now would jump over the picture
                 // before it. (The lip-sync delay alone holds nothing.)
