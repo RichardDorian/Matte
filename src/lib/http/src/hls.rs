@@ -23,6 +23,12 @@ use std::io::Read;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+mod playlist;
+#[cfg(test)]
+mod tests;
+
+pub use playlist::*;
+
 /// A playlist that ends is fetched at most this far ahead of the player.
 const AHEAD: u64 = 32 << 20;
 /// A playlist larger than this is refused.
@@ -33,8 +39,6 @@ const SEGMENT_LIMIT: u64 = 64 << 20;
 const LIVE_EDGE: usize = 3;
 /// It fails after this long without a new byte.
 const GIVE_UP: Duration = Duration::from_secs(30);
-/// Variants taller than this aren't chosen when others are offered.
-const MAX_HEIGHT: u32 = 2160;
 
 /// Whether `url` names an HLS playlist (by its path's extension).
 pub fn is_playlist_url(url: &str) -> bool {
@@ -51,245 +55,6 @@ pub fn is_playlist(bytes: &[u8]) -> bool {
         .unwrap_or(b.len());
     b[start..].starts_with(b"#EXTM3U")
 }
-
-// ------------------------------------------------------------ parsing ----
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Variant {
-    pub uri: String,
-    pub bandwidth: u64,
-    pub resolution: Option<(u32, u32)>,
-    pub codecs: String,
-    /// Its sound is in another playlist (`AUDIO` names a group whose
-    /// renditions have a URI).
-    pub separate_audio: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Key {
-    /// "AES-128"; "NONE" isn't kept.
-    pub method: String,
-    pub uri: String,
-    pub iv: Option<[u8; 16]>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Segment {
-    pub uri: String,
-    pub sequence: u64,
-    pub duration: f64,
-    /// `EXT-X-BYTERANGE`: (length, offset).
-    pub range: Option<(u64, u64)>,
-    pub key: Option<Key>,
-    /// The initialisation section before it (`EXT-X-MAP`): its URI and
-    /// range.
-    pub map: Option<(String, Option<(u64, u64)>)>,
-    pub discontinuity: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Media {
-    pub target_duration: f64,
-    pub segments: Vec<Segment>,
-    /// `EXT-X-ENDLIST`: nothing will be added.
-    pub ended: bool,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum Playlist {
-    Master(Vec<Variant>),
-    Media(Media),
-}
-
-/// `KEY=VALUE,KEY="VALUE, with commas"`.
-fn attributes(s: &str) -> HashMap<String, String> {
-    let mut out = HashMap::new();
-    let mut rest = s.trim();
-    while !rest.is_empty() {
-        let Some((key, after)) = rest.split_once('=') else {
-            break;
-        };
-        let (value, after) = if let Some(q) = after.strip_prefix('"') {
-            match q.find('"') {
-                Some(e) => (&q[..e], q[e + 1..].trim_start_matches(',')),
-                None => (q, ""),
-            }
-        } else {
-            match after.find(',') {
-                Some(e) => (&after[..e], &after[e + 1..]),
-                None => (after, ""),
-            }
-        };
-        out.insert(key.trim().to_ascii_uppercase(), value.to_string());
-        rest = after.trim_start();
-    }
-    out
-}
-
-/// "1000@200" or "1000" (after `last_end`): (length, offset).
-fn byterange(s: &str, last_end: u64) -> Option<(u64, u64)> {
-    let (len, off) = match s.split_once('@') {
-        Some((l, o)) => (l.trim().parse().ok()?, o.trim().parse().ok()?),
-        None => (s.trim().parse().ok()?, last_end),
-    };
-    Some((len, off))
-}
-
-fn iv(s: &str) -> Option<[u8; 16]> {
-    let hex = s
-        .trim()
-        .strip_prefix("0x")
-        .or_else(|| s.trim().strip_prefix("0X"))?;
-    let hex = format!("{hex:0>32}");
-    let mut out = [0u8; 16];
-    for (i, b) in out.iter_mut().enumerate() {
-        *b = u8::from_str_radix(hex.get(i * 2..i * 2 + 2)?, 16).ok()?;
-    }
-    Some(out)
-}
-
-/// Read a playlist; its URIs resolved against `base` (where it came from).
-pub fn parse(text: &str, base: &url::Url) -> Result<Playlist, String> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
-    if lines.next() != Some("#EXTM3U") {
-        return Err("not an HLS playlist".into());
-    }
-    let resolve = |u: &str| -> Result<String, String> {
-        base.join(u)
-            .map(|u| u.to_string())
-            .map_err(|e| format!("a bad address in the playlist: {e}"))
-    };
-    let mut variants = Vec::new();
-    let mut audio_with_uri: Vec<String> = Vec::new();
-    let mut pending_variant: Option<HashMap<String, String>> = None;
-    let mut media = Media::default();
-    let mut sequence = 0u64;
-    let mut duration = 0.0;
-    let mut range = None;
-    let mut last_end = 0u64;
-    let mut key: Option<Key> = None;
-    let mut map = None;
-    let mut discontinuity = false;
-    let mut is_media = false;
-    for line in lines {
-        if let Some(tag) = line.strip_prefix('#') {
-            let (name, value) = tag.split_once(':').unwrap_or((tag, ""));
-            match name {
-                "EXT-X-STREAM-INF" => pending_variant = Some(attributes(value)),
-                "EXT-X-MEDIA" => {
-                    let a = attributes(value);
-                    if a.get("TYPE").map(String::as_str) == Some("AUDIO") && a.contains_key("URI") {
-                        if let Some(g) = a.get("GROUP-ID") {
-                            audio_with_uri.push(g.clone());
-                        }
-                    }
-                }
-                "EXT-X-TARGETDURATION" => {
-                    is_media = true;
-                    media.target_duration = value.trim().parse().unwrap_or(6.0);
-                }
-                "EXT-X-MEDIA-SEQUENCE" => sequence = value.trim().parse().unwrap_or(0),
-                "EXTINF" => {
-                    is_media = true;
-                    duration = value
-                        .split(',')
-                        .next()
-                        .unwrap_or("0")
-                        .trim()
-                        .parse()
-                        .unwrap_or(0.0);
-                }
-                "EXT-X-BYTERANGE" => range = byterange(value, last_end),
-                "EXT-X-KEY" => {
-                    let a = attributes(value);
-                    key = match a.get("METHOD").map(String::as_str) {
-                        Some("NONE") | None => None,
-                        Some(m) => Some(Key {
-                            method: m.to_string(),
-                            uri: resolve(a.get("URI").map_or("", String::as_str))?,
-                            iv: a.get("IV").and_then(|v| iv(v)),
-                        }),
-                    };
-                }
-                "EXT-X-MAP" => {
-                    let a = attributes(value);
-                    if let Some(u) = a.get("URI") {
-                        let r = a.get("BYTERANGE").and_then(|r| byterange(r, 0));
-                        map = Some((resolve(u)?, r));
-                    }
-                }
-                "EXT-X-DISCONTINUITY" => discontinuity = true,
-                "EXT-X-ENDLIST" => media.ended = true,
-                _ => {}
-            }
-            continue;
-        }
-        // A URI.
-        if let Some(a) = pending_variant.take() {
-            variants.push((
-                Variant {
-                    uri: resolve(line)?,
-                    bandwidth: a.get("BANDWIDTH").and_then(|b| b.parse().ok()).unwrap_or(0),
-                    resolution: a.get("RESOLUTION").and_then(|r| {
-                        let (w, h) = r.split_once(['x', 'X'])?;
-                        Some((w.parse().ok()?, h.parse().ok()?))
-                    }),
-                    codecs: a.get("CODECS").cloned().unwrap_or_default(),
-                    separate_audio: false,
-                },
-                a.get("AUDIO").cloned(),
-            ));
-            continue;
-        }
-        if let Some((len, off)) = range {
-            last_end = off + len;
-        }
-        media.segments.push(Segment {
-            uri: resolve(line)?,
-            sequence,
-            duration,
-            range: range.take(),
-            key: key.clone(),
-            map: map.clone(),
-            discontinuity: std::mem::take(&mut discontinuity),
-        });
-        sequence += 1;
-    }
-    if !variants.is_empty() && !is_media {
-        return Ok(Playlist::Master(
-            variants
-                .into_iter()
-                .map(|(mut v, group)| {
-                    v.separate_audio = group.is_some_and(|g| audio_with_uri.contains(&g));
-                    v
-                })
-                .collect(),
-        ));
-    }
-    if media.target_duration <= 0.0 {
-        media.target_duration = 6.0;
-    }
-    Ok(Playlist::Media(media))
-}
-
-/// The variant to play: the best one up to 2160 lines whose sound is in
-/// it, else the best of those whose sound isn't (then played without).
-pub fn choose(variants: &[Variant]) -> Option<&Variant> {
-    let fits = |v: &&Variant| v.resolution.is_none_or(|(_, h)| h <= MAX_HEIGHT);
-    let best = |muxed: bool| {
-        variants
-            .iter()
-            .filter(fits)
-            .filter(|v| v.separate_audio != muxed)
-            .max_by_key(|v| v.bandwidth)
-    };
-    best(true)
-        .or_else(|| best(false))
-        .or_else(|| variants.iter().max_by_key(|v| v.bandwidth))
-}
-
-// ------------------------------------------------------------ reading ----
 
 struct Inner {
     headers: Headers,
@@ -413,24 +178,7 @@ impl Inner {
             let segs = &media.segments;
             let first = segs.first().map(|s| s.sequence);
             let last = segs.last().map(|s| s.sequence);
-            let start = match (next, first, last) {
-                // Joined: near the live edge, or at the start of a
-                // playlist that ends.
-                (None, Some(f), Some(l)) if !media.ended => {
-                    f.max(l.saturating_sub(LIVE_EDGE as u64 - 1))
-                }
-                (None, Some(f), _) => f,
-                // Fallen behind: the segments missed are gone.
-                (Some(n), Some(f), _) if n < f => {
-                    log::warn!(
-                        "hls: segments {n} to {} expired before they were read",
-                        f - 1
-                    );
-                    f
-                }
-                (Some(n), _, _) => n,
-                (None, None, _) => 0,
-            };
+            let start = start(next, first, last, media.ended);
             if next.is_none() {
                 // Live is as far behind the edge as it was joined.
                 let lag: f64 = segs
@@ -462,41 +210,7 @@ impl Inner {
                     }
                     Err(e) => return Err(e),
                 };
-                let bytes = match &seg.key {
-                    None => bytes,
-                    Some(k) if k.method == "AES-128" => {
-                        let key = match keys.get(&k.uri) {
-                            Some(key) => *key,
-                            None => {
-                                let (b, _) = self.get(&k.uri, None, 64)?;
-                                let key: [u8; 16] = b.as_slice().try_into().map_err(|_| {
-                                    Stop::Failed(format!("a key of {} bytes, not 16", b.len()))
-                                })?;
-                                keys.insert(k.uri.clone(), key);
-                                key
-                            }
-                        };
-                        // Without an IV: the segment's sequence number.
-                        let iv = k.iv.unwrap_or_else(|| {
-                            let mut iv = [0u8; 16];
-                            iv[8..].copy_from_slice(&seg.sequence.to_be_bytes());
-                            iv
-                        });
-                        let mut b = bytes;
-                        let n = cbc::Decryptor::<aes::Aes128>::new(&key.into(), &iv.into())
-                            .decrypt_padded_mut::<Pkcs7>(&mut b)
-                            .map_err(|_| Stop::Failed("a segment couldn't be decrypted".into()))?
-                            .len();
-                        b.truncate(n);
-                        b
-                    }
-                    Some(k) => {
-                        return Err(Stop::Failed(format!(
-                            "this channel is encrypted with {}, which Matte can't read",
-                            k.method
-                        )))
-                    }
-                };
+                let bytes = self.decrypt(&mut keys, seg, bytes)?;
                 self.push(&bytes, seg.duration, media.ended)?;
                 next = Some(seg.sequence + 1);
                 last_progress = Instant::now();
@@ -520,6 +234,73 @@ impl Inner {
             };
             self.pause(Duration::from_secs_f64(wait.clamp(0.5, 10.0)))?;
         }
+    }
+
+    /// A segment's `bytes` as they play: decrypted if they are AES-128.
+    fn decrypt(
+        &self,
+        keys: &mut HashMap<String, [u8; 16]>,
+        seg: &Segment,
+        bytes: Vec<u8>,
+    ) -> Result<Vec<u8>, Stop> {
+        Ok(match &seg.key {
+            None => bytes,
+            Some(k) if k.method == "AES-128" => {
+                let key = match keys.get(&k.uri) {
+                    Some(key) => *key,
+                    None => {
+                        let (b, _) = self.get(&k.uri, None, 64)?;
+                        let key: [u8; 16] = b.as_slice().try_into().map_err(|_| {
+                            Stop::Failed(format!("a key of {} bytes, not 16", b.len()))
+                        })?;
+                        keys.insert(k.uri.clone(), key);
+                        key
+                    }
+                };
+                // Without an IV: the segment's sequence number.
+                let iv = k.iv.unwrap_or_else(|| {
+                    let mut iv = [0u8; 16];
+                    iv[8..].copy_from_slice(&seg.sequence.to_be_bytes());
+                    iv
+                });
+                let mut b = bytes;
+                let n = cbc::Decryptor::<aes::Aes128>::new(&key.into(), &iv.into())
+                    .decrypt_padded_mut::<Pkcs7>(&mut b)
+                    .map_err(|_| Stop::Failed("a segment couldn't be decrypted".into()))?
+                    .len();
+                b.truncate(n);
+                b
+            }
+            Some(k) => {
+                return Err(Stop::Failed(format!(
+                    "this channel is encrypted with {}, which Matte can't read",
+                    k.method
+                )))
+            }
+        })
+    }
+}
+
+/// The first segment to read, of a playlist whose segments go from
+/// `first` to `last`: `next` if it is still there, else where it is joined.
+fn start(next: Option<u64>, first: Option<u64>, last: Option<u64>, ended: bool) -> u64 {
+    match (next, first, last) {
+        // Joined: near the live edge, or at the start of a
+        // playlist that ends.
+        (None, Some(f), Some(l)) if !ended => {
+            f.max(l.saturating_sub(LIVE_EDGE as u64 - 1))
+        }
+        (None, Some(f), _) => f,
+        // Fallen behind: the segments missed are gone.
+        (Some(n), Some(f), _) if n < f => {
+            log::warn!(
+                "hls: segments {n} to {} expired before they were read",
+                f - 1
+            );
+            f
+        }
+        (Some(n), _, _) => n,
+        (None, None, _) => 0,
     }
 }
 
@@ -610,285 +391,5 @@ impl Stream {
 impl Drop for Stream {
     fn drop(&mut self) {
         self.inner.buf.close();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use aes::cipher::BlockEncryptMut;
-    use std::io::{BufRead, BufReader, Write};
-    use std::net::TcpListener;
-    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-
-    fn base() -> url::Url {
-        url::Url::parse("http://h/live/index.m3u8?t=1").unwrap()
-    }
-
-    #[test]
-    fn a_master_playlist_and_the_variant_chosen() {
-        let text = "#EXTM3U\n\
-            #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aud\",NAME=\"English\",URI=\"audio/en.m3u8\"\n\
-            #EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=640x360,CODECS=\"avc1.4d401e,mp4a.40.2\"\n\
-            low/index.m3u8\n\
-            #EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080,CODECS=\"avc1.640028,mp4a.40.2\"\n\
-            https://cdn/hd.m3u8\n\
-            #EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=1920x1080,AUDIO=\"aud\"\n\
-            demuxed.m3u8\n\
-            #EXT-X-STREAM-INF:BANDWIDTH=40000000,RESOLUTION=7680x4320\n\
-            8k.m3u8\n";
-        let Playlist::Master(v) = parse(text, &base()).unwrap() else {
-            panic!("a master playlist")
-        };
-        assert_eq!(v.len(), 4);
-        assert_eq!(v[0].uri, "http://h/live/low/index.m3u8");
-        assert_eq!(v[0].resolution, Some((640, 360)));
-        assert!(v[2].separate_audio);
-        assert_eq!(
-            choose(&v).unwrap().uri,
-            "https://cdn/hd.m3u8",
-            "the best with its sound, up to 2160 lines"
-        );
-    }
-
-    #[test]
-    fn a_media_playlist_with_keys_ranges_and_an_end() {
-        let text =
-            "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:100\n\
-            #EXT-X-MAP:URI=\"init.mp4\"\n\
-            #EXTINF:4.0,\nseg100.m4s\n\
-            #EXT-X-KEY:METHOD=AES-128,URI=\"https://k/key\",IV=0x0102\n\
-            #EXT-X-BYTERANGE:1000@0\n#EXTINF:3.5,title\nall.ts\n\
-            #EXT-X-BYTERANGE:500\n#EXT-X-DISCONTINUITY\n#EXTINF:4,\nall.ts\n\
-            #EXT-X-KEY:METHOD=NONE\n#EXTINF:4,\n/abs/s103.ts\n#EXT-X-ENDLIST\n";
-        let Playlist::Media(m) = parse(text, &base()).unwrap() else {
-            panic!("a media playlist")
-        };
-        assert_eq!(m.target_duration, 4.0);
-        assert!(m.ended);
-        let s = &m.segments;
-        assert_eq!(s.len(), 4);
-        assert_eq!((s[0].sequence, s[3].sequence), (100, 103));
-        assert_eq!(s[0].map.as_ref().unwrap().0, "http://h/live/init.mp4");
-        assert_eq!(s[0].key, None);
-        let k = s[1].key.as_ref().unwrap();
-        assert_eq!(k.uri, "https://k/key");
-        assert_eq!(k.iv.unwrap()[14..], [1, 2]);
-        assert_eq!(s[1].range, Some((1000, 0)));
-        assert_eq!(s[2].range, Some((500, 1000)), "after the last range");
-        assert!(s[2].discontinuity && !s[1].discontinuity);
-        assert_eq!(s[3].key, None);
-        assert_eq!(s[3].uri, "http://h/abs/s103.ts");
-        assert!(is_playlist(b"\xEF\xBB\xBF  #EXTM3U\n"));
-        assert!(!is_playlist(b"\x47\x40\x00"));
-        assert!(is_playlist_url("http://x/a/Index.M3U8?token=1"));
-        assert!(!is_playlist_url("http://x/live.ts"));
-    }
-
-    const KEY: [u8; 16] = [7; 16];
-
-    fn segment(seq: u64) -> Vec<u8> {
-        (0..10_000u32)
-            .map(|i| (seq as u32 * 31 + i) as u8)
-            .collect()
-    }
-
-    /// A live channel: segment n is published at second n / 4 (four a
-    /// second), the playlist keeps the last five; odd segments are
-    /// AES-128 with the sequence as IV. Needs "X-Key: k".
-    fn serve_live(ranged: Arc<AtomicBool>) -> String {
-        let l = TcpListener::bind("127.0.0.1:0").unwrap();
-        let url = format!("http://{}/live/index.m3u8", l.local_addr().unwrap());
-        let t0 = Instant::now();
-        std::thread::spawn(move || {
-            for s in l.incoming() {
-                let Ok(mut s) = s else { return };
-                let ranged = ranged.clone();
-                std::thread::spawn(move || {
-                    let mut path = String::new();
-                    let mut key = false;
-                    for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().enumerate() {
-                        let Ok(line) = line else { return };
-                        if line.is_empty() {
-                            break;
-                        }
-                        if i == 0 {
-                            path = line.split(' ').nth(1).unwrap_or("").to_string();
-                        }
-                        let low = line.to_ascii_lowercase();
-                        key |= low == "x-key: k";
-                        if low.starts_with("range:") {
-                            ranged.store(true, Ordering::SeqCst);
-                        }
-                    }
-                    if !key {
-                        let _ = s.write_all(b"HTTP/1.1 403 No\r\nContent-Length: 0\r\n\r\n");
-                        return;
-                    }
-                    let now = (t0.elapsed().as_millis() / 250) as u64 + 10;
-                    let body: Vec<u8> = if path.ends_with(".m3u8") {
-                        let first = now.saturating_sub(4);
-                        let mut p = format!(
-                            "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
-                        );
-                        for n in first..=now {
-                            if n % 2 == 1 {
-                                p.push_str("#EXT-X-KEY:METHOD=AES-128,URI=\"/key\"\n");
-                            } else {
-                                p.push_str("#EXT-X-KEY:METHOD=NONE\n");
-                            }
-                            p.push_str(&format!("#EXTINF:0.25,\nseg/{n}.ts\n"));
-                        }
-                        p.into_bytes()
-                    } else if path == "/key" {
-                        KEY.to_vec()
-                    } else if let Some(n) = path
-                        .strip_prefix("/live/seg/")
-                        .and_then(|p| p.strip_suffix(".ts"))
-                    {
-                        let n: u64 = n.parse().unwrap();
-                        let plain = segment(n);
-                        if n % 2 == 1 {
-                            let mut iv = [0u8; 16];
-                            iv[8..].copy_from_slice(&n.to_be_bytes());
-                            let mut buf = plain.clone();
-                            buf.resize(plain.len() + 16, 0);
-                            cbc::Encryptor::<aes::Aes128>::new(&KEY.into(), &iv.into())
-                                .encrypt_padded_mut::<Pkcs7>(&mut buf, plain.len())
-                                .unwrap()
-                                .to_vec()
-                        } else {
-                            plain
-                        }
-                    } else {
-                        let _ = s.write_all(b"HTTP/1.1 404 No\r\nContent-Length: 0\r\n\r\n");
-                        return;
-                    };
-                    let _ = write!(
-                        s,
-                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                        body.len()
-                    );
-                    let _ = s.write_all(&body);
-                });
-            }
-        });
-        url
-    }
-
-    #[test]
-    fn a_live_channel_is_read_from_near_its_end_decrypted_and_reloaded() {
-        let ranged = Arc::new(AtomicBool::new(false));
-        let url = serve_live(ranged.clone());
-        let headers = vec![("X-Key".to_string(), "k".to_string())];
-        let mut s = Stream::open(&url, headers, Arc::new(|| false), Config::default()).unwrap();
-        // 20 segments' worth: the first is three from the end (the
-        // playlist is 6..=10 when joined: it starts at 8, a little later
-        // if the test is slow), then
-        // they follow in order, the odd ones decrypted, as they are
-        // published (about five seconds).
-        let mut got = vec![0u8; 20 * 10_000];
-        let mut at = 0;
-        while at < got.len() {
-            at += s.read(&mut got[at..]).unwrap();
-        }
-        let first = (0u64..40)
-            .find(|n| got[..10_000] == segment(*n)[..])
-            .expect("a whole segment first");
-        assert!((8..=10).contains(&first), "joined at {first}");
-        for (k, chunk) in got.chunks(10_000).enumerate() {
-            assert!(
-                chunk == &segment(first + k as u64)[..],
-                "segment {} in order, decrypted",
-                first + k as u64
-            );
-        }
-        assert!(!ranged.load(Ordering::SeqCst));
-        drop(s);
-    }
-
-    #[test]
-    fn a_live_channel_paused_keeps_coming_on_its_time_line() {
-        let url = serve_live(Arc::new(AtomicBool::new(false)));
-        let headers = vec![("X-Key".to_string(), "k".to_string())];
-        let mut s = Stream::open(&url, headers, Arc::new(|| false), Config::default()).unwrap();
-        let ts = s.timeshift();
-        ts.arm();
-        // Joined three segments of 0.25 s from the end.
-        assert!((ts.lag() - 750.0).abs() < 1.0, "{}", ts.lag());
-        // Nobody reads for two seconds: the segments still come.
-        std::thread::sleep(Duration::from_secs(2));
-        let w = ts.window();
-        assert!(w.edge_ms - w.start_ms >= 2000.0, "{w:?}");
-        // Segment k (of 10 000 bytes) starts at k * 250 ms.
-        assert_eq!(ts.offset_at(w.start_ms + 500.0), 20_000);
-        let mut got = vec![0u8; 10_000];
-        let mut at = 0;
-        while at < got.len() {
-            at += s.read(&mut got[at..]).unwrap();
-        }
-        let first = (0u64..40).find(|n| got[..] == segment(*n)[..]);
-        assert!(first.is_some(), "from where it was");
-    }
-
-    #[test]
-    fn refused_access_fails_at_open() {
-        let url = serve_live(Arc::new(AtomicBool::new(false)));
-        let e = Stream::open(&url, vec![], Arc::new(|| false), Config::default())
-            .err()
-            .unwrap();
-        assert!(e.contains("refused"), "{e}");
-    }
-
-    #[test]
-    fn a_playlist_that_ends_ends() {
-        let l = TcpListener::bind("127.0.0.1:0").unwrap();
-        let url = format!("http://{}/vod.m3u8", l.local_addr().unwrap());
-        let hits = Arc::new(AtomicU64::new(0));
-        let h = hits.clone();
-        std::thread::spawn(move || {
-            for s in l.incoming() {
-                let Ok(mut s) = s else { return };
-                let mut path = String::new();
-                for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().enumerate() {
-                    let Ok(line) = line else { return };
-                    if line.is_empty() {
-                        break;
-                    }
-                    if i == 0 {
-                        path = line.split(' ').nth(1).unwrap_or("").to_string();
-                    }
-                }
-                h.fetch_add(1, Ordering::SeqCst);
-                let body: Vec<u8> = if path.ends_with(".m3u8") {
-                    b"#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\na.ts\n#EXTINF:2,\nb.ts\n#EXT-X-ENDLIST\n".to_vec()
-                } else if path.ends_with("a.ts") {
-                    vec![1; 1000]
-                } else {
-                    vec![2; 500]
-                };
-                let _ = write!(
-                    s,
-                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n",
-                    body.len()
-                );
-                let _ = s.write_all(&body);
-            }
-        });
-        let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
-        let mut all = Vec::new();
-        let mut buf = [0u8; 300];
-        loop {
-            match s.read(&mut buf).unwrap() {
-                0 => break,
-                n => all.extend_from_slice(&buf[..n]),
-            }
-        }
-        assert_eq!(all.len(), 1500, "from its start to its end");
-        assert!(all[..1000].iter().all(|b| *b == 1) && all[1000..].iter().all(|b| *b == 2));
-        // Back within what is buffered.
-        s.seek(10);
-        assert_eq!(s.read(&mut buf[..1]).unwrap(), 1);
-        assert_eq!(buf[0], 1);
     }
 }

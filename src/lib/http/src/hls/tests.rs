@@ -1,0 +1,276 @@
+use super::*;
+use aes::cipher::BlockEncryptMut;
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+fn base() -> url::Url {
+    url::Url::parse("http://h/live/index.m3u8?t=1").unwrap()
+}
+
+#[test]
+fn a_master_playlist_and_the_variant_chosen() {
+    let text = "#EXTM3U\n\
+        #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aud\",NAME=\"English\",URI=\"audio/en.m3u8\"\n\
+        #EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=640x360,CODECS=\"avc1.4d401e,mp4a.40.2\"\n\
+        low/index.m3u8\n\
+        #EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080,CODECS=\"avc1.640028,mp4a.40.2\"\n\
+        https://cdn/hd.m3u8\n\
+        #EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=1920x1080,AUDIO=\"aud\"\n\
+        demuxed.m3u8\n\
+        #EXT-X-STREAM-INF:BANDWIDTH=40000000,RESOLUTION=7680x4320\n\
+        8k.m3u8\n";
+    let Playlist::Master(v) = parse(text, &base()).unwrap() else {
+        panic!("a master playlist")
+    };
+    assert_eq!(v.len(), 4);
+    assert_eq!(v[0].uri, "http://h/live/low/index.m3u8");
+    assert_eq!(v[0].resolution, Some((640, 360)));
+    assert!(v[2].separate_audio);
+    assert_eq!(
+        choose(&v).unwrap().uri,
+        "https://cdn/hd.m3u8",
+        "the best with its sound, up to 2160 lines"
+    );
+}
+
+#[test]
+fn a_media_playlist_with_keys_ranges_and_an_end() {
+    let text =
+        "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:100\n\
+        #EXT-X-MAP:URI=\"init.mp4\"\n\
+        #EXTINF:4.0,\nseg100.m4s\n\
+        #EXT-X-KEY:METHOD=AES-128,URI=\"https://k/key\",IV=0x0102\n\
+        #EXT-X-BYTERANGE:1000@0\n#EXTINF:3.5,title\nall.ts\n\
+        #EXT-X-BYTERANGE:500\n#EXT-X-DISCONTINUITY\n#EXTINF:4,\nall.ts\n\
+        #EXT-X-KEY:METHOD=NONE\n#EXTINF:4,\n/abs/s103.ts\n#EXT-X-ENDLIST\n";
+    let Playlist::Media(m) = parse(text, &base()).unwrap() else {
+        panic!("a media playlist")
+    };
+    assert_eq!(m.target_duration, 4.0);
+    assert!(m.ended);
+    let s = &m.segments;
+    assert_eq!(s.len(), 4);
+    assert_eq!((s[0].sequence, s[3].sequence), (100, 103));
+    assert_eq!(s[0].map.as_ref().unwrap().0, "http://h/live/init.mp4");
+    assert_eq!(s[0].key, None);
+    let k = s[1].key.as_ref().unwrap();
+    assert_eq!(k.uri, "https://k/key");
+    assert_eq!(k.iv.unwrap()[14..], [1, 2]);
+    assert_eq!(s[1].range, Some((1000, 0)));
+    assert_eq!(s[2].range, Some((500, 1000)), "after the last range");
+    assert!(s[2].discontinuity && !s[1].discontinuity);
+    assert_eq!(s[3].key, None);
+    assert_eq!(s[3].uri, "http://h/abs/s103.ts");
+    assert!(is_playlist(b"\xEF\xBB\xBF  #EXTM3U\n"));
+    assert!(!is_playlist(b"\x47\x40\x00"));
+    assert!(is_playlist_url("http://x/a/Index.M3U8?token=1"));
+    assert!(!is_playlist_url("http://x/live.ts"));
+}
+
+const KEY: [u8; 16] = [7; 16];
+
+fn segment(seq: u64) -> Vec<u8> {
+    (0..10_000u32)
+        .map(|i| (seq as u32 * 31 + i) as u8)
+        .collect()
+}
+
+/// A live channel: segment n is published at second n / 4 (four a
+/// second), the playlist keeps the last five; odd segments are
+/// AES-128 with the sequence as IV. Needs "X-Key: k".
+fn serve_live(ranged: Arc<AtomicBool>) -> String {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/live/index.m3u8", l.local_addr().unwrap());
+    let t0 = Instant::now();
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let Ok(mut s) = s else { return };
+            let ranged = ranged.clone();
+            std::thread::spawn(move || {
+                let mut path = String::new();
+                let mut key = false;
+                for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().enumerate() {
+                    let Ok(line) = line else { return };
+                    if line.is_empty() {
+                        break;
+                    }
+                    if i == 0 {
+                        path = line.split(' ').nth(1).unwrap_or("").to_string();
+                    }
+                    let low = line.to_ascii_lowercase();
+                    key |= low == "x-key: k";
+                    if low.starts_with("range:") {
+                        ranged.store(true, Ordering::SeqCst);
+                    }
+                }
+                if !key {
+                    let _ = s.write_all(b"HTTP/1.1 403 No\r\nContent-Length: 0\r\n\r\n");
+                    return;
+                }
+                let now = (t0.elapsed().as_millis() / 250) as u64 + 10;
+                let body: Vec<u8> = if path.ends_with(".m3u8") {
+                    let first = now.saturating_sub(4);
+                    let mut p = format!(
+                        "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
+                    );
+                    for n in first..=now {
+                        if n % 2 == 1 {
+                            p.push_str("#EXT-X-KEY:METHOD=AES-128,URI=\"/key\"\n");
+                        } else {
+                            p.push_str("#EXT-X-KEY:METHOD=NONE\n");
+                        }
+                        p.push_str(&format!("#EXTINF:0.25,\nseg/{n}.ts\n"));
+                    }
+                    p.into_bytes()
+                } else if path == "/key" {
+                    KEY.to_vec()
+                } else if let Some(n) = path
+                    .strip_prefix("/live/seg/")
+                    .and_then(|p| p.strip_suffix(".ts"))
+                {
+                    let n: u64 = n.parse().unwrap();
+                    let plain = segment(n);
+                    if n % 2 == 1 {
+                        let mut iv = [0u8; 16];
+                        iv[8..].copy_from_slice(&n.to_be_bytes());
+                        let mut buf = plain.clone();
+                        buf.resize(plain.len() + 16, 0);
+                        cbc::Encryptor::<aes::Aes128>::new(&KEY.into(), &iv.into())
+                            .encrypt_padded_mut::<Pkcs7>(&mut buf, plain.len())
+                            .unwrap()
+                            .to_vec()
+                    } else {
+                        plain
+                    }
+                } else {
+                    let _ = s.write_all(b"HTTP/1.1 404 No\r\nContent-Length: 0\r\n\r\n");
+                    return;
+                };
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = s.write_all(&body);
+            });
+        }
+    });
+    url
+}
+
+#[test]
+fn a_live_channel_is_read_from_near_its_end_decrypted_and_reloaded() {
+    let ranged = Arc::new(AtomicBool::new(false));
+    let url = serve_live(ranged.clone());
+    let headers = vec![("X-Key".to_string(), "k".to_string())];
+    let mut s = Stream::open(&url, headers, Arc::new(|| false), Config::default()).unwrap();
+    // 20 segments' worth: the first is three from the end (the
+    // playlist is 6..=10 when joined: it starts at 8, a little later
+    // if the test is slow), then
+    // they follow in order, the odd ones decrypted, as they are
+    // published (about five seconds).
+    let mut got = vec![0u8; 20 * 10_000];
+    let mut at = 0;
+    while at < got.len() {
+        at += s.read(&mut got[at..]).unwrap();
+    }
+    let first = (0u64..40)
+        .find(|n| got[..10_000] == segment(*n)[..])
+        .expect("a whole segment first");
+    assert!((8..=10).contains(&first), "joined at {first}");
+    for (k, chunk) in got.chunks(10_000).enumerate() {
+        assert!(
+            chunk == &segment(first + k as u64)[..],
+            "segment {} in order, decrypted",
+            first + k as u64
+        );
+    }
+    assert!(!ranged.load(Ordering::SeqCst));
+    drop(s);
+}
+
+#[test]
+fn a_live_channel_paused_keeps_coming_on_its_time_line() {
+    let url = serve_live(Arc::new(AtomicBool::new(false)));
+    let headers = vec![("X-Key".to_string(), "k".to_string())];
+    let mut s = Stream::open(&url, headers, Arc::new(|| false), Config::default()).unwrap();
+    let ts = s.timeshift();
+    ts.arm();
+    // Joined three segments of 0.25 s from the end.
+    assert!((ts.lag() - 750.0).abs() < 1.0, "{}", ts.lag());
+    // Nobody reads for two seconds: the segments still come.
+    std::thread::sleep(Duration::from_secs(2));
+    let w = ts.window();
+    assert!(w.edge_ms - w.start_ms >= 2000.0, "{w:?}");
+    // Segment k (of 10 000 bytes) starts at k * 250 ms.
+    assert_eq!(ts.offset_at(w.start_ms + 500.0), 20_000);
+    let mut got = vec![0u8; 10_000];
+    let mut at = 0;
+    while at < got.len() {
+        at += s.read(&mut got[at..]).unwrap();
+    }
+    let first = (0u64..40).find(|n| got[..] == segment(*n)[..]);
+    assert!(first.is_some(), "from where it was");
+}
+
+#[test]
+fn refused_access_fails_at_open() {
+    let url = serve_live(Arc::new(AtomicBool::new(false)));
+    let e = Stream::open(&url, vec![], Arc::new(|| false), Config::default())
+        .err()
+        .unwrap();
+    assert!(e.contains("refused"), "{e}");
+}
+
+#[test]
+fn a_playlist_that_ends_ends() {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/vod.m3u8", l.local_addr().unwrap());
+    let hits = Arc::new(AtomicU64::new(0));
+    let h = hits.clone();
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let Ok(mut s) = s else { return };
+            let mut path = String::new();
+            for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().enumerate() {
+                let Ok(line) = line else { return };
+                if line.is_empty() {
+                    break;
+                }
+                if i == 0 {
+                    path = line.split(' ').nth(1).unwrap_or("").to_string();
+                }
+            }
+            h.fetch_add(1, Ordering::SeqCst);
+            let body: Vec<u8> = if path.ends_with(".m3u8") {
+                b"#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\na.ts\n#EXTINF:2,\nb.ts\n#EXT-X-ENDLIST\n".to_vec()
+            } else if path.ends_with("a.ts") {
+                vec![1; 1000]
+            } else {
+                vec![2; 500]
+            };
+            let _ = write!(
+                s,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n",
+                body.len()
+            );
+            let _ = s.write_all(&body);
+        }
+    });
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = [0u8; 300];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    assert_eq!(all.len(), 1500, "from its start to its end");
+    assert!(all[..1000].iter().all(|b| *b == 1) && all[1000..].iter().all(|b| *b == 2));
+    // Back within what is buffered.
+    s.seek(10);
+    assert_eq!(s.read(&mut buf[..1]).unwrap(), 1);
+    assert_eq!(buf[0], 1);
+}
