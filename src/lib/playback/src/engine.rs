@@ -26,10 +26,13 @@
 mod control;
 mod decode;
 mod decoders;
+mod describe;
 mod music;
 mod pipeline;
 mod session;
+mod settings;
 mod sound;
+mod source;
 #[cfg(test)]
 mod tests;
 
@@ -37,10 +40,13 @@ pub use control::Playback;
 pub use decoders::decoders;
 pub use decode::summary;
 use decode::*;
+use describe::*;
 pub use music::remove_stale_covers;
 use pipeline::Pipeline;
 use session::*;
+use settings::*;
 use sound::*;
+use source::*;
 
 use matte_av::{Frame, Media, Pcm, Transfer};
 use matte_http::stream::{Cancel, Stream};

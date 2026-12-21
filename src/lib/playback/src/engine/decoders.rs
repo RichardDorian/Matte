@@ -151,7 +151,7 @@ fn video_facts() -> Arc<Vec<VideoFacts>> {
 /// What decodes each codec a title may be in, video then sound: with the
 /// settings as they are now. A codec left out doesn't play.
 pub fn decoders() -> (Vec<CodecDecoders>, Vec<CodecDecoders>) {
-    let sw = super::session::software_video();
+    let sw = super::settings::software_video();
     let video = video_facts().iter().filter_map(|v| v.under(&sw)).collect();
     let audio = AUDIO
         .iter()

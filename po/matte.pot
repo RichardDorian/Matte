@@ -4942,7 +4942,7 @@ msgid "{0} {1} {2}"
 msgstr ""
 
 #: src/bin/shell/src/app/music.rs
-#: src/lib/playback/src/engine/session.rs
+#: src/lib/playback/src/engine/describe.rs
 msgid "Untitled"
 msgstr ""
 
@@ -5550,16 +5550,16 @@ msgstr ""
 msgid "Can't seek here: {}"
 msgstr ""
 
-#: src/lib/playback/src/engine/session.rs
+#: src/lib/playback/src/engine/sound.rs
+msgid "No sound: {}"
+msgstr ""
+
+#: src/lib/playback/src/engine/source.rs
 msgid "This {} is copy-protected: Matte can't play it"
 msgstr ""
 
-#: src/lib/playback/src/engine/session.rs
+#: src/lib/playback/src/engine/source.rs
 msgid "This {} has no title {}"
-msgstr ""
-
-#: src/lib/playback/src/engine/sound.rs
-msgid "No sound: {}"
 msgstr ""
 
 #: src/lib/settings/src/batteries.rs

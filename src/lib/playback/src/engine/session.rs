@@ -1,38 +1,8 @@
-//! A title being played: its sources (files, HTTP, HLS, live with timeshift, discs) and the threads around them.
+//! A title being played: the threads around it, and what it is asked
+//! (play, pause, seek, tracks, live). Where it is read from is `source`.
 
 use super::*;
 
-/// A title on a server, read by FFmpeg as if it were a file.
-pub(super) struct Remote {
-    pub(super) stream: Stream,
-    pub(super) error: Option<String>,
-}
-
-impl matte_av::Source for Remote {
-    fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
-        let r = self.stream.read(buf);
-        self.error = r.as_ref().err().cloned();
-        r
-    }
-    fn position(&self) -> u64 {
-        self.stream.position()
-    }
-    fn seek(&mut self, pos: u64) {
-        self.error = None;
-        self.stream.seek(pos);
-    }
-    fn size(&self) -> Option<u64> {
-        self.stream.size()
-    }
-    fn error(&self) -> Option<String> {
-        self.error.clone()
-    }
-}
-
-/// A live stream comes at its own pace: buffered this long before it
-/// opens, so that frames aren't late from the start and a stall of the
-/// network isn't one on screen (decision 0034).
-pub(super) const LIVE_PREROLL: Duration = Duration::from_millis(2000);
 /// The times of pictures this far from where they are read have jumped.
 pub(super) const ANCHOR_JUMP_MS: f64 = 30_000.0;
 /// A seek this close to live is one to live.
@@ -40,382 +10,6 @@ pub(super) const LIVE_SNAP_MS: f64 = 1000.0;
 /// Paused longer than what is kept: it plays from this far after the
 /// oldest part kept (or a quarter of it), so as not to be pushed again.
 pub(super) const PUSHED_MARGIN_MS: f64 = 10_000.0;
-
-/// Whether a live address answered an HLS playlist (`#EXTM3U`) rather
-/// than the stream itself. Read from the start of what it sent, then back
-/// there.
-pub(super) fn answers_playlist(s: &mut Stream) -> Result<bool, String> {
-    let mut head = [0u8; 16];
-    let mut n = 0;
-    while n < head.len() {
-        match s.read(&mut head[n..])? {
-            0 => break,
-            k => n += k,
-        }
-    }
-    // Back to the start: it is within the buffer.
-    s.seek(0);
-    Ok(matte_http::hls::is_playlist(&head[..n]))
-}
-
-/// An HLS playlist's segments, as one stream (decision 0034), and the
-/// buffer they go into.
-pub(super) fn open_hls(
-    uri: &str,
-    headers: &[(String, String)],
-    closed: &Cancel,
-    keep: timeshift::Config,
-) -> Result<(Box<dyn matte_av::Source>, Arc<Timeshift>), String> {
-    log::info!("live: HLS");
-    let stream = matte_http::hls::Stream::open(uri, headers.to_vec(), closed.clone(), keep)?;
-    let ts = stream.timeshift();
-    Ok((
-        Box::new(RemoteHls {
-            stream,
-            error: None,
-        }),
-        ts,
-    ))
-}
-
-/// How a live channel is kept for pausing (`live.toml`): None if it
-/// can't be paused (the policy says so, or there is no room).
-pub(super) fn timeshift_config() -> Option<timeshift::Config> {
-    use matte_policy::TimeshiftStore;
-    let p = match matte_policy::LivePolicy::load() {
-        Ok(p) => p.timeshift,
-        Err(e) => {
-            log::warn!("live: {e}; live TV can't be paused");
-            return None;
-        }
-    };
-    let max_age = Duration::from_secs(p.max_minutes * 60);
-    let ram = || {
-        let b = mem_available().and_then(|m| p.ram_bytes(m));
-        if b.is_none() {
-            log::warn!("live: too little memory to pause live TV");
-        }
-        Some(timeshift::Config {
-            store: timeshift::Store::Ram,
-            max_bytes: b?,
-            max_age,
-        })
-    };
-    match p.store {
-        TimeshiftStore::Off => None,
-        TimeshiftStore::Ram => ram(),
-        TimeshiftStore::Disk => {
-            let _ = std::fs::create_dir_all(&p.disk_dir);
-            match free_bytes(&p.disk_dir).and_then(|f| p.disk_bytes(f)) {
-                Some(b) => Some(timeshift::Config {
-                    store: timeshift::Store::Disk(p.disk_dir.clone()),
-                    max_bytes: b,
-                    max_age,
-                }),
-                None => {
-                    log::warn!(
-                        "live: no room in {} to pause live TV; kept in memory",
-                        p.disk_dir.display()
-                    );
-                    ram()
-                }
-            }
-        }
-    }
-}
-
-/// The memory the kernel says is available.
-pub(super) fn mem_available() -> Option<u64> {
-    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
-    let line = text.lines().find(|l| l.starts_with("MemAvailable:"))?;
-    let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
-    Some(kb << 10)
-}
-
-/// The space free for us on `dir`'s partition.
-pub(super) fn free_bytes(dir: &std::path::Path) -> Option<u64> {
-    use std::os::unix::ffi::OsStrExt;
-    let path = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
-    let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
-    if unsafe { libc::statvfs(path.as_ptr(), &mut st) } != 0 {
-        return None;
-    }
-    Some(st.f_bavail as u64 * st.f_frsize as u64)
-}
-
-pub(super) struct RemoteHls {
-    pub(super) stream: matte_http::hls::Stream,
-    pub(super) error: Option<String>,
-}
-
-impl matte_av::Source for RemoteHls {
-    fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
-        let r = self.stream.read(buf);
-        self.error = r.as_ref().err().cloned();
-        r
-    }
-    fn position(&self) -> u64 {
-        self.stream.position()
-    }
-    fn seek(&mut self, pos: u64) {
-        self.error = None;
-        self.stream.seek(pos);
-    }
-    fn size(&self) -> Option<u64> {
-        None
-    }
-    fn error(&self) -> Option<String> {
-        self.error.clone()
-    }
-}
-
-/// Let a live stream buffer (its thread reads meanwhile), unless the
-/// title is closed.
-pub(super) fn live_preroll(closed: &Cancel) -> Result<(), String> {
-    let until = std::time::Instant::now() + LIVE_PREROLL;
-    while std::time::Instant::now() < until {
-        if closed() {
-            return Err("stopped".into());
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    Ok(())
-}
-
-pub(super) fn is_remote(uri: &str) -> bool {
-    uri.starts_with("http://") || uri.starts_with("https://")
-}
-
-/// A title of a DVD or Blu-ray (`dvd://…`, `bluray://…`): its cells or
-/// clips one after the other, as FFmpeg reads a file. The disc's own
-/// tables name the tracks' languages and the length.
-pub(super) struct DiscTitle {
-    pub(super) reader: matte_disc::Reader,
-    pub(super) described: matte_av::Described,
-    pub(super) error: Option<String>,
-}
-
-impl matte_av::Source for DiscTitle {
-    fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
-        let r = self.reader.read(buf);
-        self.error = r.as_ref().err().cloned();
-        r
-    }
-    fn position(&self) -> u64 {
-        self.reader.position()
-    }
-    fn seek(&mut self, pos: u64) {
-        self.error = None;
-        self.reader.seek(pos);
-    }
-    fn size(&self) -> Option<u64> {
-        Some(self.reader.size())
-    }
-    fn error(&self) -> Option<String> {
-        self.error.clone()
-    }
-    fn describe(&self) -> matte_av::Described {
-        self.described.clone()
-    }
-}
-
-pub(super) fn open_disc(at: &matte_disc::Location) -> Result<Media, String> {
-    let disc = matte_disc::Disc::open(&at.root, at.kind)?;
-    if disc.encrypted {
-        return Err(matte_i18n::tr!("This {} is copy-protected: Matte can't play it", at.kind.name()));
-    }
-    let title = disc
-        .titles
-        .iter()
-        .find(|t| t.id == at.title)
-        .ok_or_else(|| matte_i18n::tr!("This {} has no title {}", at.kind.name(), at.title))?;
-    let described = matte_av::Described {
-        duration_us: (title.duration_ms > 0).then_some(title.duration_ms as i64 * 1000),
-        languages: title
-            .streams
-            .iter()
-            .filter_map(|s| Some((s.id, s.language.clone()?)))
-            .collect(),
-        dvd_palette: title.palette,
-    };
-    let reader = matte_disc::Reader::open(at)?;
-    log::info!(
-        "{}: {} title {}, {} bytes",
-        at.root.display(),
-        at.kind.name(),
-        at.title,
-        reader.size()
-    );
-    Media::open_source_with(
-        Box::new(DiscTitle {
-            reader,
-            described,
-            error: None,
-        }),
-        &matte_av::OpenOptions {
-            hwaccel: true,
-            format: Some(at.kind.format().into()),
-            software_video: software_video(),
-            ..Default::default()
-        },
-    )
-}
-
-/// An audio CD's track (`cdda://…`), as a WAV file.
-pub(super) struct CdTrack {
-    reader: matte_cdda::Reader,
-    error: Option<String>,
-}
-
-impl matte_av::Source for CdTrack {
-    fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
-        let r = self.reader.read(buf);
-        self.error = r.as_ref().err().cloned();
-        r
-    }
-    fn position(&self) -> u64 {
-        self.reader.position()
-    }
-    fn seek(&mut self, pos: u64) {
-        self.error = None;
-        self.reader.seek(pos);
-    }
-    fn size(&self) -> Option<u64> {
-        Some(self.reader.size())
-    }
-    fn error(&self) -> Option<String> {
-        self.error.clone()
-    }
-}
-
-pub(super) fn open_cd(reader: matte_cdda::Reader) -> Result<Media, String> {
-    Media::open_source_with(
-        Box::new(CdTrack {
-            reader,
-            error: None,
-        }),
-        &matte_av::OpenOptions {
-            format: Some("wav".into()),
-            ..Default::default()
-        },
-    )
-}
-
-/// What the title opened from `uri` is. `live`: a stream made in real time.
-pub(super) fn describe(media: &Pipeline, uri: &str, live: bool) -> Description {
-    let remote = is_remote(uri);
-    let path = uri.strip_prefix("file://").unwrap_or(uri);
-    let tracks = media.tracks();
-    let i = media.info();
-    let duration_us = i.duration_us;
-    let title = i
-        .title
-        .clone()
-        .or_else(|| {
-            std::path::Path::new(path)
-                .file_stem()
-                .filter(|_| !remote)
-                .map(|s| s.to_string_lossy().into_owned())
-        })
-        .unwrap_or_else(|| matte_i18n::tr!("Untitled"));
-    let (fps_num, fps_den) = i.fps;
-    let decoder = if i.video.is_some() {
-        format!(
-            "{} ({})",
-            i.video_codec,
-            if i.hw { "GPU" } else { "software" }
-        )
-    } else {
-        String::new()
-    };
-    // Music: what it is and its cover art. A live stream has none.
-    let (tags, cover) = if i.video.is_none() && !live {
-        let m = media.music();
-        (
-            matte_media::tags::parse(&m.tags()),
-            music::Cover::of(m, (!remote).then(|| std::path::Path::new(path))),
-        )
-    } else {
-        Default::default()
-    };
-    let info = MediaInfo {
-        uri: uri.into(),
-        title,
-        duration_ms: duration_us.map(|d| d as u64 / 1000).unwrap_or(0),
-        width: i.video.map(|v| v.0).unwrap_or(0),
-        height: i.video.map(|v| v.1).unwrap_or(0),
-        frame_rate_num: fps_num,
-        frame_rate_den: fps_den.max(1),
-        dynamic_range: match i.transfer {
-            Transfer::Pq => DynamicRange::Hdr10,
-            Transfer::Hlg => DynamicRange::Hlg,
-            Transfer::Sdr => DynamicRange::Sdr,
-        },
-        mastering: i.mastering.map(|m| HdrMastering {
-            primaries: m.primaries,
-            white: m.white,
-            max_nits: m.max_nits,
-            min_nits: m.min_nits,
-            max_cll: m.max_cll,
-            max_fall: m.max_fall,
-        }),
-        audio_tracks: tracks.iter().filter(|t| t.audio).map(to_track).collect(),
-        subtitle_tracks: tracks.iter().filter(|t| !t.audio).map(to_track).collect(),
-        decoder,
-        tags,
-        sample_rate: i.audio.as_ref().map_or(0, |a| a.2),
-        sample_bits: i.details.audio_bits,
-        cover: cover.as_ref().map(|c| c.path().to_string_lossy().into()),
-    };
-    Description {
-        title: 0,
-        info,
-        duration_us,
-        selected: media.selected(),
-        cover,
-    }
-}
-
-/// Open music to follow on without a gap (`PlayerCommand::Preload`).
-pub(super) fn open_next(
-    input: &PlayerInput,
-    title: u64,
-    closed: Cancel,
-) -> Result<NextTitle, String> {
-    let PlayerInput::Container {
-        uri,
-        headers,
-        live: false,
-        ..
-    } = input
-    else {
-        return Err("only containers follow without a gap".into());
-    };
-    let media = if matte_http::hls::is_playlist_url(uri) {
-        return Err("a live stream".into());
-    } else if is_remote(uri) {
-        Media::open_source(
-            Box::new(Remote {
-                stream: Stream::open(uri, headers.clone(), closed)?,
-                error: None,
-            }),
-            false,
-        )?
-    } else if let Some(at) = matte_cdda::Location::parse(uri) {
-        open_cd(matte_cdda::Reader::open(&at)?)?
-    } else {
-        Media::open(uri.strip_prefix("file://").unwrap_or(uri), false)?
-    };
-    let media = Pipeline::container(media);
-    let about = Description {
-        title,
-        ..describe(&media, uri, false)
-    };
-    if about.info.width > 0 {
-        return Err("it has pictures".into());
-    }
-    Ok(NextTitle { media, about })
-}
 
 pub(super) struct Session {
     pub(super) sh: Arc<Shared>,
@@ -465,120 +59,11 @@ impl Session {
     ) -> Result<Self, String> {
         let uri = input.uri();
         let uri = uri.as_str();
-        let remote = is_remote(uri);
-        let path = uri.strip_prefix("file://").unwrap_or(uri);
         // HLS plays as live: from its first picture, seeking only in what
         // is kept.
         let mut live = matches!(input, PlayerInput::Container { live: true, .. });
-        // How a live channel is kept: enough to be paused, unless it is a
-        // preview or the policy says no (then a little, as any stream).
-        let kept = keep.clone().unwrap_or_default();
-        let mut timeshift = None;
-        // Video decoded in hardware when it can, by the CPU when the
-        // settings let it.
-        let hwaccel = || matte_av::OpenOptions {
-            hwaccel: true,
-            software_video: software_video(),
-            ..Default::default()
-        };
-        let mut media = match input {
-            PlayerInput::Container { headers, .. } => {
-                let media = if remote {
-                    let source: Box<dyn matte_av::Source> = if matte_http::hls::is_playlist_url(uri)
-                    {
-                        live = true;
-                        let (source, ts) = open_hls(uri, headers, &closed, kept)?;
-                        timeshift = Some(ts);
-                        source
-                    } else if live {
-                        let mut s =
-                            Stream::open_live(uri, headers.clone(), closed.clone(), kept.clone())?;
-                        if answers_playlist(&mut s)? {
-                            // A playlist at an address that doesn't say so.
-                            drop(s);
-                            let (source, ts) = open_hls(uri, headers, &closed, kept)?;
-                            timeshift = Some(ts);
-                            source
-                        } else {
-                            live_preroll(&closed)?;
-                            timeshift = s.timeshift();
-                            if let Some(ts) = &timeshift {
-                                ts.set_lag(LIVE_PREROLL.as_millis() as f64);
-                            }
-                            Box::new(Remote {
-                                stream: s,
-                                error: None,
-                            })
-                        }
-                    } else {
-                        Box::new(Remote {
-                            stream: Stream::open(uri, headers.clone(), closed.clone())?,
-                            error: None,
-                        })
-                    };
-                    Media::open_source_with(source, &hwaccel())?
-                } else if let Some(at) = matte_disc::Location::parse(uri) {
-                    open_disc(&at)?
-                } else if let Some(at) = matte_cdda::Location::parse(uri) {
-                    open_cd(matte_cdda::Reader::open(&at)?)?
-                } else {
-                    Media::open_with(path, &hwaccel())?
-                };
-                Pipeline::container(media)
-            }
-            PlayerInput::Custom(c) => Pipeline::custom(c.clone(), closed.clone())?,
-        };
-        if let Some(font) = subtitle_font() {
-            media.set_subtitle_font(&font);
-        }
-        // The viewer's look for text subtitles, as set when it opens
-        // (decision 0050).
-        media.set_subtitle_style(&subtitle_style(matte_settings::Reader::new().get()));
-        let start = input.start();
-        if let Some(stream) = start.audio_stream {
-            media.start_audio(stream);
-        }
-        let tracks = media.tracks();
-        // Subtitles start off, except forced ones (foreign-language parts)
-        // in the language of the sound.
-        let audio_lang = media
-            .selected()
-            .0
-            // Audio and subtitle ids are separate sets: look among the
-            // audio tracks only.
-            .and_then(|a| tracks.iter().find(|t| t.audio && t.id == a))
-            .and_then(|t| t.language.clone())
-            .unwrap_or_default();
-        let forced = tracks
-            .iter()
-            .find(|t| {
-                !t.audio
-                    && is_forced(t)
-                    && t.language
-                        .as_deref()
-                        .is_some_and(|l| matte_media::lang::same(l, &audio_lang))
-            })
-            .map(|t| t.id);
-        // A custom input's own choice wins.
-        let forced = pipeline::start_subtitle(
-            start.subtitle,
-            &tracks,
-            |n| media.external_subtitle(n),
-            media.default_subtitle().or(forced),
-        );
-        if forced.is_some() {
-            if let Err(e) = media.select_subtitle(forced) {
-                log::warn!("subtitles: {e}");
-            }
-        }
-        let selected = media.selected();
-        log::info!(
-            "tracks: {} audio, {} subtitles; in use: audio {:?}, subtitles {:?}",
-            tracks.iter().filter(|t| t.audio).count(),
-            tracks.iter().filter(|t| !t.audio).count(),
-            selected.0,
-            selected.1
-        );
+        let (mut media, timeshift) = open_media(input, uri, &closed, &keep, &mut live)?;
+        start_tracks(&mut media, input);
         let policy = matte_policy::AudioPolicy::load().ok();
         let volume_policy = policy.as_ref().map(|p| p.volume.clone());
         let pcm_rates = policy.map(|p| p.pcm_rates);
@@ -682,25 +167,7 @@ impl Session {
             PlayerInput::Custom(c) => c.audio.iter().map(|a| a.source.clone()).collect(),
             PlayerInput::Container { .. } => Vec::new(),
         };
-        let mut threads = Vec::new();
-        {
-            let sh = sh.clone();
-            threads.push(
-                std::thread::Builder::new()
-                    .name("decode".into())
-                    .spawn(move || decode_loop(sh, media))
-                    .unwrap(),
-            );
-        }
-        if audio_format.channels > 0 {
-            let sh = sh.clone();
-            threads.push(
-                std::thread::Builder::new()
-                    .name("sound".into())
-                    .spawn(move || audio_loop(sh))
-                    .unwrap(),
-            );
-        }
+        let threads = spawn_threads(&sh, media, audio_format.channels > 0);
         Ok(Self {
             sh,
             threads,
@@ -1067,6 +534,86 @@ impl Session {
     }
 }
 
+/// The subtitles' font and look, and the tracks `input` starts with:
+/// its own choice, else forced subtitles in the language of the sound.
+fn start_tracks(media: &mut Pipeline, input: &PlayerInput) {
+    if let Some(font) = subtitle_font() {
+        media.set_subtitle_font(&font);
+    }
+    // The viewer's look for text subtitles, as set when it opens
+    // (decision 0050).
+    media.set_subtitle_style(&subtitle_style(matte_settings::Reader::new().get()));
+    let start = input.start();
+    if let Some(stream) = start.audio_stream {
+        media.start_audio(stream);
+    }
+    let tracks = media.tracks();
+    // Subtitles start off, except forced ones (foreign-language parts)
+    // in the language of the sound.
+    let audio_lang = media
+        .selected()
+        .0
+        // Audio and subtitle ids are separate sets: look among the
+        // audio tracks only.
+        .and_then(|a| tracks.iter().find(|t| t.audio && t.id == a))
+        .and_then(|t| t.language.clone())
+        .unwrap_or_default();
+    let forced = tracks
+        .iter()
+        .find(|t| {
+            !t.audio
+                && is_forced(t)
+                && t.language
+                    .as_deref()
+                    .is_some_and(|l| matte_media::lang::same(l, &audio_lang))
+        })
+        .map(|t| t.id);
+    // A custom input's own choice wins.
+    let forced = pipeline::start_subtitle(
+        start.subtitle,
+        &tracks,
+        |n| media.external_subtitle(n),
+        media.default_subtitle().or(forced),
+    );
+    if forced.is_some() {
+        if let Err(e) = media.select_subtitle(forced) {
+            log::warn!("subtitles: {e}");
+        }
+    }
+    let selected = media.selected();
+    log::info!(
+        "tracks: {} audio, {} subtitles; in use: audio {:?}, subtitles {:?}",
+        tracks.iter().filter(|t| t.audio).count(),
+        tracks.iter().filter(|t| !t.audio).count(),
+        selected.0,
+        selected.1
+    );
+}
+
+/// The decode thread, and the sound thread when there is `sound`.
+fn spawn_threads(sh: &Arc<Shared>, media: Pipeline, sound: bool) -> Vec<JoinHandle<()>> {
+    let mut threads = Vec::new();
+    {
+        let sh = sh.clone();
+        threads.push(
+            std::thread::Builder::new()
+                .name("decode".into())
+                .spawn(move || decode_loop(sh, media))
+                .unwrap(),
+        );
+    }
+    if sound {
+        let sh = sh.clone();
+        threads.push(
+            std::thread::Builder::new()
+                .name("sound".into())
+                .spawn(move || audio_loop(sh))
+                .unwrap(),
+        );
+    }
+    threads
+}
+
 impl Drop for Session {
     fn drop(&mut self) {
         self.sh.stop.store(true, Ordering::Relaxed);
@@ -1082,110 +629,4 @@ impl Drop for Session {
 pub(super) fn gpu_kernel_driver() -> String {
     let node = matte_av::hw_device().unwrap_or_else(|| "/dev/dri/renderD128".into());
     matte_display::gpu::node_driver(std::path::Path::new(&node))
-}
-
-/// Video the CPU may decode (decision 0063), as the settings and the
-/// board's policy say when a title opens.
-pub(super) fn software_video() -> matte_av::SoftwareVideo {
-    let mut settings = matte_settings::Reader::new();
-    let s = settings.get();
-    software_video_for(
-        s.software_decoding,
-        s.no_software_codecs.as_deref(),
-        matte_policy::VideoDecoderPolicy::load(),
-    )
-}
-
-/// What `mode` lets the CPU decode, with the viewer's list (`chosen`) and
-/// the board's policy. A policy that can't be read lists nothing.
-pub(super) fn software_video_for(
-    mode: matte_settings::SoftwareDecoding,
-    chosen: Option<&[String]>,
-    policy: Result<matte_policy::VideoDecoderPolicy, matte_policy::PolicyError>,
-) -> matte_av::SoftwareVideo {
-    use matte_av::SoftwareVideo as V;
-    use matte_settings::SoftwareDecoding as S;
-    match mode {
-        S::Allowed => V::Allowed,
-        S::Disallowed => V::Refused,
-        S::Partial => match policy {
-            Ok(p) => match p.no_software_in_effect(chosen) {
-                [] => V::Allowed,
-                codecs => V::RefusedFor(codecs.to_vec()),
-            },
-            Err(e) => {
-                log::warn!("video decoders: {e}; the CPU decodes any video");
-                V::Allowed
-            }
-        },
-    }
-}
-
-/// The event for a title that can't be played, `message` saying why; with
-/// words for the viewer when they can do something about it: video the
-/// CPU must not decode (decision 0063).
-pub(super) fn cant_play(message: &str) -> PlayerEvent {
-    PlayerEvent::Error {
-        message: format!("Can't play this: {message}"),
-        plain: matte_av::software_refused(message).map(software_refused_words),
-    }
-}
-
-/// What the viewer reads when a video of `codec` (FFmpeg's name) isn't
-/// played: no hardware decoder takes it, and the CPU must not decode it.
-pub(super) fn software_refused_words(codec: &str) -> String {
-    format!(
-        "{} video can't be decoded in hardware here, and software decoding is off for it \
-         (Settings > Display).",
-        matte_policy::codec_label(codec)
-    )
-}
-
-/// The viewer's look for subtitles, from the settings.
-pub(super) fn subtitle_style(s: &matte_settings::Settings) -> matte_av::SubtitleStyle {
-    use matte_av::SubtitleBackground as B;
-    use matte_settings::SubtitleBackground as S;
-    matte_av::SubtitleStyle {
-        scale: s.subtitle_size.scale(),
-        rgb: s.subtitle_colour.rgb(),
-        background: match s.subtitle_background {
-            S::Outline => B::Outline,
-            S::Shadow => B::Shadow,
-            S::SemiTransparent => B::SemiTransparentBox,
-            S::Black => B::Box,
-        },
-        hdr_white_nits: s.subtitle_hdr_brightness.nits(),
-    }
-}
-
-/// The font for text subtitles: the UI's (Inter), installed with the
-/// player; `MATTE_FONT_DIR` in development.
-pub(super) fn subtitle_font() -> Option<String> {
-    let dir = std::env::var("MATTE_FONT_DIR").unwrap_or_else(|_| "/usr/share/matte/fonts".into());
-    let f = std::path::Path::new(&dir).join("Inter-Variable.ttf");
-    f.exists().then(|| f.to_string_lossy().into_owned())
-}
-
-/// Forced subtitles: flagged so, or named so (discs often only say it in
-/// the title: "Sous-titres français forcés").
-pub(super) fn is_forced(t: &matte_av::Track) -> bool {
-    let title = t.title.as_deref().unwrap_or("").to_lowercase();
-    t.forced
-        || ["forced", "forcé", "forzad", "erzwungen", "forçad"]
-            .iter()
-            .any(|w| title.contains(w))
-}
-
-pub(super) fn to_track(t: &matte_av::Track) -> Track {
-    Track {
-        index: t.id,
-        codec: t.codec.clone(),
-        language: t.language.clone(),
-        channels: t.channels,
-        title: t.title.clone(),
-        default: t.default,
-        forced: is_forced(t),
-        hearing_impaired: t.hearing_impaired,
-        bitmap: t.bitmap,
-    }
 }

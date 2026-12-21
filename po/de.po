@@ -4943,7 +4943,7 @@ msgid "{0} {1} {2}"
 msgstr "{0}, {1}. {2}"
 
 #: src/bin/shell/src/app/music.rs
-#: src/lib/playback/src/engine/session.rs
+#: src/lib/playback/src/engine/describe.rs
 msgid "Untitled"
 msgstr "Ohne Titel"
 
@@ -5551,17 +5551,17 @@ msgstr "Spurwechsel nicht möglich: {}"
 msgid "Can't seek here: {}"
 msgstr "Hier kann nicht gesprungen werden: {}"
 
-#: src/lib/playback/src/engine/session.rs
-msgid "This {} is copy-protected: Matte can't play it"
-msgstr "Diese {} ist kopiergeschützt: Matte kann sie nicht abspielen"
-
-#: src/lib/playback/src/engine/session.rs
-msgid "This {} has no title {}"
-msgstr "Diese {} hat keinen Titel {}"
-
 #: src/lib/playback/src/engine/sound.rs
 msgid "No sound: {}"
 msgstr "Kein Ton: {}"
+
+#: src/lib/playback/src/engine/source.rs
+msgid "This {} is copy-protected: Matte can't play it"
+msgstr "Diese {} ist kopiergeschützt: Matte kann sie nicht abspielen"
+
+#: src/lib/playback/src/engine/source.rs
+msgid "This {} has no title {}"
+msgstr "Diese {} hat keinen Titel {}"
 
 #: src/lib/settings/src/batteries.rs
 msgid "{} · battery {}"
