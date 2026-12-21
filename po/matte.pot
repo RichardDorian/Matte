@@ -231,7 +231,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/apps/files/src/progress.rs
-#: src/bin/shell/src/app/apps_view.rs
+#: src/bin/shell/src/app/apps_view/home.rs
 msgid "Continue watching"
 msgstr ""
 
@@ -4492,11 +4492,11 @@ msgid "Only the app on screen can play"
 msgstr ""
 
 #: src/bin/shell/src/app/app_stream.rs
-#: src/bin/shell/src/app/apps_view.rs
 #: src/bin/shell/src/app/audio_stream.rs
 #: src/bin/shell/src/app/live_view.rs
 #: src/bin/shell/src/app/music.rs
 #: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/apps_view/play.rs
 msgid "The player service isn't running"
 msgstr ""
 
@@ -4520,14 +4520,6 @@ msgstr ""
 
 #: src/bin/shell/src/app/apps_view.rs
 msgid "{} stopped unexpectedly{}"
-msgstr ""
-
-#: src/bin/shell/src/app/apps_view.rs
-msgid "Up next"
-msgstr ""
-
-#: src/bin/shell/src/app/apps_view.rs
-msgid "Trending"
 msgstr ""
 
 #: src/bin/shell/src/app/audio_stream.rs
@@ -5184,6 +5176,14 @@ msgstr ""
 
 #: src/bin/shell/src/app/window.rs
 msgid "Blocked by VPN"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view/home.rs
+msgid "Up next"
+msgstr ""
+
+#: src/bin/shell/src/app/apps_view/home.rs
+msgid "Trending"
 msgstr ""
 
 #: src/bin/shell/src/app/player/display.rs

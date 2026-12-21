@@ -232,7 +232,7 @@ msgstr[0] "{n} Element"
 msgstr[1] "{n} Elemente"
 
 #: src/apps/files/src/progress.rs
-#: src/bin/shell/src/app/apps_view.rs
+#: src/bin/shell/src/app/apps_view/home.rs
 msgid "Continue watching"
 msgstr "Weiterschauen"
 
@@ -4493,11 +4493,11 @@ msgid "Only the app on screen can play"
 msgstr "Nur die App auf dem Bildschirm kann abspielen"
 
 #: src/bin/shell/src/app/app_stream.rs
-#: src/bin/shell/src/app/apps_view.rs
 #: src/bin/shell/src/app/audio_stream.rs
 #: src/bin/shell/src/app/live_view.rs
 #: src/bin/shell/src/app/music.rs
 #: src/bin/shell/src/app/player.rs
+#: src/bin/shell/src/app/apps_view/play.rs
 msgid "The player service isn't running"
 msgstr "Der Wiedergabedienst läuft nicht"
 
@@ -4522,14 +4522,6 @@ msgstr "Keine App öffnet {}-Links"
 #: src/bin/shell/src/app/apps_view.rs
 msgid "{} stopped unexpectedly{}"
 msgstr "{} wurde unerwartet beendet{}"
-
-#: src/bin/shell/src/app/apps_view.rs
-msgid "Up next"
-msgstr "Als Nächstes"
-
-#: src/bin/shell/src/app/apps_view.rs
-msgid "Trending"
-msgstr "Im Trend"
 
 #: src/bin/shell/src/app/audio_stream.rs
 msgid "Only the app on screen can play sound"
@@ -5186,6 +5178,14 @@ msgstr "Die Lautstärke kann an diesem Gerät nicht geändert werden"
 #: src/bin/shell/src/app/window.rs
 msgid "Blocked by VPN"
 msgstr "Durch VPN gesperrt"
+
+#: src/bin/shell/src/app/apps_view/home.rs
+msgid "Up next"
+msgstr "Als Nächstes"
+
+#: src/bin/shell/src/app/apps_view/home.rs
+msgid "Trending"
+msgstr "Im Trend"
 
 #: src/bin/shell/src/app/player/display.rs
 msgid "VRR · {} Hz · each frame ×{}"
