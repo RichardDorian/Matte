@@ -146,98 +146,14 @@ impl Nav {
 
     pub(super) fn handle_quick(&mut self, action: Action, c: &Counts) -> Vec<Effect> {
         if let Some(f) = self.quick_audio {
-            return match action {
-                Action::Up | Action::Down => {
-                    let d = if action == Action::Up { -1 } else { 1 };
-                    // Unavailable devices (not connected) are skipped.
-                    let mut i = f as i64 + d as i64;
-                    while i >= 0 && (i as usize) < c.quick_audio.len() && !c.quick_audio[i as usize]
-                    {
-                        i += d as i64;
-                    }
-                    if i >= 0 && (i as usize) < c.quick_audio.len() {
-                        self.quick_audio = Some(i as usize);
-                        vec![Effect::Moved]
-                    } else {
-                        vec![]
-                    }
-                }
-                Action::Ok if c.quick_audio.get(f) == Some(&true) => {
-                    self.quick_audio = None;
-                    vec![Effect::QuickAudioChoose(f)]
-                }
-                Action::Back | Action::Left => {
-                    self.quick_audio = None;
-                    vec![Effect::Moved]
-                }
-                Action::Menu => {
-                    self.quick_audio = None;
-                    self.quick_open = false;
-                    vec![Effect::Moved]
-                }
-                _ => vec![],
-            };
+            return self.handle_quick_audio(f, action, c);
         }
         if let Some(f) = self.quick_timer {
-            return match action {
-                Action::Up | Action::Down => {
-                    let d = if action == Action::Up { -1 } else { 1 };
-                    match step(f, c.quick_timer, d) {
-                        Some(i) => {
-                            self.quick_timer = Some(i);
-                            vec![Effect::Moved]
-                        }
-                        None => vec![],
-                    }
-                }
-                Action::Ok if f < c.quick_timer => {
-                    self.quick_timer = None;
-                    vec![Effect::QuickTimerChoose(f)]
-                }
-                Action::Back | Action::Left => {
-                    self.quick_timer = None;
-                    vec![Effect::Moved]
-                }
-                Action::Menu => {
-                    self.quick_timer = None;
-                    self.quick_open = false;
-                    vec![Effect::Moved]
-                }
-                _ => vec![],
-            };
+            return self.handle_quick_timer(f, action, c);
         }
         // Over the tiles: the music that plays.
         if let Some(f) = self.quick_music {
-            return match action {
-                Action::Left if f > 0 => {
-                    self.quick_music = Some(f - 1);
-                    vec![Effect::Moved]
-                }
-                Action::Right if f < 2 => {
-                    self.quick_music = Some(f + 1);
-                    vec![Effect::Moved]
-                }
-                Action::Down => {
-                    self.quick_music = None;
-                    self.quick = QS_NETWORK;
-                    vec![Effect::Moved]
-                }
-                Action::Ok => match f {
-                    0 => {
-                        self.quick_music = None;
-                        self.quick_open = false;
-                        vec![Effect::OpenPlayer]
-                    }
-                    1 => vec![Effect::PlayPause],
-                    _ => vec![Effect::Skip(1)],
-                },
-                Action::Back | Action::Menu => {
-                    self.quick_music = None;
-                    self.quick_open = false;
-                    vec![Effect::Moved]
-                }
-                _ => vec![],
-            };
+            return self.handle_quick_music(f, action);
         }
         if c.music
             && action == Action::Up
@@ -249,39 +165,149 @@ impl Nav {
         }
         // Between the tiles and the buttons: "Clear all", then the list.
         if let Some(f) = self.quick_notif {
-            let n = c.notifications;
-            return match action {
-                Action::Up if f == 0 => {
-                    self.quick_notif = None;
-                    self.quick = QS_TIMER;
-                    vec![Effect::Moved]
-                }
-                Action::Up => {
-                    self.quick_notif = Some(f - 1);
-                    vec![Effect::Moved]
-                }
-                Action::Down if f < n => {
-                    self.quick_notif = Some(f + 1);
-                    vec![Effect::Moved]
-                }
-                Action::Down => {
-                    self.quick_notif = None;
-                    self.quick = QS_POWER_OFF;
-                    vec![Effect::Moved]
-                }
-                Action::Ok if f == 0 => {
-                    self.quick_notif = None;
-                    self.quick = QS_NETWORK;
-                    vec![Effect::ClearNotifications]
-                }
-                Action::Back | Action::Menu => {
-                    self.quick_notif = None;
-                    self.quick_open = false;
-                    vec![Effect::Moved]
-                }
-                _ => vec![],
-            };
+            return self.handle_quick_notif(f, action, c);
         }
+        self.handle_quick_tiles(action, c)
+    }
+
+    /// Quick settings' audio list, `f` focused: the devices that can be
+    /// chosen.
+    fn handle_quick_audio(&mut self, f: usize, action: Action, c: &Counts) -> Vec<Effect> {
+        match action {
+            Action::Up | Action::Down => {
+                let d = if action == Action::Up { -1 } else { 1 };
+                // Unavailable devices (not connected) are skipped.
+                let mut i = f as i64 + d as i64;
+                while i >= 0 && (i as usize) < c.quick_audio.len() && !c.quick_audio[i as usize]
+                {
+                    i += d as i64;
+                }
+                if i >= 0 && (i as usize) < c.quick_audio.len() {
+                    self.quick_audio = Some(i as usize);
+                    vec![Effect::Moved]
+                } else {
+                    vec![]
+                }
+            }
+            Action::Ok if c.quick_audio.get(f) == Some(&true) => {
+                self.quick_audio = None;
+                vec![Effect::QuickAudioChoose(f)]
+            }
+            Action::Back | Action::Left => {
+                self.quick_audio = None;
+                vec![Effect::Moved]
+            }
+            Action::Menu => {
+                self.quick_audio = None;
+                self.quick_open = false;
+                vec![Effect::Moved]
+            }
+            _ => vec![],
+        }
+    }
+
+    /// Quick settings' sleep timer list, `f` focused.
+    fn handle_quick_timer(&mut self, f: usize, action: Action, c: &Counts) -> Vec<Effect> {
+        match action {
+            Action::Up | Action::Down => {
+                let d = if action == Action::Up { -1 } else { 1 };
+                match step(f, c.quick_timer, d) {
+                    Some(i) => {
+                        self.quick_timer = Some(i);
+                        vec![Effect::Moved]
+                    }
+                    None => vec![],
+                }
+            }
+            Action::Ok if f < c.quick_timer => {
+                self.quick_timer = None;
+                vec![Effect::QuickTimerChoose(f)]
+            }
+            Action::Back | Action::Left => {
+                self.quick_timer = None;
+                vec![Effect::Moved]
+            }
+            Action::Menu => {
+                self.quick_timer = None;
+                self.quick_open = false;
+                vec![Effect::Moved]
+            }
+            _ => vec![],
+        }
+    }
+
+    /// The music that plays, over the tiles: its three buttons, `f` focused.
+    fn handle_quick_music(&mut self, f: usize, action: Action) -> Vec<Effect> {
+        match action {
+            Action::Left if f > 0 => {
+                self.quick_music = Some(f - 1);
+                vec![Effect::Moved]
+            }
+            Action::Right if f < 2 => {
+                self.quick_music = Some(f + 1);
+                vec![Effect::Moved]
+            }
+            Action::Down => {
+                self.quick_music = None;
+                self.quick = QS_NETWORK;
+                vec![Effect::Moved]
+            }
+            Action::Ok => match f {
+                0 => {
+                    self.quick_music = None;
+                    self.quick_open = false;
+                    vec![Effect::OpenPlayer]
+                }
+                1 => vec![Effect::PlayPause],
+                _ => vec![Effect::Skip(1)],
+            },
+            Action::Back | Action::Menu => {
+                self.quick_music = None;
+                self.quick_open = false;
+                vec![Effect::Moved]
+            }
+            _ => vec![],
+        }
+    }
+
+    /// The notifications, `f` focused: "Clear all" (0), then the list.
+    fn handle_quick_notif(&mut self, f: usize, action: Action, c: &Counts) -> Vec<Effect> {
+        let n = c.notifications;
+        match action {
+            Action::Up if f == 0 => {
+                self.quick_notif = None;
+                self.quick = QS_TIMER;
+                vec![Effect::Moved]
+            }
+            Action::Up => {
+                self.quick_notif = Some(f - 1);
+                vec![Effect::Moved]
+            }
+            Action::Down if f < n => {
+                self.quick_notif = Some(f + 1);
+                vec![Effect::Moved]
+            }
+            Action::Down => {
+                self.quick_notif = None;
+                self.quick = QS_POWER_OFF;
+                vec![Effect::Moved]
+            }
+            Action::Ok if f == 0 => {
+                self.quick_notif = None;
+                self.quick = QS_NETWORK;
+                vec![Effect::ClearNotifications]
+            }
+            Action::Back | Action::Menu => {
+                self.quick_notif = None;
+                self.quick_open = false;
+                vec![Effect::Moved]
+            }
+            _ => vec![],
+        }
+    }
+
+    /// Quick settings' tiles and buttons.
+    fn handle_quick_tiles(&mut self, action: Action, c: &Counts) -> Vec<Effect> {
         let q = self.quick;
         let into_list = c.notifications > 0;
         match action {

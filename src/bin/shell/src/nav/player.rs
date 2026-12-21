@@ -107,97 +107,123 @@ impl Nav {
             _ => {}
         }
         if let Some(line) = self.player_lyrics {
-            return match action {
-                Action::Up | Action::Down => {
-                    match step(line, c.lyrics, if action == Action::Up { -1 } else { 1 }) {
-                        Some(i) => {
-                            self.player_lyrics = Some(i);
-                            vec![Effect::Moved]
-                        }
-                        None if action == Action::Down => {
-                            self.player_lyrics = None;
-                            vec![Effect::Moved]
-                        }
-                        None => vec![],
-                    }
-                }
-                Action::Ok => vec![Effect::PlayerPick(PlayerButton::Lyrics, line)],
-                Action::Back | Action::Menu => {
-                    self.player_lyrics = None;
-                    vec![Effect::Moved]
-                }
-                Action::Tracks => vec![Effect::PlayerPanel(PlayerButton::Lyrics)],
-                Action::Stop => vec![Effect::StopPlayback],
-                _ => vec![],
-            };
+            return self.handle_lyrics(line, action, c);
         }
-        let neighbour = |b: PlayerButton, d: i32| {
-            let i = c.player_buttons.iter().position(|x| *x == b)?;
-            step(i, c.player_buttons.len(), d).map(|n| c.player_buttons[n])
-        };
         let Some(b) = self.player_button else {
-            return match action {
-                Action::Up | Action::Menu => {
-                    self.player_button = c.player_buttons.first().copied();
-                    vec![Effect::PlayerControls]
-                }
-                Action::Down => vec![Effect::PlayerControls],
-                Action::Info if c.player_buttons.contains(&PlayerButton::Info) => {
-                    vec![Effect::PlayerPanel(PlayerButton::Info)]
-                }
-                Action::Tracks if c.player_buttons.contains(&PlayerButton::Subtitles) => {
-                    vec![Effect::PlayerPanel(PlayerButton::Subtitles)]
-                }
-                // The words of music are its lyrics.
-                Action::Tracks if c.player_buttons.contains(&PlayerButton::Lyrics) => {
-                    vec![Effect::PlayerPanel(PlayerButton::Lyrics)]
-                }
-                Action::Ok if c.scrubbing => vec![Effect::ScrubCommit],
-                Action::Back if c.scrubbing => vec![Effect::ScrubCancel],
-                Action::Back if c.music => vec![Effect::LeavePlayer],
-                Action::Back if c.player_controls => vec![Effect::HideControls],
-                Action::Back | Action::Stop => vec![Effect::StopPlayback],
-                Action::Ok => vec![Effect::PlayPause],
-                Action::Left | Action::Rewind => vec![Effect::Seek(-10_000)],
-                Action::Right | Action::FastForward => vec![Effect::Seek(30_000)],
-                _ => vec![],
-            };
+            return self.handle_player_bar(action, c);
         };
         if !self.player_panel {
-            return match action {
-                Action::Left | Action::Right => {
-                    match neighbour(b, if action == Action::Left { -1 } else { 1 }) {
-                        Some(n) => {
-                            self.player_button = Some(n);
-                            vec![Effect::Moved]
-                        }
-                        None => vec![],
-                    }
-                }
-                Action::Up if c.lyrics > 0 => vec![Effect::LyricsFocus],
-                Action::Ok => vec![Effect::PlayerPanel(b)],
-                Action::Info if c.player_buttons.contains(&PlayerButton::Info) => {
-                    vec![Effect::PlayerPanel(PlayerButton::Info)]
-                }
-                Action::Tracks if c.player_buttons.contains(&PlayerButton::Subtitles) => {
-                    vec![Effect::PlayerPanel(PlayerButton::Subtitles)]
-                }
-                // The words of music are its lyrics.
-                Action::Tracks if c.player_buttons.contains(&PlayerButton::Lyrics) => {
-                    vec![Effect::PlayerPanel(PlayerButton::Lyrics)]
-                }
-                Action::Back if c.player_controls => {
-                    self.player_button = None;
-                    vec![Effect::HideControls]
-                }
-                Action::Down | Action::Back | Action::Menu => {
-                    self.player_button = None;
-                    vec![Effect::Moved]
-                }
-                Action::Stop => vec![Effect::StopPlayback],
-                _ => vec![],
-            };
+            return self.handle_player_buttons(b, action, c);
         }
+        self.handle_player_panel(b, action, c)
+    }
+
+    /// The lyrics, `line` focused.
+    fn handle_lyrics(&mut self, line: usize, action: Action, c: &Counts) -> Vec<Effect> {
+        match action {
+            Action::Up | Action::Down => {
+                match step(line, c.lyrics, if action == Action::Up { -1 } else { 1 }) {
+                    Some(i) => {
+                        self.player_lyrics = Some(i);
+                        vec![Effect::Moved]
+                    }
+                    None if action == Action::Down => {
+                        self.player_lyrics = None;
+                        vec![Effect::Moved]
+                    }
+                    None => vec![],
+                }
+            }
+            Action::Ok => vec![Effect::PlayerPick(PlayerButton::Lyrics, line)],
+            Action::Back | Action::Menu => {
+                self.player_lyrics = None;
+                vec![Effect::Moved]
+            }
+            Action::Tracks => vec![Effect::PlayerPanel(PlayerButton::Lyrics)],
+            Action::Stop => vec![Effect::StopPlayback],
+            _ => vec![],
+        }
+    }
+
+    /// The progress bar: no button focused.
+    fn handle_player_bar(&mut self, action: Action, c: &Counts) -> Vec<Effect> {
+        match action {
+            Action::Up | Action::Menu => {
+                self.player_button = c.player_buttons.first().copied();
+                vec![Effect::PlayerControls]
+            }
+            Action::Down => vec![Effect::PlayerControls],
+            Action::Info if c.player_buttons.contains(&PlayerButton::Info) => {
+                vec![Effect::PlayerPanel(PlayerButton::Info)]
+            }
+            Action::Tracks if c.player_buttons.contains(&PlayerButton::Subtitles) => {
+                vec![Effect::PlayerPanel(PlayerButton::Subtitles)]
+            }
+            // The words of music are its lyrics.
+            Action::Tracks if c.player_buttons.contains(&PlayerButton::Lyrics) => {
+                vec![Effect::PlayerPanel(PlayerButton::Lyrics)]
+            }
+            Action::Ok if c.scrubbing => vec![Effect::ScrubCommit],
+            Action::Back if c.scrubbing => vec![Effect::ScrubCancel],
+            Action::Back if c.music => vec![Effect::LeavePlayer],
+            Action::Back if c.player_controls => vec![Effect::HideControls],
+            Action::Back | Action::Stop => vec![Effect::StopPlayback],
+            Action::Ok => vec![Effect::PlayPause],
+            Action::Left | Action::Rewind => vec![Effect::Seek(-10_000)],
+            Action::Right | Action::FastForward => vec![Effect::Seek(30_000)],
+            _ => vec![],
+        }
+    }
+
+    /// The buttons, `b` focused, its panel closed.
+    fn handle_player_buttons(
+        &mut self,
+        b: PlayerButton,
+        action: Action,
+        c: &Counts,
+    ) -> Vec<Effect> {
+        match action {
+            Action::Left | Action::Right => {
+                match neighbour(c, b, if action == Action::Left { -1 } else { 1 }) {
+                    Some(n) => {
+                        self.player_button = Some(n);
+                        vec![Effect::Moved]
+                    }
+                    None => vec![],
+                }
+            }
+            Action::Up if c.lyrics > 0 => vec![Effect::LyricsFocus],
+            Action::Ok => vec![Effect::PlayerPanel(b)],
+            Action::Info if c.player_buttons.contains(&PlayerButton::Info) => {
+                vec![Effect::PlayerPanel(PlayerButton::Info)]
+            }
+            Action::Tracks if c.player_buttons.contains(&PlayerButton::Subtitles) => {
+                vec![Effect::PlayerPanel(PlayerButton::Subtitles)]
+            }
+            // The words of music are its lyrics.
+            Action::Tracks if c.player_buttons.contains(&PlayerButton::Lyrics) => {
+                vec![Effect::PlayerPanel(PlayerButton::Lyrics)]
+            }
+            Action::Back if c.player_controls => {
+                self.player_button = None;
+                vec![Effect::HideControls]
+            }
+            Action::Down | Action::Back | Action::Menu => {
+                self.player_button = None;
+                vec![Effect::Moved]
+            }
+            Action::Stop => vec![Effect::StopPlayback],
+            _ => vec![],
+        }
+    }
+
+    /// Button `b`'s panel.
+    fn handle_player_panel(
+        &mut self,
+        b: PlayerButton,
+        action: Action,
+        c: &Counts,
+    ) -> Vec<Effect> {
         let rows = if b.is_list() {
             c.player_rows
         } else {
@@ -219,7 +245,7 @@ impl Nav {
                 vec![Effect::PlayerPick(b, self.player_row)]
             }
             Action::Left | Action::Right => {
-                match neighbour(b, if action == Action::Left { -1 } else { 1 }) {
+                match neighbour(c, b, if action == Action::Left { -1 } else { 1 }) {
                     // One without a panel: its button, panels closed.
                     Some(n) if !n.has_panel() => {
                         self.close_player_panel();
@@ -253,4 +279,10 @@ impl Nav {
             _ => vec![],
         }
     }
+}
+
+/// The button `d` away from `b` among the player's, if there is one.
+fn neighbour(c: &Counts, b: PlayerButton, d: i32) -> Option<PlayerButton> {
+    let i = c.player_buttons.iter().position(|x| *x == b)?;
+    step(i, c.player_buttons.len(), d).map(|n| c.player_buttons[n])
 }
