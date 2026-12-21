@@ -193,6 +193,26 @@ an audio (or subtitle) stream of the file is ignored, not an error, and
 `audio_stream` is ignored when `audio` is given. `External(i)` is the `i`th of
 `subtitles`.
 
+## What the box decodes
+
+Before choosing a stream (direct play or a transcode, H.264 or HEVC), an
+app can ask what plays here and how
+([decision 0067](../decisions/0067-what-the-box-decodes.md)):
+
+```rust
+let d = app.decoders()?;  // org.matte.player.v1.Decoders
+let hevc = d.video.iter().find(|c| c.codec == "hevc");
+// None: HEVC doesn't play here (no hardware decoder, software decoding off for it).
+// hardware non-empty: decoded by the GPU or the SoC, for the profiles listed
+//   ("main10" for 10-bit HDR) up to max_width x max_height.
+// software: the CPU decodes what the hardware doesn't (it may not keep up with 4K).
+```
+
+The answer follows the viewer's settings (Settings > Display > Software
+video decoding), so ask again before each choice rather than once. Sound
+is always decoded in software. Whether it passes through to a receiver
+isn't said.
+
 ## Resuming
 
 Keep `position_ms` per title in the app's local storage ([storing data](storage.md)) and give it back as

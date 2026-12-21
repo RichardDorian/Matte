@@ -529,6 +529,40 @@ pub fn channel(p: content::Publish, pics: &mut Pictures) -> Result<Channel, Faul
     })
 }
 
+/// `player.Decoders` (decision 0067): what decodes each codec, asked of
+/// the player process (it has FFmpeg and the GPU).
+pub(super) fn decoders() -> Result<player::Decoders, Fault> {
+    let (video, audio) =
+        matte_ipc::ask_decoders(std::time::Duration::from_secs(10)).map_err(|e| {
+            log::warn!("decoders: the player: {e}");
+            Fault::new(
+                player::ERROR_PLAYER_UNAVAILABLE,
+                serde_json::json!({ "reason": e.to_string() }),
+            )
+        })?;
+    Ok(player::Decoders {
+        video: video.into_iter().map(codec_decoders).collect(),
+        audio: audio.into_iter().map(codec_decoders).collect(),
+    })
+}
+
+fn codec_decoders(c: matte_ipc::CodecDecoders) -> player::CodecDecoders {
+    player::CodecDecoders {
+        codec: c.codec,
+        hardware: c
+            .hardware
+            .into_iter()
+            .map(|h| player::HardwareDecoder {
+                api: h.api,
+                profiles: h.profiles,
+                max_width: h.max_width.map(i64::from),
+                max_height: h.max_height.map(i64::from),
+            })
+            .collect(),
+        software: c.software,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

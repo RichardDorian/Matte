@@ -123,8 +123,46 @@ method StreamPause() -> ()
 # Ends it: also when the app closes the pipes or leaves the screen.
 method CloseStream() -> ()
 
+# A hardware decoder of a codec. api: how the player reaches it, "VA-API"
+# (the PCs' GPUs), "V4L2 request" (the Raspberry Pis' HEVC decoder) or
+# "V4L2 M2M" (the Raspberry Pi 3's firmware decoder). profiles: those of
+# the codec it takes; null when it doesn't say. A stream in another
+# profile, or larger than max_width x max_height (coded size; null: not
+# said), goes to the next decoder, the CPU last.
+#
+# Profile names: h264 constrained_baseline, main, high, high10; hevc
+# main, main10, main12, main422_10, main422_12, main444, main444_10,
+# main444_12; vp9 0, 1, 2, 3; av1 main, high; vp8 0; mpeg2video simple,
+# main; mpeg4 simple, advanced_simple, main; vc1 simple, main, advanced.
+type HardwareDecoder (
+  api: string,
+  profiles: ?[]string,
+  max_width: ?int,
+  max_height: ?int
+)
+
+# What decodes a codec, FFmpeg's name ("h264", "hevc", "vp9", "av1",
+# "aac", "eac3"): hardware decoders in the order the player tries them,
+# and software, the CPU, for what they don't take. One at least.
+type CodecDecoders (
+  codec: string,
+  hardware: []HardwareDecoder,
+  software: bool
+)
+
+# What the player decodes on this box, as the settings are now (decision
+# 0067): Play and OpenStream take video and sound in the codecs listed;
+# a codec left out doesn't play. Software decoding the viewer turned off
+# for a codec (Settings > Display) shows as software false, or the codec
+# left out when no hardware decodes it. Sound is always decoded by the
+# CPU; passing it through to a receiver isn't said here. A system older
+# than this method answers MethodNotFound.
+method Decoders() -> (video: []CodecDecoders, audio: []CodecDecoders)
+
 error StreamRefused (reason: string)
 error BadUrl (reason: string)
 error BadPicture (path: string, reason: string)
 error TooMuch (what: string, max: int)
 error AlreadyListening ()
+# Decoders: the player couldn't be asked (it is starting again): ask later.
+error PlayerUnavailable (reason: string)

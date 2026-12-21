@@ -10,6 +10,7 @@ pub const STREAM_BOUNDS: &str = "org.matte.player.v1.StreamBounds";
 pub const STREAM_PLAY: &str = "org.matte.player.v1.StreamPlay";
 pub const STREAM_PAUSE: &str = "org.matte.player.v1.StreamPause";
 pub const CLOSE_STREAM: &str = "org.matte.player.v1.CloseStream";
+pub const DECODERS: &str = "org.matte.player.v1.Decoders";
 pub const ERROR_STREAM_REFUSED: &str = "org.matte.player.v1.StreamRefused";
 /// `Event::url` of a stream's events.
 pub const STREAM_URL: &str = "stream";
@@ -18,6 +19,7 @@ pub const ERROR_BAD_URL: &str = "org.matte.player.v1.BadUrl";
 pub const ERROR_BAD_PICTURE: &str = "org.matte.player.v1.BadPicture";
 pub const ERROR_TOO_MUCH: &str = "org.matte.player.v1.TooMuch";
 pub const ERROR_ALREADY_LISTENING: &str = "org.matte.player.v1.AlreadyListening";
+pub const ERROR_PLAYER_UNAVAILABLE: &str = "org.matte.player.v1.PlayerUnavailable";
 
 /// Bounds on one Play: more is refused with `TooMuch`.
 pub const MAX_HEADERS: usize = 16;
@@ -191,4 +193,37 @@ pub struct Event {
     pub finished: Option<bool>,
     #[serde(default)]
     pub error: Option<String>,
+}
+
+/// A hardware decoder of a codec (decision 0067).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HardwareDecoder {
+    /// "VA-API", "V4L2 request", "V4L2 M2M".
+    pub api: String,
+    /// The codec's profiles it takes; None: it doesn't say.
+    #[serde(default)]
+    pub profiles: Option<Vec<String>>,
+    #[serde(default)]
+    pub max_width: Option<i64>,
+    #[serde(default)]
+    pub max_height: Option<i64>,
+}
+
+/// What decodes a codec: hardware, the CPU (`software`), or both.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodecDecoders {
+    /// FFmpeg's name: "hevc", "eac3".
+    pub codec: String,
+    pub hardware: Vec<HardwareDecoder>,
+    pub software: bool,
+}
+
+/// `Decoders`' answer: a codec not listed doesn't play.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Decoders {
+    pub video: Vec<CodecDecoders>,
+    pub audio: Vec<CodecDecoders>,
 }

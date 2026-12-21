@@ -90,6 +90,10 @@ pub enum PlayerCommand {
         id: u64,
         uri: String,
     },
+    /// What decodes each codec on this box, for an app asking before it
+    /// plays (decision 0067): answered with `PlayerEvent::Decoders`. A
+    /// connection that only sends this opens no playback.
+    Decoders,
     Play,
     Pause,
     Seek {
@@ -316,6 +320,52 @@ pub struct SubtitleSpec {
     /// only while one of them plays. Empty: with all of them.
     #[serde(default)]
     pub audio: Vec<usize>,
+}
+
+/// What decodes a codec on this box (decision 0067): hardware, the CPU,
+/// or both (the CPU then takes what the hardware doesn't). One at least.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CodecDecoders {
+    /// FFmpeg's name: "hevc", "eac3".
+    pub codec: String,
+    /// In the order the player tries them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hardware: Vec<HardwareDecoder>,
+    pub software: bool,
+}
+
+/// Ask the player what decodes each codec (`PlayerCommand::Decoders`), on
+/// a connection of its own that opens no playback: (video, audio). For the
+/// shell's `org.matte.player.v1.Decoders` and native apps.
+pub fn ask_decoders(
+    timeout: std::time::Duration,
+) -> std::io::Result<(Vec<CodecDecoders>, Vec<CodecDecoders>)> {
+    let mut c = crate::Connection::connect("player")?;
+    c.set_read_timeout(Some(timeout))?;
+    c.send(&PlayerCommand::Decoders)?;
+    loop {
+        match c.recv::<PlayerEvent>()? {
+            Some(PlayerEvent::Decoders { video, audio }) => return Ok((video, audio)),
+            Some(_) => continue,
+            None => return Err(std::io::ErrorKind::UnexpectedEof.into()),
+        }
+    }
+}
+
+/// A hardware decoder of a codec.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HardwareDecoder {
+    /// How the player reaches it: "VA-API", "V4L2 request", "V4L2 M2M".
+    pub api: String,
+    /// The codec's profiles it takes (org.matte.player.v1.varlink names
+    /// them); None: it doesn't say.
+    #[serde(default)]
+    pub profiles: Option<Vec<String>>,
+    /// The largest coded picture it takes; None: it doesn't say.
+    #[serde(default)]
+    pub max_width: Option<u32>,
+    #[serde(default)]
+    pub max_height: Option<u32>,
 }
 
 /// What the display can do, as the shell (which owns it) knows it. The
@@ -724,6 +774,12 @@ pub enum PlayerEvent {
         tags: MusicTags,
         /// 0: unknown.
         duration_ms: u64,
+    },
+    /// The answer to `Decoders`: the codecs a title may be in, each with
+    /// what decodes it; a codec not listed doesn't play.
+    Decoders {
+        video: Vec<CodecDecoders>,
+        audio: Vec<CodecDecoders>,
     },
     Error {
         message: String,

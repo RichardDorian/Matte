@@ -408,6 +408,15 @@ impl App {
         rpc::call::<_, Empty>(&mut c, matte_api::player::PLAY, request, &[]).map(|_| ())
     }
 
+    /// What the system player decodes on this box, and how (hardware, the
+    /// CPU, or both): a codec left out doesn't play (decision 0067). A
+    /// system older than it answers `MethodNotFound`.
+    pub fn decoders(&self) -> Result<player::Decoders, Error> {
+        let mut c = connect("player")?;
+        rpc::call::<_, player::Decoders>(&mut c, player::DECODERS, &Empty {}, &[])
+            .map(|r| r.parameters)
+    }
+
     /// Play what the app writes into these
     /// pipes (the read ends; IVF video, ADTS sound) under its UI. It opens
     /// paused: [`App::stream_play`] starts it. Its news comes on

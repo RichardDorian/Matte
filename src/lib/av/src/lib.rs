@@ -4,6 +4,8 @@
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 
+pub mod decoders;
+
 #[repr(C)]
 struct RawInfo {
     duration_us: i64,
@@ -101,6 +103,17 @@ pub enum SoftwareVideo {
     Refused,
     /// Any but these codecs (FFmpeg's names, "hevc").
     RefusedFor(Vec<String>),
+}
+
+impl SoftwareVideo {
+    /// Whether the CPU must not decode video of `codec` (FFmpeg's name).
+    pub fn refuses(&self, codec: &str) -> bool {
+        match self {
+            Self::Allowed => false,
+            Self::Refused => true,
+            Self::RefusedFor(codecs) => codecs.iter().any(|c| c == codec),
+        }
+    }
 }
 
 /// The codec of a video not played because the CPU must not decode it

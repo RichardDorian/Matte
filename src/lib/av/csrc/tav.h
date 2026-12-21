@@ -148,6 +148,43 @@ int tav_m2m_takes(const struct tav_m2m *m2m, int n, const char *codec, int width
  * "drm"); NULL if none decodes it there. */
 const char *tav_decoder_on(const char *codec, const char *device);
 
+/* What decodes on this box, for apps asking before they play (decision
+ * 0067). */
+
+/* FFmpeg's default decoder of `codec` (FFmpeg's name, "hevc", "aac"), the
+ * one a title opens with when nothing else takes it; NULL if FFmpeg has
+ * none. `*hardware`: it decodes on a device of its own, not the CPU. */
+const char *tav_default_decoder(const char *codec, int *hardware);
+
+/* Whether FFmpeg has a stateful V4L2 M2M decoder for `codec`
+ * ("h264_v4l2m2m"). */
+int tav_has_m2m_decoder(const char *codec);
+
+/* A profile of a codec the GPU decodes through VA-API: FFmpeg's name of
+ * the codec, the profile's ("main10", "high"), and the largest picture it
+ * decodes (0: not said). */
+struct tav_va_profile {
+    char codec[16];
+    char profile[24];
+    int max_width, max_height;
+};
+
+/* The profiles the GPU behind `device` (a render node; NULL: libva's
+ * default) decodes through VA-API, `n` at most into `out`: how many, or
+ * <0 if VA-API doesn't open there (or isn't built in): titles then try
+ * the DRM device. */
+int tav_va_profiles(const char *device, struct tav_va_profile *out, int n);
+
+/* Whether FFmpeg's DRM device opens on `device` (NULL: the first card):
+ * where the V4L2 request API's decoders hand their frames. */
+int tav_drm_opens(const char *device);
+
+/* Whether a V4L2 decoder takes `codec` (FFmpeg's name): a stateless one
+ * (the request API, `stateless`) or a stateful memory-to-memory one. 1 if
+ * one does, with the largest coded picture it says it takes in `*max_w`
+ * and `*max_h` (0 if it doesn't say). */
+int tav_v4l2_decodes(const char *codec, int stateless, int *max_w, int *max_h);
+
 /* How a source is opened. `format`: the demuxer to use, when it can't be
  * told from the bytes ("hevc", "ac3", "srt"); NULL probes. `fps_*`: the
  * frame rate of raw video, which has no timestamps (0: the demuxer's).

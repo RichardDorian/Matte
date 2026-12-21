@@ -26,12 +26,27 @@ fn handle(conn: Connection) {
         Ok(w) => w,
         Err(e) => return log::error!("{e}"),
     }));
-    let playback = Playback::new(move |ev: PlayerEvent| {
-        let _ = writer.lock().unwrap().send(&ev);
-    });
+    // Opened by the first command that needs it: an app asking what
+    // decodes (the shell, on a connection of its own) opens none.
+    let mut playback: Option<Playback> = None;
     let mut conn = conn;
     while let Ok(Some(cmd)) = conn.recv::<PlayerCommand>() {
-        playback.submit(cmd);
+        if let PlayerCommand::Decoders = cmd {
+            let (video, audio) = matte_playback::decoders();
+            let _ = writer
+                .lock()
+                .unwrap()
+                .send(&PlayerEvent::Decoders { video, audio });
+            continue;
+        }
+        playback
+            .get_or_insert_with(|| {
+                let writer = writer.clone();
+                Playback::new(move |ev: PlayerEvent| {
+                    let _ = writer.lock().unwrap().send(&ev);
+                })
+            })
+            .submit(cmd);
     }
     // Dropping it closes the title and stops its threads.
     drop(playback);

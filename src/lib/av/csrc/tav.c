@@ -41,6 +41,9 @@ typedef unsigned int VASurfaceID;
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <dirent.h>
+#include <linux/videodev2.h>
+#include <sys/ioctl.h>
 
 /* Decoding errors in a row (one decoder) before a title is given up on:
  * a few seconds of video that won't decode at all. */
@@ -390,6 +393,208 @@ int tav_m2m_takes(const struct tav_m2m *m2m, int n, const char *codec, int width
         return !*pix_fmt || !strcmp(pix_fmt, "yuv420p") || !strcmp(pix_fmt, "yuvj420p");
     }
     return 0;
+}
+
+const char *tav_default_decoder(const char *codec, int *hardware) {
+    const AVCodecDescriptor *d = avcodec_descriptor_get_by_name(codec);
+    const AVCodec *c = d ? avcodec_find_decoder(d->id) : NULL;
+    *hardware = c && (c->capabilities & AV_CODEC_CAP_HARDWARE);
+    return c ? c->name : NULL;
+}
+
+int tav_has_m2m_decoder(const char *codec) {
+    const AVCodecDescriptor *d = avcodec_descriptor_get_by_name(codec);
+    return d && m2m_decoder(d->id);
+}
+
+int tav_drm_opens(const char *device) {
+    AVBufferRef *hw = NULL;
+    if (av_hwdevice_ctx_create(&hw, AV_HWDEVICE_TYPE_DRM, device, NULL, 0) < 0)
+        return 0;
+    av_buffer_unref(&hw);
+    return 1;
+}
+
+#ifdef TAV_VAAPI
+/* VA-API's profiles, by FFmpeg's codec name and Matte's profile name
+ * (org.matte.player.v1.varlink). */
+static const struct {
+    VAProfile va;
+    const char *codec, *profile;
+} va_profiles[] = {
+    {VAProfileMPEG2Simple, "mpeg2video", "simple"},
+    {VAProfileMPEG2Main, "mpeg2video", "main"},
+    {VAProfileMPEG4Simple, "mpeg4", "simple"},
+    {VAProfileMPEG4AdvancedSimple, "mpeg4", "advanced_simple"},
+    {VAProfileMPEG4Main, "mpeg4", "main"},
+    {VAProfileH264ConstrainedBaseline, "h264", "constrained_baseline"},
+    {VAProfileH264Main, "h264", "main"},
+    {VAProfileH264High, "h264", "high"},
+#if VA_CHECK_VERSION(1, 18, 0)
+    {VAProfileH264High10, "h264", "high10"},
+#endif
+    {VAProfileVC1Simple, "vc1", "simple"},
+    {VAProfileVC1Main, "vc1", "main"},
+    {VAProfileVC1Advanced, "vc1", "advanced"},
+    {VAProfileVP8Version0_3, "vp8", "0"},
+    {VAProfileHEVCMain, "hevc", "main"},
+    {VAProfileHEVCMain10, "hevc", "main10"},
+    {VAProfileHEVCMain12, "hevc", "main12"},
+    {VAProfileHEVCMain422_10, "hevc", "main422_10"},
+    {VAProfileHEVCMain422_12, "hevc", "main422_12"},
+    {VAProfileHEVCMain444, "hevc", "main444"},
+    {VAProfileHEVCMain444_10, "hevc", "main444_10"},
+    {VAProfileHEVCMain444_12, "hevc", "main444_12"},
+    {VAProfileVP9Profile0, "vp9", "0"},
+    {VAProfileVP9Profile1, "vp9", "1"},
+    {VAProfileVP9Profile2, "vp9", "2"},
+    {VAProfileVP9Profile3, "vp9", "3"},
+#if VA_CHECK_VERSION(1, 8, 0)
+    {VAProfileAV1Profile0, "av1", "main"},
+    {VAProfileAV1Profile1, "av1", "high"},
+#endif
+};
+
+/* Whether the driver decodes `p` (has its VLD entrypoint). */
+static int va_decodes(VADisplay dpy, VAProfile p) {
+    int max = vaMaxNumEntrypoints(dpy), n = 0, found = 0;
+    VAEntrypoint *eps = max > 0 ? calloc(max, sizeof *eps) : NULL;
+    if (eps && vaQueryConfigEntrypoints(dpy, p, eps, &n) == VA_STATUS_SUCCESS)
+        for (int i = 0; i < n; i++)
+            found |= eps[i] == VAEntrypointVLD;
+    free(eps);
+    return found;
+}
+#endif
+
+int tav_va_profiles(const char *device, struct tav_va_profile *out, int n) {
+#ifdef TAV_VAAPI
+    AVBufferRef *hw = NULL;
+    if (av_hwdevice_ctx_create(&hw, AV_HWDEVICE_TYPE_VAAPI, device, NULL, 0) < 0)
+        return -1;
+    VADisplay dpy = ((AVVAAPIDeviceContext *)((AVHWDeviceContext *)hw->data)->hwctx)->display;
+    int max = vaMaxNumProfiles(dpy), have = 0, count = 0;
+    VAProfile *profiles = max > 0 ? calloc(max, sizeof *profiles) : NULL;
+    if (profiles && vaQueryConfigProfiles(dpy, profiles, &have) != VA_STATUS_SUCCESS)
+        have = 0;
+    for (size_t i = 0; i < sizeof va_profiles / sizeof *va_profiles && count < n; i++) {
+        int listed = 0;
+        for (int j = 0; j < have; j++)
+            listed |= profiles[j] == va_profiles[i].va;
+        if (!listed || !va_decodes(dpy, va_profiles[i].va))
+            continue;
+        struct tav_va_profile *o = &out[count++];
+        memset(o, 0, sizeof *o);
+        snprintf(o->codec, sizeof o->codec, "%s", va_profiles[i].codec);
+        snprintf(o->profile, sizeof o->profile, "%s", va_profiles[i].profile);
+        VAConfigAttrib a[2] = {{.type = VAConfigAttribMaxPictureWidth}, {.type = VAConfigAttribMaxPictureHeight}};
+        if (vaGetConfigAttributes(dpy, va_profiles[i].va, VAEntrypointVLD, a, 2) == VA_STATUS_SUCCESS &&
+            a[0].value != VA_ATTRIB_NOT_SUPPORTED && a[1].value != VA_ATTRIB_NOT_SUPPORTED) {
+            o->max_width = (int)a[0].value;
+            o->max_height = (int)a[1].value;
+        }
+    }
+    free(profiles);
+    av_buffer_unref(&hw);
+    return count;
+#else
+    (void)device;
+    (void)out;
+    (void)n;
+    return -1;
+#endif
+}
+
+/* The V4L2 coded formats of a codec (FFmpeg's name): the request API's
+ * (stateless, a frame or slice at a time) and the stateful decoders'. */
+static const struct {
+    const char *codec;
+    uint32_t stateless, stateful, stateful2;
+} v4l2_formats[] = {
+    {"h264", v4l2_fourcc('S', '2', '6', '4'), v4l2_fourcc('H', '2', '6', '4'), 0},
+    {"hevc", v4l2_fourcc('S', '2', '6', '5'), v4l2_fourcc('H', 'E', 'V', 'C'), 0},
+    {"vp8", v4l2_fourcc('V', 'P', '8', 'F'), v4l2_fourcc('V', 'P', '8', '0'), 0},
+    {"vp9", v4l2_fourcc('V', 'P', '9', 'F'), v4l2_fourcc('V', 'P', '9', '0'), 0},
+    {"av1", v4l2_fourcc('A', 'V', '1', 'F'), 0, 0},
+    {"mpeg2video", v4l2_fourcc('M', 'G', '2', 'S'), v4l2_fourcc('M', 'P', 'G', '2'), 0},
+    {"mpeg1video", 0, v4l2_fourcc('M', 'P', 'G', '1'), 0},
+    {"mpeg4", 0, v4l2_fourcc('M', 'P', 'G', '4'), 0},
+    {"h263", 0, v4l2_fourcc('H', '2', '6', '3'), 0},
+    {"vc1", 0, v4l2_fourcc('V', 'C', '1', 'G'), v4l2_fourcc('V', 'C', '1', 'L')},
+};
+
+/* The largest coded picture of `fmt` the device on `fd` says it takes, on
+ * its output queue (where coded data goes in). */
+static void v4l2_max_size(int fd, uint32_t fmt, int *w, int *h) {
+    struct v4l2_frmsizeenum s = {.pixel_format = fmt};
+    for (s.index = 0; ioctl(fd, VIDIOC_ENUM_FRAMESIZES, &s) == 0; s.index++) {
+        if (s.type == V4L2_FRMSIZE_TYPE_DISCRETE) {
+            if ((int)s.discrete.width > *w)
+                *w = (int)s.discrete.width;
+            if ((int)s.discrete.height > *h)
+                *h = (int)s.discrete.height;
+            continue;
+        }
+        if ((int)s.stepwise.max_width > *w)
+            *w = (int)s.stepwise.max_width;
+        if ((int)s.stepwise.max_height > *h)
+            *h = (int)s.stepwise.max_height;
+        break;
+    }
+}
+
+/* Whether the device on `fd` is a memory-to-memory one taking `fmt` in. */
+static int v4l2_takes(int fd, uint32_t fmt) {
+    struct v4l2_capability cap = {0};
+    if (ioctl(fd, VIDIOC_QUERYCAP, &cap) < 0)
+        return 0;
+    uint32_t caps = cap.capabilities & V4L2_CAP_DEVICE_CAPS ? cap.device_caps : cap.capabilities;
+    enum v4l2_buf_type type;
+    if (caps & V4L2_CAP_VIDEO_M2M_MPLANE)
+        type = V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE;
+    else if (caps & V4L2_CAP_VIDEO_M2M)
+        type = V4L2_BUF_TYPE_VIDEO_OUTPUT;
+    else
+        return 0;
+    struct v4l2_fmtdesc d = {.type = type};
+    for (d.index = 0; ioctl(fd, VIDIOC_ENUM_FMT, &d) == 0; d.index++)
+        if (d.pixelformat == fmt)
+            return 1;
+    return 0;
+}
+
+int tav_v4l2_decodes(const char *codec, int stateless, int *max_w, int *max_h) {
+    *max_w = *max_h = 0;
+    uint32_t fmts[2] = {0, 0};
+    for (size_t i = 0; i < sizeof v4l2_formats / sizeof *v4l2_formats; i++)
+        if (!strcmp(v4l2_formats[i].codec, codec)) {
+            fmts[0] = stateless ? v4l2_formats[i].stateless : v4l2_formats[i].stateful;
+            fmts[1] = stateless ? 0 : v4l2_formats[i].stateful2;
+        }
+    if (!fmts[0])
+        return 0;
+    DIR *dir = opendir("/dev");
+    if (!dir)
+        return 0;
+    int found = 0;
+    struct dirent *e;
+    while ((e = readdir(dir))) {
+        if (strncmp(e->d_name, "video", 5))
+            continue;
+        char path[300];
+        snprintf(path, sizeof path, "/dev/%s", e->d_name);
+        int fd = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0)
+            continue;
+        for (int f = 0; f < 2 && fmts[f]; f++)
+            if (v4l2_takes(fd, fmts[f])) {
+                found = 1;
+                v4l2_max_size(fd, fmts[f], max_w, max_h);
+            }
+        close(fd);
+    }
+    closedir(dir);
+    return found;
 }
 
 /* The video stream `st` opened on the V4L2 M2M decoder the options give

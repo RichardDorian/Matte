@@ -59,7 +59,8 @@ whatever Show error details says (decision 0062); the technical reason
 app that asked.
 
 **Not done.** Telling, before it plays, whether a title would be refused
-(the Files app could say so); a size limit (720p HEVC is fine on a Pi 3,
+(the Files app could say so; apps can ask which codecs decode how,
+decision 0067, but not about one title); a size limit (720p HEVC is fine on a Pi 3,
 4K isn't): the codec is all that is looked at. AV1 on the GPU while the CPU
 may decode it: dav1d does then, as before, since FFmpeg's own AV1 decoder
 can't go on without the GPU.

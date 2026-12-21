@@ -252,16 +252,41 @@ fn player_content_notify_match_their_idls() {
         for m in [STREAM_PLAY, STREAM_PAUSE, CLOSE_STREAM] {
             check_method(&i, m, &Empty {}, &Empty {});
         }
+        let hw = HardwareDecoder {
+            api: "VA-API".into(),
+            profiles: Some(vec!["main10".into()]),
+            max_width: Some(8192),
+            max_height: Some(8192),
+        };
+        let codec = CodecDecoders {
+            codec: "hevc".into(),
+            hardware: vec![hw.clone()],
+            software: true,
+        };
+        let decoders = Decoders {
+            video: vec![codec.clone()],
+            audio: vec![],
+        };
+        check_method(&i, DECODERS, &Empty {}, &decoders);
+        assert_eq!(
+            keys(&codec),
+            set(i.type_fields("CodecDecoders").unwrap())
+        );
+        assert_eq!(
+            keys(&hw),
+            set(i.type_fields("HardwareDecoder").unwrap())
+        );
         for e in [
             ERROR_BAD_URL,
             ERROR_BAD_PICTURE,
             ERROR_TOO_MUCH,
             ERROR_ALREADY_LISTENING,
             ERROR_STREAM_REFUSED,
+            ERROR_PLAYER_UNAVAILABLE,
         ] {
             check_error(&i, e);
         }
-        assert_eq!(i.methods.len(), 7);
+        assert_eq!(i.methods.len(), 8);
     }
     {
         use content::*;

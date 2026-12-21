@@ -516,6 +516,10 @@ fn command_loop(
                     }
                 }
             }
+            PlayerCommand::Decoders => {
+                let (video, audio) = super::decoders::decoders();
+                inner.send(PlayerEvent::Decoders { video, audio });
+            }
         }
     }
     *inner.session.lock().unwrap() = None;

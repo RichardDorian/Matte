@@ -581,6 +581,8 @@ impl Shell {
                 tags,
                 duration_ms,
             } => self.music_probed(id, tags, duration_ms),
+            // Asked for apps on connections of their own (decision 0067).
+            PlayerEvent::Decoders { .. } => {}
             PlayerEvent::Error { message, .. } if self.music_on() => {
                 log::warn!("music: can't play: {message}");
                 self.music_failed(matte_settings::reason_or(

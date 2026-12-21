@@ -657,6 +657,9 @@ fn serve_media(s: UnixStream, api: &str, link: &Link, generation: u64, sink: &Si
                 }));
                 ok(&mut c)
             }),
+            player::DECODERS => super::sandbox_apis::decoders().and_then(|d| {
+                rpc::reply(&mut c, &d, false, &[]).map_err(|_| Fault::permission_denied())
+            }),
             player::STREAM_PLAY => {
                 to_shell(AppRequest::Stream(matte_ipc::app::StreamRequest::Play));
                 ok(&mut c)

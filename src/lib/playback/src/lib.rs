@@ -16,4 +16,4 @@
 mod display;
 mod engine;
 
-pub use engine::{remove_stale_covers, summary, Playback};
+pub use engine::{decoders, remove_stale_covers, summary, Playback};

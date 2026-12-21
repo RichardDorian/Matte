@@ -25,6 +25,7 @@
 
 mod control;
 mod decode;
+mod decoders;
 mod music;
 mod pipeline;
 mod session;
@@ -33,6 +34,7 @@ mod sound;
 mod tests;
 
 pub use control::Playback;
+pub use decoders::decoders;
 pub use decode::summary;
 use decode::*;
 pub use music::remove_stale_covers;
