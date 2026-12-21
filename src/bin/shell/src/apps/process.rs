@@ -208,30 +208,7 @@ impl Running {
     /// Start `app`. Its messages go to `sink` as `Update::App`.
     pub fn spawn(app: &Entry, start: Start, sink: Sink) -> std::io::Result<Self> {
         if app.sandboxed {
-            let (pid, link) = super::sandbox::spawn(
-                &app.manifest.id,
-                start.generation,
-                (start.width, start.height, start.scale),
-                start.render_node,
-                sink,
-                std::path::Path::new(matte_api::APPD_SOCKET),
-            )?;
-            log::info!(
-                "apps: started {} in its sandbox (pid {pid})",
-                app.manifest.id
-            );
-            return Ok(Self {
-                id: app.manifest.id.clone(),
-                generation: start.generation,
-                pid,
-                writer: None,
-                sandbox: Some(link),
-                exited: Arc::new(AtomicBool::new(false)),
-                frame: None,
-                gpu_buffer: None,
-                stopping: false,
-                system_events: false,
-            });
+            return Self::spawn_sandboxed(app, start, sink);
         }
         let m = &app.manifest;
         let data = super::data_dir(&m.id);
@@ -328,73 +305,10 @@ impl Running {
         let (acks, id) = (writer.clone(), m.id.clone());
         std::thread::Builder::new().name(format!("app {id}")).spawn(move || {
             let mut reader = conn;
-            match reader.recv::<AppRequest>() {
-                Ok(Some(AppRequest::Hello { protocol })) => {
-                    let mut out = acks.lock().unwrap();
-                    let _ = out.conn.send(&AppEvent::Welcome(welcome));
-                    if protocol != APP_PROTOCOL {
-                        log::warn!("apps: {id} speaks protocol {protocol}, the shell {APP_PROTOCOL}: refused");
-                        return;
-                    }
-                    for e in std::mem::take(&mut out.queue) {
-                        let _ = out.conn.send(&e);
-                    }
-                    out.ready = true;
-                }
-                other => {
-                    log::warn!("apps: {id} didn't say hello ({other:?})");
-                    return;
-                }
+            if !hello(&mut reader, &acks, welcome, &id) {
+                return;
             }
-            let mut current = None;
-            // GPU buffers seen: their DMA-BUFs are taken from the app once.
-            let mut seen: Vec<u32> = Vec::new();
-            let pidfd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
-            let pidfd = (pidfd >= 0).then(|| unsafe { OwnedFd::from_raw_fd(pidfd as i32) });
-            loop {
-                match reader.recv::<AppRequest>() {
-                    Ok(Some(AppRequest::GpuFrame { buffer, fds, width, height, fourcc, modifier, planes, offsets, pitches })) => {
-                        let import = if seen.contains(&buffer) {
-                            None
-                        } else {
-                            let n = (planes as usize).clamp(1, 4);
-                            match pidfd.as_ref().map(|p| take_fds(p, &fds[..n])) {
-                                Some(Ok(fds)) => {
-                                    seen.push(buffer);
-                                    Some(Arc::new(crate::app::AppBuffer { fds, width, height, fourcc, modifier, offsets, pitches }))
-                                }
-                                other => {
-                                    let why = match other {
-                                        Some(Err(e)) => e,
-                                        _ => "no pidfd".into(),
-                                    };
-                                    log::warn!("apps: {id}: can't take its GPU buffer: {why}");
-                                    // It goes on: the buffer is its again.
-                                    let out = &mut acks.lock().unwrap().conn;
-                                    let _ = out.send(&AppEvent::Release { buffer });
-                                    let _ = out.send(&AppEvent::FrameDone);
-                                    continue;
-                                }
-                            }
-                        };
-                        sink(Update::AppGpuFrame { generation, buffer, import });
-                    }
-                    Ok(Some(AppRequest::Frame { width, height, stride, damage })) => {
-                        let copied = copy_frame(mapping.bytes(), &mut current, (width, height, stride), &damage);
-                        let _ = acks.lock().unwrap().conn.send(&AppEvent::FrameDone);
-                        match copied {
-                            Ok(frame) => sink(Update::AppFrame { generation, frame }),
-                            Err(e) => log::warn!("apps: {id}: {e}"),
-                        }
-                    }
-                    Ok(Some(req)) => sink(Update::App { generation, req: Box::new(req) }),
-                    Ok(None) => return,
-                    Err(e) => {
-                        log::warn!("apps: {id}: {e}");
-                        return;
-                    }
-                }
-            }
+            relay(reader, &acks, &id, pid, &mapping, generation, &sink);
         })?;
         Ok(Self {
             id: m.id.clone(),
@@ -403,6 +317,34 @@ impl Running {
             writer: Some(writer),
             sandbox: None,
             exited,
+            frame: None,
+            gpu_buffer: None,
+            stopping: false,
+            system_events: false,
+        })
+    }
+
+    /// Start a sandboxed app, through appd.
+    fn spawn_sandboxed(app: &Entry, start: Start, sink: Sink) -> std::io::Result<Self> {
+        let (pid, link) = super::sandbox::spawn(
+            &app.manifest.id,
+            start.generation,
+            (start.width, start.height, start.scale),
+            start.render_node,
+            sink,
+            std::path::Path::new(matte_api::APPD_SOCKET),
+        )?;
+        log::info!(
+            "apps: started {} in its sandbox (pid {pid})",
+            app.manifest.id
+        );
+        Ok(Self {
+            id: app.manifest.id.clone(),
+            generation: start.generation,
+            pid,
+            writer: None,
+            sandbox: Some(link),
+            exited: Arc::new(AtomicBool::new(false)),
             frame: None,
             gpu_buffer: None,
             stopping: false,
@@ -476,6 +418,93 @@ impl Running {
         }
         if !self.exited.load(Ordering::Acquire) {
             unsafe { libc::kill(self.pid, libc::SIGKILL) };
+        }
+    }
+}
+
+/// The app's hello, answered with `welcome`, then the events queued for
+/// it. False: it didn't say hello, or speaks another protocol.
+fn hello(reader: &mut Connection, acks: &Mutex<Out>, welcome: Welcome, id: &str) -> bool {
+    match reader.recv::<AppRequest>() {
+        Ok(Some(AppRequest::Hello { protocol })) => {
+            let mut out = acks.lock().unwrap();
+            let _ = out.conn.send(&AppEvent::Welcome(welcome));
+            if protocol != APP_PROTOCOL {
+                log::warn!("apps: {id} speaks protocol {protocol}, the shell {APP_PROTOCOL}: refused");
+                return false;
+            }
+            for e in std::mem::take(&mut out.queue) {
+                let _ = out.conn.send(&e);
+            }
+            out.ready = true;
+        }
+        other => {
+            log::warn!("apps: {id} didn't say hello ({other:?})");
+            return false;
+        }
+    }
+    true
+}
+
+/// What the app sends, until it goes: frames copied out of `mapping`, or
+/// its GPU buffers taken through its pidfd, each acknowledged; the rest to
+/// the UI thread.
+fn relay(
+    mut reader: Connection,
+    acks: &Mutex<Out>,
+    id: &str,
+    pid: i32,
+    mapping: &Mapping,
+    generation: u64,
+    sink: &Sink,
+) {
+    let mut current = None;
+    // GPU buffers seen: their DMA-BUFs are taken from the app once.
+    let mut seen: Vec<u32> = Vec::new();
+    let pidfd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+    let pidfd = (pidfd >= 0).then(|| unsafe { OwnedFd::from_raw_fd(pidfd as i32) });
+    loop {
+        match reader.recv::<AppRequest>() {
+            Ok(Some(AppRequest::GpuFrame { buffer, fds, width, height, fourcc, modifier, planes, offsets, pitches })) => {
+                let import = if seen.contains(&buffer) {
+                    None
+                } else {
+                    let n = (planes as usize).clamp(1, 4);
+                    match pidfd.as_ref().map(|p| take_fds(p, &fds[..n])) {
+                        Some(Ok(fds)) => {
+                            seen.push(buffer);
+                            Some(Arc::new(crate::app::AppBuffer { fds, width, height, fourcc, modifier, offsets, pitches }))
+                        }
+                        other => {
+                            let why = match other {
+                                Some(Err(e)) => e,
+                                _ => "no pidfd".into(),
+                            };
+                            log::warn!("apps: {id}: can't take its GPU buffer: {why}");
+                            // It goes on: the buffer is its again.
+                            let out = &mut acks.lock().unwrap().conn;
+                            let _ = out.send(&AppEvent::Release { buffer });
+                            let _ = out.send(&AppEvent::FrameDone);
+                            continue;
+                        }
+                    }
+                };
+                sink(Update::AppGpuFrame { generation, buffer, import });
+            }
+            Ok(Some(AppRequest::Frame { width, height, stride, damage })) => {
+                let copied = copy_frame(mapping.bytes(), &mut current, (width, height, stride), &damage);
+                let _ = acks.lock().unwrap().conn.send(&AppEvent::FrameDone);
+                match copied {
+                    Ok(frame) => sink(Update::AppFrame { generation, frame }),
+                    Err(e) => log::warn!("apps: {id}: {e}"),
+                }
+            }
+            Ok(Some(req)) => sink(Update::App { generation, req: Box::new(req) }),
+            Ok(None) => return,
+            Err(e) => {
+                log::warn!("apps: {id}: {e}");
+                return;
+            }
         }
     }
 }
