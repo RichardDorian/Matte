@@ -22,300 +22,21 @@
 //! (which can't see the TV's EDID itself), a display is plugged or
 //! unplugged (`drm` uevents). Clients subscribe to the status.
 
+mod adapter;
 mod keys;
 mod msg;
+mod pulse8;
 mod tx;
 
+use adapter::{find_adapter, Adapter, CEC_EVENT_STATE_CHANGE};
 use keys::Keys;
 use msg::*;
-use std::fs::{File, OpenOptions};
-use std::io::Read;
 use std::os::fd::AsRawFd;
-use std::os::unix::fs::OpenOptionsExt;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use matte_ipc::*;
 use matte_policy::Keymap;
 use matte_watch::Uevents;
-
-const CEC_ADAP_G_CAPS: libc::c_ulong = 0xc04c6100;
-const CEC_ADAP_G_PHYS_ADDR: libc::c_ulong = 0x80026101;
-const CEC_ADAP_S_PHYS_ADDR: libc::c_ulong = 0x40026102;
-const CEC_ADAP_G_LOG_ADDRS: libc::c_ulong = 0x805c6103;
-const CEC_ADAP_S_LOG_ADDRS: libc::c_ulong = 0xc05c6104;
-const CEC_TRANSMIT: libc::c_ulong = 0xc0386105;
-const CEC_RECEIVE: libc::c_ulong = 0xc0386106;
-const CEC_S_MODE: libc::c_ulong = 0x40046109;
-const CEC_DQEVENT: libc::c_ulong = 0xc0506107;
-const CEC_EVENT_STATE_CHANGE: u32 = 1;
-const CEC_MODE_INITIATOR: u32 = 1;
-const CEC_MODE_FOLLOWER: u32 = 0x10;
-
-#[repr(C)]
-struct CecCaps {
-    driver: [u8; 32],
-    name: [u8; 32],
-    available_log_addrs: u32,
-    capabilities: u32,
-    version: u32,
-}
-
-#[repr(C)]
-struct CecLogAddrs {
-    log_addr: [u8; 4],
-    log_addr_mask: u16,
-    cec_version: u8,
-    num_log_addrs: u8,
-    vendor_id: u32,
-    flags: u32,
-    osd_name: [u8; 15],
-    primary_device_type: [u8; 4],
-    log_addr_type: [u8; 4],
-    all_device_types: [u8; 4],
-    features: [[u8; 12]; 4],
-    _pad: u8,
-}
-
-#[repr(C)]
-#[derive(Default)]
-struct CecMsg {
-    tx_ts: u64,
-    rx_ts: u64,
-    len: u32,
-    timeout: u32,
-    sequence: u32,
-    flags: u32,
-    msg: [u8; 16],
-    reply: u8,
-    rx_status: u8,
-    tx_status: u8,
-    tx_arb_lost_cnt: u8,
-    tx_nack_cnt: u8,
-    tx_low_drive_cnt: u8,
-    tx_error_cnt: u8,
-    _pad: u8,
-}
-
-const _: () = assert!(std::mem::size_of::<CecCaps>() == 76);
-const _: () = assert!(std::mem::size_of::<CecLogAddrs>() == 92);
-const _: () = assert!(std::mem::size_of::<CecMsg>() == 56);
-
-struct Adapter {
-    file: File,
-    name: String,
-    pulse8: bool,
-}
-
-impl Adapter {
-    fn ioctl<T>(&self, req: libc::c_ulong, arg: &mut T) -> std::io::Result<()> {
-        if unsafe { libc::ioctl(self.file.as_raw_fd(), req as _, arg as *mut T) } < 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        Ok(())
-    }
-
-    fn open(path: &str) -> std::io::Result<Self> {
-        let file = OpenOptions::new().read(true).write(true).open(path)?;
-        let mut a = Self {
-            file,
-            name: String::new(),
-            pulse8: false,
-        };
-        let mut caps: CecCaps = unsafe { std::mem::zeroed() };
-        a.ioctl(CEC_ADAP_G_CAPS, &mut caps)?;
-        let cstr = |b: &[u8]| {
-            String::from_utf8_lossy(&b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())])
-                .into_owned()
-        };
-        let driver = cstr(&caps.driver);
-        a.name = format!("{} ({driver})", cstr(&caps.name));
-        a.pulse8 = driver == "pulse8-cec";
-        let mut mode = CEC_MODE_INITIATOR | CEC_MODE_FOLLOWER;
-        a.ioctl(CEC_S_MODE, &mut mode)?;
-        Ok(a)
-    }
-
-    fn claim_playback(&self) -> std::io::Result<()> {
-        let mut la: CecLogAddrs = unsafe { std::mem::zeroed() };
-        la.cec_version = 6; // CEC 2.0
-        la.num_log_addrs = 1;
-        la.vendor_id = 0xffffff; // none
-        la.osd_name[..5].copy_from_slice(b"Matte");
-        la.primary_device_type[0] = 4; // playback
-        la.log_addr_type[0] = 3; // playback
-        la.all_device_types[0] = 0x10; // playback
-        self.ioctl(CEC_ADAP_S_LOG_ADDRS, &mut la)
-    }
-
-    fn logical_address(&self) -> Option<u8> {
-        let mut got: CecLogAddrs = unsafe { std::mem::zeroed() };
-        self.ioctl(CEC_ADAP_G_LOG_ADDRS, &mut got).ok()?;
-        (got.num_log_addrs > 0 && got.log_addr[0] != 0xff).then_some(got.log_addr[0])
-    }
-
-    fn physical_address(&self) -> Option<u16> {
-        let mut pa: u16 = 0xffff;
-        self.ioctl(CEC_ADAP_G_PHYS_ADDR, &mut pa).ok()?;
-        (pa != 0xffff).then_some(pa)
-    }
-
-    fn configure_pulse8_address(&self) {
-        if !self.pulse8 {
-            return;
-        }
-        let Ok(connectors) = std::fs::read_dir("/sys/class/drm") else {
-            return;
-        };
-        let addresses = connectors.flatten().filter_map(|entry| {
-            let path = entry.path();
-            let status = std::fs::read_to_string(path.join("status")).ok()?;
-            if status.trim() != "connected" {
-                return None;
-            }
-            address_from_edid(&std::fs::read(path.join("edid")).ok()?)
-        });
-        if let Some(mut address) = changed_address(self.physical_address(), addresses) {
-            match self.ioctl(CEC_ADAP_S_PHYS_ADDR, &mut address) {
-                Ok(()) => log::info!("{}: physical address {}", self.name, format_pa(address)),
-                Err(e) => log::warn!("{}: cannot set physical address: {e}", self.name),
-            }
-        }
-    }
-
-    fn transmit(&self, bytes: &[u8]) -> std::io::Result<()> {
-        let mut m = CecMsg {
-            len: bytes.len() as u32,
-            timeout: 1000,
-            ..Default::default()
-        };
-        m.msg[..bytes.len()].copy_from_slice(bytes);
-        self.ioctl(CEC_TRANSMIT, &mut m)?;
-        // tx_status bit 0 = OK
-        if m.tx_status & 1 == 0 {
-            return Err(std::io::Error::other(format!(
-                "transmit failed (status {:#x})",
-                m.tx_status
-            )));
-        }
-        Ok(())
-    }
-
-    /// The next message, once `poll` said one is there (the timeout only
-    /// guards against a message taken meanwhile).
-    fn receive(&self) -> std::io::Result<Vec<u8>> {
-        let mut m = CecMsg {
-            timeout: 100,
-            ..Default::default()
-        };
-        self.ioctl(CEC_RECEIVE, &mut m)?;
-        Ok(m.msg[..(m.len as usize).min(16)].to_vec())
-    }
-
-    /// The next adapter event, once `poll` said one is there (POLLPRI):
-    /// its type (`CEC_EVENT_STATE_CHANGE`...).
-    fn event(&self) -> std::io::Result<u32> {
-        // struct cec_event: u64 ts, u32 event, u32 flags, 64 bytes of payload.
-        let mut ev = [0u32; 20];
-        self.ioctl(CEC_DQEVENT, &mut ev)?;
-        Ok(ev[2])
-    }
-}
-
-/// Keep the last address while the TV is off or several outputs could
-/// be the one connected to the adapter.
-fn changed_address(current: Option<u16>, mut displays: impl Iterator<Item = u16>) -> Option<u16> {
-    let address = displays.next()?;
-    (current != Some(address) && displays.next().is_none()).then_some(address)
-}
-
-fn address_from_edid(bytes: &[u8]) -> Option<u16> {
-    let edid = matte_display::edid::parse(bytes).ok()?;
-    let digits = edid.cta?.hdmi?.physical_address;
-    let address = digits
-        .into_iter()
-        .fold(0, |address, digit| (address << 4) | u16::from(digit));
-    (!matches!(address, 0 | 0xffff)).then_some(address)
-}
-
-fn find_adapter() -> Option<String> {
-    let mut v: Vec<String> = std::fs::read_dir("/dev")
-        .ok()?
-        .flatten()
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|n| n.starts_with("cec"))
-        .map(|n| format!("/dev/{n}"))
-        .collect();
-    v.sort();
-    v.into_iter().next()
-}
-
-/// Pulse-Eight's USB serial adapters, as listed in the kernel CEC guide.
-fn is_pulse8(vendor: &str, product: &str) -> bool {
-    vendor == "2548" && matches!(product, "1001" | "1002")
-}
-/// The serio line discipline (N_MOUSE, which serport registers).
-const N_SERIO: libc::c_int = 2;
-/// _IOW('q', 0x01, unsigned long) and the serio type of the pulse8-cec driver.
-const SPIOCSTYPE: libc::c_ulong = 0x4008_7101;
-const SERIO_PULSE8_CEC: libc::c_ulong = 0x40;
-
-/// ttyACM devices that are Pulse-Eight adapters.
-fn pulse8_ttys() -> Vec<String> {
-    let read = |p: &Path, f: &str| {
-        std::fs::read_to_string(p.join(f))
-            .ok()
-            .map(|s| s.trim().to_string())
-    };
-    let mut v: Vec<String> = std::fs::read_dir("/sys/class/tty")
-        .map(|d| {
-            d.flatten()
-                .map(|e| e.file_name().to_string_lossy().into_owned())
-                .filter(|n| n.starts_with("ttyACM"))
-                .collect()
-        })
-        .unwrap_or_default();
-    v.retain(|n| {
-        // device: the USB interface; its parent: the USB device.
-        let usb = Path::new("/sys/class/tty").join(n).join("device/..");
-        read(&usb, "idVendor")
-            .zip(read(&usb, "idProduct"))
-            .is_some_and(|(vendor, product)| is_pulse8(&vendor, &product))
-    });
-    v.sort();
-    v
-}
-
-/// Hand a Pulse-Eight's tty to the kernel's pulse8-cec driver: raw 9600
-/// 8N1, serio line discipline, serio type. The line discipline registers
-/// the port during read() and keeps it registered until USB disconnect.
-fn attach_pulse8(tty: &str) -> std::io::Result<()> {
-    let mut f = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .custom_flags(libc::O_NOCTTY)
-        .open(format!("/dev/{tty}"))?;
-    let fd = f.as_raw_fd();
-    let check = |r: libc::c_int| {
-        if r < 0 {
-            Err(std::io::Error::last_os_error())
-        } else {
-            Ok(())
-        }
-    };
-    unsafe {
-        let mut t: libc::termios = std::mem::zeroed();
-        check(libc::tcgetattr(fd, &mut t))?;
-        libc::cfmakeraw(&mut t);
-        t.c_cflag |= libc::CS8 | libc::CREAD | libc::CLOCAL;
-        check(libc::cfsetspeed(&mut t, libc::B9600))?;
-        check(libc::tcsetattr(fd, libc::TCSANOW, &t))?;
-        check(libc::ioctl(fd, libc::TIOCSETD, &N_SERIO))?;
-        check(libc::ioctl(fd, SPIOCSTYPE as _, &SERIO_PULSE8_CEC))?;
-    }
-    log::info!("{tty}: registering Pulse-Eight USB-CEC port");
-    f.read(&mut [0]).map(|_| ())
-}
 
 struct Shared {
     /// Shared with the transmit thread, which sends without the lock (a
@@ -516,45 +237,7 @@ fn main() {
         let queue = queue.clone();
         std::thread::Builder::new()
             .name("cec-tx".into())
-            .spawn(move || {
-                tx::run(&queue, |what| {
-                    let adapter = shared.lock().unwrap().adapter.clone();
-                    let Some(a) = adapter else {
-                        return CecResponse::Error {
-                            message: matte_i18n::tr!("No HDMI-CEC adapter").into(),
-                        };
-                    };
-                    let physical_address = a.physical_address();
-                    let frames = match tx::frames(
-                        what,
-                        a.logical_address().unwrap_or(4),
-                        physical_address,
-                    ) {
-                        Ok(f) => f,
-                        Err(message) => return CecResponse::Error { message },
-                    };
-                    match frames.iter().try_for_each(|f| a.transmit(f)) {
-                        Ok(()) => {
-                            if matches!(what, tx::What::ActiveSource | tx::What::Standby) {
-                                let mut s = shared.lock().unwrap();
-                                if s.adapter
-                                    .as_ref()
-                                    .is_some_and(|adapter| Arc::ptr_eq(&a, adapter))
-                                {
-                                    s.active_source = match what {
-                                        tx::What::ActiveSource => physical_address,
-                                        _ => None,
-                                    };
-                                }
-                            }
-                            CecResponse::Ok
-                        }
-                        Err(e) => CecResponse::Error {
-                            message: format!("CEC: {e}"),
-                        },
-                    }
-                })
-            })
+            .spawn(move || tx::run(&queue, |what| transmit(&shared, what)))
             .expect("spawn the transmit thread");
     }
 
@@ -562,167 +245,229 @@ fn main() {
     {
         let shared = shared.clone();
         let queue = queue.clone();
-        let mut shell = ToShell::default();
-        // Each blocking read lasts until the tty hangs up.
-        let mut attached: Vec<(String, std::thread::JoinHandle<()>)> = Vec::new();
-        std::thread::spawn(move || {
-            let uevents = match Uevents::open() {
-                Ok(u) => Some(u),
-                Err(e) => {
-                    log::warn!("no kernel uevents ({e}): looking for adapters every 5 s");
-                    None
-                }
-            };
-            loop {
-                let ttys = pulse8_ttys();
-                attached.retain(|(_, worker)| !worker.is_finished());
-                for tty in ttys {
-                    if !attached.iter().any(|(t, _)| *t == tty) {
-                        let name = tty.clone();
-                        match std::thread::Builder::new()
-                            .name(tty.clone())
-                            .spawn(move || {
-                                if let Err(e) = attach_pulse8(&name) {
-                                    log::warn!("{name}: can't attach the Pulse-Eight adapter: {e}");
-                                }
-                            }) {
-                            Ok(worker) => attached.push((tty, worker)),
-                            Err(e) => log::warn!("{tty}: can't start the Pulse-Eight reader: {e}"),
-                        }
-                    }
-                }
-                // No adapter (or one that won't open): until a CEC device
-                // or a Pulse-Eight's tty comes.
-                let Some(path) = find_adapter() else {
-                    wait_for_devices(uevents.as_ref(), &["cec", "tty"]);
-                    continue;
-                };
-                let a = match Adapter::open(&path) {
-                    Ok(a) => a,
-                    Err(e) => {
-                        log::warn!("{path}: {e}");
-                        wait_for_devices(uevents.as_ref(), &["cec", "tty"]);
-                        continue;
-                    }
-                };
-                a.configure_pulse8_address();
-                if let Err(e) = a.claim_playback() {
-                    log::warn!("{path}: cannot claim a logical address: {e}");
-                }
-                log::info!(
-                    "{path}: {} logical address {:?}",
-                    a.name,
-                    a.logical_address()
-                );
-                let rx = match a.file.try_clone() {
-                    Ok(f) => Adapter {
-                        file: f,
-                        name: a.name.clone(),
-                        pulse8: a.pulse8,
-                    },
-                    Err(_) => continue,
-                };
-                shared.lock().unwrap().adapter = Some(Arc::new(a));
-                publish(&shared);
-                // A new adapter: whatever was held on the last one is up.
-                let mut keys = Keys::default();
-                loop {
-                    let mut fds = vec![libc::pollfd {
-                        fd: rx.file.as_raw_fd(),
-                        events: libc::POLLIN | libc::POLLPRI,
-                        revents: 0,
-                    }];
-                    if let Some(u) = &uevents {
-                        fds.push(libc::pollfd {
-                            fd: u.as_raw_fd(),
-                            events: libc::POLLIN,
-                            revents: 0,
-                        });
-                    }
-                    // Woken for a held key's safety timeout too.
-                    let timeout = keys.deadline().map_or(-1, |d| {
-                        d.saturating_duration_since(Instant::now())
-                            .as_millis()
-                            .min(i32::MAX as u128) as i32
-                            + 1
-                    });
-                    let polled =
-                        unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout) };
-                    for msg in keys.expire(Instant::now()) {
-                        shell.send(msg);
-                    }
-                    if polled <= 0 {
-                        continue;
-                    }
-                    let (cec, display) = (fds[0].revents, fds.get(1).map_or(0, |f| f.revents));
-                    // A display plugged, unplugged or changed: a Pulse-Eight
-                    // takes its address from the TV's EDID.
-                    if display & libc::POLLIN != 0
-                        && uevents.as_ref().is_some_and(|u| u.drain(&["drm"]))
-                        && rx.pulse8
-                    {
-                        rx.configure_pulse8_address();
-                        let current = rx.physical_address();
-                        let mut s = shared.lock().unwrap();
-                        if s.active_source != current {
-                            s.active_source = None;
-                        }
-                    }
-                    if cec & libc::POLLPRI != 0 {
-                        match rx.event() {
-                            Ok(CEC_EVENT_STATE_CHANGE) => {
-                                let current = rx.physical_address();
-                                log::info!(
-                                    "{}: physical address {}",
-                                    rx.name,
-                                    current.map(format_pa).unwrap_or_else(|| "none".into())
-                                );
-                                let mut s = shared.lock().unwrap();
-                                if s.active_source != current {
-                                    s.active_source = None;
-                                }
-                            }
-                            Ok(_) => {}
-                            Err(e) => log::debug!("event: {e}"),
-                        }
-                    }
-                    if cec & (libc::POLLIN | libc::POLLERR | libc::POLLHUP) != 0 {
-                        match rx.receive() {
-                            Ok(m) => {
-                                let reaction = handle_message(
-                                    &m,
-                                    rx.logical_address(),
-                                    || rx.physical_address(),
-                                    &keymap,
-                                    &mut keys,
-                                    Instant::now(),
-                                    &shared,
-                                );
-                                for reply in reaction.replies {
-                                    queue.push(tx::What::Reply(reply), None);
-                                }
-                                for msg in reaction.shell {
-                                    shell.send(msg);
-                                }
-                            }
-                            Err(e) if e.raw_os_error() == Some(libc::ETIMEDOUT) => {}
-                            Err(e) => {
-                                log::warn!("receive: {e}");
-                                let mut s = shared.lock().unwrap();
-                                s.adapter = None;
-                                s.active_source = None;
-                                drop(s);
-                                publish(&shared);
-                                break;
-                            }
-                        }
-                    }
-                    publish(&shared);
-                }
-            }
-        });
+        std::thread::spawn(move || adapters(&shared, &queue, &keymap));
     }
 
+    serve(shared, queue)
+}
+
+/// Send what the transmit thread was asked to, over the adapter open now.
+fn transmit(shared: &Mutex<Shared>, what: &tx::What) -> CecResponse {
+    let adapter = shared.lock().unwrap().adapter.clone();
+    let Some(a) = adapter else {
+        return CecResponse::Error {
+            message: matte_i18n::tr!("No HDMI-CEC adapter").into(),
+        };
+    };
+    let physical_address = a.physical_address();
+    let frames = match tx::frames(
+        what,
+        a.logical_address().unwrap_or(4),
+        physical_address,
+    ) {
+        Ok(f) => f,
+        Err(message) => return CecResponse::Error { message },
+    };
+    match frames.iter().try_for_each(|f| a.transmit(f)) {
+        Ok(()) => {
+            if matches!(what, tx::What::ActiveSource | tx::What::Standby) {
+                let mut s = shared.lock().unwrap();
+                if s.adapter
+                    .as_ref()
+                    .is_some_and(|adapter| Arc::ptr_eq(&a, adapter))
+                {
+                    s.active_source = match what {
+                        tx::What::ActiveSource => physical_address,
+                        _ => None,
+                    };
+                }
+            }
+            CecResponse::Ok
+        }
+        Err(e) => CecResponse::Error {
+            message: format!("CEC: {e}"),
+        },
+    }
+}
+
+/// The adapter thread: attach the Pulse-Eights, open the first adapter,
+/// claim an address and read it until it fails; then look again.
+fn adapters(shared: &Mutex<Shared>, queue: &tx::Queue, keymap: &Keymap) {
+    let mut shell = ToShell::default();
+    // Each blocking read lasts until the tty hangs up.
+    let mut attached: Vec<(String, std::thread::JoinHandle<()>)> = Vec::new();
+    let uevents = match Uevents::open() {
+        Ok(u) => Some(u),
+        Err(e) => {
+            log::warn!("no kernel uevents ({e}): looking for adapters every 5 s");
+            None
+        }
+    };
+    loop {
+        pulse8::attach_new(&mut attached);
+        // No adapter (or one that won't open): until a CEC device
+        // or a Pulse-Eight's tty comes.
+        let Some(path) = find_adapter() else {
+            wait_for_devices(uevents.as_ref(), &["cec", "tty"]);
+            continue;
+        };
+        let a = match Adapter::open(&path) {
+            Ok(a) => a,
+            Err(e) => {
+                log::warn!("{path}: {e}");
+                wait_for_devices(uevents.as_ref(), &["cec", "tty"]);
+                continue;
+            }
+        };
+        a.configure_pulse8_address();
+        if let Err(e) = a.claim_playback() {
+            log::warn!("{path}: cannot claim a logical address: {e}");
+        }
+        log::info!(
+            "{path}: {} logical address {:?}",
+            a.name,
+            a.logical_address()
+        );
+        let rx = match a.file.try_clone() {
+            Ok(f) => Adapter {
+                file: f,
+                name: a.name.clone(),
+                pulse8: a.pulse8,
+            },
+            Err(_) => continue,
+        };
+        shared.lock().unwrap().adapter = Some(Arc::new(a));
+        publish(shared);
+        follow(&rx, uevents.as_ref(), shared, queue, keymap, &mut shell);
+    }
+}
+
+/// Read an adapter until it fails: its messages, its events, and the
+/// displays a Pulse-Eight takes its address from.
+fn follow(
+    rx: &Adapter,
+    uevents: Option<&Uevents>,
+    shared: &Mutex<Shared>,
+    queue: &tx::Queue,
+    keymap: &Keymap,
+    shell: &mut ToShell,
+) {
+    // A new adapter: whatever was held on the last one is up.
+    let mut keys = Keys::default();
+    loop {
+        let mut fds = vec![libc::pollfd {
+            fd: rx.file.as_raw_fd(),
+            events: libc::POLLIN | libc::POLLPRI,
+            revents: 0,
+        }];
+        if let Some(u) = uevents {
+            fds.push(libc::pollfd {
+                fd: u.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            });
+        }
+        // Woken for a held key's safety timeout too.
+        let timeout = keys.deadline().map_or(-1, |d| {
+            d.saturating_duration_since(Instant::now())
+                .as_millis()
+                .min(i32::MAX as u128) as i32
+                + 1
+        });
+        let polled =
+            unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout) };
+        for msg in keys.expire(Instant::now()) {
+            shell.send(msg);
+        }
+        if polled <= 0 {
+            continue;
+        }
+        let (cec, display) = (fds[0].revents, fds.get(1).map_or(0, |f| f.revents));
+        // A display plugged, unplugged or changed: a Pulse-Eight
+        // takes its address from the TV's EDID.
+        if display & libc::POLLIN != 0
+            && uevents.is_some_and(|u| u.drain(&["drm"]))
+            && rx.pulse8
+        {
+            rx.configure_pulse8_address();
+            let current = rx.physical_address();
+            let mut s = shared.lock().unwrap();
+            if s.active_source != current {
+                s.active_source = None;
+            }
+        }
+        if cec & libc::POLLPRI != 0 {
+            match rx.event() {
+                Ok(CEC_EVENT_STATE_CHANGE) => {
+                    let current = rx.physical_address();
+                    log::info!(
+                        "{}: physical address {}",
+                        rx.name,
+                        current.map(format_pa).unwrap_or_else(|| "none".into())
+                    );
+                    let mut s = shared.lock().unwrap();
+                    if s.active_source != current {
+                        s.active_source = None;
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => log::debug!("event: {e}"),
+            }
+        }
+        if cec & (libc::POLLIN | libc::POLLERR | libc::POLLHUP) != 0
+            && !receive(rx, keymap, &mut keys, shared, queue, shell)
+        {
+            return;
+        }
+        publish(shared);
+    }
+}
+
+/// Take one message off the adapter: its replies queued, the shell told.
+/// False once the adapter can't be read any more (it went away).
+fn receive(
+    rx: &Adapter,
+    keymap: &Keymap,
+    keys: &mut Keys,
+    shared: &Mutex<Shared>,
+    queue: &tx::Queue,
+    shell: &mut ToShell,
+) -> bool {
+    match rx.receive() {
+        Ok(m) => {
+            let reaction = handle_message(
+                &m,
+                rx.logical_address(),
+                || rx.physical_address(),
+                keymap,
+                keys,
+                Instant::now(),
+                shared,
+            );
+            for reply in reaction.replies {
+                queue.push(tx::What::Reply(reply), None);
+            }
+            for msg in reaction.shell {
+                shell.send(msg);
+            }
+        }
+        Err(e) if e.raw_os_error() == Some(libc::ETIMEDOUT) => {}
+        Err(e) => {
+            log::warn!("receive: {e}");
+            let mut s = shared.lock().unwrap();
+            s.adapter = None;
+            s.active_source = None;
+            drop(s);
+            publish(shared);
+            return false;
+        }
+    }
+    true
+}
+
+/// Answer clients: the status, and what they ask to send (queued for the
+/// transmit thread).
+fn serve(shared: Arc<Mutex<Shared>>, queue: Arc<tx::Queue>) -> ! {
     let server = match Server::bind("cecd") {
         Ok(s) => s,
         Err(e) => {
@@ -773,6 +518,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     #[test]
     fn announces_active_source_when_the_tv_selects_our_path() {
@@ -810,21 +556,6 @@ mod tests {
         assert!(reply(&selected, Some(8), None).is_empty());
         assert!(reply(&selected, None, Some(0x1000)).is_empty());
         assert!(reply(&[0x0f, 0x85], Some(8), Some(0x1000)).is_empty());
-    }
-
-    #[test]
-    fn refreshes_only_unambiguous_changed_addresses() {
-        assert_eq!(changed_address(None, [0x1000].into_iter()), Some(0x1000));
-        assert_eq!(
-            changed_address(Some(0x1000), [0x2000].into_iter()),
-            Some(0x2000)
-        );
-        assert_eq!(changed_address(Some(0x1000), [0x1000].into_iter()), None);
-        assert_eq!(changed_address(Some(0x1000), [].into_iter()), None);
-        assert_eq!(
-            changed_address(Some(0x1000), [0x2000, 0x3000].into_iter()),
-            None
-        );
     }
 
     #[test]
@@ -941,13 +672,5 @@ mod tests {
             ]
         );
         assert!(react(&[0x04, 0x44, 0x7f], &s).shell.is_empty());
-    }
-
-    #[test]
-    fn reads_physical_address_from_hdmi_edid() {
-        let edid = include_bytes!("../../../../external/board/qemu/firmware/edid/matte-tv.bin");
-        assert_eq!(address_from_edid(edid), Some(0x1000));
-        assert_eq!(address_from_edid(&edid[..128]), None);
-        assert_eq!(address_from_edid(&[]), None);
     }
 }
