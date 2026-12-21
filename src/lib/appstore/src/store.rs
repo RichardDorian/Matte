@@ -16,12 +16,13 @@
 //! disk again (the disk wins).
 
 use crate::db::{self, AppRecord, Db, VersionRecord};
-use crate::head::{self, Head};
+use crate::head;
 use crate::{fsx, unpack, Error};
 use std::path::{Path, PathBuf};
 use matte_app_manifest as am;
 use matte_app_trust::{self as trust, PublicKey, SignatureArtifact};
-use matte_oci::Source;
+
+mod install;
 
 pub const OCI_MANIFEST: &str = "oci-manifest.json";
 pub const SIGNATURE: &str = "cosign-signature.json";
@@ -203,79 +204,7 @@ impl Store {
             if !am::valid_id(&id) {
                 continue;
             }
-            let Some(cur) = self.current_on_disk(&id) else {
-                log::warn!("{id}: no current version, removing what was left");
-                std::fs::remove_dir_all(self.app_dir(&id))?;
-                if self.db.apps.remove(&id).is_some() {
-                    changed = true;
-                }
-                continue;
-            };
-            let known = self
-                .db
-                .apps
-                .get(&id)
-                .is_some_and(|a| a.versions.contains_key(&cur));
-            if !known {
-                log::warn!("{id}: adopting {cur}, installed before a crash");
-                let vdir = self.version_dir(&id, &cur);
-                let oci = std::fs::read(vdir.join(OCI_MANIFEST))?;
-                let verity = fsx::measure_verity(&vdir.join(PAYLOAD)).ok();
-                let rec = self.db.apps.entry(id.clone()).or_insert_with(|| AppRecord {
-                    source: String::new(),
-                    repository: None,
-                    installed_by: None,
-                    versions: Default::default(),
-                    current: cur.clone(),
-                    previous: None,
-                    unproven: true,
-                });
-                rec.versions.insert(
-                    cur.clone(),
-                    VersionRecord {
-                        digest: trust::digest(&oci),
-                        verity,
-                        installed_at: db::now(),
-                    },
-                );
-                if rec.current != cur {
-                    rec.previous = Some(rec.current.clone());
-                    rec.current = cur.clone();
-                    rec.unproven = true;
-                }
-                changed = true;
-            }
-            let vroot = self.app_dir(&id).join("versions");
-            let rec = self
-                .db
-                .apps
-                .get_mut(&id)
-                .ok_or_else(|| Error::Io("lost".into()))?;
-            if rec.current != cur {
-                rec.current = cur.clone();
-                changed = true;
-            }
-            // Versions on disk: keep current and previous only.
-            let keep: Vec<String> = [Some(rec.current.clone()), rec.previous.clone()]
-                .into_iter()
-                .flatten()
-                .collect();
-            for e in std::fs::read_dir(&vroot)?.flatten() {
-                let name = e.file_name().to_string_lossy().to_string();
-                if !keep.contains(&name) {
-                    std::fs::remove_dir_all(e.path())?;
-                }
-            }
-            let before = rec.versions.len();
-            rec.versions.retain(|v, _| keep.contains(v));
-            if let Some(p) = rec.previous.clone() {
-                if !vroot.join(&p).exists() {
-                    rec.previous = None;
-                    rec.versions.remove(&p);
-                    changed = true;
-                }
-            }
-            changed |= before != rec.versions.len();
+            changed |= self.reconcile_app(&id)?;
         }
         // Apps the database has and the disk doesn't.
         let gone: Vec<String> = self
@@ -295,235 +224,83 @@ impl Store {
         Ok(())
     }
 
-    /// Install or update from `src` for `installer` (the app that asked),
-    /// checked with `keys` (the repository's keys for an id). An app
-    /// another installer installed is refused (decision 0060). `progress`
-    /// gets (downloaded, total).
-    pub fn install(
-        &mut self,
-        installer: &str,
-        src: &mut dyn Source,
-        keys: &dyn Fn(&str) -> Result<Vec<PublicKey>, trust::Error>,
-        converter: &dyn Converter,
-        progress: &mut dyn FnMut(u64, u64),
-    ) -> Result<Installed, Error> {
-        let head = head::fetch(src, keys)?;
-        let m = &head.manifest;
-        let id = sanitize(&m.id)?.to_string();
-        if self.policy.reserved_ids.contains(&id) {
-            return Err(Error::State(format!("{id} is a system app's id")));
-        }
-        if am::Arch::this() != Some(m.arch) {
-            return Err(Error::State(format!(
-                "{id} is built for {:?}, not this box",
-                m.arch
-            )));
-        }
-        if let Some(rec) = self.db.apps.get(&id) {
-            if rec.installer() != installer {
-                return Err(Error::Owner(id, rec.installer().to_string()));
+    /// [`Store::reconcile`] for one app folder; true: the database changed.
+    fn reconcile_app(&mut self, id: &str) -> Result<bool, Error> {
+        let mut changed = false;
+        let Some(cur) = self.current_on_disk(id) else {
+            log::warn!("{id}: no current version, removing what was left");
+            std::fs::remove_dir_all(self.app_dir(id))?;
+            if self.db.apps.remove(id).is_some() {
+                changed = true;
             }
-        }
-        let from = self.db.apps.get(&id).map(|a| a.current.clone());
-        if let (Some(f), Some(rec)) = (&from, self.db.apps.get(&id)) {
-            let cur = am::parse_version(f).unwrap_or_default();
-            let new = m.version_numbers();
-            if new == cur {
-                let same = rec
-                    .versions
-                    .get(f)
-                    .is_some_and(|v| trust::digest_eq(&v.digest, &head.oci_manifest.digest));
-                return if same {
-                    Ok(Installed::Unchanged {
-                        id,
-                        version: m.version.clone(),
-                    })
-                } else {
-                    Err(Error::State(format!(
-                        "{id} {} is installed with other content: a release must change its version",
-                        m.version
-                    )))
-                };
-            }
-            if new < cur {
-                return Err(Error::State(format!(
-                    "{id} {} is older than the installed {f}",
-                    m.version
-                )));
-            }
-        }
-
-        // Download and convert in a folder of its own under tmp/.
-        let work = self.root.join("tmp").join(format!("{id}-{}", m.version));
-        if work.exists() {
-            std::fs::remove_dir_all(&work)?;
-        }
-        std::fs::create_dir_all(&work)?;
-        let r = self.build_version(src, &head, converter, &work, progress);
-        let verity = match r {
-            Ok(v) => v,
-            Err(e) => {
-                let _ = std::fs::remove_dir_all(&work);
-                return Err(e);
-            }
+            return Ok(changed);
         };
-
-        // Into place.
-        let app = self.app_dir(&id);
-        std::fs::create_dir_all(app.join("versions"))?;
-        let vdir = self.version_dir(&id, &m.version);
-        if vdir.exists() {
-            // A version left by an earlier attempt, not current.
-            std::fs::remove_dir_all(&vdir)?;
+        let known = self
+            .db
+            .apps
+            .get(id)
+            .is_some_and(|a| a.versions.contains_key(&cur));
+        if !known {
+            log::warn!("{id}: adopting {cur}, installed before a crash");
+            let vdir = self.version_dir(id, &cur);
+            let oci = std::fs::read(vdir.join(OCI_MANIFEST))?;
+            let verity = fsx::measure_verity(&vdir.join(PAYLOAD)).ok();
+            let rec = self.db.apps.entry(id.to_string()).or_insert_with(|| AppRecord {
+                source: String::new(),
+                repository: None,
+                installed_by: None,
+                versions: Default::default(),
+                current: cur.clone(),
+                previous: None,
+                unproven: true,
+            });
+            rec.versions.insert(
+                cur.clone(),
+                VersionRecord {
+                    digest: trust::digest(&oci),
+                    verity,
+                    installed_at: db::now(),
+                },
+            );
+            if rec.current != cur {
+                rec.previous = Some(rec.current.clone());
+                rec.current = cur.clone();
+                rec.unproven = true;
+            }
+            changed = true;
         }
-        std::fs::rename(&work, &vdir)?;
-        db::sync_dir(&app.join("versions"))?;
-        let uid = self.db.uid(&id)?;
-        self.prepare_private_dirs(&id, uid)?;
-        self.swap_current(&id, &m.version)?;
-
-        let rec = self.db.apps.entry(id.clone()).or_insert_with(|| AppRecord {
-            source: String::new(),
-            repository: None,
-            installed_by: None,
-            versions: Default::default(),
-            current: m.version.clone(),
-            previous: None,
-            unproven: false,
-        });
-        rec.source = src.describe();
-        rec.installed_by = Some(installer.to_string());
-        rec.versions.insert(
-            m.version.clone(),
-            VersionRecord {
-                digest: head.oci_manifest.digest.clone(),
-                verity,
-                installed_at: db::now(),
-            },
-        );
-        // An update keeps one version to go back to; an older previous
-        // (an update of an update not yet launched) goes.
-        if let Some(old_prev) = rec.previous.take() {
-            if Some(&old_prev) != from.as_ref() {
-                rec.versions.remove(&old_prev);
-                let _ = std::fs::remove_dir_all(
-                    self.root
-                        .join("apps")
-                        .join(&id)
-                        .join("versions")
-                        .join(&old_prev),
-                );
+        let vroot = self.app_dir(id).join("versions");
+        let rec = self
+            .db
+            .apps
+            .get_mut(id)
+            .ok_or_else(|| Error::Io("lost".into()))?;
+        if rec.current != cur {
+            rec.current = cur.clone();
+            changed = true;
+        }
+        // Versions on disk: keep current and previous only.
+        let keep: Vec<String> = [Some(rec.current.clone()), rec.previous.clone()]
+            .into_iter()
+            .flatten()
+            .collect();
+        for e in std::fs::read_dir(&vroot)?.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            if !keep.contains(&name) {
+                std::fs::remove_dir_all(e.path())?;
             }
         }
-        rec.previous = from.clone();
-        rec.current = m.version.clone();
-        rec.unproven = from.is_some();
-        self.save()?;
-        Ok(match from {
-            Some(f) => Installed::Updated {
-                id,
-                from: f,
-                to: m.version.clone(),
-            },
-            None => Installed::New {
-                id,
-                version: m.version.clone(),
-            },
-        })
-    }
-
-    /// Download, convert, enable fs-verity and write the head files into
-    /// `work`. Returns the fs-verity digest.
-    fn build_version(
-        &self,
-        src: &mut dyn Source,
-        head: &Head,
-        converter: &dyn Converter,
-        work: &Path,
-        progress: &mut dyn FnMut(u64, u64),
-    ) -> Result<Option<String>, Error> {
-        // 5. The payload, its digest checked as it streams, on disk (not in
-        // memory, unlike the old App Store).
-        let blob_path = work.join("payload.blob");
-        {
-            let f = std::fs::File::create(&blob_path)?;
-            let mut w = Progress {
-                inner: std::io::BufWriter::new(f),
-                done: 0,
-                total: head.payload.size,
-                cb: progress,
-            };
-            src.blob_to(&head.payload.digest, head.payload.size, &mut w)
-                .map_err(Error::Oci)?;
-            use std::io::Write;
-            w.inner.flush()?;
-        }
-        // Its banner: signed like the rest, a PNG, kept as it is (the shell
-        // decodes it, bounded, for Home's tile).
-        if let Some(b) = &head.banner {
-            let bytes = src
-                .blob(&b.digest, b.size, am::MAX_BANNER_BYTES)
-                .map_err(Error::Oci)?;
-            if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-                return Err(Error::Artifact("its banner isn't a PNG".into()));
-            }
-            let p = work.join(BANNER);
-            std::fs::write(&p, &bytes)?;
-            std::fs::File::open(&p)?.sync_all()?;
-        }
-        let image = work.join(PAYLOAD);
-        converter.convert(&blob_path, &image)?;
-        std::fs::remove_file(&blob_path)?;
-        std::fs::File::open(&image)?.sync_all()?;
-        let verity = match fsx::enable_verity(&image).and_then(|_| fsx::measure_verity(&image)) {
-            Ok(d) => Some(d),
-            Err(e) if self.policy.require_verity => {
-                return Err(Error::Io(format!(
-                    "fs-verity can't be turned on for the app ({e}): the data partition needs the ext4 verity feature (decision 0038)"
-                )))
-            }
-            Err(e) => {
-                log::warn!("no fs-verity ({e}); allowed by policy");
-                None
-            }
-        };
-        let sig =
-            serde_json::to_vec_pretty(&head.signature).map_err(|e| Error::Io(e.to_string()))?;
-        for (name, bytes) in [
-            (OCI_MANIFEST, &head.oci_manifest.bytes[..]),
-            (SIGNATURE, &sig[..]),
-            (MANIFEST, &head.config[..]),
-        ] {
-            let p = work.join(name);
-            std::fs::write(&p, bytes)?;
-            std::fs::File::open(&p)?.sync_all()?;
-        }
-        db::sync_dir(work)?;
-        Ok(verity)
-    }
-
-    fn prepare_private_dirs(&self, id: &str, uid: u32) -> Result<(), Error> {
-        use std::os::unix::fs::PermissionsExt;
-        for (name, quota) in [
-            ("data", self.policy.data_quota),
-            ("cache", self.policy.cache_quota),
-        ] {
-            let d = self.app_dir(id).join(name);
-            if !d.exists() {
-                std::fs::create_dir(&d)?;
-            }
-            std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700))?;
-            if self.policy.as_root {
-                std::os::unix::fs::chown(&d, Some(uid), Some(uid))?;
-                // Without the ext4 features the app runs without a limit.
-                if let Err(e) =
-                    fsx::set_project(&d, uid).and_then(|_| fsx::set_project_limit(&d, uid, quota))
-                {
-                    log::warn!("{id}: no quota on {name} ({e})");
-                }
+        let before = rec.versions.len();
+        rec.versions.retain(|v, _| keep.contains(v));
+        if let Some(p) = rec.previous.clone() {
+            if !vroot.join(&p).exists() {
+                rec.previous = None;
+                rec.versions.remove(&p);
+                changed = true;
             }
         }
-        Ok(())
+        changed |= before != rec.versions.len();
+        Ok(changed)
     }
 
     fn swap_current(&self, id: &str, version: &str) -> Result<(), Error> {
@@ -695,28 +472,5 @@ impl Store {
             cache: self.app_dir(&id).join("cache"),
             unproven: rec.unproven,
         })
-    }
-}
-
-struct Progress<'a, W> {
-    inner: W,
-    done: u64,
-    total: u64,
-    cb: &'a mut dyn FnMut(u64, u64),
-}
-
-impl<W: std::io::Write> std::io::Write for Progress<'_, W> {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        let n = self.inner.write(buf)?;
-        let before = self.done * 20 / self.total.max(1);
-        self.done += n as u64;
-        // Every 5 %.
-        if self.done * 20 / self.total.max(1) != before || self.done == self.total {
-            (self.cb)(self.done, self.total);
-        }
-        Ok(n)
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.inner.flush()
     }
 }

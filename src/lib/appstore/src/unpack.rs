@@ -124,29 +124,7 @@ pub fn convert(blob: impl Read, out: impl Write, limits: Limits) -> Result<Stats
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut stats = Stats::default();
 
-    // The skeleton first.
-    for d in RESERVED {
-        w.append_data(
-            &mut header(tar::EntryType::Directory, 0o755, 0),
-            d,
-            std::io::empty(),
-        )?;
-        seen.insert((*d).to_string());
-    }
-    // The host's DNS servers, there with the network permission (the
-    // sandbox mounts its folder, decision 0037).
-    w.append_data(
-        &mut header(tar::EntryType::Directory, 0o755, 0),
-        "etc",
-        std::io::empty(),
-    )?;
-    w.append_link(
-        &mut header(tar::EntryType::Symlink, 0o777, 0),
-        RESOLV_CONF,
-        RESOLV_TARGET,
-    )?;
-    seen.insert("etc".into());
-    seen.insert(RESOLV_CONF.into());
+    skeleton(&mut w, &mut seen)?;
 
     let entries = archive
         .entries()
@@ -169,27 +147,7 @@ pub fn convert(blob: impl Read, out: impl Write, limits: Limits) -> Result<Stats
         let kind = e.header().entry_type();
         let mode = e.header().mode().unwrap_or(0o644);
         // Parents the archive didn't list.
-        let mut parent = String::new();
-        for c in path
-            .split('/')
-            .collect::<Vec<_>>()
-            .split_last()
-            .map(|x| x.1)
-            .unwrap_or(&[])
-        {
-            if !parent.is_empty() {
-                parent.push('/');
-            }
-            parent.push_str(c);
-            if seen.insert(parent.clone()) {
-                w.append_data(
-                    &mut header(tar::EntryType::Directory, 0o755, 0),
-                    &parent,
-                    std::io::empty(),
-                )?;
-                stats.dirs += 1;
-            }
-        }
+        add_parents(&mut w, &mut seen, &path, &mut stats)?;
         if !seen.insert(path.clone()) {
             // A folder listed after a file under it was made is fine;
             // anything else twice is ambiguous.
@@ -198,56 +156,129 @@ pub fn convert(blob: impl Read, out: impl Write, limits: Limits) -> Result<Stats
             }
             return Err(bad(format!("{path} is in the archive twice")));
         }
-        match kind {
-            tar::EntryType::Directory => {
-                w.append_data(&mut header(kind, 0o755, 0), &path, std::io::empty())?;
-                stats.dirs += 1;
-            }
-            tar::EntryType::Regular | tar::EntryType::Continuous => {
-                let size = e.header().size().map_err(|e| bad(e.to_string()))?;
-                stats.bytes += size;
-                if stats.bytes > limits.total_bytes {
-                    return Err(bad(format!("more than {} bytes", limits.total_bytes)));
-                }
-                let m = if mode & 0o111 != 0 { 0o755 } else { 0o644 };
-                // Exactly `size` bytes: the builder copies what it is given.
-                let mut take = (&mut e).take(size);
-                w.append_data(
-                    &mut header(tar::EntryType::Regular, m, size),
-                    &path,
-                    &mut take,
-                )
-                .map_err(|e| bad(format!("{path}: {e}")))?;
-                stats.files += 1;
-            }
-            tar::EntryType::Symlink => {
-                let target = e
-                    .link_name_bytes()
-                    .ok_or_else(|| bad(format!("{path}: a link to nothing")))?
-                    .into_owned();
-                if target.is_empty() || target.len() > 4096 || target.contains(&0) {
-                    return Err(bad(format!("{path}: bad link target")));
-                }
-                let target = std::str::from_utf8(&target)
-                    .map_err(|_| bad(format!("{path}: bad link target")))?;
-                // Resolved by the kernel inside the container's root, so it
-                // can't leave the image; still never into reserved paths
-                // a payload isn't allowed to shadow by name.
-                w.append_link(
-                    &mut header(tar::EntryType::Symlink, 0o777, 0),
-                    &path,
-                    target,
-                )?;
-                stats.links += 1;
-            }
-            // PAX and GNU extension headers are consumed by the reader.
-            other => {
-                return Err(bad(format!("{path}: {other:?} entries aren't allowed")));
-            }
-        }
+        append_entry(&mut w, &mut e, kind, mode, &path, &mut stats, &limits)?;
     }
     w.finish()?;
     Ok(stats)
+}
+
+/// The skeleton folders, and `/etc/resolv.conf`'s link, before the
+/// payload's entries.
+fn skeleton(w: &mut tar::Builder<impl Write>, seen: &mut BTreeSet<String>) -> Result<(), Error> {
+    for d in RESERVED {
+        w.append_data(
+            &mut header(tar::EntryType::Directory, 0o755, 0),
+            d,
+            std::io::empty(),
+        )?;
+        seen.insert((*d).to_string());
+    }
+    // The host's DNS servers, there with the network permission (the
+    // sandbox mounts its folder, decision 0037).
+    w.append_data(
+        &mut header(tar::EntryType::Directory, 0o755, 0),
+        "etc",
+        std::io::empty(),
+    )?;
+    w.append_link(
+        &mut header(tar::EntryType::Symlink, 0o777, 0),
+        RESOLV_CONF,
+        RESOLV_TARGET,
+    )?;
+    seen.insert("etc".into());
+    seen.insert(RESOLV_CONF.into());
+    Ok(())
+}
+
+/// The folders above `path` not added yet.
+fn add_parents(
+    w: &mut tar::Builder<impl Write>,
+    seen: &mut BTreeSet<String>,
+    path: &str,
+    stats: &mut Stats,
+) -> Result<(), Error> {
+    let mut parent = String::new();
+    for c in path
+        .split('/')
+        .collect::<Vec<_>>()
+        .split_last()
+        .map(|x| x.1)
+        .unwrap_or(&[])
+    {
+        if !parent.is_empty() {
+            parent.push('/');
+        }
+        parent.push_str(c);
+        if seen.insert(parent.clone()) {
+            w.append_data(
+                &mut header(tar::EntryType::Directory, 0o755, 0),
+                &parent,
+                std::io::empty(),
+            )?;
+            stats.dirs += 1;
+        }
+    }
+    Ok(())
+}
+
+/// One entry of the payload, checked, into the tar.
+fn append_entry<R: Read>(
+    w: &mut tar::Builder<impl Write>,
+    e: &mut tar::Entry<'_, R>,
+    kind: tar::EntryType,
+    mode: u32,
+    path: &str,
+    stats: &mut Stats,
+    limits: &Limits,
+) -> Result<(), Error> {
+    match kind {
+        tar::EntryType::Directory => {
+            w.append_data(&mut header(kind, 0o755, 0), path, std::io::empty())?;
+            stats.dirs += 1;
+        }
+        tar::EntryType::Regular | tar::EntryType::Continuous => {
+            let size = e.header().size().map_err(|e| bad(e.to_string()))?;
+            stats.bytes += size;
+            if stats.bytes > limits.total_bytes {
+                return Err(bad(format!("more than {} bytes", limits.total_bytes)));
+            }
+            let m = if mode & 0o111 != 0 { 0o755 } else { 0o644 };
+            // Exactly `size` bytes: the builder copies what it is given.
+            let mut take = e.take(size);
+            w.append_data(
+                &mut header(tar::EntryType::Regular, m, size),
+                path,
+                &mut take,
+            )
+            .map_err(|e| bad(format!("{path}: {e}")))?;
+            stats.files += 1;
+        }
+        tar::EntryType::Symlink => {
+            let target = e
+                .link_name_bytes()
+                .ok_or_else(|| bad(format!("{path}: a link to nothing")))?
+                .into_owned();
+            if target.is_empty() || target.len() > 4096 || target.contains(&0) {
+                return Err(bad(format!("{path}: bad link target")));
+            }
+            let target = std::str::from_utf8(&target)
+                .map_err(|_| bad(format!("{path}: bad link target")))?;
+            // Resolved by the kernel inside the container's root, so it
+            // can't leave the image; still never into reserved paths
+            // a payload isn't allowed to shadow by name.
+            w.append_link(
+                &mut header(tar::EntryType::Symlink, 0o777, 0),
+                path,
+                target,
+            )?;
+            stats.links += 1;
+        }
+        // PAX and GNU extension headers are consumed by the reader.
+        other => {
+            return Err(bad(format!("{path}: {other:?} entries aren't allowed")));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
