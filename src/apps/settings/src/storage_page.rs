@@ -104,3 +104,48 @@ impl Settings {
         rows.finish()
     }
 }
+
+impl Settings {
+    /// Read the drives and measure the apps again, off the UI thread;
+    /// the page follows.
+    pub(crate) fn refresh_storage(&mut self) {
+        self.measure_storage_apps();
+        if self.storage_scanning {
+            self.storage_again = true;
+            return;
+        }
+        self.storage_scanning = true;
+        std::thread::Builder::new()
+            .name("storage".into())
+            .spawn(|| {
+                let inventory = storage::scan();
+                later(move |s| s.storage_scanned(inventory));
+            })
+            .expect("spawn");
+    }
+
+    fn storage_scanned(&mut self, inventory: storage::Inventory) {
+        self.storage_scanning = false;
+        self.storage = inventory;
+        self.show_storage();
+        if std::mem::take(&mut self.storage_again) {
+            self.refresh_storage();
+        }
+    }
+
+    /// The summary from the drives last read and the apps measured, and
+    /// the rows below it.
+    pub(crate) fn show_storage(&mut self) {
+        let apps = self.storage_sizes_complete().map(|sizes| {
+            sizes
+                .values()
+                .fold(0u64, |total, size| total.saturating_add(*size))
+        });
+        let summary = storage::internal_summary(&self.storage, self.volumes(), apps);
+        if let Some(ui) = self.ui.upgrade() {
+            ui.set_storage_summary(storage::summary_data(&summary));
+        }
+        let c = self.counts();
+        self.nav.clamp(&c);
+    }
+}

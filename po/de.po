@@ -701,8 +701,8 @@ msgid "Menus animate less smoothly at this rate."
 msgstr "Menüs laufen bei dieser Frequenz weniger flüssig."
 
 #: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/main.rs
 #: src/apps/settings/src/net.rs
+#: src/apps/settings/src/text.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/bin/shell/src/app/system.rs
@@ -1126,14 +1126,6 @@ msgstr "das tun"
 #: src/bin/shell/src/app/mod.rs
 msgid "The box couldn't {}. Try again."
 msgstr "Die Box konnte nicht {}. Versuchen Sie es erneut."
-
-#: src/apps/settings/src/main.rs
-msgid "A name has 1 to 40 letters"
-msgstr "Ein Name hat 1 bis 40 Zeichen"
-
-#: src/apps/settings/src/main.rs
-msgid "{} isn't a server's name or address"
-msgstr "{} ist kein Servername und keine Serveradresse"
 
 #: src/apps/settings/src/net.rs
 #: src/apps/settings/src/rows/input.rs
@@ -1594,6 +1586,14 @@ msgstr "Abgemeldet"
 #: src/apps/settings/src/tailscale.rs
 msgid "Tailscale added"
 msgstr "Tailscale hinzugefügt"
+
+#: src/apps/settings/src/text.rs
+msgid "A name has 1 to 40 letters"
+msgstr "Ein Name hat 1 bis 40 Zeichen"
+
+#: src/apps/settings/src/text.rs
+msgid "{} isn't a server's name or address"
+msgstr "{} ist kein Servername und keine Serveradresse"
 
 #: src/apps/settings/src/vpn.rs
 msgid "Private key"

@@ -700,8 +700,8 @@ msgid "Menus animate less smoothly at this rate."
 msgstr ""
 
 #: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/main.rs
 #: src/apps/settings/src/net.rs
+#: src/apps/settings/src/text.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/bin/shell/src/app/system.rs
@@ -1124,14 +1124,6 @@ msgstr ""
 #: src/apps/settings/src/main.rs
 #: src/bin/shell/src/app/mod.rs
 msgid "The box couldn't {}. Try again."
-msgstr ""
-
-#: src/apps/settings/src/main.rs
-msgid "A name has 1 to 40 letters"
-msgstr ""
-
-#: src/apps/settings/src/main.rs
-msgid "{} isn't a server's name or address"
 msgstr ""
 
 #: src/apps/settings/src/net.rs
@@ -1592,6 +1584,14 @@ msgstr ""
 
 #: src/apps/settings/src/tailscale.rs
 msgid "Tailscale added"
+msgstr ""
+
+#: src/apps/settings/src/text.rs
+msgid "A name has 1 to 40 letters"
+msgstr ""
+
+#: src/apps/settings/src/text.rs
+msgid "{} isn't a server's name or address"
 msgstr ""
 
 #: src/apps/settings/src/vpn.rs
