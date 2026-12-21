@@ -270,7 +270,7 @@ msgstr "Un fichier XMLTV : ce qui passe sur chaque chaîne. Vide : celui de la p
 
 #: src/apps/iptv/src/input.rs
 #: src/apps/settings/src/vpn.rs
-#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/activate.rs
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -282,6 +282,7 @@ msgstr "Vide : le guide de la playlist"
 #: src/apps/iptv/src/view.rs
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/vpn.rs
+#: src/apps/settings/src/rows/activate.rs
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
@@ -709,7 +710,7 @@ msgid "Connecting to {}…"
 msgstr "Connexion à {}…"
 
 #: src/apps/settings/src/choice.rs
-#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/activate.rs
 msgid "{} forgotten"
 msgstr "{} oublié"
 
@@ -979,6 +980,7 @@ msgid "State"
 msgstr "État"
 
 #: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/rows/location.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
 msgid "In use"
@@ -1132,7 +1134,7 @@ msgid "{} isn't a server's name or address"
 msgstr "{} n'est pas un nom ou une adresse de serveur"
 
 #: src/apps/settings/src/net.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/input.rs
 msgid "Game controller"
 msgstr "Manette de jeu"
 
@@ -1145,7 +1147,7 @@ msgid "Speaker"
 msgstr "Enceinte"
 
 #: src/apps/settings/src/net.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/input.rs
 msgid "Keyboard"
 msgstr "Clavier"
 
@@ -1154,7 +1156,7 @@ msgid "Mouse"
 msgstr "Souris"
 
 #: src/apps/settings/src/net.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/input.rs
 msgid "Remote"
 msgstr "Télécommande"
 
@@ -1245,7 +1247,7 @@ msgid "Wi-Fi password"
 msgstr "Mot de passe Wi-Fi"
 
 #: src/apps/settings/src/net.rs
-#: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/activate.rs
 msgid "for {}"
 msgstr "pour {}"
 
@@ -1499,8 +1501,8 @@ msgid "Also {}."
 msgstr "Aussi {}."
 
 #: src/apps/settings/src/tailscale.rs
+#: src/apps/settings/src/rows/input.rs
 #: src/apps/settings/src/rows/sound.rs
-#: src/apps/settings/src/rows/system.rs
 msgid "DEVICES"
 msgstr "APPAREILS"
 
@@ -2350,7 +2352,7 @@ msgid "{} {} nits."
 msgstr "{} {} nits."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/input.rs
 msgid "Keyboard layout"
 msgstr "Disposition du clavier"
 
@@ -2365,6 +2367,75 @@ msgstr "Ce que tape ce clavier. Chaque clavier garde la sienne."
 #: src/apps/settings/src/choice/options.rs
 msgid "The language of the menus and messages. Apps that offer it follow it."
 msgstr "La langue des menus et des messages. Les apps qui la proposent la suivent."
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Turn on Match content frame rate first"
+msgstr "Activez d'abord Adapter à la fréquence du contenu"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Display settings aren't available here"
+msgstr "Les réglages d'affichage ne sont pas disponibles ici"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Restarting {}"
+msgstr "Redémarrage de {}"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Restarting"
+msgstr "Redémarrage"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Passthrough needs Surround sound set to Auto"
+msgstr "Le passthrough nécessite Son surround sur Auto"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "{} disabled"
+msgstr "{} désactivé"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Empty: called {} again"
+msgstr "Vide : de nouveau appelé {}"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "What phones, apps and the router call this box"
+msgstr "Comment les téléphones, les apps et la box internet appellent cette box"
+
+#: src/apps/settings/src/rows/activate.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Time server"
+msgstr "Serveur de temps"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "A name or an IPv4 address, with its port if it isn't 123"
+msgstr "Un nom ou une adresse IPv4, avec son port s'il n'est pas 123"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Empty: Auto"
+msgstr "Vide : Auto"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "DNS servers"
+msgstr "Serveurs DNS"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "One or two IPv4 or IPv6 addresses, separated by a comma"
+msgstr "Une ou deux adresses IPv4 ou IPv6, séparées par une virgule"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Empty: Automatic"
+msgstr "Vide : Automatique"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "Pairing with {}…"
+msgstr "Appairage avec {}…"
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "The debug bridge isn't responding ({})."
+msgstr "Le pont de débogage ne répond pas ({})."
+
+#: src/apps/settings/src/rows/activate.rs
+msgid "{} forgotten: asked again next time"
+msgstr "{} oublié : redemandé la prochaine fois"
 
 #: src/apps/settings/src/rows/devices.rs
 msgid "{} · charging"
@@ -2807,6 +2878,98 @@ msgstr "DÉCODAGE LOGICIEL"
 msgid "Off: plays only when the hardware decodes it."
 msgstr "Désactivé : lit seulement ce que le matériel décode."
 
+#: src/apps/settings/src/rows/input.rs
+msgid "Desktop window"
+msgstr "Fenêtre de bureau"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Keyboard · host layout"
+msgstr "Clavier · disposition de l'hôte"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Keys come from the window, typed in the computer's own layout."
+msgstr "Les touches viennent de la fenêtre, tapées dans la disposition de l'ordinateur."
+
+#: src/apps/settings/src/rows/input.rs
+msgid "No devices"
+msgstr "Aucun appareil"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Plug one in, or pair one above."
+msgstr "Branchez-en un, ou appairez-en un ci-dessus."
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Controller buttons"
+msgstr "Boutons de manette"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Remote buttons"
+msgstr "Boutons de télécommande"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Built in"
+msgstr "Intégré"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Virtual"
+msgstr "Virtuel"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Other connection"
+msgstr "Autre connexion"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "TV remote"
+msgstr "Télécommande de la TV"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Remote over HDMI-CEC"
+msgstr "Télécommande par HDMI-CEC"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Keys the TV forwards, through {}."
+msgstr "Les touches que la TV transmet, par {}."
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Remotes"
+msgstr "Télécommandes"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "BUTTONS"
+msgstr "BOUTONS"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "From policy/keymaps/evdev.toml."
+msgstr "Depuis policy/keymaps/evdev.toml."
+
+#: src/apps/settings/src/rows/input.rs
+msgid "Game controllers"
+msgstr "Manettes de jeu"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "From policy/keymaps/gamepad.toml."
+msgstr "Depuis policy/keymaps/gamepad.toml."
+
+#: src/apps/settings/src/rows/input.rs
+msgid "KEYBOARD"
+msgstr "CLAVIER"
+
+#: src/apps/settings/src/rows/input.rs
+msgid "For keyboards without their own, chosen under Devices."
+msgstr "Pour les claviers sans la leur, choisie dans Appareils."
+
+#: src/apps/settings/src/rows/location.rs
+msgid "REGIONS"
+msgstr "RÉGIONS"
+
+#: src/apps/settings/src/rows/location.rs
+msgid "SUGGESTED"
+msgstr "SUGGÉRÉS"
+
+#: src/apps/settings/src/rows/location.rs
+msgid "ALL COUNTRIES"
+msgstr "TOUS LES PAYS"
+
 #: src/apps/settings/src/rows/mod.rs
 msgid "Network & internet"
 msgstr "Réseau et internet"
@@ -2951,75 +3114,6 @@ msgstr "Le son plus fin est réduit à 16 bits avec dithering."
 #: src/apps/settings/src/rows/mod.rs
 msgid "Sent with {} bits. 16-bit content is padded, without loss."
 msgstr "Envoyé en {} bits. Le contenu 16 bits est complété, sans perte."
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Passthrough needs Surround sound set to Auto"
-msgstr "Le passthrough nécessite Son surround sur Auto"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "{} disabled"
-msgstr "{} désactivé"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Empty: called {} again"
-msgstr "Vide : de nouveau appelé {}"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Turn on Match content frame rate first"
-msgstr "Activez d'abord Adapter à la fréquence du contenu"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "What phones, apps and the router call this box"
-msgstr "Comment les téléphones, les apps et la box internet appellent cette box"
-
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Time server"
-msgstr "Serveur de temps"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "A name or an IPv4 address, with its port if it isn't 123"
-msgstr "Un nom ou une adresse IPv4, avec son port s'il n'est pas 123"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Empty: Auto"
-msgstr "Vide : Auto"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "DNS servers"
-msgstr "Serveurs DNS"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "One or two IPv4 or IPv6 addresses, separated by a comma"
-msgstr "Une ou deux adresses IPv4 ou IPv6, séparées par une virgule"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Empty: Automatic"
-msgstr "Vide : Automatique"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Pairing with {}…"
-msgstr "Appairage avec {}…"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Display settings aren't available here"
-msgstr "Les réglages d'affichage ne sont pas disponibles ici"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "The debug bridge isn't responding ({})."
-msgstr "Le pont de débogage ne répond pas ({})."
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "{} forgotten: asked again next time"
-msgstr "{} oublié : redemandé la prochaine fois"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Restarting {}"
-msgstr "Redémarrage de {}"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Restarting"
-msgstr "Redémarrage"
 
 #: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/system.rs
@@ -3552,18 +3646,6 @@ msgid "Type the name you want."
 msgstr "Tapez le nom que vous voulez."
 
 #: src/apps/settings/src/rows/system.rs
-msgid "REGIONS"
-msgstr "RÉGIONS"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "SUGGESTED"
-msgstr "SUGGÉRÉS"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "ALL COUNTRIES"
-msgstr "TOUS LES PAYS"
-
-#: src/apps/settings/src/rows/system.rs
 msgid "The only one asked for the time."
 msgstr "Le seul interrogé pour l'heure."
 
@@ -3660,58 +3742,6 @@ msgid "Last connected {}. OK forgets it."
 msgstr "Dernière connexion {}. OK l'oublie."
 
 #: src/apps/settings/src/rows/system.rs
-msgid "Desktop window"
-msgstr "Fenêtre de bureau"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Keyboard · host layout"
-msgstr "Clavier · disposition de l'hôte"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Keys come from the window, typed in the computer's own layout."
-msgstr "Les touches viennent de la fenêtre, tapées dans la disposition de l'ordinateur."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "No devices"
-msgstr "Aucun appareil"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Plug one in, or pair one above."
-msgstr "Branchez-en un, ou appairez-en un ci-dessus."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Controller buttons"
-msgstr "Boutons de manette"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Remote buttons"
-msgstr "Boutons de télécommande"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Built in"
-msgstr "Intégré"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Virtual"
-msgstr "Virtuel"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Other connection"
-msgstr "Autre connexion"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "TV remote"
-msgstr "Télécommande de la TV"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Remote over HDMI-CEC"
-msgstr "Télécommande par HDMI-CEC"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Keys the TV forwards, through {}."
-msgstr "Les touches que la TV transmet, par {}."
-
-#: src/apps/settings/src/rows/system.rs
 msgid "LANGUAGE"
 msgstr "LANGUE"
 
@@ -3722,34 +3752,6 @@ msgstr "Utiliser la disposition de clavier {}"
 #: src/apps/settings/src/rows/system.rs
 msgid "For keyboards without their own. Now: {}."
 msgstr "Pour les claviers sans la leur. Actuellement : {}."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Remotes"
-msgstr "Télécommandes"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "BUTTONS"
-msgstr "BOUTONS"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "From policy/keymaps/evdev.toml."
-msgstr "Depuis policy/keymaps/evdev.toml."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Game controllers"
-msgstr "Manettes de jeu"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "From policy/keymaps/gamepad.toml."
-msgstr "Depuis policy/keymaps/gamepad.toml."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "KEYBOARD"
-msgstr "CLAVIER"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "For keyboards without their own, chosen under Devices."
-msgstr "Pour les claviers sans la leur, choisie dans Appareils."
 
 #: src/apps/settings/src/rows/system.rs
 msgid "Matte {} is ready: restart to update."
