@@ -8,6 +8,8 @@
 
 **A small Linux operating system that turns a mini PC or a Raspberry Pi into a TV box, and decides for itself what every part of it does.**
 
+*Matte is pronounced “mah-tay” (/ma.te/), not “mat”.*
+
 [![Latest release](https://img.shields.io/github/v/release/RichardDorian/tvos)](https://github.com/RichardDorian/tvos/releases/latest)
 ![Status: experimental](https://img.shields.io/badge/status-experimental-orange)
 ![Platforms: x86-64, arm64](https://img.shields.io/badge/platforms-x86--64%20%7C%20arm64-blue)
