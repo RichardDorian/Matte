@@ -193,6 +193,89 @@ fn netlink_socket() -> std::io::Result<i32> {
     Ok(fd)
 }
 
+/// Answer clients, in a thread of its own: subscriptions, and ejecting.
+fn spawn_server(subs: Publisher, state: Shared, storage: Arc<Mutex<storage::Storage>>) {
+    std::thread::spawn(move || {
+        let server = match Server::bind("devd") {
+            Ok(s) => s,
+            Err(e) => return log::error!("cannot bind socket: {e}"),
+        };
+        server.serve(move |mut c| match c.recv::<DevRequest>() {
+            Ok(Some(DevRequest::Subscribe)) => {
+                // Under the state's lock, as in publish: nothing
+                // published in between is missed.
+                let s = state.lock().unwrap();
+                let mut first = vec![DevEvent::Volumes {
+                    volumes: s.volumes.clone(),
+                }];
+                first.extend(
+                    s.batteries
+                        .clone()
+                        .map(|batteries| DevEvent::Batteries { batteries }),
+                );
+                subs.subscribe_all(&c, &first);
+            }
+            Ok(Some(DevRequest::Eject { id })) => {
+                let ev = eject(&storage, &state, &subs, &id);
+                let _ = c.send(&ev);
+            }
+            _ => {}
+        });
+    });
+}
+
+/// A uevent about a block device: a drive or a partition came, went or
+/// changed, or a drive's eject button was pressed. True if the volumes
+/// changed.
+fn block_event(
+    ev: &HashMap<String, String>,
+    storage: &Mutex<storage::Storage>,
+    state: &Shared,
+    subs: &Publisher,
+) -> bool {
+    let get = |k: &str| ev.get(k).map(String::as_str).unwrap_or("");
+    let name = get("DEVNAME").trim_start_matches("/dev/");
+    if get("DISK_EJECT_REQUEST") == "1" {
+        // The drive's button, while its disc is mounted.
+        eject(storage, state, subs, name);
+        return false;
+    }
+    let mut storage = storage.lock().unwrap();
+    match get("ACTION") {
+        "add" => storage.add(name),
+        "remove" => storage.remove(name),
+        "change" if get("DEVTYPE") == "disk" => storage.change(name),
+        _ => false,
+    }
+}
+
+/// A uevent about a USB device: plugged in or removed.
+fn usb_event(ev: &HashMap<String, String>, subs: &Publisher) {
+    let get = |k: &str| ev.get(k).map(String::as_str).unwrap_or("");
+    let sys = Path::new("/sys").join(get("DEVPATH").trim_start_matches('/'));
+    match get("ACTION") {
+        "add" => {
+            let Some((v, p)) = ids_from_product(get("PRODUCT")) else {
+                return;
+            };
+            let class = get("TYPE")
+                .split('/')
+                .next()
+                .map(|c| format!("{:02x}", c.parse::<u8>().unwrap_or(0)))
+                .unwrap_or_default();
+            connected(&sys, &v, &p, &class, Some(subs));
+        }
+        "remove" => {
+            if let Some((v, p)) = ids_from_product(get("PRODUCT")) {
+                subs.publish(&DevEvent::Removed {
+                    id: format!("{v}:{p}"),
+                });
+            }
+        }
+        _ => {}
+    }
+}
+
 fn main() {
     matte_ipc::logger::init("devd");
     matte_settings::follow_language();
@@ -208,38 +291,7 @@ fn main() {
     let state = Shared::default();
     let storage = Arc::new(Mutex::new(storage::Storage::new(storage_policy, manage)));
 
-    {
-        let subs = subs.clone();
-        let state = state.clone();
-        let storage = storage.clone();
-        std::thread::spawn(move || {
-            let server = match Server::bind("devd") {
-                Ok(s) => s,
-                Err(e) => return log::error!("cannot bind socket: {e}"),
-            };
-            server.serve(move |mut c| match c.recv::<DevRequest>() {
-                Ok(Some(DevRequest::Subscribe)) => {
-                    // Under the state's lock, as in publish: nothing
-                    // published in between is missed.
-                    let s = state.lock().unwrap();
-                    let mut first = vec![DevEvent::Volumes {
-                        volumes: s.volumes.clone(),
-                    }];
-                    first.extend(
-                        s.batteries
-                            .clone()
-                            .map(|batteries| DevEvent::Batteries { batteries }),
-                    );
-                    subs.subscribe_all(&c, &first);
-                }
-                Ok(Some(DevRequest::Eject { id })) => {
-                    let ev = eject(&storage, &state, &subs, &id);
-                    let _ = c.send(&ev);
-                }
-                _ => {}
-            });
-        });
-    }
+    spawn_server(subs.clone(), state.clone(), storage.clone());
 
     let fd = match netlink_socket() {
         Ok(fd) => fd,
@@ -303,20 +355,7 @@ fn main() {
         };
         let get = |k: &str| ev.get(k).map(String::as_str).unwrap_or("");
         if get("SUBSYSTEM") == "block" {
-            let name = get("DEVNAME").trim_start_matches("/dev/");
-            if get("DISK_EJECT_REQUEST") == "1" {
-                // The drive's button, while its disc is mounted.
-                eject(&storage, &state, &subs, name);
-                continue;
-            }
-            let mut storage = storage.lock().unwrap();
-            let changed = match get("ACTION") {
-                "add" => storage.add(name),
-                "remove" => storage.remove(name),
-                "change" if get("DEVTYPE") == "disk" => storage.change(name),
-                _ => false,
-            };
-            dirty |= changed;
+            dirty |= block_event(&ev, &storage, &state, &subs);
             continue;
         }
         if get("SUBSYSTEM") == "power_supply" {
@@ -326,28 +365,7 @@ fn main() {
         if get("SUBSYSTEM") != "usb" || get("DEVTYPE") != "usb_device" {
             continue;
         }
-        let sys = Path::new("/sys").join(get("DEVPATH").trim_start_matches('/'));
-        match get("ACTION") {
-            "add" => {
-                let Some((v, p)) = ids_from_product(get("PRODUCT")) else {
-                    continue;
-                };
-                let class = get("TYPE")
-                    .split('/')
-                    .next()
-                    .map(|c| format!("{:02x}", c.parse::<u8>().unwrap_or(0)))
-                    .unwrap_or_default();
-                connected(&sys, &v, &p, &class, Some(&subs));
-            }
-            "remove" => {
-                if let Some((v, p)) = ids_from_product(get("PRODUCT")) {
-                    subs.publish(&DevEvent::Removed {
-                        id: format!("{v}:{p}"),
-                    });
-                }
-            }
-            _ => {}
-        }
+        usb_event(&ev, &subs);
     }
 }
 
