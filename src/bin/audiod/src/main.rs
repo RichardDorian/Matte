@@ -185,23 +185,7 @@ fn scan(
     // devices. So a TV beats the laptop's speakers, and a headset that is
     // already plugged in beats the TV.
     let analog = analog_outputs(proc_asound);
-    for a in &analog {
-        if unmuted.insert(a.card_id.clone()) {
-            match unmute_analog(a.card) {
-                Ok(set) => log::info!(
-                    "card {} ({}): analog playback at 0 dB: {set:?}",
-                    a.card,
-                    a.card_id
-                ),
-                Err(e) => log::warn!(
-                    "card {} ({}): can't unmute analog playback: {e}",
-                    a.card,
-                    a.card_id
-                ),
-            }
-        }
-    }
-    unmuted.retain(|id| analog.iter().any(|a| &a.card_id == id));
+    unmute_new(&analog, unmuted);
     let analog_caps: HashMap<u32, SinkCaps> = analog
         .iter()
         .map(|a| (a.card, matte_alsa::analog_caps(proc_asound, a.card)))
@@ -220,30 +204,7 @@ fn scan(
     }
     // Each card's connected HDMI pins (in ELD order) play through its
     // connected HDMI PCM devices (in number order).
-    let mut hdmi_used: HashMap<u32, usize> = HashMap::new();
-    let mut hdmi_pcms: HashMap<u32, Vec<u32>> = HashMap::new();
-    for pin in hdmi_pins(proc_asound) {
-        let name = if pin.caps.monitor_name.is_empty() {
-            "HDMI".into()
-        } else {
-            pin.caps.monitor_name.clone()
-        };
-        let k = hdmi_used.entry(pin.card).or_default();
-        let pcms = hdmi_pcms
-            .entry(pin.card)
-            .or_insert_with(|| matte_alsa::connected_hdmi_pcms(pin.card));
-        let pcm = pcms.get(*k).map(|d| format!("hw:{},{d}", pin.card));
-        *k += 1;
-        outputs.push(output(
-            policy,
-            settings,
-            pin.device_id(),
-            name,
-            OutputKind::Hdmi,
-            &pin.caps,
-            pcm,
-        ));
-    }
+    hdmi_outputs(policy, settings, proc_asound, &mut outputs);
     for a in analog.iter().filter(|a| a.connected && headphone(a)) {
         outputs.push(output(
             policy,
@@ -282,15 +243,7 @@ fn scan(
             )
         });
     }
-    // Two identical devices: the second gets a suffix so each has its own id.
-    let mut seen: HashMap<String, u32> = HashMap::new();
-    for o in &mut outputs {
-        let n = seen.entry(o.id.clone()).or_default();
-        *n += 1;
-        if *n > 1 {
-            o.id = format!("{}#{n}", o.id);
-        }
-    }
+    tell_apart(&mut outputs);
     // A TV changing mode: still there (and still where it was in Auto's
     // order) for a moment.
     let recheck = held.keep(&mut outputs, now);
@@ -325,6 +278,73 @@ fn scan(
     )
 }
 
+/// Unmute the analog outputs of the cards that just appeared, and forget
+/// the cards that went.
+fn unmute_new(analog: &[AnalogOutput], unmuted: &mut Unmuted) {
+    for a in analog {
+        if unmuted.insert(a.card_id.clone()) {
+            match unmute_analog(a.card) {
+                Ok(set) => log::info!(
+                    "card {} ({}): analog playback at 0 dB: {set:?}",
+                    a.card,
+                    a.card_id
+                ),
+                Err(e) => log::warn!(
+                    "card {} ({}): can't unmute analog playback: {e}",
+                    a.card,
+                    a.card_id
+                ),
+            }
+        }
+    }
+    unmuted.retain(|id| analog.iter().any(|a| &a.card_id == id));
+}
+
+/// The HDMI outputs: one per connected pin.
+fn hdmi_outputs(
+    policy: &AudioPolicy,
+    settings: &Settings,
+    proc_asound: &Path,
+    outputs: &mut Vec<AudioOutput>,
+) {
+    let mut hdmi_used: HashMap<u32, usize> = HashMap::new();
+    let mut hdmi_pcms: HashMap<u32, Vec<u32>> = HashMap::new();
+    for pin in hdmi_pins(proc_asound) {
+        let name = if pin.caps.monitor_name.is_empty() {
+            "HDMI".into()
+        } else {
+            pin.caps.monitor_name.clone()
+        };
+        let k = hdmi_used.entry(pin.card).or_default();
+        let pcms = hdmi_pcms
+            .entry(pin.card)
+            .or_insert_with(|| matte_alsa::connected_hdmi_pcms(pin.card));
+        let pcm = pcms.get(*k).map(|d| format!("hw:{},{d}", pin.card));
+        *k += 1;
+        outputs.push(output(
+            policy,
+            settings,
+            pin.device_id(),
+            name,
+            OutputKind::Hdmi,
+            &pin.caps,
+            pcm,
+        ));
+    }
+}
+
+/// Two identical devices: the second gets a suffix so each has its own id.
+fn tell_apart(outputs: &mut [AudioOutput]) {
+    let mut seen: HashMap<String, u32> = HashMap::new();
+    for o in outputs {
+        let n = seen.entry(o.id.clone()).or_default();
+        *n += 1;
+        if *n > 1 {
+            o.id = format!("{}#{n}", o.id);
+        }
+    }
+}
+
 fn main() {
     matte_ipc::logger::init("audiod");
     let policy = match AudioPolicy::load() {
@@ -337,93 +357,7 @@ fn main() {
     let shared = Arc::new(Mutex::new(Shared::default()));
     {
         let shared = shared.clone();
-        std::thread::spawn(move || {
-            let mut last: Option<AudioStatus> = None;
-            let mut arrivals = Arrivals::default();
-            let mut unmuted = Unmuted::new();
-            let mut held = Held::default();
-            let wake = Wake::new();
-            events::spawn(wake.clone());
-            // The system bus, for Bluetooth outputs (none without it); a
-            // new connection after a D-Bus restart.
-            static BUS: OnceLock<matte_dbus::SystemBus> = OnceLock::new();
-            let bus = BUS.get_or_init(|| matte_dbus::SystemBus::new(|_| Ok(())));
-            let w = wake.clone();
-            let bluealsa =
-                matte_dbus::Follower::start(bus, "org.bluealsa", "/org/bluealsa", move || w.wake());
-            // The shell writes the settings.
-            let w = wake.clone();
-            let mut settings = matte_settings::Reader::watched(move || w.wake());
-            // Codecs and their order (decision 0021); without it, each
-            // device keeps the codec bluez-alsa agreed.
-            let bt_policy = matte_policy::BluetoothPolicy::load()
-                .map_err(|e| log::error!("{e}"))
-                .ok();
-            let mut asked = HashMap::new();
-            let receive = bt_policy
-                .as_ref()
-                .is_some_and(|p| p.profiles.iter().any(|x| x == "a2dp-sink"));
-            let mut receiver = receiver::Receiver::default();
-            loop {
-                let conn = bus.get();
-                let objs = bluealsa.objects();
-                let bt = match conn.as_ref().zip(objs.as_ref()) {
-                    Some((c, o)) => {
-                        let outs = bluetooth::outputs(c, o, bt_policy.as_ref());
-                        bluetooth::apply_codecs(
-                            c,
-                            &outs,
-                            settings.get(),
-                            bt_policy.as_ref(),
-                            &mut asked,
-                        );
-                        outs
-                    }
-                    None => vec![],
-                };
-                let (s, recheck) = scan(
-                    &policy,
-                    settings.get(),
-                    &mut arrivals,
-                    &mut unmuted,
-                    Path::new("/proc/asound"),
-                    &bt,
-                    &mut held,
-                    Instant::now(),
-                );
-                if last.as_ref() != Some(&s) {
-                    for o in &s.outputs {
-                        log::info!(
-                            "output {} ({:?}, {}, {}){}: passthrough {:?} of {:?}, up to {} channels, PCM {} Hz {} bits, delay {} ms{}",
-                            o.id,
-                            o.kind,
-                            o.name,
-                            o.pcm.as_deref().unwrap_or("no PCM"),
-                            if s.active.as_ref() == Some(&o.id) { " [active]" } else { "" },
-                            o.passthrough,
-                            o.supported_passthrough,
-                            o.max_pcm_channels,
-                            o.pcm_rate.map_or("auto".into(), |r| r.to_string()),
-                            o.pcm_sample_bits.map_or("auto".into(), |b| b.to_string()),
-                            o.delay_ms,
-                            o.codec.as_ref().map_or(String::new(), |c| format!(", codec {c} of {:?}", o.codecs))
-                        );
-                    }
-                    if s.outputs.is_empty() {
-                        log::info!("no audio output connected");
-                    }
-                    last = Some(s.clone());
-                    shared.lock().unwrap().set_status(s.clone());
-                }
-                let active_pcm = s
-                    .active
-                    .as_ref()
-                    .and_then(|id| s.outputs.iter().find(|o| &o.id == id))
-                    .and_then(|o| o.pcm.as_deref());
-                receiver.update(receive, active_pcm);
-                wake.wait(recheck);
-            }
-        });
+        std::thread::spawn(move || follow(&policy, &shared));
     }
     let server = match Server::bind("audiod") {
         Ok(s) => s,
@@ -450,6 +384,101 @@ fn main() {
             }
         }
     });
+}
+
+/// Look at the outputs whenever something says they changed, forever (in
+/// its own thread).
+fn follow(policy: &AudioPolicy, shared: &Mutex<Shared>) -> ! {
+    let mut last: Option<AudioStatus> = None;
+    let mut arrivals = Arrivals::default();
+    let mut unmuted = Unmuted::new();
+    let mut held = Held::default();
+    let wake = Wake::new();
+    events::spawn(wake.clone());
+    // The system bus, for Bluetooth outputs (none without it); a
+    // new connection after a D-Bus restart.
+    static BUS: OnceLock<matte_dbus::SystemBus> = OnceLock::new();
+    let bus = BUS.get_or_init(|| matte_dbus::SystemBus::new(|_| Ok(())));
+    let w = wake.clone();
+    let bluealsa =
+        matte_dbus::Follower::start(bus, "org.bluealsa", "/org/bluealsa", move || w.wake());
+    // The shell writes the settings.
+    let w = wake.clone();
+    let mut settings = matte_settings::Reader::watched(move || w.wake());
+    // Codecs and their order (decision 0021); without it, each
+    // device keeps the codec bluez-alsa agreed.
+    let bt_policy = matte_policy::BluetoothPolicy::load()
+        .map_err(|e| log::error!("{e}"))
+        .ok();
+    let mut asked = HashMap::new();
+    let receive = bt_policy
+        .as_ref()
+        .is_some_and(|p| p.profiles.iter().any(|x| x == "a2dp-sink"));
+    let mut receiver = receiver::Receiver::default();
+    loop {
+        let conn = bus.get();
+        let objs = bluealsa.objects();
+        let bt = match conn.as_ref().zip(objs.as_ref()) {
+            Some((c, o)) => {
+                let outs = bluetooth::outputs(c, o, bt_policy.as_ref());
+                bluetooth::apply_codecs(
+                    c,
+                    &outs,
+                    settings.get(),
+                    bt_policy.as_ref(),
+                    &mut asked,
+                );
+                outs
+            }
+            None => vec![],
+        };
+        let (s, recheck) = scan(
+            policy,
+            settings.get(),
+            &mut arrivals,
+            &mut unmuted,
+            Path::new("/proc/asound"),
+            &bt,
+            &mut held,
+            Instant::now(),
+        );
+        if last.as_ref() != Some(&s) {
+            log_status(&s);
+            last = Some(s.clone());
+            shared.lock().unwrap().set_status(s.clone());
+        }
+        let active_pcm = s
+            .active
+            .as_ref()
+            .and_then(|id| s.outputs.iter().find(|o| &o.id == id))
+            .and_then(|o| o.pcm.as_deref());
+        receiver.update(receive, active_pcm);
+        wake.wait(recheck);
+    }
+}
+
+/// Log every output, as the status has it now.
+fn log_status(s: &AudioStatus) {
+    for o in &s.outputs {
+        log::info!(
+            "output {} ({:?}, {}, {}){}: passthrough {:?} of {:?}, up to {} channels, PCM {} Hz {} bits, delay {} ms{}",
+            o.id,
+            o.kind,
+            o.name,
+            o.pcm.as_deref().unwrap_or("no PCM"),
+            if s.active.as_ref() == Some(&o.id) { " [active]" } else { "" },
+            o.passthrough,
+            o.supported_passthrough,
+            o.max_pcm_channels,
+            o.pcm_rate.map_or("auto".into(), |r| r.to_string()),
+            o.pcm_sample_bits.map_or("auto".into(), |b| b.to_string()),
+            o.delay_ms,
+            o.codec.as_ref().map_or(String::new(), |c| format!(", codec {c} of {:?}", o.codecs))
+        );
+    }
+    if s.outputs.is_empty() {
+        log::info!("no audio output connected");
+    }
 }
 
 /// The status and who follows it.
