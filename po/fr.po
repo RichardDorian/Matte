@@ -244,62 +244,42 @@ msgstr "Fichiers"
 msgid "Back to Home"
 msgstr "Retour à l'accueil"
 
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
 msgid "This channel's address is in its playlist"
 msgstr "L'adresse de cette chaîne est dans sa playlist"
 
-#: src/apps/iptv/src/main.rs
-msgid "The playlists couldn't be saved"
-msgstr "Les playlists n'ont pas pu être enregistrées"
-
-#: src/apps/iptv/src/main.rs
-#: src/apps/settings/src/vpn.rs
-msgid "USB drive"
-msgstr "Clé USB"
-
-#: src/apps/iptv/src/main.rs
-msgid "Couldn't copy the playlist"
-msgstr "Impossible de copier la playlist"
-
-#: src/apps/iptv/src/main.rs
-msgid "{} added: its channels are coming"
-msgstr "{} ajoutée : ses chaînes arrivent"
-
-#: src/apps/iptv/src/main.rs
-#: src/apps/settings/src/vpn.rs
-msgid "{} removed"
-msgstr "{} supprimée"
-
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
+#: src/apps/iptv/src/view.rs
 #: src/bin/shell/src/app/keyboard_view.rs
 msgid "Playlist address"
 msgstr "Adresse de la playlist"
 
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
 #: src/apps/settings/src/vpn.rs
 #: src/apps/store/src/repositories.rs
 msgid "Add"
 msgstr "Ajouter"
 
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
 msgid "Guide address"
 msgstr "Adresse du guide"
 
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
 msgid "An XMLTV file: what is on each channel. Empty: the playlist's own."
 msgstr "Un fichier XMLTV : ce qui passe sur chaque chaîne. Vide : celui de la playlist."
 
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
 #: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/mod.rs
 msgid "Save"
 msgstr "Enregistrer"
 
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
 msgid "Empty: the playlist's own guide"
 msgstr "Vide : le guide de la playlist"
 
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
+#: src/apps/iptv/src/view.rs
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/mod.rs
@@ -308,98 +288,31 @@ msgstr "Vide : le guide de la playlist"
 msgid "Name"
 msgstr "Nom"
 
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/input.rs
 msgid "Updating the channels"
 msgstr "Mise à jour des chaînes"
 
-#: src/apps/iptv/src/main.rs
-msgid "Getting its channels…"
-msgstr "Récupération de ses chaînes…"
+#: src/apps/iptv/src/playlists.rs
+msgid "The playlists couldn't be saved"
+msgstr "Les playlists n'ont pas pu être enregistrées"
 
-#: src/apps/iptv/src/main.rs
-msgid "Not read yet"
-msgstr "Pas encore lue"
-
-#: src/apps/iptv/src/main.rs
-#: src/lib/settings/src/labels.rs
-msgid "{n} channel"
-msgid_plural "{n} channels"
-msgstr[0] "{n} chaîne"
-msgstr[1] "{n} chaînes"
-
-#: src/apps/iptv/src/main.rs
-msgid "Updated {} {}"
-msgstr "Mise à jour {} {}"
-
-#: src/apps/iptv/src/main.rs
-msgid "{} with a guide"
-msgstr "{} avec un guide"
-
-#: src/apps/iptv/src/main.rs
-msgid "{} that can't play here"
-msgstr "{} illisibles ici"
-
-#: src/apps/iptv/src/main.rs
-msgid "Update now"
-msgstr "Mettre à jour"
-
-#: src/apps/iptv/src/main.rs
-msgid "Updating…"
-msgstr "Mise à jour…"
-
-#: src/apps/iptv/src/main.rs
-msgid "From the drive"
-msgstr "Depuis le disque"
-
-#: src/apps/iptv/src/main.rs
-msgid "The playlist's own"
-msgstr "Celui de la playlist"
-
-#: src/apps/iptv/src/main.rs
-msgid "Guide"
-msgstr "Guide"
-
-#: src/apps/iptv/src/main.rs
-msgid "An XMLTV address: what is on each channel"
-msgstr "Une adresse XMLTV : ce qui passe sur chaque chaîne"
-
-#: src/apps/iptv/src/main.rs
-msgid "Remove: OK again to remove it"
-msgstr "Supprimer : OK à nouveau pour la supprimer"
-
-#: src/apps/iptv/src/main.rs
+#: src/apps/iptv/src/playlists.rs
 #: src/apps/settings/src/vpn.rs
-#: src/ui/home.slint
-msgid "Remove"
-msgstr "Supprimer"
+msgid "USB drive"
+msgstr "Clé USB"
 
-#: src/apps/iptv/src/main.rs
-msgid "An M3U playlist from an IPTV service or a tuner"
-msgstr "Une playlist M3U d'un service IPTV ou d'un tuner"
+#: src/apps/iptv/src/playlists.rs
+msgid "Couldn't copy the playlist"
+msgstr "Impossible de copier la playlist"
 
-#: src/apps/iptv/src/main.rs
-msgid "ON A USB DRIVE"
-msgstr "SUR UNE CLÉ USB"
+#: src/apps/iptv/src/playlists.rs
+msgid "{} added: its channels are coming"
+msgstr "{} ajoutée : ses chaînes arrivent"
 
-#: src/apps/iptv/src/main.rs
-msgid "Add a playlist"
-msgstr "Ajouter une playlist"
-
-#: src/apps/iptv/src/main.rs
-msgid "Playlist from {}"
-msgstr "Playlist de {}"
-
-#: src/apps/iptv/src/main.rs
-msgid "Playlist copied from a USB drive"
-msgstr "Playlist copiée depuis une clé USB"
-
-#: src/apps/iptv/src/main.rs
-msgid "Type its address, or plug in a USB drive with an .m3u file."
-msgstr "Tapez son adresse, ou branchez une clé USB avec un fichier .m3u."
-
-#: src/apps/iptv/src/main.rs
-msgid "Type its address, or pick a file on a USB drive."
-msgstr "Tapez son adresse, ou choisissez un fichier sur une clé USB."
+#: src/apps/iptv/src/playlists.rs
+#: src/apps/settings/src/vpn.rs
+msgid "{} removed"
+msgstr "{} supprimée"
 
 #: src/apps/iptv/src/sources.rs
 msgid "Couldn't load the playlist"
@@ -432,6 +345,95 @@ msgstr "Impossible de lire le guide"
 #: src/apps/iptv/src/sources.rs
 msgid "the file is too large"
 msgstr "le fichier est trop gros"
+
+#: src/apps/iptv/src/view.rs
+msgid "Getting its channels…"
+msgstr "Récupération de ses chaînes…"
+
+#: src/apps/iptv/src/view.rs
+msgid "Not read yet"
+msgstr "Pas encore lue"
+
+#: src/apps/iptv/src/view.rs
+#: src/lib/settings/src/labels.rs
+msgid "{n} channel"
+msgid_plural "{n} channels"
+msgstr[0] "{n} chaîne"
+msgstr[1] "{n} chaînes"
+
+#: src/apps/iptv/src/view.rs
+msgid "Updated {} {}"
+msgstr "Mise à jour {} {}"
+
+#: src/apps/iptv/src/view.rs
+msgid "{} with a guide"
+msgstr "{} avec un guide"
+
+#: src/apps/iptv/src/view.rs
+msgid "{} that can't play here"
+msgstr "{} illisibles ici"
+
+#: src/apps/iptv/src/view.rs
+msgid "Update now"
+msgstr "Mettre à jour"
+
+#: src/apps/iptv/src/view.rs
+msgid "Updating…"
+msgstr "Mise à jour…"
+
+#: src/apps/iptv/src/view.rs
+msgid "From the drive"
+msgstr "Depuis le disque"
+
+#: src/apps/iptv/src/view.rs
+msgid "The playlist's own"
+msgstr "Celui de la playlist"
+
+#: src/apps/iptv/src/view.rs
+msgid "Guide"
+msgstr "Guide"
+
+#: src/apps/iptv/src/view.rs
+msgid "An XMLTV address: what is on each channel"
+msgstr "Une adresse XMLTV : ce qui passe sur chaque chaîne"
+
+#: src/apps/iptv/src/view.rs
+msgid "Remove: OK again to remove it"
+msgstr "Supprimer : OK à nouveau pour la supprimer"
+
+#: src/apps/iptv/src/view.rs
+#: src/apps/settings/src/vpn.rs
+#: src/ui/home.slint
+msgid "Remove"
+msgstr "Supprimer"
+
+#: src/apps/iptv/src/view.rs
+msgid "An M3U playlist from an IPTV service or a tuner"
+msgstr "Une playlist M3U d'un service IPTV ou d'un tuner"
+
+#: src/apps/iptv/src/view.rs
+msgid "ON A USB DRIVE"
+msgstr "SUR UNE CLÉ USB"
+
+#: src/apps/iptv/src/view.rs
+msgid "Add a playlist"
+msgstr "Ajouter une playlist"
+
+#: src/apps/iptv/src/view.rs
+msgid "Playlist from {}"
+msgstr "Playlist de {}"
+
+#: src/apps/iptv/src/view.rs
+msgid "Playlist copied from a USB drive"
+msgstr "Playlist copiée depuis une clé USB"
+
+#: src/apps/iptv/src/view.rs
+msgid "Type its address, or plug in a USB drive with an .m3u file."
+msgstr "Tapez son adresse, ou branchez une clé USB avec un fichier .m3u."
+
+#: src/apps/iptv/src/view.rs
+msgid "Type its address, or pick a file on a USB drive."
+msgstr "Tapez son adresse, ou choisissez un fichier sur une clé USB."
 
 #: src/apps/iptv/src/xmltv.rs
 msgid "the guide isn't valid XML (at byte {}): {}"
