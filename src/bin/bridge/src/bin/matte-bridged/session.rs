@@ -68,78 +68,8 @@ pub fn run(
     }
 
     // Allowed always, asked about now, or refused at once.
-    let id = {
-        let mut s = shared.lock();
-        if !s.enabled {
-            drop(s);
-            return refuse(&mut conn, &mut sock, "the debug bridge was turned off".into());
-        }
-        if s.remembered(&fingerprint) {
-            s.seen(&fingerprint, &name);
-            None
-        } else if let Some(wait) = s.refused_wait(ip) {
-            drop(s);
-            return refuse(
-                &mut conn,
-                &mut sock,
-                format!("not allowed on the TV a moment ago; try again in {wait} s"),
-            );
-        } else if s.asking.is_some() {
-            drop(s);
-            return refuse(
-                &mut conn,
-                &mut sock,
-                "the TV is asking about another computer; try again in a minute".into(),
-            );
-        } else {
-            let id = s.next_id();
-            s.asking = Some(Asking {
-                ask: BridgeAsk {
-                    id,
-                    name: name.clone(),
-                    address: ip.to_string(),
-                    fingerprint: short(&fingerprint),
-                },
-                answer: None,
-            });
-            shared.publish(&s);
-            Some(id)
-        }
-    };
-    if let Some(id) = id {
-        log::info!("{name} ({ip}): asking the viewer");
-        let _ = reply(
-            &mut conn,
-            &mut sock,
-            &Reply::Asking {
-                fingerprint: short(&fingerprint),
-            },
-        );
-        let answer = wait_for_answer(&shared, id, &sock);
-        let mut s = shared.lock();
-        if s.asking.as_ref().is_some_and(|a| a.ask.id == id) {
-            s.asking = None;
-        }
-        match answer {
-            Some((true, remember)) if s.enabled => {
-                if remember {
-                    s.remember(&fingerprint, &name);
-                }
-                shared.publish(&s);
-            }
-            Some(_) => {
-                s.refused(ip);
-                shared.publish(&s);
-                drop(s);
-                return refuse(&mut conn, &mut sock, "not allowed on the TV".into());
-            }
-            None => {
-                s.refused(ip);
-                shared.publish(&s);
-                drop(s);
-                return refuse(&mut conn, &mut sock, "nobody answered on the TV".into());
-            }
-        }
+    if let Err(why) = admit(&shared, ip, &name, &fingerprint, &mut conn, &mut sock) {
+        return refuse(&mut conn, &mut sock, why);
     }
 
     let home = shared.lock().dir.join("home");
@@ -178,6 +108,84 @@ pub fn run(
     shared.publish(&s);
     log::info!("{name} ({ip}): ended");
     r
+}
+
+/// Whether the computer may have a shell: allowed always, or allowed by
+/// the viewer, asked now. `Err`: why it is refused.
+fn admit(
+    shared: &Shared,
+    ip: IpAddr,
+    name: &str,
+    fingerprint: &str,
+    conn: &mut rustls::ServerConnection,
+    sock: &mut TcpStream,
+) -> Result<(), String> {
+    let id = {
+        let mut s = shared.lock();
+        if !s.enabled {
+            drop(s);
+            return Err("the debug bridge was turned off".into());
+        }
+        if s.remembered(fingerprint) {
+            s.seen(fingerprint, name);
+            None
+        } else if let Some(wait) = s.refused_wait(ip) {
+            drop(s);
+            return Err(format!("not allowed on the TV a moment ago; try again in {wait} s"));
+        } else if s.asking.is_some() {
+            drop(s);
+            return Err("the TV is asking about another computer; try again in a minute".into());
+        } else {
+            let id = s.next_id();
+            s.asking = Some(Asking {
+                ask: BridgeAsk {
+                    id,
+                    name: name.into(),
+                    address: ip.to_string(),
+                    fingerprint: short(fingerprint),
+                },
+                answer: None,
+            });
+            shared.publish(&s);
+            Some(id)
+        }
+    };
+    if let Some(id) = id {
+        log::info!("{name} ({ip}): asking the viewer");
+        let _ = reply(
+            conn,
+            sock,
+            &Reply::Asking {
+                fingerprint: short(fingerprint),
+            },
+        );
+        let answer = wait_for_answer(shared, id, sock);
+        let mut s = shared.lock();
+        if s.asking.as_ref().is_some_and(|a| a.ask.id == id) {
+            s.asking = None;
+        }
+        match answer {
+            Some((true, remember)) if s.enabled => {
+                if remember {
+                    s.remember(fingerprint, name);
+                }
+                shared.publish(&s);
+            }
+            Some(_) => {
+                s.refused(ip);
+                shared.publish(&s);
+                drop(s);
+                return Err("not allowed on the TV".into());
+            }
+            None => {
+                s.refused(ip);
+                shared.publish(&s);
+                drop(s);
+                return Err("nobody answered on the TV".into());
+            }
+        }
+    }
+    Ok(())
 }
 
 fn reply(conn: &mut rustls::ServerConnection, sock: &mut TcpStream, r: &Reply) -> Result<(), String> {
