@@ -57,7 +57,7 @@ the QEMU image have a root shell on the serial port; release images have no
 shell at all.
 
 Every script and recipe takes options, not environment variables, and
-`--help` says which: `just run-qemu --cpus 4 --mem 4G`, `--net bridge`,
+`--help` says which: `just run-qemu --cpus 2 --mem 4G`, `--net bridge`,
 `--audio pa`, `--data other.ext4`... While the VM runs, `tools/vm-top.py` in
 another terminal shows its CPU, memory and disks live. On the box itself,
 Settings > Diagnostics > Show system stats puts CPU, memory, load and

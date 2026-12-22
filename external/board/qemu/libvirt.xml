@@ -9,8 +9,8 @@
        - sound: Intel HD-Audio with an output codec -->
 <domain type="kvm">
   <name>matte</name>
-  <memory unit="MiB">1024</memory>
-  <vcpu>2</vcpu>
+  <memory unit="MiB">2048</memory>
+  <vcpu>4</vcpu>
   <os>
     <type arch="x86_64" machine="q35">hvm</type>
     <kernel>@IMAGES@/bzImage</kernel>

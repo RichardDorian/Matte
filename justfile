@@ -115,7 +115,7 @@ kernel-config board="qemu":
     [ -d "$src" ] || src=$(ls -d output/kernel-src/*-"${name#linux-}" | head -1)
     {{q}}tools/kernel-config.sh {{board}} "$src"
 
-# Boot the QEMU image in a window (`just run-qemu --cpus 4 --mem 4G`;
+# Boot the QEMU image in a window (`just run-qemu --cpus 2 --mem 4G`;
 # `--gpu virgl`: with 3D, the UI drawn by the GPU).
 run-qemu *args:
     output/qemu/images/run-qemu.sh {{args}}

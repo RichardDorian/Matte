@@ -5,10 +5,11 @@
 #   (no mode)              a window (GTK), serial console on stdio
 #   headless               no window; the QMP socket for screenshots and keys
 #
-#   -c, --cpus N           processors: 2 by default, at most 8 (the kernel's
-#                          CONFIG_NR_CPUS)
-#   -m, --mem SIZE         memory: 1G by default; QEMU's sizes (2G, 4096M; a
-#                          bare number is MiB)
+#   -c, --cpus N           processors: 4 by default, as the Raspberry Pi 4 and
+#                          5 and the smallest PCs have; at most 8 (the
+#                          kernel's CONFIG_NR_CPUS)
+#   -m, --mem SIZE         memory: 2G by default, a small Pi 4's; QEMU's sizes
+#                          (1G, 4096M; a bare number is MiB)
 #   --net user|bridge|host the VM's network (below): user by default
 #   --audio DRIVER         the host audio backend (qemu-system-x86_64
 #                          -audiodev help lists them): pipewire in a window,
@@ -62,8 +63,8 @@ help() { sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0; }
 case "${1:-}" in -h|--help) help ;; esac
 DIR="$(cd "$(dirname "$0")" && pwd)"
 MODE=window
-CPUS=2
-MEM=1G
+CPUS=4
+MEM=2G
 NET=user
 AUDIO_DRV=""
 BT_HOST=""
