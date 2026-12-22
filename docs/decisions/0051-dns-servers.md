@@ -25,8 +25,20 @@ router's IPv6 resolver.
   advertisement (a router solicitation, three times, 4 s apart) instead of
   waiting minutes for the next one, which also covers netd restarting
   while the links are up.
-- **A link's servers** are its DHCPv4 server's, then its router's IPv6
-  ones. glibc reads three `nameserver` lines (MAXNS): with both kinds, at
+- **netd asks DHCPv6 too** when a router's advertisement sets the O
+  flag (other configuration) or M (`src/bin/netd/src/dhcp6.rs`): a
+  stateless Information-Request (RFC 8415) for the DNS servers (option 23),
+  from port 546 to the link's DHCPv6 servers (`ff02::1:2`), its client
+  identifier a DUID-LL of the link's MAC. Retried after 1 s, then twice as
+  long each time up to an hour. A reply counts if it answers that
+  exchange, names this client and its server, and reports no failure. Its
+  servers join the router's, last its information refresh time (option
+  32; a day without one, ten minutes at least) and two minutes more, and
+  are asked for again then; one the next reply leaves out goes. netd takes
+  no address from DHCPv6: SLAAC gives them, so a network with addresses
+  from DHCPv6 only has none.
+- **A link's servers** are its DHCPv4 server's, then its IPv6 ones (the
+  router's, then DHCPv6's). glibc reads three `nameserver` lines (MAXNS): with both kinds, at
   most two DHCPv4 ones are written, so the router's always has a place. A
   link-local server is written with its link (`fe80::1%eth0`).
 - **Typed in Settings**, per link: Network > (the link) > DNS opens the
@@ -51,8 +63,8 @@ router's IPv6 resolver.
 
 ## Not done
 
-- **DHCPv6** (option 23, when an advertisement's O flag asks for it):
-  RDNSS covers home routers. Added if a network turns up that needs it.
+- **DHCPv6 addresses** (stateful, IA_NA): when the M flag is set, netd
+  still asks for the DNS servers only.
 - **IPv6 through the VPN.** Its tunnel and kill switch are IPv4: while a
   VPN that should carry IPv6 is in use, the links have no IPv6, and their
   routers' DNS servers are forgotten until it is off (decision 0032).
@@ -63,5 +75,7 @@ router's IPv6 resolver.
 
 `src/bin/netd/src/dns.rs`: the order (VPN, typed, DHCPv4 then IPv6), the
 place kept for the router's, lifetimes running out and renewed, the
-file's text. `ra.rs`: advertisements read, malformed ones ignored.
+file's text. `ra.rs`: advertisements read, malformed ones ignored, the flags that
+point to DHCPv6. `dhcp6.rs`: the request, the reply's servers and refresh
+time, other exchanges' and clients' replies and failures ignored.
 `matte-settings`: the addresses Settings accepts.

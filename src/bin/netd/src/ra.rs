@@ -5,11 +5,12 @@
 //! netd only reads the DNS servers. A raw ICMPv6 socket gets every router
 //! advertisement; one is asked for (a router solicitation) when a link
 //! comes up, rather than waiting minutes for the next one. What a router
-//! announces lasts as long as it says, and goes with the link.
+//! announces lasts as long as it says, and goes with the link. When it
+//! points to DHCPv6, the servers are asked for there too (dhcp6.rs).
 
-use crate::Shared;
-use matte_ipc::LinkState;
+use crate::{Shared, State, dhcp6};
 use matte_ipc::Wake;
+use matte_ipc::{LinkKind, LinkState};
 use std::collections::{BTreeMap, HashSet};
 use std::io;
 use std::net::{IpAddr, Ipv6Addr};
@@ -44,6 +45,13 @@ pub fn rejoined(shared: &Shared, link: &str) {
     shared.lock().unwrap().forget_announced_dns(link);
     REJOINED.lock().unwrap().push(link.to_string());
     wake();
+}
+
+/// Whether an advertisement sends its hosts to DHCPv6 for more (the O
+/// flag, other configuration, or M, all of it): its DNS servers may be
+/// there (dhcp6.rs).
+pub fn wants_dhcp6(ra: &[u8]) -> bool {
+    ra.len() >= 16 && ra[0] == ADVERTISEMENT && ra[5] & 0xc0 != 0
 }
 
 /// An advertisement's RDNSS options: each one's servers and lifetime (s).
@@ -103,15 +111,36 @@ pub fn has_carrier(state: LinkState) -> bool {
     )
 }
 
+/// `link`'s kind, if it may hear its router.
+pub fn carrier_kind(st: &State, link: &str) -> Option<LinkKind> {
+    st.status
+        .interfaces
+        .iter()
+        .find(|i| i.name == link && has_carrier(i.state))
+        .map(|i| i.kind)
+}
+
 /// Follow the routers' announcements, their lifetimes and the settings,
 /// forever (in its own thread).
 pub fn run(shared: Shared) {
     let wake = WAKE.get_or_init(Wake::new);
+    let dhcp6 = match dhcp6::Client::open() {
+        Ok(c) => {
+            let c = Arc::new(c);
+            let (c2, shared) = (c.clone(), shared.clone());
+            std::thread::spawn(move || c2.listen(&shared));
+            Some(c)
+        }
+        Err(e) => {
+            log::warn!("no DHCPv6 ({e}): the DNS servers are DHCPv4's and the routers'");
+            None
+        }
+    };
     let socket = match Icmp6::open() {
         Ok(s) => {
             let s = Arc::new(s);
-            let (s2, shared) = (s.clone(), shared.clone());
-            std::thread::spawn(move || listen(&s2, &shared));
+            let (s2, shared, dhcp6) = (s.clone(), shared.clone(), dhcp6.clone());
+            std::thread::spawn(move || listen(&s2, &shared, dhcp6.as_deref()));
             Some(s)
         }
         Err(e) => {
@@ -141,6 +170,9 @@ pub fn run(shared: Shared) {
         };
         for name in REJOINED.lock().unwrap().drain(..) {
             up.remove(&name);
+            if let Some(c) = &dhcp6 {
+                c.forget(&name);
+            }
         }
         for name in links.difference(&up) {
             solicit.push((name.clone(), now + SOLICIT.2, SOLICIT.0));
@@ -159,13 +191,14 @@ pub fn run(shared: Shared) {
         } else {
             solicit.clear();
         }
-        let next = solicit.iter().map(|s| s.1).chain(expiry).min();
+        let asked = dhcp6.as_ref().and_then(|c| c.tick(&up, now));
+        let next = solicit.iter().map(|s| s.1).chain(expiry).chain(asked).min();
         wake.wait(next);
     }
 }
 
 /// Read router advertisements until the socket fails.
-fn listen(socket: &Icmp6, shared: &Shared) {
+fn listen(socket: &Icmp6, shared: &Shared, dhcp6: Option<&dhcp6::Client>) {
     loop {
         let (msg, link, hops, from) = match socket.recv() {
             Ok(m) => m,
@@ -179,17 +212,8 @@ fn listen(socket: &Icmp6, shared: &Shared) {
         let Some(options) = rdnss(&msg) else {
             continue;
         };
-        if options.is_empty() {
-            continue;
-        }
         let mut st = shared.lock().unwrap();
-        let Some(kind) = st
-            .status
-            .interfaces
-            .iter()
-            .find(|i| i.name == link && has_carrier(i.state))
-            .map(|i| i.kind)
-        else {
+        let Some(kind) = carrier_kind(&st, &link) else {
             continue;
         };
         let now = Instant::now();
@@ -201,6 +225,10 @@ fn listen(socket: &Icmp6, shared: &Shared) {
             }
         }
         drop(st);
+        let asked = wants_dhcp6(&msg) && dhcp6.is_some_and(|c| c.wanted(&link));
+        if asked {
+            log::debug!("{link}: the router {from} points to DHCPv6");
+        }
         wake();
     }
 }
@@ -359,7 +387,7 @@ pub fn advertise(link: &str, prefix: Ipv6Addr, dns: Ipv6Addr) -> ! {
     }
 }
 
-fn if_index(name: &str) -> io::Result<u32> {
+pub fn if_index(name: &str) -> io::Result<u32> {
     let c = std::ffi::CString::new(name).map_err(|_| io::ErrorKind::InvalidInput)?;
     match unsafe { libc::if_nametoindex(c.as_ptr()) } {
         0 => Err(io::Error::last_os_error()),
@@ -416,6 +444,17 @@ mod tests {
             Some(vec![(vec!["2001:db8::53".parse().unwrap()], 0)]),
             "multicast is no server"
         );
+    }
+
+    #[test]
+    fn the_flags_that_point_to_dhcp6() {
+        let mut m = ra(&[]);
+        assert!(!wants_dhcp6(&m), "SLAAC only");
+        for (flags, wants) in [(0x40, true), (0x80, true), (0x08, false)] {
+            m[5] = flags;
+            assert_eq!(wants_dhcp6(&m), wants, "{flags:#x}");
+        }
+        assert!(!wants_dhcp6(&m[..8]), "short");
     }
 
     #[test]

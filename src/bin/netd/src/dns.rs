@@ -2,7 +2,8 @@
 //!
 //! - A link's own: the ones typed for it in Settings, which replace the
 //!   network's; else its DHCPv4 server's, then those its IPv6 router
-//!   announces (RFC 8106, ra.rs) for as long as it says.
+//!   announces (RFC 8106, ra.rs) or its DHCPv6 server gives (dhcp6.rs),
+//!   for as long as they say.
 //! - Of the links, Ethernet's, then Wi-Fi's.
 //! - A connected VPN's come before all of these; its kill switch blocks
 //!   them (decision 0032).
@@ -70,7 +71,8 @@ struct Link {
     kind: LinkKind,
     /// Its DHCPv4 lease's servers; `None` without a lease.
     lease: Option<Vec<Ipv4Addr>>,
-    /// Announced by its router, until when (`None`: while the link is up).
+    /// Announced by its router or DHCPv6, until when (`None`: while the
+    /// link is up).
     announced: Vec<(Ipv6Addr, Option<Instant>)>,
 }
 

@@ -25,6 +25,7 @@
 
 mod ctl;
 mod dhcp;
+mod dhcp6;
 mod dns;
 mod hostname;
 mod lease;

@@ -1,6 +1,6 @@
 [package]
 name = "matte-netd"
-description = "Network links, a DHCPv4 client and the time"
+description = "Network links, a DHCPv4 client, IPv6 DNS servers and the time"
 version.workspace = true
 publish.workspace = true
 edition.workspace = true
