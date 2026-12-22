@@ -180,16 +180,19 @@ component InfoPanel inherits Popover {
             y: -min(root.scroll * 120px, viewport.max-scroll);
             animate y { duration: Theme.row-scroll; easing: Theme.ease; }
             height: self.preferred-height;
+            width: viewport.width;
             padding-left: Layout.panel-pad;
             padding-right: Layout.panel-pad;
             spacing: 64px;
-            alignment: stretch;
+            // Two equal halves, whatever they hold: a long value (a stream's
+            // URL) wraps in its half rather than squeezing the other one.
+            property <length> column-width: (self.width - 2 * Layout.panel-pad - self.spacing) / 2;
             InfoColumn {
-                horizontal-stretch: 1;
+                width: columns.column-width;
                 rows: root.left;
             }
             InfoColumn {
-                horizontal-stretch: 1;
+                width: columns.column-width;
                 rows: root.right;
             }
         }
