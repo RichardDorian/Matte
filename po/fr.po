@@ -280,10 +280,10 @@ msgstr "Vide : le guide de la playlist"
 
 #: src/apps/iptv/src/input.rs
 #: src/apps/iptv/src/view.rs
+#: src/apps/settings/src/pages.rs
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/activate.rs
-#: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
 msgid "Name"
@@ -1257,6 +1257,44 @@ msgstr "Les réseaux d'entreprise (802.1X) ne sont pas encore pris en charge"
 msgid "WEP networks aren't supported: WEP is no longer secure"
 msgstr "Les réseaux WEP ne sont pas pris en charge : le WEP n'est plus sûr"
 
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Advanced"
+msgstr "Avancé"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disabled devices"
+msgstr "Appareils désactivés"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/devices.rs
+msgid "Pair a new device"
+msgstr "Appairer un nouvel appareil"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Updates"
+msgstr "Mises à jour"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Location"
+msgstr "Lieu"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Time zone"
+msgstr "Fuseau horaire"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Diagnostics"
+msgstr "Diagnostic"
+
 #: src/apps/settings/src/search.rs
 #: src/apps/store/src/input.rs
 #: src/apps/store/ui/screen.slint
@@ -1313,17 +1351,6 @@ msgstr "Langue"
 #: src/bin/shell/src/app/window.rs
 msgid "Network"
 msgstr "Réseau"
-
-#: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Location"
-msgstr "Lieu"
-
-#: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Updates"
-msgstr "Mises à jour"
 
 #: src/apps/settings/src/setup.rs
 #: src/bin/shell/src/app/keyboard_view.rs
@@ -2317,11 +2344,6 @@ msgid "PAIRED DEVICES"
 msgstr "APPAREILS APPAIRÉS"
 
 #: src/apps/settings/src/rows/devices.rs
-#: src/apps/settings/src/rows/mod.rs
-msgid "Pair a new device"
-msgstr "Appairer un nouvel appareil"
-
-#: src/apps/settings/src/rows/devices.rs
 msgid "Remotes, controllers, keyboards, headphones and speakers."
 msgstr "Télécommandes, manettes, claviers, casques et enceintes."
 
@@ -2521,12 +2543,6 @@ msgstr "Le réveil change l'entrée de la TV"
 #: src/apps/settings/src/rows/display.rs
 msgid "When the box wakes, also switch the TV to this input."
 msgstr "Quand la box se réveille, passer aussi la TV sur cette entrée."
-
-#: src/apps/settings/src/rows/display.rs
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Advanced"
-msgstr "Avancé"
 
 #: src/apps/settings/src/rows/display.rs
 #: src/apps/settings/src/rows/system.rs
@@ -2809,21 +2825,6 @@ msgstr "Le son plus fin est réduit à 16 bits avec dithering."
 #: src/apps/settings/src/rows/mod.rs
 msgid "Sent with {} bits. 16-bit content is padded, without loss."
 msgstr "Envoyé en {} bits. Le contenu 16 bits est complété, sans perte."
-
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Time zone"
-msgstr "Fuseau horaire"
-
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Diagnostics"
-msgstr "Diagnostic"
-
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Disabled devices"
-msgstr "Appareils désactivés"
 
 #: src/apps/settings/src/rows/mod.rs
 msgid "Size"

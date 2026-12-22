@@ -6,7 +6,7 @@ impl Settings {
     pub(crate) fn system_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
         let r = rows.push(
-            RowId::System(SystemPage::Name),
+            RowId::Page(Page::Name),
             tr!("Name"),
             self.store.get().device_name(),
         );
@@ -17,7 +17,7 @@ impl Settings {
             None => (env!("CARGO_PKG_VERSION").to_string(), String::new()),
         };
         let r = rows.push(
-            RowId::System(SystemPage::Updates),
+            RowId::Page(Page::Updates),
             tr!("Version"),
             tr!("Matte {}", version),
         );
@@ -36,7 +36,7 @@ impl Settings {
         self.language_rows(&mut rows);
         let country = self.store.get().country.clone();
         let r = rows.push(
-            RowId::System(SystemPage::Countries),
+            RowId::Page(Page::Countries),
             tr!("Location"),
             country.as_deref().map(|c| self.country_name(c)).unwrap_or_default(),
         );
@@ -46,7 +46,7 @@ impl Settings {
 
         let zone = self.store.get().time_zone.clone();
         let r = rows.push(
-            RowId::System(SystemPage::Zones),
+            RowId::Page(Page::Zones),
             tr!("Time zone"),
             zone.as_deref().map_or("UTC".into(), zones::city),
         );
@@ -95,17 +95,17 @@ impl Settings {
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
         // Last: nobody needs them every day.
-        let r = rows.push(RowId::System(SystemPage::Diagnostics), tr!("Diagnostics"), "");
+        let r = rows.push(RowId::Page(Page::Diagnostics), tr!("Diagnostics"), "");
         r.header = tr!("MORE").into();
         r.description = tr!("What the TV and the devices report, the services, the debug bridge").into();
-        let r = rows.push(RowId::System(SystemPage::Advanced), tr!("Advanced"), "");
+        let r = rows.push(RowId::Page(Page::Advanced), tr!("Advanced"), "");
         r.description = tr!("Time server").into();
         rows.finish()
     }
 
     /// System > Updates (decision 0054): the version, the channel, the
     /// update found and its progress.
-    pub(super) fn update_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+    pub(crate) fn update_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         use matte_api::update::State;
         let mut rows = Rows::default();
         let Some(u) = &self.updater else {
@@ -173,14 +173,6 @@ impl Settings {
         .into();
     }
 
-    /// The page of System that is open, if one is.
-    pub(super) fn system_page(&self) -> Option<SystemPage> {
-        let depth = self.nav.sub_depth();
-        (self.nav.settings_cat == CAT_SYSTEM && depth > 0)
-            .then(|| self.system_pages.get(depth - 1).cloned())
-            .flatten()
-    }
-
     /// System > Name (issue #183): the names offered, the one typed if it
     /// isn't one of them, and a row to type another.
     pub(crate) fn name_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
@@ -217,9 +209,7 @@ impl Settings {
     /// Name `name` chosen: saved, and back to System (in setup, the next
     /// step).
     pub(crate) fn name_chosen(&mut self, name: String) {
-        while self.nav.sub_depth() > 0 {
-            self.nav.close_sub_page();
-        }
+        self.close_pages();
         let name = (name != matte_settings::DEFAULT_DEVICE_NAME).then_some(name);
         match self.store.update(move |s| s.device_name = name.clone()) {
             Ok(()) => self.setup_answered(),
@@ -228,7 +218,7 @@ impl Settings {
     }
 
     /// System > Advanced: what hardly anyone needs to change.
-    pub(super) fn advanced_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+    pub(crate) fn advanced_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
         let chosen = self.store.get().time_server.clone();
         let clock = self.net.as_ref().and_then(|n| n.clock.clone());

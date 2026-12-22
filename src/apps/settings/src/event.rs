@@ -21,18 +21,15 @@ impl Settings {
                 self.nav.setup = false;
                 let category = uri.as_deref().map_or(CAT_DISPLAY, category_of);
                 self.nav.open_settings(category);
+                self.pages.clear();
+                self.vpn.reset();
                 // Diagnostics is a page of System.
                 if uri.as_deref() == Some("settings:diagnostics") {
-                    self.system_pages = vec![SystemPage::Diagnostics];
-                    self.nav.open_sub_page();
+                    self.open_page(Page::Diagnostics);
                 }
                 if category == CAT_STORAGE {
                     self.refresh_storage();
                 }
-                self.audio_page = None;
-                self.bt_page = None;
-                self.vpn.reset();
-                self.disabled_page = false;
                 let c = self.counts();
                 self.nav.clamp(&c);
             }
@@ -137,27 +134,7 @@ impl Settings {
                     }
                 }
                 nav::Effect::ActivateSetting { row } => self.activate_row(row),
-                nav::Effect::CloseSubPage if self.nav.settings_cat == CAT_NETWORK => {
-                    self.vpn_page_closed()
-                }
-                nav::Effect::CloseSubPage => {
-                    // The innermost page closes: a device's, else the
-                    // disabled devices.
-                    self.bt_page = None;
-                    if self.app_page.take().is_some() {
-                        self.app_usage = None;
-                        // Cleared or uninstalled from Storage: its list is
-                        // measured again.
-                        if self.nav.settings_cat == CAT_STORAGE {
-                            self.measure_storage_apps();
-                        }
-                        continue;
-                    }
-                    match self.audio_page.take() {
-                        Some(id) => self.focus_device_row(&id),
-                        None => self.disabled_page = false,
-                    }
-                }
+                nav::Effect::CloseSubPage => self.page_closed(),
                 nav::Effect::Choose(i) => self.choose(i),
                 nav::Effect::Close => self.app.close(),
                 nav::Effect::SetupBack => self.setup_back(),

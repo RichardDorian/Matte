@@ -52,7 +52,7 @@ impl Settings {
         if let Some(b) = &self.bridge {
             let on = s.debug_bridge;
             let r = rows.push(
-                RowId::System(SystemPage::Diag(DiagPage::Bridge)),
+                RowId::Page(Page::Diag(DiagPage::Bridge)),
                 DiagPage::Bridge.title(),
                 if on { tr!("On") } else { tr!("Off") },
             );
@@ -66,7 +66,7 @@ impl Settings {
 
         let display = self.display();
         let r = rows.push(
-            RowId::System(SystemPage::Diag(DiagPage::Display)),
+            RowId::Page(Page::Diag(DiagPage::Display)),
             DiagPage::Display.title(),
             display.as_ref().map_or(tr!("None"), |d| {
                 d.tv_name.clone().unwrap_or_else(|| d.connector.clone())
@@ -75,7 +75,7 @@ impl Settings {
         r.header = tr!("WHAT THE DEVICES REPORT").into();
         r.description = tr!("The TV, the mode it runs and the sound it declares.").into();
         let r = rows.push(
-            RowId::System(SystemPage::Diag(DiagPage::Signal)),
+            RowId::Page(Page::Diag(DiagPage::Signal)),
             DiagPage::Signal.title(),
             "",
         );
@@ -91,7 +91,7 @@ impl Settings {
             }
         };
         let r = rows.push(
-            RowId::System(SystemPage::Diag(DiagPage::Decoders)),
+            RowId::Page(Page::Diag(DiagPage::Decoders)),
             DiagPage::Decoders.title(),
             value,
         );
@@ -102,7 +102,7 @@ impl Settings {
             Some(a) => (trn!("{n} device" | "{n} devices" % a.outputs.len()), tone::NORMAL),
         };
         let r = rows.push(
-            RowId::System(SystemPage::Diag(DiagPage::Audio)),
+            RowId::Page(Page::Diag(DiagPage::Audio)),
             DiagPage::Audio.title(),
             value,
         );
@@ -115,7 +115,7 @@ impl Settings {
             Some(b) => (trn!("{n} device" | "{n} devices" % b.devices.len()), tone::NORMAL),
         };
         let r = rows.push(
-            RowId::System(SystemPage::Diag(DiagPage::Bluetooth)),
+            RowId::Page(Page::Diag(DiagPage::Bluetooth)),
             DiagPage::Bluetooth.title(),
             value,
         );
@@ -125,7 +125,7 @@ impl Settings {
         let batteries = self.all_batteries().len();
         if batteries > 0 {
             rows.push(
-                RowId::System(SystemPage::Diag(DiagPage::Batteries)),
+                RowId::Page(Page::Diag(DiagPage::Batteries)),
                 DiagPage::Batteries.title(),
                 trn!("{n} battery" | "{n} batteries" % batteries),
             );
@@ -139,7 +139,7 @@ impl Settings {
             },
         };
         let r = rows.push(
-            RowId::System(SystemPage::Diag(DiagPage::Services)),
+            RowId::Page(Page::Diag(DiagPage::Services)),
             DiagPage::Services.title(),
             value,
         );
@@ -167,7 +167,7 @@ impl Settings {
                 push_lines(&mut rows, lines.by_ref().take(at).collect());
                 if let Some(d) = display {
                     let r = rows.push(
-                        RowId::System(SystemPage::Diag(DiagPage::Resolutions)),
+                        RowId::Page(Page::Diag(DiagPage::Resolutions)),
                         DiagPage::Resolutions.title(),
                         trn!("{n} mode" | "{n} modes" % d.offered.len()),
                     );

@@ -305,7 +305,7 @@ impl Settings {
             }
             paired += 1;
         }
-        let r = rows.push(RowId::BtPairPage, tr!("Pair a new device"), "");
+        let r = rows.push(RowId::Page(Page::BtPair), tr!("Pair a new device"), "");
         r.icon = icon("bluetooth", ui);
         r.description = tr!("Remotes, controllers, keyboards, headphones and speakers.").into();
         if paired == 0 {

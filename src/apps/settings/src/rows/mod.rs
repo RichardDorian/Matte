@@ -53,8 +53,6 @@ pub(super) enum RowId {
     /// Display: refresh rate multiples over the video's own (decision 0004).
     PreferRefreshMultiples,
     FollowTvStandby,
-    /// Opens Display > Advanced.
-    DisplayAdvanced,
     /// Whether the box updates on its own (decision 0054).
     AutomaticUpdates,
     /// Use this keyboard layout, the one of the language chosen.
@@ -70,8 +68,6 @@ pub(super) enum RowId {
     DeviceForget,
     /// Disables the open audio device, or uses it again.
     DeviceEnabled,
-    /// Sound: opens Disabled devices.
-    DisabledDevices,
     /// The open audio device's name: opens the keyboard.
     DeviceRename,
     WifiNetwork(String),
@@ -115,8 +111,6 @@ pub(super) enum RowId {
     BtConnect,
     BtDisconnect,
     BtForget,
-    /// Opens Pair a new device.
-    BtPairPage,
     /// A device found by the scan: pairs it.
     BtPair(String),
     BtScan,
@@ -131,8 +125,8 @@ pub(super) enum RowId {
     UpdateRestart,
     Restart,
     Poweroff,
-    /// Opens a page of System.
-    System(SystemPage),
+    /// Opens a page (`crate::pages`).
+    Page(Page),
     /// A name for the box (`None`: one to type): uses it.
     DeviceName(Option<String>),
     /// A language, the index of `language_choices`: uses it (setup's
@@ -411,29 +405,6 @@ impl Rows {
 }
 
 impl Settings {
-    /// Open System's page `page`, on the zone, country or name in use, or
-    /// the way to it.
-    pub(crate) fn open_system_page(&mut self, page: SystemPage) {
-        self.system_pages.truncate(self.nav.sub_depth());
-        self.system_pages.push(page);
-        self.nav.open_sub_page();
-        // On the zone or name in use, or the way to it.
-        let ids = self.build_rows(CAT_SYSTEM).2;
-        let zone = self.store.get().time_zone.clone();
-        let region = zone.as_deref().and_then(|z| z.split('/').next());
-        let name = self.store.get().device_name().to_string();
-        let country = self.store.get().country.clone();
-        if let Some(i) = ids.iter().position(|id| match id {
-            RowId::Zone(z) => *z == zone,
-            RowId::Country(c) => Some(c) == country.as_ref(),
-            RowId::DeviceName(n) => n.as_deref() == Some(&name),
-            RowId::System(SystemPage::Region(r)) => Some(r.as_str()) == region,
-            _ => false,
-        }) {
-            self.nav.settings_row = i;
-        }
-    }
-
     // ------------------------------------------------------------ rows ----
 
     /// Title, rows and row actions of the page on screen: a setup step's
@@ -450,62 +421,29 @@ impl Settings {
         if cat == CAT_SEARCH {
             return self.search_rows();
         }
-        let title = match (
-            self.sub_page_device().filter(|_| cat == CAT_SOUND),
-            self.bt_sub_page().filter(|_| cat == CAT_DEVICES),
-        ) {
-            (Some(id), _) => self.store.get().audio_name(&id, ""),
-            (_, Some(BtPage::Device(address))) => self
-                .bt_device(&address)
-                .map(|d| d.name.clone())
-                .unwrap_or(address),
-            (_, Some(BtPage::Pair)) => tr!("Pair a new device"),
-            _ if cat == CAT_SYSTEM && self.system_page().is_some() => match self.system_page() {
-                Some(SystemPage::Region(r)) => r,
-                Some(SystemPage::Country(c)) => self.country_name(&c),
-                Some(SystemPage::Countries) => tr!("Location"),
-                Some(SystemPage::Zones) => tr!("Time zone"),
-                Some(SystemPage::Name) => tr!("Name"),
-                Some(SystemPage::Diagnostics) => tr!("Diagnostics"),
-                Some(SystemPage::Diag(p)) => p.title(),
-                _ => tr!("Advanced"),
-            },
-            _ if matches!(cat, CAT_APPS | CAT_STORAGE) && self.app_sub_page().is_some() => self
-                .app_sub_page()
-                .and_then(|id| {
-                    self.apps
-                        .iter()
-                        .find(|a| a.id == id)
-                        .map(|a| a.name.clone())
-                })
-                .unwrap_or_default(),
-            _ if cat == CAT_NETWORK && self.vpn_page().is_some() => {
+        let page = self.page();
+        let title = match &page {
+            Some(p) => self.page_title(p),
+            None if cat == CAT_NETWORK && self.vpn_page().is_some() => {
                 self.vpn_title(self.vpn_page().expect("open"))
             }
-            _ if cat == CAT_DISPLAY && self.display_advanced_open() => tr!("Advanced"),
-            _ if cat == CAT_SOUND && self.disabled_list_open() => tr!("Disabled devices"),
-            _ => category_title(cat),
+            None => category_title(cat),
         };
         let Some(ui) = self.ui.upgrade() else {
             return (title, vec![], vec![]);
         };
+        if let Some(p) = &page {
+            let (rows, ids) = self.rows_of(p, &ui);
+            return (title, rows, ids);
+        }
         let (rows, ids) = match cat {
             CAT_NETWORK => match self.vpn_page() {
                 Some(p) => self.vpn_rows(p, &ui),
                 None => self.net_rows(&ui),
             },
-            CAT_DISPLAY if self.display_advanced_open() => self.display_advanced_rows(),
             CAT_DISPLAY => self.display_rows(),
-            CAT_SOUND => match self.sub_page_device() {
-                Some(id) => self.audio_device_rows(&id),
-                None if self.disabled_list_open() => self.disabled_rows(&ui),
-                None => self.sound_rows(&ui),
-            },
-            CAT_DEVICES => match self.bt_sub_page() {
-                Some(BtPage::Device(address)) => self.bt_device_rows(&address),
-                Some(BtPage::Pair) => self.bt_pair_rows(&ui),
-                None => self.devices_rows(&ui),
-            },
+            CAT_SOUND => self.sound_rows(&ui),
+            CAT_DEVICES => self.devices_rows(&ui),
             CAT_ACCESSIBILITY => {
                 let mut rows = Rows::default();
                 // Subtitles (decision 0050); the sample shows above Size.
@@ -541,26 +479,9 @@ impl Settings {
                 r.description = tr!("Crossfades only: no scaling or sliding.").into();
                 rows.finish()
             }
-            CAT_SYSTEM => match self.system_page() {
-                Some(SystemPage::Advanced) => self.advanced_rows(),
-                Some(SystemPage::Updates) => self.update_rows(),
-                Some(SystemPage::Zones) => self.zone_rows(None),
-                Some(SystemPage::Region(r)) => self.zone_rows(Some(&r)),
-                Some(SystemPage::Countries) => self.country_rows(),
-                Some(SystemPage::Country(c)) => self.country_zone_rows(&c),
-                Some(SystemPage::Name) => self.name_rows(),
-                Some(SystemPage::Diagnostics) => self.diagnostics_rows(),
-                Some(SystemPage::Diag(p)) => self.diag_page_rows(p),
-                None => self.system_rows(),
-            },
-            CAT_APPS => match self.app_sub_page() {
-                Some(id) => self.app_page_rows(&id),
-                None => self.app_rows(&ui),
-            },
-            CAT_STORAGE => match self.app_sub_page() {
-                Some(id) => self.app_page_rows(&id),
-                None => self.storage_rows(&ui),
-            },
+            CAT_SYSTEM => self.system_rows(),
+            CAT_APPS => self.app_rows(&ui),
+            CAT_STORAGE => self.storage_rows(&ui),
             _ => (vec![], vec![]),
         };
         (title, rows, ids)

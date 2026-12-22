@@ -5,7 +5,7 @@
 //! `settings:setup` and keeps Home away until `setup_version` is saved.
 
 use crate::nav::*;
-use crate::{icon, BtPage, SettingRow, Settings, SettingsWindow, SystemPage};
+use crate::{icon, Page, SettingRow, Settings, SettingsWindow};
 use matte_settings::SETUP_VERSION;
 
 /// What opens setup.
@@ -98,11 +98,7 @@ impl Settings {
     pub fn setup_go(&mut self, step: Step) {
         log::info!("setup: step {step:?}");
         self.setup = Some(step);
-        self.audio_page = None;
-        self.disabled_page = false;
-        self.bt_page = None;
-        self.system_pages.clear();
-        self.app_page = None;
+        self.pages.clear();
         self.choice = None;
         self.vpn.reset();
         self.nav.open_setup_step(step.category());
@@ -208,12 +204,9 @@ impl Settings {
             rows.first_mut()
                 .map(|r| std::mem::take(&mut r.description).to_string())
                 .unwrap_or_default()
-        } else if self.bt_page == Some(BtPage::Pair) {
+        } else if self.page() == Some(Page::BtPair) {
             tr!("Put it in pairing mode, then OK.")
-        } else if matches!(
-            self.system_pages.last(),
-            Some(SystemPage::Region(_) | SystemPage::Country(_))
-        ) {
+        } else if matches!(self.page(), Some(Page::Region(_) | Page::Country(_))) {
             tr!("The city whose time you keep.")
         } else {
             String::new()
@@ -223,7 +216,7 @@ impl Settings {
         // Not the title: the Language step's changes with the language
         // focused, and mustn't come in again.
         ui.set_setup_page(
-            format!("{step:?}/{}/{:?}", self.nav.sub_depth(), self.system_pages.last()).into(),
+            format!("{step:?}/{}/{:?}", self.nav.sub_depth(), self.page()).into(),
         );
     }
 

@@ -378,7 +378,11 @@ impl Settings {
         self.vpn
             .pages
             .last()
-            .filter(|_| self.nav.sub_depth() > 0 && self.nav.settings_cat == CAT_NETWORK)
+            .filter(|_| {
+                self.nav.sub_depth() > 0
+                    && self.nav.settings_cat == CAT_NETWORK
+                    && self.page().is_none()
+            })
     }
 
     fn vpn_status(&self) -> Option<&VpnStatus> {
@@ -404,6 +408,8 @@ impl Settings {
     }
 
     fn open_vpn_page(&mut self, p: VpnPage) {
+        // Not one of `pages`: those pages are VPN's own.
+        self.pages.truncate(self.nav.sub_depth());
         self.vpn.pages.push(p);
         self.nav.open_sub_page();
     }

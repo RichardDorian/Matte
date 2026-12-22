@@ -337,8 +337,8 @@ impl Settings {
             return self.vpn_remove_page(id);
         }
         // The open device page's output, for its PCM choices.
-        let pcm = self
-            .audio_page
+        let device = self.sub_page_device();
+        let pcm = device
             .as_ref()
             .and_then(|id| self.audio.as_ref()?.outputs.iter().find(|o| &o.id == id));
         // Listed once: the options and the current one both need it.
@@ -367,6 +367,7 @@ impl Settings {
         audio_list: &[(String, String, Option<&AudioOutput>)],
     ) -> Option<ChoiceValue> {
         let s = self.store.get();
+        let device = self.sub_page_device();
         match *kind {
             ChoiceKind::Hdr => Some(ChoiceValue::Hdr(self.effective_hdr())),
             ChoiceKind::ToneMapping => Some(ChoiceValue::ToneMapping(s.tone_mapping)),
@@ -380,27 +381,25 @@ impl Settings {
             ChoiceKind::FrameRate => {
                 Some(ChoiceValue::FrameRate(self.effective_frame_rate_matching()))
             }
-            ChoiceKind::Surround => self
-                .audio_page
+            ChoiceKind::Surround => device
                 .as_ref()
                 .map(|id| ChoiceValue::Surround(s.audio_device(id).surround)),
-            ChoiceKind::AudioDelay => self
-                .audio_page
+            ChoiceKind::AudioDelay => device
                 .as_ref()
                 .map(|id| ChoiceValue::AudioDelay(s.audio_device(id).delay_ms)),
-            ChoiceKind::PcmRate => self.audio_page.as_ref().zip(pcm).map(|(id, o)| {
+            ChoiceKind::PcmRate => device.as_ref().zip(pcm).map(|(id, o)| {
                 ChoiceValue::PcmRate(pcm_effective(s.audio_device(id).pcm_rate, &o.pcm_rates))
             }),
-            ChoiceKind::PcmBits => self.audio_page.as_ref().zip(pcm).map(|(id, o)| {
+            ChoiceKind::PcmBits => device.as_ref().zip(pcm).map(|(id, o)| {
                 ChoiceValue::PcmBits(pcm_effective(s.audio_device(id).pcm_bits, &o.pcm_bits))
             }),
-            ChoiceKind::PcmChannels => self.audio_page.as_ref().zip(pcm).map(|(id, o)| {
+            ChoiceKind::PcmChannels => device.as_ref().zip(pcm).map(|(id, o)| {
                 ChoiceValue::PcmChannels(pcm_effective(
                     s.audio_device(id).pcm_channels,
                     &o.pcm_channels,
                 ))
             }),
-            ChoiceKind::Codec => self.audio_page.as_ref().zip(pcm).map(|(id, o)| {
+            ChoiceKind::Codec => device.as_ref().zip(pcm).map(|(id, o)| {
                 let saved = s.audio_device(id).codec;
                 ChoiceValue::Codec(
                     saved.and_then(|c| o.codecs.iter().position(|x| x.eq_ignore_ascii_case(&c))),
@@ -532,7 +531,7 @@ impl Settings {
             ChoiceValue::PcmChannels(v) => self.update_audio_device(move |d| d.pcm_channels = v),
             ChoiceValue::Codec(i) => {
                 let name = i.and_then(|i| {
-                    let id = self.audio_page.as_ref()?;
+                    let id = &self.sub_page_device()?;
                     self.audio
                         .as_ref()?
                         .outputs

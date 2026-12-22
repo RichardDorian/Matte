@@ -112,7 +112,7 @@ impl Settings {
         r.on = s.cec_take_over_input;
         r.description = tr!("When the box wakes, also switch the TV to this input.").into();
         // Last: nobody needs it every day.
-        let r = rows.push(RowId::DisplayAdvanced, tr!("Advanced"), "");
+        let r = rows.push(RowId::Page(Page::DisplayAdvanced), tr!("Advanced"), "");
         r.header = tr!("MORE").into();
         r.description =
             tr!("Tone mapping, refresh rate multiples, software decoding, sleep with the TV").into();
@@ -181,10 +181,5 @@ impl Settings {
             }
         }
         rows.finish()
-    }
-
-    /// Display > Advanced is open (Display's only sub-page).
-    pub(crate) fn display_advanced_open(&self) -> bool {
-        self.nav.settings_cat == CAT_DISPLAY && self.nav.sub_depth() > 0
     }
 }

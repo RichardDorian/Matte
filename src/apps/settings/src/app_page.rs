@@ -148,12 +148,10 @@ impl Settings {
 
     /// The app whose page is open, while it is.
     pub(super) fn app_sub_page(&self) -> Option<String> {
-        self.app_page
-            .clone()
-            // Opened from Apps or from Storage's list.
-            .filter(|_| {
-                self.nav.sub_depth() > 0 && matches!(self.nav.settings_cat, CAT_APPS | CAT_STORAGE)
-            })
+        match self.page() {
+            Some(Page::App(id)) => Some(id),
+            _ => None,
+        }
     }
 
     fn app_info(&self, id: &str) -> Option<&AppInfo> {
@@ -162,9 +160,8 @@ impl Settings {
 
     /// Open app `id`'s page, and measure it.
     pub(super) fn open_app_page(&mut self, id: String) {
-        self.app_page = Some(id.clone());
+        self.open_page(Page::App(id.clone()));
         self.app_usage = None;
-        self.nav.open_sub_page();
         self.measure_app(id);
     }
 
@@ -193,7 +190,7 @@ impl Settings {
                     })
                     .flatten();
                 later(move |s| {
-                    if s.app_page.as_deref() == Some(id.as_str()) {
+                    if s.app_sub_page().as_deref() == Some(id.as_str()) {
                         s.app_appd = appd;
                         s.app_usage = Some((id, usage));
                     }
