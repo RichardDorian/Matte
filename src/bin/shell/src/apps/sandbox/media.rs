@@ -4,9 +4,9 @@
 use super::*;
 use crate::apps::sandbox_apis::{channel, music_request, pictures_dir, play_request, Pictures};
 
-/// `org.matte.player.v1`, `org.matte.content.v1`, `org.matte.notify.v1`,
-/// `org.matte.music.v1` (decisions 0040 and 0061, `sandbox_apis`) and
-/// `org.matte.audio.v1` (decision 0041, `sandbox_audio`): one per socket.
+/// `dev.mattetv.player.v1`, `dev.mattetv.content.v1`, `dev.mattetv.notify.v1`,
+/// `dev.mattetv.music.v1` (decisions 0040 and 0061, `sandbox_apis`) and
+/// `dev.mattetv.audio.v1` (decision 0041, `sandbox_audio`): one per socket.
 pub(super) fn serve_media(s: UnixStream, api: &str, link: &Link, generation: u64, sink: &Sink) {
     let mut c = Connection::new(s);
     let (interface, idl_text) = match api {

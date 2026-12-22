@@ -7,7 +7,7 @@
 # quits. Home shows the app with its progress until it is installed. The
 # caller is the app's installer: only it (and the system) updates or
 # uninstalls it.
-interface org.matte.apps.v1
+interface dev.mattetv.apps.v1
 
 # An installed sandboxed app.
 type App (

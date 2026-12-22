@@ -6,18 +6,18 @@ socket each in `/run/matte/` inside its container ([decision
 have is a socket that isn't there. The system knows which app is calling
 by the socket; an app never sends its id. The IDL files in
 [`api/`](../../api) are the reference; `varlinkctl introspect
-unix:/run/matte/ui.sock org.matte.ui.v1` prints one from inside an app.
+unix:/run/matte/ui.sock dev.mattetv.ui.v1` prints one from inside an app.
 
 Use [`matte-sdk`](sdk-quickstart.md) rather than the protocol by hand.
 
 | Socket | Interface | Who has it |
 |---|---|---|
-| `lifecycle.sock` | `org.matte.lifecycle.v1` | every app |
-| `ui.sock` | `org.matte.ui.v1` | every app |
-| `storage.sock` | `org.matte.storage.v1` | `storage.shared.media:ro` / `:rw` |
-| `apps.sock` | `org.matte.apps.v1` | `apps.install` (an app store) |
-| `player.sock`, `content.sock`, `notify.sock`, `music.sock` | `org.matte.player.v1`, `org.matte.content.v1`, `org.matte.notify.v1`, `org.matte.music.v1` | `min_api` names it |
-| `audio.sock` | `org.matte.audio.v1` | `min_api` names it |
+| `lifecycle.sock` | `dev.mattetv.lifecycle.v1` | every app |
+| `ui.sock` | `dev.mattetv.ui.v1` | every app |
+| `storage.sock` | `dev.mattetv.storage.v1` | `storage.shared.media:ro` / `:rw` |
+| `apps.sock` | `dev.mattetv.apps.v1` | `apps.install` (an app store) |
+| `player.sock`, `content.sock`, `notify.sock`, `music.sock` | `dev.mattetv.player.v1`, `dev.mattetv.content.v1`, `dev.mattetv.notify.v1`, `dev.mattetv.music.v1` | `min_api` names it |
+| `audio.sock` | `dev.mattetv.audio.v1` | `min_api` names it |
 
 `gpu` adds no socket: the render node and the box's GPU drivers
 ([decision 0037](../decisions/0037-app-sandbox.md)), for `GetRenderNode`
@@ -29,7 +29,7 @@ message is at most 64 KiB and carries at most 8 fds. Past either, the
 connection is closed. An `Events` call with `"more": true` turns its
 connection into an event stream: make calls on another connection.
 
-## org.matte.lifecycle.v1
+## dev.mattetv.lifecycle.v1
 
 | Method | |
 |---|---|
@@ -38,7 +38,7 @@ connection into an event stream: make calls on another connection.
 | `RequestQuit()` | Leave, as Back on the first screen. |
 | `OpenUrl(uri)` | Open a link with whichever app handles it. |
 
-## org.matte.ui.v1
+## dev.mattetv.ui.v1
 
 The app draws into its own buffers: memfds sized for the surface,
 sealed with `F_SEAL_SHRINK | F_SEAL_GROW` (an unsealed one is refused), in
@@ -62,7 +62,7 @@ the refresh rate at most, not at all while the screen is off.
 Errors are typed: `TooLarge`, `BadFormat`, `BadBuffer` (with the reason),
 `NoSuchSurface`, `NoSuchBuffer`, `TooManyBuffers`, `Busy`.
 
-## org.matte.storage.v1
+## dev.mattetv.storage.v1
 
 The viewer's drives, by opaque handles: never paths.
 
@@ -73,7 +73,7 @@ The viewer's drives, by opaque handles: never paths.
 | `Open(handle, write)` | The file's fd comes with the reply. `write` needs `:rw`. |
 | `Create(directory, name)` | A new file (`:rw`), its fd with the reply. |
 
-## org.matte.player.v1, org.matte.content.v1, org.matte.notify.v1, org.matte.music.v1
+## dev.mattetv.player.v1, dev.mattetv.content.v1, dev.mattetv.notify.v1, dev.mattetv.music.v1
 
 Each on its own socket when `min_api` names it (`"player": 1`,
 `"content": 1`, `"notify": 1`, `"music": 1`); decisions
@@ -96,7 +96,7 @@ the container under `/data` or `/cache`. The shell copies each when it
 is called: a regular file, 4 MiB at most, no symlink on the way. Write
 it before the call; changing it after does nothing.
 
-## org.matte.apps.v1
+## dev.mattetv.apps.v1
 
 For app stores, with the `apps.install` permission; [decision
 0060](../decisions/0060-installing-apps.md). The system installs: the
@@ -113,7 +113,7 @@ updates or uninstalls it.
 | `Uninstall(id)` | An app you installed, with its data. `NotYours` for another's. |
 | `List()` | The sandboxed apps installed; `mine` for yours. |
 
-## org.matte.audio.v1
+## dev.mattetv.audio.v1
 
 Sound the app makes itself (a music service's player, a synthesiser),
 played by the system player while the app stays on screen, when `min_api`

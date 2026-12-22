@@ -1,17 +1,17 @@
-//! `org.matte.music.v1` (api/org.matte.music.v1.varlink, decision 0061).
+//! `dev.mattetv.music.v1` (api/dev.mattetv.music.v1.varlink, decision 0061).
 
 use serde::{Deserialize, Serialize};
 
 pub use crate::player::Header;
 
-pub const INTERFACE: &str = "org.matte.music.v1";
-pub const PLAY: &str = "org.matte.music.v1.Play";
-pub const EVENTS: &str = "org.matte.music.v1.Events";
+pub const INTERFACE: &str = "dev.mattetv.music.v1";
+pub const PLAY: &str = "dev.mattetv.music.v1.Play";
+pub const EVENTS: &str = "dev.mattetv.music.v1.Events";
 
-pub const ERROR_BAD_URL: &str = "org.matte.music.v1.BadUrl";
-pub const ERROR_BAD_PICTURE: &str = "org.matte.music.v1.BadPicture";
-pub const ERROR_TOO_MUCH: &str = "org.matte.music.v1.TooMuch";
-pub const ERROR_ALREADY_LISTENING: &str = "org.matte.music.v1.AlreadyListening";
+pub const ERROR_BAD_URL: &str = "dev.mattetv.music.v1.BadUrl";
+pub const ERROR_BAD_PICTURE: &str = "dev.mattetv.music.v1.BadPicture";
+pub const ERROR_TOO_MUCH: &str = "dev.mattetv.music.v1.TooMuch";
+pub const ERROR_ALREADY_LISTENING: &str = "dev.mattetv.music.v1.AlreadyListening";
 
 /// Bounds on one Play: more is refused with `TooMuch`.
 pub const MAX_ITEMS: usize = 500;

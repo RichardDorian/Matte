@@ -28,7 +28,7 @@ for net in no yes; do
     perms='"ui"'
     [ "$net" = yes ] && perms='"network"'
     cat > "$W/manifest.json" <<EOF
-{"schemaVersion":1,"id":"dev.matte.escape","version":"1.0.0","name":"Escape",
+{"schemaVersion":1,"id":"dev.mattetv.escape","version":"1.0.0","name":"Escape",
  "entrypoint":["/bin/sh","/data/escape.sh","$net"],"arch":"x86_64",
  "min_api":{"ui":1},"permissions":[$perms],"limits":{"memory_mib":64,"pids":32}}
 EOF

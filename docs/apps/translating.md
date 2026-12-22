@@ -47,7 +47,7 @@ that isn't marked and labels too long for their place.
 
 ## A sandboxed app (matte-sdk)
 
-`App::language()` (`org.matte.ui.v1.GetLanguage`) gives the language as a
+`App::language()` (`dev.mattetv.ui.v1.GetLanguage`) gives the language as a
 BCP 47 tag (`en`, `fr`, `pt-BR`); from then on `Event::Language` says when
 it changes. The container also starts with it as `MATTE_LANGUAGE`, and as
 `LANGUAGE` (`pt_BR`) for gettext. Use any translation library: the SDK

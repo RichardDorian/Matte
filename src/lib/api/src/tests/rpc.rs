@@ -7,7 +7,7 @@ fn calls_replies_and_errors() {
     let (mut client, mut server) = pair();
     let t = std::thread::spawn(move || {
         let r = recv_request(&mut server).unwrap();
-        assert_eq!(r.method, "org.matte.lifecycle.v1.OpenUrl");
+        assert_eq!(r.method, "dev.mattetv.lifecycle.v1.OpenUrl");
         let p: lifecycle::OpenUrl = r.params().unwrap();
         assert_eq!(p.uri, "x://y");
         reply_error(

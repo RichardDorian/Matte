@@ -35,7 +35,7 @@ fn draw(px: &mut [u8], t: f32, entries: usize) {
 
 const RATE: u32 = 48_000;
 
-/// A quiet 440 Hz tone through `org.matte.audio.v1` (decision 0041), until
+/// A quiet 440 Hz tone through `dev.mattetv.audio.v1` (decision 0041), until
 /// the stream ends. What the player has taken paces it: the seconds it
 /// logs are played, give or take the player's 250 ms. The receiver hears
 /// when the writing is over.
@@ -114,7 +114,7 @@ fn main() {
             0
         }
     };
-    // A toast, through org.matte.notify.v1 (decision 0040).
+    // A toast, through dev.mattetv.notify.v1 (decision 0040).
     match app.notify("OCI Hello is running in its sandbox", matte_sdk::Tone::Info, false) {
         Ok(()) => eprintln!("oci-hello: toast shown"),
         Err(e) => eprintln!("oci-hello: no toast: {e}"),

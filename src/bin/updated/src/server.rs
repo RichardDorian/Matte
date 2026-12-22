@@ -1,4 +1,4 @@
-//! `org.matte.update.v1` on /run/matte/update.varlink (root only).
+//! `dev.mattetv.update.v1` on /run/matte/update.varlink (root only).
 
 use crate::config::{Config, Paths};
 use crate::daemon::{channel_of, status_of, Cmd, Shared};

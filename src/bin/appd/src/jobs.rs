@@ -361,13 +361,13 @@ mod tests {
             std::thread::sleep(Duration::from_millis(20));
             j2.update(a, |j| j.state = State::Downloading);
             std::thread::sleep(Duration::from_millis(20));
-            j2.fail(a, "org.matte.appd.v1.NotVerified", "no".into());
+            j2.fail(a, "dev.mattetv.appd.v1.NotVerified", "no".into());
         });
         let mut states = Vec::new();
         let (end, fault) = jobs.follow(a, |j| states.push(j.state)).unwrap();
         t.join().unwrap();
         assert_eq!(end.state, State::Failed);
-        assert_eq!(fault.as_deref(), Some("org.matte.appd.v1.NotVerified"));
+        assert_eq!(fault.as_deref(), Some("dev.mattetv.appd.v1.NotVerified"));
         assert_eq!(end.error.as_deref(), Some("no"));
         assert!(states.contains(&State::Queued) || states.contains(&State::Downloading));
     }

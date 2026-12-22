@@ -1,17 +1,17 @@
-//! `org.matte.storage.v1` (api/org.matte.storage.v1.varlink).
+//! `dev.mattetv.storage.v1` (api/dev.mattetv.storage.v1.varlink).
 
 use serde::{Deserialize, Serialize};
 
-pub const INTERFACE: &str = "org.matte.storage.v1";
-pub const LOCATIONS: &str = "org.matte.storage.v1.Locations";
-pub const LIST: &str = "org.matte.storage.v1.List";
-pub const OPEN: &str = "org.matte.storage.v1.Open";
-pub const CREATE: &str = "org.matte.storage.v1.Create";
+pub const INTERFACE: &str = "dev.mattetv.storage.v1";
+pub const LOCATIONS: &str = "dev.mattetv.storage.v1.Locations";
+pub const LIST: &str = "dev.mattetv.storage.v1.List";
+pub const OPEN: &str = "dev.mattetv.storage.v1.Open";
+pub const CREATE: &str = "dev.mattetv.storage.v1.Create";
 
-pub const ERROR_NOT_FOUND: &str = "org.matte.storage.v1.NotFound";
-pub const ERROR_PERMISSION_DENIED: &str = "org.matte.storage.v1.PermissionDenied";
-pub const ERROR_INVALID_NAME: &str = "org.matte.storage.v1.InvalidName";
-pub const ERROR_EXISTS: &str = "org.matte.storage.v1.Exists";
+pub const ERROR_NOT_FOUND: &str = "dev.mattetv.storage.v1.NotFound";
+pub const ERROR_PERMISSION_DENIED: &str = "dev.mattetv.storage.v1.PermissionDenied";
+pub const ERROR_INVALID_NAME: &str = "dev.mattetv.storage.v1.InvalidName";
+pub const ERROR_EXISTS: &str = "dev.mattetv.storage.v1.Exists";
 
 pub const LIST_PAGE: usize = 1000;
 

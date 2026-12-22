@@ -144,7 +144,7 @@ pub struct CodecDecoders {
 
 /// Ask the player what decodes each codec (`PlayerCommand::Decoders`), on
 /// a connection of its own that opens no playback: (video, audio). For the
-/// shell's `org.matte.player.v1.Decoders` and native apps.
+/// shell's `dev.mattetv.player.v1.Decoders` and native apps.
 pub fn ask_decoders(
     timeout: std::time::Duration,
 ) -> std::io::Result<(Vec<CodecDecoders>, Vec<CodecDecoders>)> {
@@ -165,7 +165,7 @@ pub fn ask_decoders(
 pub struct HardwareDecoder {
     /// How the player reaches it: "VA-API", "V4L2 request", "V4L2 M2M".
     pub api: String,
-    /// The codec's profiles it takes (org.matte.player.v1.varlink names
+    /// The codec's profiles it takes (dev.mattetv.player.v1.varlink names
     /// them); None: it doesn't say.
     #[serde(default)]
     pub profiles: Option<Vec<String>>,

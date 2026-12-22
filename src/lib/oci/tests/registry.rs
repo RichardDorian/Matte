@@ -215,14 +215,14 @@ fn an_index_gives_this_board_its_manifest() {
             "artifactType": "application/vnd.matte.system.v1",
             "config": {"mediaType": "application/vnd.oci.empty.v1+json", "digest": layer, "size": board.len()},
             "layers": [],
-            "annotations": {"org.matte.board": board},
+            "annotations": {"dev.mattetv.board": board},
         }))
         .unwrap();
         let d = l.put_manifest(&m, None).unwrap();
         entries.push(serde_json::json!({
             "mediaType": OCI_MANIFEST, "digest": d, "size": m.len(),
             "platform": {"architecture": arch, "os": "linux"},
-            "annotations": {"org.matte.board": board},
+            "annotations": {"dev.mattetv.board": board},
         }));
         digests.push(d);
     }

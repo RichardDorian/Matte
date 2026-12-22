@@ -31,7 +31,7 @@ pub const APP_SOCKET_DIR: &str = "/run/matte";
 /// appd's socket on the host.
 pub const APPD_SOCKET: &str = "/run/matte/appd.varlink";
 
-/// A service's control socket for `org.matte.service.v1` (appd → service).
+/// A service's control socket for `dev.mattetv.service.v1` (appd → service).
 pub fn service_socket(service: &str) -> String {
     format!("/run/matte/{service}.varlink")
 }

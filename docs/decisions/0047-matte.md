@@ -26,7 +26,7 @@ system's own: quiet, plain, there when asked.
 
 - The names only code reads, while the project is in beta and a break
   costs little: crates and binaries (`matte-*`), the `@matte` Slint
-  library, the `org.matte.*` varlink interfaces, the `vnd.matte.*` media
+  library, the `dev.mattetv.*` varlink interfaces, the `vnd.matte.*` media
   types, the `MATTE_*` environment variables, the `/etc/matte`,
   `/run/matte` and `/usr/share/matte` paths, first-party app ids
   (`matte.files`...), the Buildroot package and defconfigs
@@ -34,6 +34,12 @@ system's own: quiet, plain, there when asked.
   the app package file (`matte-package.toml`) and the release files
   (`matte-<tag>-<board>.img.xz`).
 - netd's VPN files now say `# Matte name:`.
+- Names in reverse-DNS form follow the project's domain, `mattetv.dev`:
+  the varlink interfaces, the `dev.mattetv.board` annotation on system
+  images and the example apps' ids. They were `org.matte.*` and
+  `dev.matte.*` first, under domains the project doesn't own. `vnd.matte.*`
+  is a vendor name, not a domain, and first-party app ids (`matte.files`)
+  are the system's own short names: both stay.
 
 This breaks what was built against the old names. A third-party app
 depends on `matte-sdk` or `matte-app` instead of `tvos-*`, publishes

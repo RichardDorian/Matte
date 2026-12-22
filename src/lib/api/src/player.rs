@@ -1,25 +1,25 @@
-//! `org.matte.player.v1` (api/org.matte.player.v1.varlink, decision 0040).
+//! `dev.mattetv.player.v1` (api/dev.mattetv.player.v1.varlink, decision 0040).
 
 use serde::{Deserialize, Serialize};
 
-pub const INTERFACE: &str = "org.matte.player.v1";
-pub const PLAY: &str = "org.matte.player.v1.Play";
-pub const EVENTS: &str = "org.matte.player.v1.Events";
-pub const OPEN_STREAM: &str = "org.matte.player.v1.OpenStream";
-pub const STREAM_BOUNDS: &str = "org.matte.player.v1.StreamBounds";
-pub const STREAM_PLAY: &str = "org.matte.player.v1.StreamPlay";
-pub const STREAM_PAUSE: &str = "org.matte.player.v1.StreamPause";
-pub const CLOSE_STREAM: &str = "org.matte.player.v1.CloseStream";
-pub const DECODERS: &str = "org.matte.player.v1.Decoders";
-pub const ERROR_STREAM_REFUSED: &str = "org.matte.player.v1.StreamRefused";
+pub const INTERFACE: &str = "dev.mattetv.player.v1";
+pub const PLAY: &str = "dev.mattetv.player.v1.Play";
+pub const EVENTS: &str = "dev.mattetv.player.v1.Events";
+pub const OPEN_STREAM: &str = "dev.mattetv.player.v1.OpenStream";
+pub const STREAM_BOUNDS: &str = "dev.mattetv.player.v1.StreamBounds";
+pub const STREAM_PLAY: &str = "dev.mattetv.player.v1.StreamPlay";
+pub const STREAM_PAUSE: &str = "dev.mattetv.player.v1.StreamPause";
+pub const CLOSE_STREAM: &str = "dev.mattetv.player.v1.CloseStream";
+pub const DECODERS: &str = "dev.mattetv.player.v1.Decoders";
+pub const ERROR_STREAM_REFUSED: &str = "dev.mattetv.player.v1.StreamRefused";
 /// `Event::url` of a stream's events.
 pub const STREAM_URL: &str = "stream";
 
-pub const ERROR_BAD_URL: &str = "org.matte.player.v1.BadUrl";
-pub const ERROR_BAD_PICTURE: &str = "org.matte.player.v1.BadPicture";
-pub const ERROR_TOO_MUCH: &str = "org.matte.player.v1.TooMuch";
-pub const ERROR_ALREADY_LISTENING: &str = "org.matte.player.v1.AlreadyListening";
-pub const ERROR_PLAYER_UNAVAILABLE: &str = "org.matte.player.v1.PlayerUnavailable";
+pub const ERROR_BAD_URL: &str = "dev.mattetv.player.v1.BadUrl";
+pub const ERROR_BAD_PICTURE: &str = "dev.mattetv.player.v1.BadPicture";
+pub const ERROR_TOO_MUCH: &str = "dev.mattetv.player.v1.TooMuch";
+pub const ERROR_ALREADY_LISTENING: &str = "dev.mattetv.player.v1.AlreadyListening";
+pub const ERROR_PLAYER_UNAVAILABLE: &str = "dev.mattetv.player.v1.PlayerUnavailable";
 
 /// Bounds on one Play: more is refused with `TooMuch`.
 pub const MAX_HEADERS: usize = 16;

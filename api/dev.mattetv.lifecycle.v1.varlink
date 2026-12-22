@@ -3,7 +3,7 @@
 #
 # The app calls Ready once it can draw, and keeps one Events call open
 # (with "more") to learn when it is suspended, resumed or asked to stop.
-interface org.matte.lifecycle.v1
+interface dev.mattetv.lifecycle.v1
 
 type Event (
   # suspend: the app is about to be frozen (it has 500 ms);

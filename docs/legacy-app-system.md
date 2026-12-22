@@ -180,7 +180,7 @@ Weak points, which the new system must not reproduce:
 | C4 | Pull from an OCI registry | GitHub releases | ghcr.io (user). Decision 0035 |
 | C5 | `/var/lib/matte/apps` | Root is read-only; state lives on `/data` | `/data/appd`. Decision 0038 |
 | C6 | ADRs in `docs/adr/` | Decisions in `docs/decisions/NNNN-*.md` | Follow the repository's convention |
-| C7 | Separate `ui` and `lifecycle` services | The shell owns display, input, stack and lifecycle (0002, 0022) | The shell serves `org.matte.ui.v1` and `org.matte.lifecycle.v1`. Decision 0039 |
+| C7 | Separate `ui` and `lifecycle` services | The shell owns display, input, stack and lifecycle (0002, 0022) | The shell serves `dev.mattetv.ui.v1` and `dev.mattetv.lifecycle.v1`. Decision 0039 |
 | C8 | APIs v1: `lifecycle`, `ui`, `storage` | Jellyfin (the one sandboxed app) also needs player, content, text input, notifications | Phases 1 to 4 deliver the plan's three; Jellyfin needs player/content/notify APIs before it can move (risk R2) |
 | C9 | App sends memfd (`AttachBuffer`), ARGB8888 | Shell creates and seals the surface; frames are RGBA bytes | `ui.v1` follows the plan (app-sent, seals required). Format is `rgba8888-premultiplied`, not ARGB: what Slint draws and the shell composes, so frames are copied, never converted |
 | C10 | SQLite metadata | JSON state files everywhere, no SQLite in the image | One JSON database written atomically. Decision 0038 |

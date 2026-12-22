@@ -1,25 +1,25 @@
-//! `org.matte.ui.v1` (api/org.matte.ui.v1.varlink, plan section 4.5).
+//! `dev.mattetv.ui.v1` (api/dev.mattetv.ui.v1.varlink, plan section 4.5).
 
 use serde::{Deserialize, Serialize};
 
-pub const INTERFACE: &str = "org.matte.ui.v1";
-pub const CREATE_SURFACE: &str = "org.matte.ui.v1.CreateSurface";
-pub const ATTACH_BUFFER: &str = "org.matte.ui.v1.AttachBuffer";
-pub const GET_RENDER_NODE: &str = "org.matte.ui.v1.GetRenderNode";
-pub const GET_LANGUAGE: &str = "org.matte.ui.v1.GetLanguage";
-pub const ATTACH_DMABUF: &str = "org.matte.ui.v1.AttachDmabuf";
-pub const COMMIT: &str = "org.matte.ui.v1.Commit";
-pub const REQUEST_TEXT: &str = "org.matte.ui.v1.RequestText";
-pub const EVENTS: &str = "org.matte.ui.v1.Events";
+pub const INTERFACE: &str = "dev.mattetv.ui.v1";
+pub const CREATE_SURFACE: &str = "dev.mattetv.ui.v1.CreateSurface";
+pub const ATTACH_BUFFER: &str = "dev.mattetv.ui.v1.AttachBuffer";
+pub const GET_RENDER_NODE: &str = "dev.mattetv.ui.v1.GetRenderNode";
+pub const GET_LANGUAGE: &str = "dev.mattetv.ui.v1.GetLanguage";
+pub const ATTACH_DMABUF: &str = "dev.mattetv.ui.v1.AttachDmabuf";
+pub const COMMIT: &str = "dev.mattetv.ui.v1.Commit";
+pub const REQUEST_TEXT: &str = "dev.mattetv.ui.v1.RequestText";
+pub const EVENTS: &str = "dev.mattetv.ui.v1.Events";
 
-pub const ERROR_TOO_LARGE: &str = "org.matte.ui.v1.TooLarge";
-pub const ERROR_BAD_FORMAT: &str = "org.matte.ui.v1.BadFormat";
-pub const ERROR_NO_SUCH_SURFACE: &str = "org.matte.ui.v1.NoSuchSurface";
-pub const ERROR_NO_SUCH_BUFFER: &str = "org.matte.ui.v1.NoSuchBuffer";
-pub const ERROR_TOO_MANY_BUFFERS: &str = "org.matte.ui.v1.TooManyBuffers";
-pub const ERROR_BAD_BUFFER: &str = "org.matte.ui.v1.BadBuffer";
-pub const ERROR_BUSY: &str = "org.matte.ui.v1.Busy";
-pub const ERROR_ALREADY_LISTENING: &str = "org.matte.ui.v1.AlreadyListening";
+pub const ERROR_TOO_LARGE: &str = "dev.mattetv.ui.v1.TooLarge";
+pub const ERROR_BAD_FORMAT: &str = "dev.mattetv.ui.v1.BadFormat";
+pub const ERROR_NO_SUCH_SURFACE: &str = "dev.mattetv.ui.v1.NoSuchSurface";
+pub const ERROR_NO_SUCH_BUFFER: &str = "dev.mattetv.ui.v1.NoSuchBuffer";
+pub const ERROR_TOO_MANY_BUFFERS: &str = "dev.mattetv.ui.v1.TooManyBuffers";
+pub const ERROR_BAD_BUFFER: &str = "dev.mattetv.ui.v1.BadBuffer";
+pub const ERROR_BUSY: &str = "dev.mattetv.ui.v1.Busy";
+pub const ERROR_ALREADY_LISTENING: &str = "dev.mattetv.ui.v1.AlreadyListening";
 
 /// Bytes R, G, B, A, premultiplied (see the IDL: not the plan's ARGB, so
 /// no conversion per frame).

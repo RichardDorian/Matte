@@ -154,9 +154,9 @@ developers, and so is the log.
 
 ### 7. Sandboxed apps and the App Store
 
-- The SDK exposes the language: `org.matte.ui.v1` gains
+- The SDK exposes the language: `dev.mattetv.ui.v1` gains
   `GetLanguage() -> (language: string)` and a `LanguageChanged` signal
-  (`api/org.matte.ui.v1.varlink`, `src/lib/sdk`), and the app's
+  (`api/dev.mattetv.ui.v1.varlink`, `src/lib/sdk`), and the app's
   container gets `LANG`/`LANGUAGE` at start for apps that use libc or
   gettext themselves.
 - Manifests may translate their name and description: `name.fr = "..."`

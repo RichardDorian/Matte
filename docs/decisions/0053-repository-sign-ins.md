@@ -37,7 +37,7 @@ sign-in, repositories that couldn't be read are read again.
 secret from standard input (never from arguments, which show in `ps`);
 `matte-appctl logout <host>`; `matte-appctl accounts` lists hosts and users.
 
-**API.** `org.matte.appd.v1`: `SetCredential`, `RemoveCredential`,
+**API.** `dev.mattetv.appd.v1`: `SetCredential`, `RemoveCredential`,
 `Credentials` (hosts and users only), `Authorization`. appd's socket is
 root and the shell's group only (decision 0038), so sandboxed apps can't
 call them.

@@ -150,7 +150,7 @@ pub enum Api {
     Player,
     Content,
     Notify,
-    /// `org.matte.apps.v1`, with the `apps.install` permission (decision
+    /// `dev.mattetv.apps.v1`, with the `apps.install` permission (decision
     /// 0060). Served by appd itself.
     Apps,
     Music,

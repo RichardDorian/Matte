@@ -36,7 +36,7 @@ stream, a stream the file doesn't have, a subtitle file's id), or an
 as with `Auto`. `audio_stream` is ignored when `audio` is not empty: the
 sound tracks are then the app's own and a stream of `url` isn't played.
 
-**Sandboxed apps.** `org.matte.player.v1`'s `Play` takes three optional
+**Sandboxed apps.** `dev.mattetv.player.v1`'s `Play` takes three optional
 integers, as varlink has no variants: `audio_stream`; `subtitle_stream` (a
 container index, or -1 for no subtitles); `subtitle_external` (a place in
 `subtitles`, read only without `subtitle_stream`). A number that can't be a

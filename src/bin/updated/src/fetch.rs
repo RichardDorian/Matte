@@ -1,7 +1,7 @@
 //! Finding a release and checking it (decision 0054).
 //!
 //! A release is an OCI image index tagged with its version, one manifest
-//! per board (`org.matte.board`), each signed with cosign by the system
+//! per board (`dev.mattetv.board`), each signed with cosign by the system
 //! key. Nothing but the manifest and its signature is downloaded before
 //! the signature is checked, and the manifest must say the board and the
 //! version it was asked for: a signed release can't be passed off as

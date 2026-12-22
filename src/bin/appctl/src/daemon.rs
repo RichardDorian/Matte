@@ -1,4 +1,4 @@
-//! The commands that go through appd (`org.matte.appd.v1`).
+//! The commands that go through appd (`dev.mattetv.appd.v1`).
 
 use std::path::Path;
 use matte_api::appd::*;

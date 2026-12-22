@@ -20,7 +20,7 @@ pub struct Registry {
     client: Client,
     auth: RegistryAuth,
     rt: tokio::runtime::Runtime,
-    /// Take an index's manifest for this board (`org.matte.board`), not
+    /// Take an index's manifest for this board (`dev.mattetv.board`), not
     /// just this architecture: system updates (decision 0054).
     board: Option<String>,
 }
@@ -126,7 +126,7 @@ fn is_index(bytes: &[u8]) -> bool {
 
 /// If `bytes` is an OCI index, the digest of its manifest for `arch`
 /// (Rust's name: x86_64, aarch64) on Linux, and for `board` when given (its
-/// `org.matte.board` annotation: intel, amd and nvidia are all amd64);
+/// `dev.mattetv.board` annotation: intel, amd and nvidia are all amd64);
 /// `None` if it isn't an index.
 pub fn for_this_box(bytes: &[u8], arch: &str, board: Option<&str>) -> Result<Option<String>, Error> {
     if !is_index(bytes) {

@@ -1,6 +1,6 @@
 # 0067: Apps ask what the box decodes, and whether hardware or software does
 
-**Decision.** `org.matte.player.v1` has a method `Decoders()`. It answers
+**Decision.** `dev.mattetv.player.v1` has a method `Decoders()`. It answers
 with the video and audio codecs the system player decodes on this box,
 as the settings are now. Each codec comes with its hardware decoders, in
 the order the player tries them, and `software`: whether the CPU decodes

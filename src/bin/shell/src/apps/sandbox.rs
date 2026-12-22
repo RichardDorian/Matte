@@ -1,5 +1,5 @@
 //! Sandboxed apps (decisions 0037, 0039): launched by appd, reached through
-//! `org.matte.ui.v1` and `org.matte.lifecycle.v1` on the listening sockets
+//! `dev.mattetv.ui.v1` and `dev.mattetv.lifecycle.v1` on the listening sockets
 //! appd hands back, instead of fd 3 and fd 4.
 //!
 //! The rest of the shell doesn't know the difference: what the app asks
@@ -79,12 +79,12 @@ fn wait_for_frame(link: &Arc<Link>) {
 struct Streams {
     lifecycle: Option<Connection>,
     ui: Option<Connection>,
-    /// `org.matte.player.v1.Events`, if it listens: playback news is
+    /// `dev.mattetv.player.v1.Events`, if it listens: playback news is
     /// dropped otherwise (it can't be missed: it asked to play).
     player: Option<Connection>,
-    /// `org.matte.music.v1.Events`, likewise.
+    /// `dev.mattetv.music.v1.Events`, likewise.
     music: Option<Connection>,
-    /// `org.matte.audio.v1.Events`, if it listens: its own thread holds
+    /// `dev.mattetv.audio.v1.Events`, if it listens: its own thread holds
     /// the call (`sandbox_audio`), this is what feeds it.
     audio: Option<std::sync::mpsc::Sender<super::sandbox_audio::News>>,
     /// Audio news from before it listened: Events and Start come on

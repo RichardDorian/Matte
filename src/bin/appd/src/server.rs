@@ -1,4 +1,4 @@
-//! `org.matte.appd.v1` (decision 0039): one thread per connection, root
+//! `dev.mattetv.appd.v1` (decision 0039): one thread per connection, root
 //! peers only (the shell, the App Store, `matte-appctl`).
 
 use crate::keys::Keys;
@@ -28,7 +28,7 @@ pub struct Appd {
     pub change_watchers: Mutex<Vec<Connection>>,
     /// Ids of system apps (decision 0037: listed, not containerized).
     pub system_apps: Vec<(String, String, String)>,
-    /// Where services listen for `org.matte.service.v1`.
+    /// Where services listen for `dev.mattetv.service.v1`.
     pub service_dir: std::path::PathBuf,
     pub as_root: bool,
     /// Every install, queued and run here (decision 0060).

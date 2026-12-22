@@ -1,4 +1,4 @@
-//! `org.matte.player.v1`, `org.matte.content.v1` and `org.matte.notify.v1`
+//! `dev.mattetv.player.v1`, `dev.mattetv.content.v1` and `dev.mattetv.notify.v1`
 //! for sandboxed apps (decision 0040): what an app of the old protocol
 //! asks with `Play`, `Publish`, `Unpublish` and `Notify`, checked and
 //! turned into the same requests, so the rest of the shell doesn't know

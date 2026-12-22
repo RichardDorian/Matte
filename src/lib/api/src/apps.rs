@@ -1,21 +1,21 @@
-//! `org.matte.apps.v1` (api/org.matte.apps.v1.varlink, decision 0060):
+//! `dev.mattetv.apps.v1` (api/dev.mattetv.apps.v1.varlink, decision 0060):
 //! installing apps, for app stores.
 
 use serde::{Deserialize, Serialize};
 
-pub const INTERFACE: &str = "org.matte.apps.v1";
-pub const INSPECT: &str = "org.matte.apps.v1.Inspect";
-pub const INSTALL: &str = "org.matte.apps.v1.Install";
-pub const UNINSTALL: &str = "org.matte.apps.v1.Uninstall";
-pub const LIST: &str = "org.matte.apps.v1.List";
-pub const JOBS: &str = "org.matte.apps.v1.Jobs";
-pub const SET_REPOSITORY_KEYS: &str = "org.matte.apps.v1.SetRepositoryKeys";
+pub const INTERFACE: &str = "dev.mattetv.apps.v1";
+pub const INSPECT: &str = "dev.mattetv.apps.v1.Inspect";
+pub const INSTALL: &str = "dev.mattetv.apps.v1.Install";
+pub const UNINSTALL: &str = "dev.mattetv.apps.v1.Uninstall";
+pub const LIST: &str = "dev.mattetv.apps.v1.List";
+pub const JOBS: &str = "dev.mattetv.apps.v1.Jobs";
+pub const SET_REPOSITORY_KEYS: &str = "dev.mattetv.apps.v1.SetRepositoryKeys";
 
-pub const ERROR_NO_SUCH_APP: &str = "org.matte.apps.v1.NoSuchApp";
-pub const ERROR_NOT_YOURS: &str = "org.matte.apps.v1.NotYours";
-pub const ERROR_NOT_PINNED: &str = "org.matte.apps.v1.NotPinned";
-pub const ERROR_NOT_VERIFIED: &str = "org.matte.apps.v1.NotVerified";
-pub const ERROR_FAILED: &str = "org.matte.apps.v1.Failed";
+pub const ERROR_NO_SUCH_APP: &str = "dev.mattetv.apps.v1.NoSuchApp";
+pub const ERROR_NOT_YOURS: &str = "dev.mattetv.apps.v1.NotYours";
+pub const ERROR_NOT_PINNED: &str = "dev.mattetv.apps.v1.NotPinned";
+pub const ERROR_NOT_VERIFIED: &str = "dev.mattetv.apps.v1.NotVerified";
+pub const ERROR_FAILED: &str = "dev.mattetv.apps.v1.Failed";
 
 /// Where a sandboxed app finds the socket, inside its container.
 pub const SOCKET: &str = "/run/matte/apps.sock";

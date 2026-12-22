@@ -7,7 +7,7 @@
 # /data or /cache: the shell copies each when it is called (a regular file,
 # no symlink on the way, 4 MiB at most), so later changes to the file
 # don't matter.
-interface org.matte.player.v1
+interface dev.mattetv.player.v1
 
 type Header (name: string, value: string)
 

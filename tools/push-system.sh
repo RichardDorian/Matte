@@ -9,7 +9,7 @@
 # each with rootfs.squashfs and the kernel layer: matte.efi on the PC
 # boards, kernel.tar on the Pis (both made by the boards' post-image
 # scripts). A manifest has artifactType application/vnd.matte.system.v1,
-# the annotations org.matte.board and org.opencontainers.image.version,
+# the annotations dev.mattetv.board and org.opencontainers.image.version,
 # and two layers:
 #   application/vnd.matte.system.rootfs.squashfs   rootfs.squashfs, as is
 #   application/vnd.matte.system.kernel            matte.efi
@@ -56,7 +56,7 @@ for board_dir in "$DIR"/*/; do
     # (its prerelease part names no channel).
     (cd "$board_dir" && oras push $PLAIN \
         --artifact-type application/vnd.matte.system.v1 \
-        --annotation "org.matte.board=$board" \
+        --annotation "dev.mattetv.board=$board" \
         --annotation "org.opencontainers.image.version=$VERSION" \
         "$REPO:$VERSION-$board" \
         "rootfs.squashfs:application/vnd.matte.system.rootfs.squashfs" \
@@ -65,7 +65,7 @@ for board_dir in "$DIR"/*/; do
     ENTRIES=$(printf '%s' "$ENTRIES" | jq --argjson d "$desc" --arg a "$arch" --arg b "$board" \
         '. + [{mediaType: $d.mediaType, digest: $d.digest, size: $d.size,
                platform: {architecture: $a, os: "linux"},
-               annotations: {"org.matte.board": $b}}]')
+               annotations: {"dev.mattetv.board": $b}}]')
 done
 [ "$(printf '%s' "$ENTRIES" | jq length)" -gt 0 ] || { echo "no board in $DIR" >&2; exit 1; }
 

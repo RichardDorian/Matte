@@ -1,16 +1,16 @@
-//! `org.matte.audio.v1` (api/org.matte.audio.v1.varlink, decision 0041).
+//! `dev.mattetv.audio.v1` (api/dev.mattetv.audio.v1.varlink, decision 0041).
 
 use serde::{Deserialize, Serialize};
 
-pub const INTERFACE: &str = "org.matte.audio.v1";
-pub const START: &str = "org.matte.audio.v1.Start";
-pub const PAUSE: &str = "org.matte.audio.v1.Pause";
-pub const RESUME: &str = "org.matte.audio.v1.Resume";
-pub const STOP: &str = "org.matte.audio.v1.Stop";
-pub const EVENTS: &str = "org.matte.audio.v1.Events";
+pub const INTERFACE: &str = "dev.mattetv.audio.v1";
+pub const START: &str = "dev.mattetv.audio.v1.Start";
+pub const PAUSE: &str = "dev.mattetv.audio.v1.Pause";
+pub const RESUME: &str = "dev.mattetv.audio.v1.Resume";
+pub const STOP: &str = "dev.mattetv.audio.v1.Stop";
+pub const EVENTS: &str = "dev.mattetv.audio.v1.Events";
 
-pub const ERROR_BAD_FORMAT: &str = "org.matte.audio.v1.BadFormat";
-pub const ERROR_ALREADY_LISTENING: &str = "org.matte.audio.v1.AlreadyListening";
+pub const ERROR_BAD_FORMAT: &str = "dev.mattetv.audio.v1.BadFormat";
+pub const ERROR_ALREADY_LISTENING: &str = "dev.mattetv.audio.v1.AlreadyListening";
 
 /// The rates and channel counts a stream may have.
 pub const RATES: std::ops::RangeInclusive<i64> = 8_000..=192_000;

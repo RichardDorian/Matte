@@ -1,7 +1,7 @@
 # Matte
 
 Matte, a minimal Linux OS for the TV: Buildroot image + a Rust userspace (no systemd, no udev, no PipeWire).
-Internal names follow the brand too: `matte-*` crates, `@matte`, `org.matte.*`, `/etc/matte` (decision 0047). The brand is in `docs/brand.md`.
+Internal names follow the brand too: `matte-*` crates, `@matte`, `dev.mattetv.*`, `/etc/matte` (decision 0047). The brand is in `docs/brand.md`.
 Apps are installed from the App Store (Catalogue); the base image stays minimal.
 
 ## Layout

@@ -105,4 +105,4 @@ store.
 Browsing makes no GitHub API call: the file and its pictures are plain
 fetches, kept with their `ETag`. The release is what the `latest` tag of
 `oci` points to, read by the system with its signature checked and the
-payload not downloaded (`org.matte.apps.v1.Inspect`).
+payload not downloaded (`dev.mattetv.apps.v1.Inspect`).

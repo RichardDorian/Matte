@@ -162,7 +162,7 @@ app.play(PlayRequest {
 `skip` lists parts the player passes over by itself: when playback reaches
 one it goes on from its end and shows the label. A seek into one plays it,
 so the viewer can always go back and watch. Sandboxed apps give the same in
-`org.matte.player.v1`'s `Play` (`audio`, `subtitles`, `skip`); a system
+`dev.mattetv.player.v1`'s `Play` (`audio`, `subtitles`, `skip`); a system
 older than them answers `InvalidParameter`, and the app plays what it can
 without them.
 
@@ -183,7 +183,7 @@ app.play(PlayRequest {
 });
 ```
 
-Sandboxed apps give the same in `org.matte.player.v1`'s `Play`:
+Sandboxed apps give the same in `dev.mattetv.player.v1`'s `Play`:
 `audio_stream`, `subtitle_stream` (-1: no subtitles) and `subtitle_external`
 (a place in `subtitles`); a system older than them answers `InvalidParameter`,
 and the app calls again without them.
@@ -200,7 +200,7 @@ app can ask what plays here and how
 ([decision 0067](../decisions/0067-what-the-box-decodes.md)):
 
 ```rust
-let d = app.decoders()?;  // org.matte.player.v1.Decoders
+let d = app.decoders()?;  // dev.mattetv.player.v1.Decoders
 let hevc = d.video.iter().find(|c| c.codec == "hevc");
 // None: HEVC doesn't play here (no hardware decoder, software decoding off for it).
 // hardware non-empty: decoded by the GPU or the SoC, for the profiles listed

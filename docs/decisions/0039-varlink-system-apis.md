@@ -2,9 +2,9 @@
 
 **Decision.** Sandboxed apps (decision 0037) reach the system through
 Varlink interfaces, one per API, versioned in the name
-(`org.matte.lifecycle.v1`, `org.matte.ui.v1`, `org.matte.storage.v1`). The IDL
+(`dev.mattetv.lifecycle.v1`, `dev.mattetv.ui.v1`, `dev.mattetv.storage.v1`). The IDL
 files are in `api/` and are the source of truth. appd itself is
-`org.matte.appd.v1`, for the shell, the App Store and `matte-appctl`.
+`dev.mattetv.appd.v1`, for the shell, the App Store and `matte-appctl`.
 
 **One socket per (app, API).** When it launches an app, appd creates a
 listening Unix socket for each API the app may use, in
@@ -22,7 +22,7 @@ processes would make every focus change a round trip. So the shell serves
 `ui.v1` and `lifecycle.v1`; it is the one that asks appd to launch an app
 (`Launch` returns those two listening fds to it). `storage.v1` is served
 by `matte-storaged` (`src/bin/storaged`), a new service of its own, which
-appd gives its listening fds through `org.matte.service.v1.Attach`.
+appd gives its listening fds through `dev.mattetv.service.v1.Attach`.
 
 **Our own Varlink implementation.** The Rust options are `varlink`
 (old, generated code, no fd passing) and `zlink` (async only). Matte's
@@ -39,7 +39,7 @@ error the Rust types use is declared there with the same types (and
 connection: a message is at most 64 KiB, at most 8 fds a message (appd hands the shell one socket per API it serves, up to 5),
 at most 16 requests in flight; past any of them the connection is closed.
 
-**`org.matte.service.v1`** (appd → services): `Attach(app, uid, api,
+**`dev.mattetv.service.v1`** (appd → services): `Attach(app, uid, api,
 socket fd)` and `Detach(app)`. Services listen for it on
 `/run/matte/<service>.varlink`, root only.
 

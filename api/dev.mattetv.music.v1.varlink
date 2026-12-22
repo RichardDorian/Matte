@@ -5,9 +5,9 @@
 # manifest's min_api names "music".
 #
 # Covers are paths inside the app's container, under /data or /cache, copied
-# when Play is called, as org.matte.player.v1's pictures. Without one, the
+# when Play is called, as dev.mattetv.player.v1's pictures. Without one, the
 # player shows the music file's own.
-interface org.matte.music.v1
+interface dev.mattetv.music.v1
 
 type Header (name: string, value: string)
 

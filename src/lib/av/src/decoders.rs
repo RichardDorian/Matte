@@ -70,7 +70,7 @@ pub fn has_m2m_decoder(codec: &str) -> bool {
 pub struct VaProfile {
     /// FFmpeg's name of the codec: "hevc".
     pub codec: String,
-    /// "main10" (org.matte.player.v1.varlink names them).
+    /// "main10" (dev.mattetv.player.v1.varlink names them).
     pub profile: String,
     pub max_size: MaxSize,
 }

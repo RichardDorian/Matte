@@ -15,7 +15,7 @@ goes.
 
 ## The interface
 
-`org.matte.apps.v1` (`api/org.matte.apps.v1.varlink`, reference in
+`dev.mattetv.apps.v1` (`api/dev.mattetv.apps.v1.varlink`, reference in
 `docs/apps/api.md`), served by appd itself:
 
 | Method | |
@@ -69,13 +69,13 @@ paths on the box are refused here (a sandboxed store could name any file);
   repository → keys). An app is checked, at install and at every launch,
   with its installer's keys only. Keys handed over before this decision
   are the App Store's.
-- appd's own interface (`org.matte.appd.v1`, root) acts for the installer
+- appd's own interface (`dev.mattetv.appd.v1`, root) acts for the installer
   `system`: `matte-appctl install` and `--repo` use it. Its `Install` is
   queued like the others and followed to its end on the call, as before.
 
 ## Home
 
-The shell follows every job (`org.matte.appd.v1.Jobs`). From
+The shell follows every job (`dev.mattetv.appd.v1.Jobs`). From
 `downloading` on, the app has a tile on Home, at the start of the row: its
 banner (appd fetches the signed banner layer first, into
 `/run/appd/jobs/`) or its colour and letter, under a ring that fills with

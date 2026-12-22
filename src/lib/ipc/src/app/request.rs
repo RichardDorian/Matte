@@ -103,7 +103,7 @@ pub enum AppRequest {
     /// has [`FEATURE_AUDIO_STREAM`].
     Audio(AudioRequest),
     /// Video and sound the app feeds, played by
-    /// the system player under the app's UI (`org.matte.player.v1`'s
+    /// the system player under the app's UI (`dev.mattetv.player.v1`'s
     /// `OpenStream`, sandboxed apps only).
     Stream(StreamRequest),
 }

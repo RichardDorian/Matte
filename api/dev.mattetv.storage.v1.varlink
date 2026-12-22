@@ -4,7 +4,7 @@
 # Apps never see paths. A location ("media": the viewer's drives) and the
 # handles under it are opaque strings; Open answers with an fd (the reply's
 # fd 0), opened by the service, read-only unless the permission is :rw.
-interface org.matte.storage.v1
+interface dev.mattetv.storage.v1
 
 type Entry (
   handle: string,

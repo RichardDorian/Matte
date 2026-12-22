@@ -37,7 +37,7 @@ pub struct Input<'a> {
     pub hostname: &'a str,
     /// The viewer's language, a BCP 47 tag ("en", "pt-BR"), as
     /// `MATTE_LANGUAGE`, and as `LANGUAGE` (`pt_BR`) for apps that use
-    /// gettext. Asked again with `org.matte.ui.v1.GetLanguage`, which also
+    /// gettext. Asked again with `dev.mattetv.ui.v1.GetLanguage`, which also
     /// says when it changes.
     pub language: &'a str,
 }

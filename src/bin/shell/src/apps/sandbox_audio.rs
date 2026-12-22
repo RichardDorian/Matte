@@ -1,4 +1,4 @@
-//! `org.matte.audio.v1` (decision 0041): a sandboxed app's own sound.
+//! `dev.mattetv.audio.v1` (decision 0041): a sandboxed app's own sound.
 //!
 //! The shell's audio stream (`app/audio_stream.rs`) is the same as for an
 //! app of the old protocol: a pipe in the shell's run folder that the

@@ -6,7 +6,7 @@
 # The stream is the app on top's only. It ends when the app stops it or
 # closes its pipe, leaves the top (Back, Home, another app), or when
 # anything else plays (a video, another app's sound).
-interface org.matte.audio.v1
+interface dev.mattetv.audio.v1
 
 # The stream: started gives the pipe to write into, once the player reads
 # it, as this reply's fd 0 (write only, blocking); ended says it is over

@@ -149,7 +149,7 @@ the screen's rate: a web engine (Cobalt) draws its UI with OpenGL ES. With
   network masks above still apply.
 
 The app draws into GBM buffers and gives them to the shell as DMA-BUFs
-(`org.matte.ui.v1` `AttachDmabuf`, 1 to 4 planes, at most 3 buffers). The
+(`dev.mattetv.ui.v1` `AttachDmabuf`, 1 to 4 planes, at most 3 buffers). The
 shell imports each as an EGLImage and composes it without copying; it
 never maps them for the CPU. `GetRenderNode` returns the node only when
 the app has `gpu` and the shell draws with the GPU; otherwise null, and the

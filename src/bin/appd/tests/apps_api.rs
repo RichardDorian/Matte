@@ -1,4 +1,4 @@
-//! `org.matte.apps.v1` end to end, unprivileged (decision 0060): a system
+//! `dev.mattetv.apps.v1` end to end, unprivileged (decision 0060): a system
 //! app's socket, installs queued and run by appd from a registry, each
 //! store with its own keys, only the installer uninstalling.
 

@@ -77,7 +77,7 @@ certificates (`SSL_CERT_FILE`).
 
 A sandboxed app (decision 0037) sees only its own `/run`, not the shell's
 run folder where the stream's pipe is made. It gets the stream through
-**`org.matte.audio.v1`** (`min_api` names `"audio"`): `Start`, `Pause`,
+**`dev.mattetv.audio.v1`** (`min_api` names `"audio"`): `Start`, `Pause`,
 `Resume` and `Stop` are the same requests as the old protocol's, and the
 same code in the shell plays them. What differs is how the pipe arrives:
 the shell opens it for the app and sends the fd with the `started` event,

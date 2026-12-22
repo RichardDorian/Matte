@@ -1,4 +1,4 @@
-//! `org.matte.ui.v1`: the app's surface, the buffers it attaches (checked,
+//! `dev.mattetv.ui.v1`: the app's surface, the buffers it attaches (checked,
 //! then mapped) and the frames it commits.
 
 use super::*;

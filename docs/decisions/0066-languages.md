@@ -22,7 +22,7 @@ out of setup for that reason: there were no translations).
   entry wherever it is shown).
 - **Who selects it.** The shell, when its window exists and when the file
   changes; apps through the SDK (`Preferences.language`); sandboxed apps
-  with `org.matte.ui.v1.GetLanguage` (then `language` events, only to an
+  with `dev.mattetv.ui.v1.GetLanguage` (then `language` events, only to an
   app that asked) and `MATTE_LANGUAGE`/`LANGUAGE` in their container.
   Daemons whose replies the viewer reads (netd, btd, devd, cecd, the
   player) follow settings.toml with `matte_settings::follow_language`.

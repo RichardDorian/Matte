@@ -51,7 +51,7 @@ fn publish(dir: &Path, version: &str, claims: &str, board: &str, key: Option<&Ke
             {"mediaType": fetch::ROOTFS, "digest": rd, "size": root.len()},
             {"mediaType": boot::KERNEL, "digest": kd, "size": kernel.len()},
         ],
-        "annotations": {"org.matte.board": board, "org.opencontainers.image.version": claims},
+        "annotations": {"dev.mattetv.board": board, "org.opencontainers.image.version": claims},
     }))
     .unwrap();
     let md = l.put_manifest(&m, None).unwrap();
@@ -67,7 +67,7 @@ fn publish(dir: &Path, version: &str, claims: &str, board: &str, key: Option<&Ke
         "manifests": [{
             "mediaType": OCI_MANIFEST, "digest": md, "size": m.len(),
             "platform": {"architecture": arch(), "os": "linux"},
-            "annotations": {"org.matte.board": board},
+            "annotations": {"dev.mattetv.board": board},
         }],
     }))
     .unwrap();

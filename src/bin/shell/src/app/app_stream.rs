@@ -2,7 +2,7 @@
 //! played by the system player under the app's UI (Starboard's punch-out).
 //!
 //! The app downloads and demuxes; it writes compressed video (IVF) and
-//! sound (ADTS) into pipes (`org.matte.player.v1.OpenStream`). The shell
+//! sound (ADTS) into pipes (`dev.mattetv.player.v1.OpenStream`). The shell
 //! opens the player on them as a live custom input and shows its frames
 //! under the UI the way the player screen does (a display plane, or drawn
 //! by the GPU), with the app's screen left transparent: the app's own

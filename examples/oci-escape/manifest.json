@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "dev.matte.escape",
+  "id": "dev.mattetv.escape",
   "version": "1.0.0",
   "name": "Escape probes",
   "entrypoint": ["/app/bin/oci-escape"],

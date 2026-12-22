@@ -5,7 +5,7 @@
 # and F_SEAL_GROW, then sends once with AttachBuffer (the fd travels with
 # the call, SCM_RIGHTS; buffer_fd is its index among the call's fds,
 # always 0). Each frame is a Commit naming the buffer and what changed.
-interface org.matte.ui.v1
+interface dev.mattetv.ui.v1
 
 type Rect (x: int, y: int, w: int, h: int)
 

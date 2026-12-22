@@ -18,7 +18,7 @@ pub use registry::{for_this_box, Registry};
 
 /// The annotation of an index entry that names the board a system image
 /// is for (decision 0054).
-pub const BOARD_ANNOTATION: &str = "org.matte.board";
+pub const BOARD_ANNOTATION: &str = "dev.mattetv.board";
 
 use sha2::{Digest, Sha256};
 use std::fmt;

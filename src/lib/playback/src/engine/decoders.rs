@@ -15,7 +15,7 @@ const AUDIO: [&str; 11] = [
 ];
 
 /// A codec's profiles a V4L2 M2M decoder is given: the 8-bit 4:2:0 ones
-/// (tav_m2m_takes), by the names org.matte.player.v1 uses.
+/// (tav_m2m_takes), by the names dev.mattetv.player.v1 uses.
 fn m2m_profiles(codec: &str) -> Vec<String> {
     let p: &[&str] = match codec {
         "h264" => &["constrained_baseline", "main", "high"],

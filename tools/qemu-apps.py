@@ -7,7 +7,7 @@ to 0039) on the real thing: kernel, crun, cgroups, Landlock, fs-verity.
      layout with the repository file's key, onto fs-verity payloads,
   3. the escape probes run in their container: every probe passes,
   4. the shell lists the sandboxed app, launches it through appd from
-     Home, its frames reach the screen, its tone (org.matte.audio.v1)
+     Home, its frames reach the screen, its tone (dev.mattetv.audio.v1)
      plays, Back closes it and ends the sound,
   5. listening sockets are audited (abstract and network listeners).
 
@@ -112,21 +112,21 @@ try:
                f"mkdir -p /run/apps && dd if=/dev/sda bs=512 count={(size + 511) // 512} 2>/dev/null | tar -x -C /run/apps && echo 'app''s-copied'", "apps-copied", 30)
     check(ok, "sample apps copied into the guest")
 
-    for name, app in [("oci-hello", "dev.matte.ocihello"), ("oci-escape", "dev.matte.escape"),
-                      ("hello-sandboxed", "dev.matte.hello-sandboxed")]:
+    for name, app in [("oci-hello", "dev.mattetv.ocihello"), ("oci-escape", "dev.mattetv.escape"),
+                      ("hello-sandboxed", "dev.mattetv.hello-sandboxed")]:
         ok, at = sh(f"matte-appctl install oci:/run/apps/{name}:1.0.0 --repo /run/apps/matte-repo.toml; echo 'ins''tall-rc-'$?", "install-rc-", 90)
         text = serial_text()[at:]
         check("install-rc-0" in text, f"{app} installed ({text.strip().splitlines()[-2] if ok else 'timeout'})")
     ok, at = sh("matte-appctl list; echo 'lis''t-done'", "list-done", 10)
     text = serial_text()[at:]
-    check(re.search(r"dev\.matte\.ocihello\s+1\.0\.0\s+sandboxed", text) is not None, "appd lists OCI Hello as sandboxed")
+    check(re.search(r"dev\.mattetv\.ocihello\s+1\.0\.0\s+sandboxed", text) is not None, "appd lists OCI Hello as sandboxed")
     check(re.search(r"matte\.files\s+\S+\s+system", text) is not None, "appd lists the system apps as system")
-    ok, at = sh("dd if=/data/appd/apps/dev.matte.escape/current/payload.erofs of=/dev/null bs=4k count=1 2>&1; "
-                "echo x >> /data/appd/apps/dev.matte.escape/current/payload.erofs; echo 'ver''ity-write-rc-'$?", "verity-write-rc-", 10)
+    ok, at = sh("dd if=/data/appd/apps/dev.mattetv.escape/current/payload.erofs of=/dev/null bs=4k count=1 2>&1; "
+                "echo x >> /data/appd/apps/dev.mattetv.escape/current/payload.erofs; echo 'ver''ity-write-rc-'$?", "verity-write-rc-", 10)
     check("verity-write-rc-1" in serial_text()[at:], "the payload can't be written (fs-verity)")
 
     # 3. The escape probes, in their container.
-    ok, at = sh("matte-appctl launch dev.matte.escape; sleep 4; matte-appctl logs dev.matte.escape; echo 'log''s-done'", "logs-done", 40)
+    ok, at = sh("matte-appctl launch dev.mattetv.escape; sleep 4; matte-appctl logs dev.mattetv.escape; echo 'log''s-done'", "logs-done", 40)
     text = serial_text()[at:]
     for line in text.splitlines():
         if line.startswith(("FAIL", "known", "info")):
@@ -138,7 +138,7 @@ try:
     check("setup: starting" not in serial_text(), "setup done before boot: Home, not setup")
     # 4. The shell follows appd's changes: no restart. (Installs close
     # together come as one change.)
-    check(re.search(r"shell info: apps: \d+ \(.*dev\.matte\.ocihello", serial_text()) is not None,
+    check(re.search(r"shell info: apps: \d+ \(.*dev\.mattetv\.ocihello", serial_text()) is not None,
           "the shell saw the install (appd's Changes)")
     time.sleep(1)
     q.shot("apps-01-home")  # OCI Hello's tile: its banner layer
@@ -149,19 +149,19 @@ try:
     check(wait_for("in its sandbox", 15, launched), "the shell launched OCI Hello through appd")
     check(wait_for("drew its first frame", 15, launched), "OCI Hello's first frame reached the shell")
     check(wait_re(r"audio: a stream for app run \d+, 48000 Hz, 2 channels", 10, launched),
-          "the shell opened the player on OCI Hello's sound (org.matte.audio.v1)")
+          "the shell opened the player on OCI Hello's sound (dev.mattetv.audio.v1)")
     time.sleep(4)
     q.shot("apps-02-oci-hello")
     check(wait_re(r"oci-hello: drive entry|oci-hello: no storage", 5, launched) or True, "storage listed (see the app log)")
     at = mark()
     q.key("esc")
-    check(wait_re(r"apps: dev\.matte\.ocihello (exit status 0|exited)", 10, at), "Back closed it, and it exited cleanly")
+    check(wait_re(r"apps: dev\.mattetv\.ocihello (exit status 0|exited)", 10, at), "Back closed it, and it exited cleanly")
     check(re.search(r"audio: the stream of app run \d+ ends", serial_text()[launched:]) is not None,
           "its sound ended with it")
     q.shot("apps-03-back-home")
-    ok, at = sh("matte-appctl logs dev.matte.ocihello | grep -E 'toast|frames|sound'; echo 'hel''lo-logs'", "hello-logs", 10)
+    ok, at = sh("matte-appctl logs dev.mattetv.ocihello | grep -E 'toast|frames|sound'; echo 'hel''lo-logs'", "hello-logs", 10)
     text = serial_text()[at:]
-    check("oci-hello: toast shown" in text, "its toast went through org.matte.notify.v1")
+    check("oci-hello: toast shown" in text, "its toast went through dev.mattetv.notify.v1")
     check("oci-hello: sound started" in text, "its pipe came with the started event, opened by the player")
     written = [int(n) for n in re.findall(r"oci-hello: (\d+) s of sound written", text)]
     # Paced by the sound card: QEMU's wav backend takes it faster than
@@ -181,17 +181,17 @@ try:
     # the design system, a row on Home.
     at = mark()
     q.key("home", *["left"] * 10, *["right"] * 7, "ret")
-    check(wait_re(r"dev\.matte\.hello-sandboxed.*in its sandbox", 15, at), "the shell launched Hello (sandboxed)")
-    check(wait_re(r"dev\.matte\.hello-sandboxed drew its first frame", 20, at), "its Slint UI reached the screen")
+    check(wait_re(r"dev\.mattetv\.hello-sandboxed.*in its sandbox", 15, at), "the shell launched Hello (sandboxed)")
+    check(wait_re(r"dev\.mattetv\.hello-sandboxed drew its first frame", 20, at), "its Slint UI reached the screen")
     time.sleep(2)
     q.key("down")
     time.sleep(1)
     q.shot("apps-04-hello-sandboxed")
     at = mark()
     q.key("esc")
-    check(wait_re(r"apps: dev\.matte\.hello-sandboxed (exit status 0|exited)", 10, at), "Back closed it")
-    ok, at = sh("matte-appctl logs dev.matte.hello-sandboxed | tail -5; echo 'hs''-logs'", "hs-logs", 10)
-    check("hello: row published" in serial_text()[at:], "its row went to Home through org.matte.content.v1")
+    check(wait_re(r"apps: dev\.mattetv\.hello-sandboxed (exit status 0|exited)", 10, at), "Back closed it")
+    ok, at = sh("matte-appctl logs dev.mattetv.hello-sandboxed | tail -5; echo 'hs''-logs'", "hs-logs", 10)
+    check("hello: row published" in serial_text()[at:], "its row went to Home through dev.mattetv.content.v1")
     time.sleep(1)
     q.shot("apps-05-home-row")
 

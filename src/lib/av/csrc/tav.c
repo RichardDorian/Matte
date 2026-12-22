@@ -417,7 +417,7 @@ int tav_drm_opens(const char *device) {
 
 #ifdef TAV_VAAPI
 /* VA-API's profiles, by FFmpeg's codec name and Matte's profile name
- * (org.matte.player.v1.varlink). */
+ * (dev.mattetv.player.v1.varlink). */
 static const struct {
     VAProfile va;
     const char *codec, *profile;

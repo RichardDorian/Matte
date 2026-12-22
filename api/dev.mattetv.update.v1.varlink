@@ -4,7 +4,7 @@
 # Updates are found, written to the other system and tried on their own;
 # these calls only show it and hurry it along. Monitor follows the status
 # (decision 0020: events, not polling).
-interface org.matte.update.v1
+interface dev.mattetv.update.v1
 
 type Status (
   # The running system: its slot ("a" or "b"), version and board.

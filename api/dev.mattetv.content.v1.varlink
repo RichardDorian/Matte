@@ -3,8 +3,8 @@
 # them. On /run/matte/content.sock, when min_api names "content".
 #
 # Pictures are paths inside the app's container, under /data or /cache,
-# copied by the shell when it is called (as org.matte.player.v1's).
-interface org.matte.content.v1
+# copied by the shell when it is called (as dev.mattetv.player.v1's).
+interface dev.mattetv.content.v1
 
 type Featured (
   kind: (movie, series),

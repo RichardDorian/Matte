@@ -1,6 +1,6 @@
 # appd (decision 0038): for the shell, the App Store and matte-appctl, on
 # /run/matte/appd.varlink (root and the shell's group only).
-interface org.matte.appd.v1
+interface dev.mattetv.appd.v1
 
 type App (
   id: string,

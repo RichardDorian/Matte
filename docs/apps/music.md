@@ -59,7 +59,7 @@ it, or something else plays.
 
 ## Sandboxed apps
 
-`org.matte.music.v1`, when the manifest's `min_api` has `"music": 1`:
+`dev.mattetv.music.v1`, when the manifest's `min_api` has `"music": 1`:
 
 ```rust
 app.play_music(&music::Play {

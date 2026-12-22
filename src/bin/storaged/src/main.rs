@@ -1,7 +1,7 @@
-//! `matte-storaged`: `org.matte.storage.v1` (decision 0039) for sandboxed
+//! `matte-storaged`: `dev.mattetv.storage.v1` (decision 0039) for sandboxed
 //! apps with a `storage.shared.media` permission.
 //!
-//! appd hands it each app's listening socket (`org.matte.service.v1.Attach`
+//! appd hands it each app's listening socket (`dev.mattetv.service.v1.Attach`
 //! on `/run/matte/storaged.varlink`). Apps never see a path: a location and
 //! everything under it are opaque handles, valid for that app's run. Every
 //! open is `openat2` from the location's root with `RESOLVE_BENEATH` and

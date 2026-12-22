@@ -1,4 +1,4 @@
-//! `org.matte.apps.v1` (decision 0060): installing apps, for app stores.
+//! `dev.mattetv.apps.v1` (decision 0060): installing apps, for app stores.
 //! appd serves it itself, on one socket per app that may use it: the
 //! container's `apps` socket for a sandboxed app with `apps.install`, and
 //! `<run>/system/<id>/apps.sock` for each system app. The socket says who

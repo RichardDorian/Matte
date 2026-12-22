@@ -37,7 +37,7 @@ COSIGN_PASSWORD= cosign sign --yes --key cosign.key --tlog-upload=false \
     --new-bundle-format=false --use-signing-config=false --allow-insecure-registry "$REG/oci-hello@$DIGEST"
 
 repo() {
-    printf 'format = 2\nname = "interop"\n[[apps]]\nid = "dev.matte.ocihello"\noci = "%s/oci-hello"\nkeys = [{ id = "k", pem = """\n%s\n""" }]\n' \
+    printf 'format = 2\nname = "interop"\n[[apps]]\nid = "dev.mattetv.ocihello"\noci = "%s/oci-hello"\nkeys = [{ id = "k", pem = """\n%s\n""" }]\n' \
         "$REG" "$(cat "$1")" > repo.toml
 }
 APPCTL="cargo run -q --manifest-path $ROOT/src/Cargo.toml -p matte-appctl --"

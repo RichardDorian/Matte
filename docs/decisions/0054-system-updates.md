@@ -96,10 +96,10 @@ The kernel command line carries `matte.slot=a|b` and the slot's `root=`.
 One OCI image index per version, tagged with the version, in
 `ghcr.io/richarddorian/matte-system` (`/etc/matte/update.toml` changes it,
 for a manufacturer hosting its own). One manifest per **board**: the
-selection is by the `org.matte.board` annotation (intel, amd and nvidia
+selection is by the `dev.mattetv.board` annotation (intel, amd and nvidia
 are all amd64; the Pis all arm64), the architecture kept as a check
 (`matte-oci`'s `set_board`). A manifest has `artifactType
-application/vnd.matte.system.v1`, the annotations `org.matte.board` and
+application/vnd.matte.system.v1`, the annotations `dev.mattetv.board` and
 `org.opencontainers.image.version`, and two layers:
 
 - `application/vnd.matte.system.rootfs.squashfs`: the squashfs, as is
@@ -164,7 +164,7 @@ mistaken for a release.
 
 ## matte-updated
 
-A service (after netd; varlink `org.matte.update.v1` on
+A service (after netd; varlink `dev.mattetv.update.v1` on
 `/run/matte/update.varlink`, root only, ADR 0039's conventions) and a
 command line for tests (`status`, `check`, `install <rootfs> <kernel>`,
 `reboot`).

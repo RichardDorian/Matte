@@ -136,7 +136,7 @@ looked up, **only if the viewer turns it on**, in Settings > Sound > Music:
 
 ## For apps
 
-`play_music` for system and older apps, `org.matte.music.v1` for sandboxed
+`play_music` for system and older apps, `dev.mattetv.music.v1` for sandboxed
 ones (`min_api` names `music`), with decision 0040's rules: http and https
 only, covers copied when the call comes, bounds on everything.
 

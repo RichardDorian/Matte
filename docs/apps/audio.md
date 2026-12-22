@@ -53,7 +53,7 @@ app.run(move |event| match event {
 
 ## Sandboxed apps
 
-A sandboxed app has the same stream through `org.matte.audio.v1`
+A sandboxed app has the same stream through `dev.mattetv.audio.v1`
 ([System APIs](api.md)), when its manifest's `min_api` names
 `"audio": 1`. It never sees a path: the pipe comes with the `started`
 event, already open for writing, once the player reads it.

@@ -1,12 +1,12 @@
-//! `org.matte.notify.v1` (api/org.matte.notify.v1.varlink, decision 0040).
+//! `dev.mattetv.notify.v1` (api/dev.mattetv.notify.v1.varlink, decision 0040).
 
 use serde::{Deserialize, Serialize};
 
-pub const INTERFACE: &str = "org.matte.notify.v1";
-pub const NOTIFY: &str = "org.matte.notify.v1.Notify";
+pub const INTERFACE: &str = "dev.mattetv.notify.v1";
+pub const NOTIFY: &str = "dev.mattetv.notify.v1.Notify";
 
-pub const ERROR_TOO_LONG: &str = "org.matte.notify.v1.TooLong";
-pub const ERROR_TOO_OFTEN: &str = "org.matte.notify.v1.TooOften";
+pub const ERROR_TOO_LONG: &str = "dev.mattetv.notify.v1.TooLong";
+pub const ERROR_TOO_OFTEN: &str = "dev.mattetv.notify.v1.TooOften";
 
 /// Characters in one toast, at most.
 pub const MAX_TEXT: usize = 200;

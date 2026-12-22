@@ -5,7 +5,7 @@
 //! system's are in policy/store.toml, the viewer's in the store's data
 //! folder (`repositories.json`). Each app's latest release is what its OCI
 //! repository's `latest` tag points to, its signature checked by the
-//! system. The system installs it (`org.matte.apps.v1`, decision 0060):
+//! system. The system installs it (`dev.mattetv.apps.v1`, decision 0060):
 //! the store hands over each repository's keys, asks for the release by
 //! digest and follows the job, which goes on if the store is closed. An
 //! installed app remembers its repository (`installed.json`), so its
