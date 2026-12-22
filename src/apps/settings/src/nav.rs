@@ -13,22 +13,20 @@ pub enum Screen {
 }
 
 /// Settings categories, in the order of the navigation list (decision
-/// 0019, Apps added by 0022).
-pub const CAT_NETWORK: usize = 0;
-pub const CAT_DISPLAY: usize = 1;
-pub const CAT_SOUND: usize = 2;
-/// Remotes & devices: Bluetooth pairing, the input devices read and the
-/// keyboard layout.
-pub const CAT_DEVICES: usize = 3;
-pub const CAT_ACCESSIBILITY: usize = 4;
-/// Every app, and where it comes from.
-pub const CAT_APPS: usize = 5;
-/// How much is free, the apps by size and the drives plugged in.
-pub const CAT_STORAGE: usize = 6;
-/// About, clock, power, and the pages hardly anyone opens (Advanced,
-/// Diagnostics).
-pub const CAT_SYSTEM: usize = 7;
-pub const CAT_COUNT: usize = 8;
+/// 0019): what is changed most first, what hardly anyone needs under
+/// each one's Advanced.
+pub const CAT_PICTURE: usize = 0;
+pub const CAT_SOUND: usize = 1;
+/// Subtitles & accessibility.
+pub const CAT_ACCESSIBILITY: usize = 2;
+pub const CAT_NETWORK: usize = 3;
+/// Bluetooth: pairing, and the remotes and controllers read.
+pub const CAT_BLUETOOTH: usize = 4;
+/// Language & region, keyboard, date & time, power & TV, privacy.
+pub const CAT_GENERAL: usize = 5;
+/// The box: its name, updates, apps, storage, and the developers' pages.
+pub const CAT_SYSTEM: usize = 6;
+pub const CAT_COUNT: usize = 7;
 /// The search bar above the categories: its results in the detail pane
 /// (`settings_cat` past the categories, none of them current).
 pub const CAT_SEARCH: usize = CAT_COUNT;
@@ -91,7 +89,7 @@ impl Nav {
     pub fn new() -> Self {
         Self {
             screen: Screen::Settings,
-            settings_cat: CAT_DISPLAY,
+            settings_cat: CAT_PICTURE,
             settings_row: 0,
             settings_in_detail: false,
             settings_sub: Vec::new(),
@@ -259,7 +257,7 @@ mod tests {
     fn back_from_the_categories_leaves_settings() {
         let c = counts();
         let mut n = Nav::new();
-        n.open_settings(CAT_DISPLAY);
+        n.open_settings(CAT_PICTURE);
         assert!(n.settings_in_detail);
         n.handle(Action::Back, &c);
         assert!(!n.settings_in_detail);
@@ -273,9 +271,9 @@ mod tests {
         n.open_settings(CAT_NETWORK);
         assert!(n.settings_in_detail);
         n.handle(Action::Left, &c);
-        n.handle(Action::Down, &c); // Display
-        n.handle(Action::Down, &c); // Sound
-        n.handle(Action::Down, &c); // Remotes & devices
+        n.handle(Action::Down, &c); // Bluetooth
+        n.handle(Action::Down, &c); // General
+        n.handle(Action::Down, &c); // System
         c.setting_rows = 0; // counted for the category now in focus
         assert!(n.handle(Action::Right, &c).is_empty());
         assert!(!n.settings_in_detail);
@@ -315,7 +313,7 @@ mod tests {
     fn settings_ok_activates_row() {
         let c = counts();
         let mut n = Nav::new();
-        n.open_settings(CAT_DISPLAY);
+        n.open_settings(CAT_PICTURE);
         n.handle(Action::Down, &c);
         assert_eq!(
             n.handle(Action::Ok, &c),
@@ -327,7 +325,7 @@ mod tests {
     fn choice_screen_skips_unavailable_options() {
         let c = counts(); // options: available, unavailable, available
         let mut n = Nav::new();
-        n.open_settings(CAT_DISPLAY);
+        n.open_settings(CAT_PICTURE);
         n.open_choice(0);
         assert_eq!(n.screen, Screen::Choice);
         n.handle(Action::Down, &c);
@@ -370,7 +368,7 @@ mod tests {
     fn the_search_bar_is_above_the_categories() {
         let mut c = counts();
         let mut n = Nav::new();
-        n.open_settings(CAT_NETWORK);
+        n.open_settings(CAT_PICTURE);
         n.handle(Action::Left, &c);
         n.handle(Action::Up, &c);
         assert_eq!(n.settings_cat, CAT_SEARCH);
@@ -388,7 +386,7 @@ mod tests {
         c.setting_rows = 0;
         assert!(n.handle(Action::Right, &c).is_empty());
         n.handle(Action::Down, &c);
-        assert_eq!(n.settings_cat, CAT_NETWORK);
+        assert_eq!(n.settings_cat, CAT_PICTURE);
         assert_eq!(n.handle(Action::Back, &c), vec![Effect::Close]);
     }
 

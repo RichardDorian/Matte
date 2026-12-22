@@ -1,4 +1,4 @@
-//! The Network page: Ethernet, Wi-Fi, VPN.
+//! The Network page: Ethernet, Wi-Fi, VPN; and its Advanced page.
 
 use super::*;
 
@@ -54,6 +54,41 @@ impl Settings {
             self.ethernet_rows(&mut rows, ui, shown, ethernet.len());
         }
         self.vpn_row(&mut rows, ui);
+        // Last: nobody needs it every day.
+        let r = rows.push(RowId::Page(Page::NetworkAdvanced), tr!("Advanced"), "");
+        r.header = tr!("MORE").into();
+        r.description = tr!("DNS servers").into();
+        rows.finish()
+    }
+
+    /// Network > Advanced: each link's DNS servers.
+    pub(crate) fn network_advanced_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+        let mut rows = Rows::default();
+        let Some(net) = &self.net else {
+            let r = rows.info(tr!("Network service"), tr!("Not running"));
+            r.tone = tone::DANGER;
+            return rows.finish();
+        };
+        let ports = net
+            .interfaces
+            .iter()
+            .filter(|i| i.kind == LinkKind::Ethernet)
+            .count();
+        let mut ethernet = 0;
+        for (i, iface) in net.interfaces.iter().enumerate() {
+            let name = match iface.kind {
+                LinkKind::Wifi => "Wi-Fi".to_string(),
+                LinkKind::Ethernet if ports > 1 => {
+                    ethernet += 1;
+                    tr!("Ethernet {}", ethernet)
+                }
+                LinkKind::Ethernet => "Ethernet".into(),
+            };
+            let r = self.dns_row(&mut rows, iface, &name);
+            if i == 0 {
+                r.header = "DNS".into();
+            }
+        }
         rows.finish()
     }
 
@@ -62,7 +97,6 @@ impl Settings {
         let Some(c) = &iface.ipv4 else { return };
         rows.info(tr!("IP address"), format!("{}/{}", c.address, c.prefix_len));
         rows.info(tr!("Router"), c.gateway.clone().unwrap_or_else(|| tr!("None")));
-        self.dns_row(rows, iface);
         rows.info(tr!("MAC address"), iface.mac.clone());
         if c.lease_secs > 0 {
             rows.info(tr!("Lease"), format!("{} min", c.lease_secs / 60));
@@ -230,9 +264,10 @@ impl Settings {
         }
     }
 
-    /// A link's DNS servers: the ones typed for it, else the network's
-    /// (its DHCP server's, then its IPv6 router's). OK types them.
-    fn dns_row(&self, rows: &mut Rows, iface: &Interface) {
+    /// A link's DNS servers, on a row named `name`: the ones typed for
+    /// it, else the network's (its DHCP server's, then its IPv6 router's).
+    /// OK types them.
+    fn dns_row<'r>(&self, rows: &'r mut Rows, iface: &Interface, name: &str) -> &'r mut SettingRow {
         let typed = self
             .store
             .get()
@@ -250,7 +285,7 @@ impl Settings {
         let shown = if typed.is_empty() { &network } else { &typed };
         let r = rows.push(
             RowId::Dns(iface.name.clone()),
-            "DNS",
+            name,
             if shown.is_empty() {
                 tr!("None")
             } else {
@@ -263,5 +298,6 @@ impl Settings {
             tr!("Instead of the network's. Empty: Automatic.")
         }
         .into();
+        r
     }
 }

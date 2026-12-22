@@ -7,14 +7,14 @@ Checks, in order:
      time from a server here (the box starts in 2001); the data partition
      is new, so setup comes before Home: Home does nothing there, the
      steps are gone through with OK and setup ends on Home,
-  2. Settings > Display: Resolution and Refresh rate switch the output
+  2. Settings > Picture > Advanced: Resolution and Refresh rate switch the output
      (720p and 640x480 tried and not kept, 50 Hz kept, a change left
      unanswered goes back by itself), Match content frame rate set to Off,
   3. Wi-Fi: the test access point (services.d/wifi-testbed.toml) is joined
      through the UI, the password typed on the keyboard and never logged,
-  4. Settings > System (the hardware clock followed; Time zone;
-     Advanced > Time server)
-     and Diagnostics, Quick settings,
+  4. Settings > System (the hardware clock followed), General > Date &
+     time (Time zone; Advanced > Time server) and System > Developer,
+     Quick settings,
   5. any USB keyboard and mouse hot-plugged over QMP is accepted (no
      allowlist): the keyboard drives the shell, the mouse is ignored,
   6. audio: the analog output, a USB audio device with its own setting
@@ -422,11 +422,14 @@ try:
     q.key("up", "up", *["right"] * 4, "ret")
     check(wait_for("apps: matte.settings drew its first frame", 15, launched), "Settings started as its own process and drew")
     time.sleep(0.6)
-    q.shot("05-settings-display")
-    # Resolution, on its own screen: every resolution the simulated TV
-    # offers (1080p, 720p, 640x480). Try 720p: new scanout buffers, the
-    # menus scaled to 2/3; then "Go back". Then 640x480 (4:3): the menus
-    # centred with bars.
+    q.shot("05-settings-picture")
+    # Picture > Advanced (after HDR, Tone mapping, Match content frame rate
+    # and the TV) > Resolution, on its own screen: every resolution the
+    # simulated TV offers (1080p, 720p, 640x480). Try 720p: new scanout
+    # buffers, the menus scaled to 2/3; then "Go back". Then 640x480
+    # (4:3): the menus centred with bars.
+    q.key(*["down"] * 4, "ret")
+    time.sleep(0.4)
     q.key("ret")
     time.sleep(0.4)
     q.shot("05r-choice-resolution")
@@ -452,14 +455,14 @@ try:
     # Change a setting on its own screen: Match content frame rate -> Off.
     # virtio-gpu has no VRR, so "Seamless only" is listed greyed out with
     # the reason, and Down skips it.
-    q.key("down", "down", "down", "down", "ret")  # Resolution, Refresh rate, HDR, Tone mapping, [Match]
+    q.key("esc", "up", "up", "ret")  # Picture: Advanced, the TV, [Match]
     time.sleep(0.4)
     q.shot("05a-choice-frame-rate")
     q.key("down", "ret")
     q.shot("05b-setting-changed")
     # Refresh rate, on its own screen: the simulated TV offers 1080p at
     # 23.976 ... 120 Hz.
-    q.key("up", "up", "up", "ret")
+    q.key("down", "down", "ret", "down", "ret")  # the TV, [Advanced]: Resolution, [Refresh rate]
     time.sleep(0.4)
     q.shot("05c-choice-refresh-rate")
     at = mark()
@@ -477,7 +480,7 @@ try:
     q.key("down", "down", "down", "down", "ret")  # from 50 Hz down to 24 Hz
     check(wait_for("display: trying 1080p 24 Hz", 5, at), "output switched to 24 Hz")
     check(wait_for("display: back to 1080p 50 Hz (no answer)", 20, at), "unanswered change went back to 50 Hz")
-    q.key("left", "up", "ret")
+    q.key("left", "left", *["down"] * 3, "ret")  # Picture, Sound, Subtitles & accessibility, [Network]
     time.sleep(0.5)
     q.shot("06-settings-network")
 
@@ -509,10 +512,7 @@ try:
     check(wait_for("wifi: wlan0 on", 5, at), "Wi-Fi switched on")
     check(wait_for("wlan0: 192.168.77.10", 30, at), "back on, it rejoined Matte-Test and got its address")
     time.sleep(1.0)
-    q.key("left")
-    for _ in range(6):  # Display, Sound, Remotes & devices, Accessibility, Apps, [System]
-        q.key("down")
-    q.key("ret")
+    q.key("left", "down", "down", "down", "ret")  # Bluetooth, General, [System]
     time.sleep(0.5)
     q.shot("07-settings-system")
     today = time.strftime("%Y-%m-%d", time.gmtime())
@@ -521,11 +521,11 @@ try:
     qemu.stdin.flush()
     check(wait_for(f"sys={today} rtc={today}", 5, at), "the system's clock and the hardware's are right")
 
-    # Time zone (after Name, Version, Kernel, Uptime, Language and
-    # Location) > Europe (in use: London, from setup) > Amsterdam, the
-    # first: the shell's clock and every process started from now on.
+    # General > Date & time (after Language & region and Keyboard) > Time
+    # zone > Europe (in use: London, from setup) > Amsterdam, the first:
+    # the shell's clock and every process started from now on.
     at = mark()
-    q.key(*["down"] * 6, "ret", "ret", *["up"] * 40)
+    q.key("left", "up", "ret", "down", "down", "ret", "ret", "ret", *["up"] * 40)
     time.sleep(0.5)
     q.shot("07d-time-zone-europe")
     q.key("ret")
@@ -535,8 +535,9 @@ try:
     qemu.stdin.flush()
     check(wait_re(r'zone=CES?T time_zone = "Europe/Amsterdam"', 5, at), "Amsterdam's time is used")
 
-    # Advanced (the last row) > Time server: one that doesn't answer is the
-    # only one asked, then the test's own, then Auto again.
+    # Date & time (General's row, focused again) > Advanced (the last row)
+    # > Time server: one that doesn't answer is the only one asked, then
+    # the test's own, then Auto again.
     def time_server(text, erase=0):
         q.key("ret", *["backspace"] * erase)
         for c in text:
@@ -547,7 +548,7 @@ try:
         # Nothing typed: Enter would press the focused key, so to Save.
         q.key(*([] if text else ["down"] * 4 + ["right"] * 8), "ret")
 
-    q.key(*["down"] * 20, "ret")
+    q.key("ret", *["down"] * 20, "ret")
     time.sleep(0.5)
     q.shot("07a1-advanced")
     at, asked = mark(), clock.asked
@@ -569,14 +570,14 @@ try:
     qemu.stdin.write(b"\ngrep -c time_server /data/settings.toml | sed 's/^/chosen servers: /'\n")
     qemu.stdin.flush()
     check(wait_for("chosen servers: 0", 5, at), "an empty name is Auto")
-    q.key("esc")
-    # Diagnostics: the simulated TV's EDID and the HD-Audio line out.
-    q.key("left", "down", "right")
+    # System > Developer (the last row): the simulated TV's EDID and the
+    # HD-Audio line out.
+    q.key("esc", "esc", "left", "down", "right", *["down"] * 20, "ret")
     time.sleep(0.5)
-    q.shot("07b-diagnostics")
+    q.shot("07b-developer")
     q.key(*["down"] * 22)
     time.sleep(0.5)
-    q.shot("07c-diagnostics-scrolled")
+    q.shot("07c-developer-scrolled")
     q.key("esc", "esc")
 
     if ARGS.jellyfin:
@@ -620,7 +621,7 @@ try:
     check(wait_for("apps: matte.settings drew its first frame", 15, launched), "Settings started as its own process and drew")
     time.sleep(0.6)
     q.shot("09c-settings-sound")
-    q.key("down", "ret")  # the device's page (in use: first in the list)
+    q.key("down", "ret", "ret")  # Audio devices > the device's page (in use: first in the list)
     time.sleep(0.4)
     q.shot("09d-sound-device")
     # Its name: typed on the keyboard, saved with Enter; shown everywhere.
@@ -648,13 +649,13 @@ try:
     q.key("home")
 
     # Bluetooth: two virtual controllers (btvirt); the second one is "MATTE
-    # Test Speaker" (services.d/bt-testbed.toml). Settings > Remotes &
-    # devices > Pair a new device scans while open; OK on the speaker pairs
-    # and connects it, and it becomes the active audio output.
+    # Test Speaker" (services.d/bt-testbed.toml). Settings > Bluetooth >
+    # Pair a new device scans while open; OK on the speaker pairs and
+    # connects it, and it becomes the active audio output.
     check(wait_for("bt: connected to bluetoothd", 5) and wait_for("bt: adapter /org/bluez/hci0", 10),
           "btd registered its agent and found the box's adapter")
     launched = mark()
-    q.key("up", "up", *["right"] * 4, "ret", "left", "down", "down")  # Settings > Remotes & devices
+    q.key("up", "up", *["right"] * 4, "ret", "left", *["down"] * 4)  # Settings > Bluetooth
     check(wait_for("apps: matte.settings drew its first frame", 15, launched), "Settings started as its own process and drew")
     time.sleep(1.0)
     q.key("right", "down", "ret")  # Pair a new device, under the Bluetooth switch
@@ -674,7 +675,7 @@ try:
     # Auto takes the next in bluetooth.toml's order (decision 0021).
     check(wait_re(r"Matte Test Speaker, bluealsa:DEV=\S+\) \[active\]: .*codec aptX-HD of \[", 15),
           "Auto picked aptX HD, the best codec both sides take")
-    q.key("left")                  # back to Remotes & devices, the speaker paired
+    q.key("left")                  # back to Bluetooth, the speaker paired
     time.sleep(1.5)
     q.shot("09h-bluetooth-paired")
     # The Bluetooth switch (the first row): off powers the adapter down and
@@ -752,9 +753,9 @@ try:
     # Open the layout choice with a remote which advertises KEY_OK but no
     # KEY_ENTER. Choose French through a gamepad hat and its South button.
     launched = mark()
-    q.key("home", "up", "up", *["right"] * 4, "ret", "left", "down", "down", "right")
+    q.key("home", "up", "up", *["right"] * 4, "ret", "left", *["down"] * 5, "right")  # Settings > General
     check(wait_for("apps: matte.settings drew its first frame", 15, launched), "Settings started as its own process and drew")
-    q.key(*["down"] * 30)  # Keyboard layout is always the last row
+    q.key("down", "ret")  # Keyboard: Keyboard layout, its first row, focused
     input_bin = os.path.join(OUT, "input-fixture")
     subprocess.run([os.path.join(HOST, "..", "bin", "x86_64-linux-gcc"),
                     "-Wall", "-Wextra", "-Werror", "-Os", "-s",
@@ -800,7 +801,7 @@ try:
     launched = mark()
     q.key("up", "up", *["right"] * 4, "ret", "left", "down", "right")  # Settings > Sound
     check(wait_for("apps: matte.settings drew its first frame", 15, launched), "Settings started as its own process and drew")
-    q.key("down", "ret", "down", "ret")  # active output > Name
+    q.key("down", "ret", "ret", "down", "ret")  # Audio devices > the active output > Name
     q.key("c", "q", "f", "2", "caps_lock", "2", "caps_lock")
     q.chord("ctrl", "h")  # emits neither text nor the Home shortcut
     q.chord("ctrl", "alt", "0")  # AltGr+0 types @ in AZERTY
@@ -987,13 +988,14 @@ try:
     check(wait_for("live: stopped", 5, at), "Back stopped live TV")
     time.sleep(1)
     q.shot("21e-live-tv-after")
-    # The VPN on the stick: Settings > Network & internet > VPN (the last
-    # row) > Add a VPN > From a USB drive > Test VPN > Add and connect.
+    # The VPN on the stick: Settings > Network > VPN (the row above
+    # Advanced, the last) > Add a VPN > From a USB drive > Test VPN > Add
+    # and connect.
     at = mark()
     q.key("home", "up", "up", *["right"] * 4, "ret")
     check(wait_for("apps: matte.settings drew its first frame", 15, at), "Settings opened for the VPN")
     time.sleep(0.6)
-    q.key("left", "up", "right", *["down"] * 25)
+    q.key("left", *["down"] * 3, "right", *["down"] * 25, "up")  # Picture, ..., [Network]
     time.sleep(0.5)
     q.shot("20-network-vpn-row")
     q.key("ret", "ret")

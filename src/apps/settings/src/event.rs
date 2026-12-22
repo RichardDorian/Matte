@@ -19,16 +19,12 @@ impl Settings {
             Event::Open(uri) => {
                 self.setup = None;
                 self.nav.setup = false;
-                let category = uri.as_deref().map_or(CAT_DISPLAY, category_of);
+                let (category, page) = uri.as_deref().map_or((CAT_PICTURE, None), place_of);
                 self.nav.open_settings(category);
                 self.pages.clear();
                 self.vpn.reset();
-                // Diagnostics is a page of System.
-                if uri.as_deref() == Some("settings:diagnostics") {
-                    self.open_page(Page::Diagnostics);
-                }
-                if category == CAT_STORAGE {
-                    self.refresh_storage();
+                if let Some(page) = page {
+                    self.open_page(page);
                 }
                 let c = self.counts();
                 self.nav.clamp(&c);
@@ -40,7 +36,7 @@ impl Settings {
                 }
             }
             Event::TextEntered { id, text } => self.text_entered(id, text),
-            Event::Visible(true) if self.nav.settings_cat == CAT_STORAGE => {
+            Event::Visible(true) if self.storage_open() => {
                 self.refresh_storage();
             }
             Event::System(e) => self.keep_focus(|s| match e {
@@ -73,7 +69,7 @@ impl Settings {
                 }
                 SystemEvent::Apps { apps } => {
                     s.apps = apps;
-                    if s.nav.settings_cat == CAT_STORAGE && s.storage_sizes_complete().is_none() {
+                    if s.storage_open() && s.storage_sizes_complete().is_none() {
                         s.measure_storage_apps();
                     }
                 }
@@ -115,7 +111,6 @@ impl Settings {
     }
 
     fn action(&mut self, action: Action) {
-        let previous_category = self.nav.settings_cat;
         let c = self.counts();
         // Clear local storage and Uninstall ask for a second OK, right
         // after the first.
@@ -143,9 +138,6 @@ impl Settings {
         }
         let c = self.counts();
         self.nav.clamp(&c);
-        if self.nav.settings_cat == CAT_STORAGE && previous_category != CAT_STORAGE {
-            self.refresh_storage();
-        }
     }
 
     /// New state from a service. Rows above the focused one may appear or
@@ -164,7 +156,7 @@ impl Settings {
             Update::Bridge(b) => s.bridge = b,
             Update::Volumes(v) => {
                 s.vpn_volumes(v);
-                if s.nav.settings_cat == CAT_STORAGE {
+                if s.storage_open() {
                     // The names of the drives now, then read them again.
                     s.show_storage();
                     s.refresh_storage();

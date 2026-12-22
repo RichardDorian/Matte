@@ -1,4 +1,4 @@
-//! Settings > Diagnostics: what the connected display and audio devices
+//! Settings > System > Developer: what the connected display and audio devices
 //! report about themselves (EDID, ELD, USB and codec descriptors), and what
 //! the box does with it. Values only, as the devices state them.
 
@@ -211,7 +211,7 @@ pub fn signal_page_lines(d: Option<&DisplayState>) -> Vec<Line> {
     out
 }
 
-/// Diagnostics > Display > Resolutions: every mode, one line per
+/// Developer > Display > Resolutions: every mode, one line per
 /// resolution, largest first.
 pub fn resolution_lines(d: Option<&DisplayState>) -> Vec<Line> {
     let Some(d) = d else {

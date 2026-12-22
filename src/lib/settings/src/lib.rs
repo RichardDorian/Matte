@@ -214,7 +214,7 @@ pub struct Settings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_name: Option<String>,
     /// Where the box is, an ISO 3166 code ("FR"), chosen in setup's
-    /// Location step or System > Location; its time zone and keyboard
+    /// Location step or General > Language & region > Location; its time zone and keyboard
     /// layout follow from it. `None`: not said.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub country: Option<String>,

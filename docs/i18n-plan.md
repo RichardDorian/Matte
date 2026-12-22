@@ -146,7 +146,7 @@ developers, and so is the log.
   Language, is left for later: cecd doesn't ask for it yet.) Moving the focus
   previews the language; OK keeps it. `SETUP_VERSION` is not raised: boxes
   already set up stay in English until someone changes it.
-- Settings > System > Language: the same list, and a row "Also change the
+- Settings > General > Language & region: the same list, and a row "Also change the
   keyboard layout?" when the chosen language has a different default
   layout.
 - The on-screen keyboard (`src/ui/keyboard.slint`) follows the keyboard

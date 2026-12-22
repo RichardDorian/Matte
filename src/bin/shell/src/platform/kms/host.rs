@@ -11,7 +11,7 @@ pub(super) struct KmsHost {
     pub(super) gl_refused: Rc<Cell<bool>>,
     pub(super) blanked: Rc<Cell<bool>>,
     pub(super) ui: Ui,
-    /// What draws the UI, said in Settings > Diagnostics.
+    /// What draws the UI, said in Settings > System > Developer.
     pub(super) renderer: String,
     /// Apps' GPU buffers imported, by run and buffer (decision 0044).
     pub(super) app_images: RefCell<Vec<(u64, u32, matte_gl::compose::RgbaImage)>>,

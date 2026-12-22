@@ -27,7 +27,7 @@ API's (`src/lib/playback/src/display.rs`), the shell does the switch
 
 ## The UI's own resolution and refresh rate (added later)
 
-Settings > Display & sound > Resolution and Refresh rate set the mode the
+Settings > Picture > Advanced > Resolution and Refresh rate set the mode the
 box and its menus run at. Choices are Auto (the `ui` list of
 display-modes.toml) and **every** mode the TV offers: all its resolutions
 (largest first, the EDID's preferred one marked native) and all its rates
@@ -89,7 +89,7 @@ VRR TVs.
 
 At 24 Hz what is drawn over a video (the player's controls, Quick
 settings, a toast) moves 24 times a second and stutters. Settings >
-Display > Advanced > **Prefer refresh rate multiples** (`prefer_refresh_multiples`,
+Picture > Advanced > **Prefer refresh rate multiples** (`prefer_refresh_multiples`,
 off by default: the exact rate stays the purist's default) picks the
 lowest multiple of the video's rate from 50 Hz up (`SMOOTH_HZ`): 24 fps
 at 72 Hz, else 120; 25 fps at 50; 30 fps at 60. Each frame is shown the

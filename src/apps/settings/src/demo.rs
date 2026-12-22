@@ -463,7 +463,7 @@ fn ethernet_demo(s: &mut Settings) {
     s.update(Update::Net(Some(status)));
 }
 
-/// What Settings > Remotes & devices lists on a box with a few devices.
+/// What Settings > Bluetooth > Remotes & controllers lists on a box with a few devices.
 fn input_demo(s: &mut Settings) {
     use matte_input::{Bus, DeviceKind, InputDevice};
     let dev = |name: &str, kind, bus| InputDevice {

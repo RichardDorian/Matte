@@ -1,4 +1,4 @@
-//! The system stats overlay (Settings > Diagnostics > Show system stats):
+//! The system stats overlay (Settings > System > Developer > Show system stats):
 //! CPU use, memory, load and temperature, in a corner of the screen.
 //!
 //! No event says these changed, so they are read once a second, and only

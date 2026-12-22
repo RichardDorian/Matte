@@ -1,4 +1,4 @@
-//! Settings > Storage: how much is free, then the apps by size (each
+//! Settings > System > Storage: how much is free, then the apps by size (each
 //! opening its page) and the drives plugged in.
 
 use crate::app_page::{measure, ROW_ICON};

@@ -11,7 +11,7 @@ pub enum SystemRequest {
     /// change.
     Subscribe,
     /// Run the menus at this resolution and refresh rate (`None`: Auto,
-    /// the policy's choice), as Settings > Display offers them. The shell
+    /// the policy's choice), as Settings > Picture > Advanced offers them. The shell
     /// switches, asks the viewer to keep it (going back by itself if they
     /// can't answer) and saves it only if kept: `ModeResult` says how it
     /// went.
@@ -140,7 +140,7 @@ pub struct InputDeviceInfo {
     pub bus: String,
 }
 
-/// An app as Settings > Apps lists it.
+/// An app as Settings > System > Apps lists it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppInfo {
     pub id: String,

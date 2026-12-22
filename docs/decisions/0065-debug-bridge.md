@@ -14,7 +14,7 @@ what nobody wants.
   serial shell's BusyBox), started from the dev overlay's
   `services.d/debug-bridge.toml`. Release images have no shell to give and
   no bridge: neither the binary nor the service.
-- **Off until turned on, on the box.** Settings > System > Diagnostics > Debug
+- **Off until turned on, on the box.** Settings > System > Developer > Debug
   bridge (`debug_bridge` in settings.toml) opens TCP port 6574
   (`debug_bridge_port`, only in the file), IPv4 and IPv6. Off, nothing
   listens; turning it off ends every shell open. The page (and its row) is only there

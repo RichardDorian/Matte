@@ -33,7 +33,7 @@ exec = ["src/target/debug/matte-audiod"]
 name = "cecd"
 exec = ["src/target/debug/matte-cecd"]
 
-# The debug bridge (decision 0065): listens once Settings > Diagnostics >
+# The debug bridge (decision 0065): listens once Settings > System > Developer >
 # Debug bridge is on. On a PC the shell it gives is this user's, not root's.
 [[service]]
 name = "bridged"

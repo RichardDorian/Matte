@@ -4,7 +4,7 @@
 and `policy/bluetooth.toml` decides which ones run, the order Auto prefers
 them in, LDAC's bit rate, and the profiles offered. Each device can then
 choose its codec (Settings > Sound > the device > Codec) and switch off the
-profiles it offers (Settings > Remotes & devices > the device > Profiles).
+profiles it offers (Settings > Bluetooth > the device > Profiles).
 
 **Codecs.** Built: SBC (always on: every A2DP device takes it), AAC
 (fdk-aac), aptX and aptX HD (libopenaptx), LDAC (libldac, our package:

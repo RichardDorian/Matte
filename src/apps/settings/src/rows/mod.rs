@@ -1,12 +1,14 @@
 //! The rows of every page, and what activating one does.
 
+mod accessibility;
 mod activate;
 mod devices;
 mod diagnostics;
-mod display;
+mod general;
 mod input;
 mod location;
 mod network;
+mod picture;
 mod setup;
 mod sound;
 mod system;
@@ -17,13 +19,12 @@ use matte_settings::{batteries, zones};
 
 /// Titles in English, translated where shown ([`category_title`]).
 pub(super) const CATEGORIES: [(&str, &str); CAT_COUNT] = [
-    (tr_noop!("Network & internet"), "wifi"),
-    (tr_noop!("Display"), "monitor"),
+    (tr_noop!("Picture"), "monitor"),
     (tr_noop!("Sound"), "volume"),
-    (tr_noop!("Remotes & devices"), "remote"),
-    (tr_noop!("Accessibility"), "accessibility"),
-    (tr_noop!("Apps"), "grid"),
-    (tr_noop!("Storage"), "storage"),
+    (tr_noop!("Subtitles & accessibility"), "accessibility"),
+    (tr_noop!("Network"), "wifi"),
+    ("Bluetooth", "bluetooth"),
+    (tr_noop!("General"), "gear"),
     (tr_noop!("System"), "info"),
 ];
 
@@ -140,7 +141,7 @@ pub(super) enum RowId {
     TimeServer,
     /// Under a link (its interface name): its DNS servers to type.
     Dns(String),
-    /// An app in Settings > Apps (its id): opens its page.
+    /// An app in System > Apps (its id): opens its page.
     App(String),
     /// On an app's page: empties its cache.
     AppClearCache,
@@ -441,47 +442,12 @@ impl Settings {
                 Some(p) => self.vpn_rows(p, &ui),
                 None => self.net_rows(&ui),
             },
-            CAT_DISPLAY => self.display_rows(),
-            CAT_SOUND => self.sound_rows(&ui),
-            CAT_DEVICES => self.devices_rows(&ui),
-            CAT_ACCESSIBILITY => {
-                let mut rows = Rows::default();
-                // Subtitles (decision 0050); the sample shows above Size.
-                let s = self.store.get();
-                let (size, colour, background) = (
-                    s.subtitle_size.label(),
-                    s.subtitle_colour.label(),
-                    s.subtitle_background.label(),
-                );
-                let r = rows.push(RowId::Choice(ChoiceKind::SubtitleSize), tr!("Size"), size);
-                r.header = tr!("SUBTITLES").into();
-                rows.push(
-                    RowId::Choice(ChoiceKind::SubtitleColour),
-                    tr!("Text colour"),
-                    colour,
-                );
-                let r = rows.push(
-                    RowId::Choice(ChoiceKind::SubtitleBackground),
-                    tr!("Background"),
-                    background,
-                );
-                r.description = tr!("From the next title. Not disc subtitles.").into();
-                let r = rows.push(
-                    RowId::Choice(ChoiceKind::SubtitleHdrBrightness),
-                    tr!("Brightness in HDR"),
-                    s.subtitle_hdr_brightness.label(),
-                );
-                r.description = tr!("Every subtitle, while the TV is in HDR.").into();
-                let r = rows.push(RowId::ReduceMotion, tr!("Reduce motion"), "");
-                r.header = tr!("MOTION").into();
-                r.kind = kind::SWITCH;
-                r.on = self.store.get().reduce_motion;
-                r.description = tr!("Crossfades only: no scaling or sliding.").into();
-                rows.finish()
-            }
+            CAT_PICTURE => self.picture_rows(),
+            CAT_SOUND => self.sound_rows(),
+            CAT_ACCESSIBILITY => self.accessibility_rows(),
+            CAT_BLUETOOTH => self.bluetooth_rows(&ui),
+            CAT_GENERAL => self.general_rows(),
             CAT_SYSTEM => self.system_rows(),
-            CAT_APPS => self.app_rows(&ui),
-            CAT_STORAGE => self.storage_rows(&ui),
             _ => (vec![], vec![]),
         };
         (title, rows, ids)

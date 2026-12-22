@@ -48,7 +48,7 @@ impl Settings {
         }
     }
 
-    /// The row of Network & internet that opens the VPN page.
+    /// The row of Network that opens the VPN page.
     pub(crate) fn vpn_row(&self, rows: &mut Rows, ui: &SettingsWindow) {
         if self.vpn_status().is_none() {
             return;

@@ -101,7 +101,7 @@ pub struct DisplayState {
     /// Whether the GPU driver can drive this output with VRR. Seamless
     /// matching needs both.
     pub vrr_capable: bool,
-    /// Everything the TV's EDID says, for Settings > Diagnostics.
+    /// Everything the TV's EDID says, for Settings > System > Developer.
     pub edid: Option<matte_display::edid::Edid>,
     /// The GPU's kernel driver.
     pub driver: String,
@@ -113,7 +113,7 @@ pub struct DisplayState {
     /// And it tone-maps HDR video for an SDR screen there (10-bit
     /// pictures: not with OpenGL ES 2, decision 0053).
     pub gpu_tone_map: bool,
-    /// What draws the UI, for Settings > Diagnostics.
+    /// What draws the UI, for Settings > System > Developer.
     pub ui_renderer: String,
     /// The connector's `max bpc` value and the most the driver allows.
     pub max_bpc: Option<(u64, u64)>,

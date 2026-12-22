@@ -167,7 +167,7 @@ impl Settings {
         r.icon = icon("keyboard", ui);
     }
 
-    /// Remotes & devices > Pair a new device: what the scan finds (it
+    /// Bluetooth > Pair a new device: what the scan finds (it
     /// runs while this page is open), each paired by OK.
     pub(crate) fn bt_pair_rows(&self, ui: &SettingsWindow) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
@@ -175,7 +175,7 @@ impl Settings {
         let Some(adapter) = adapter.filter(|a| a.powered && self.store.get().bluetooth_enabled)
         else {
             let r = rows.info(tr!("Bluetooth is off"), "");
-            r.description = tr!("Turn Bluetooth on in Remotes & devices to pair a device.").into();
+            r.description = tr!("Turn Bluetooth on to pair a device.").into();
             return rows.finish();
         };
         self.bt_prompt_row(&mut rows, ui);
@@ -227,14 +227,15 @@ impl Settings {
         rows.finish()
     }
 
-    /// Settings > Remotes & devices: Bluetooth first (pairing is what
-    /// this page is opened for), then every input device read and its
-    /// profile, then the keyboard layout, always last.
-    pub(crate) fn devices_rows(&self, ui: &SettingsWindow) -> (Vec<SettingRow>, Vec<RowId>) {
+    /// Settings > Bluetooth: the switch, the devices paired and pairing
+    /// one, then the way to the remotes and controllers read, always last.
+    pub(crate) fn bluetooth_rows(&self, ui: &SettingsWindow) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
         let accessories = |rows: &mut Rows| {
-            self.battery_rows(rows);
-            self.input_rows(rows)
+            let r = rows.push(RowId::Page(Page::Remotes), tr!("Remotes & controllers"), "");
+            r.header = tr!("MORE").into();
+            r.icon = icon("remote", ui);
+            r.description = tr!("Every remote, keyboard and controller read, their batteries and buttons.").into();
         };
         let Some(bt) = &self.bt else {
             let r = rows.info("Bluetooth", tr!("Service not running"));
@@ -256,7 +257,6 @@ impl Settings {
         let r = rows.push(RowId::BtEnabled, "Bluetooth", "");
         r.kind = kind::SWITCH;
         r.on = want;
-        r.header = tr!("BLUETOOTH").into();
         r.icon = icon("bluetooth", ui);
         let connected = bt
             .devices

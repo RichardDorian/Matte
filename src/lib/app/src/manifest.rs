@@ -74,7 +74,7 @@ pub struct Manifest {
     /// Unique on the system: lowercase letters, digits, dots and dashes,
     /// reverse domain style ("org.example.player").
     pub id: String,
-    /// On its tile and in Settings > Apps: in the viewer's language, if
+    /// On its tile and in Settings > System > Apps: in the viewer's language, if
     /// the app gives it ([`Manifest::localize`]).
     pub name: String,
     /// Its name by language (BCP 47 tags), and as written under "".
@@ -92,7 +92,7 @@ pub struct Manifest {
     /// Store), next to the manifest.
     pub banner: PathBuf,
     /// Its icon: a square picture, next to the manifest. Beside its toasts
-    /// and notifications, and in Settings > Apps.
+    /// and notifications, and in Settings > System > Apps.
     pub icon: PathBuf,
     /// The URIs it opens.
     pub handles: Vec<Pattern>,

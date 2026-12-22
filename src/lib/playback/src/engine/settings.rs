@@ -55,7 +55,7 @@ pub(super) fn cant_play(message: &str) -> PlayerEvent {
 pub(super) fn software_refused_words(codec: &str) -> String {
     format!(
         "{} video can't be decoded in hardware here, and software decoding is off for it \
-         (Settings > Display).",
+         (Settings > Picture > Advanced).",
         matte_policy::codec_label(codec)
     )
 }

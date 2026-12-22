@@ -30,7 +30,7 @@ below 512 MiB free until 1 GiB is. Writes an app left half done (it died
 during one) are cleared after an hour. LocalStorage is never touched.
 Removing an app (the App Store) removes both stores.
 
-**The viewer's say.** Settings > Apps opens a page per app: what it is
+**The viewer's say.** Settings > System > Apps opens a page per app: what it is
 (version, where it comes from, its id, the links it opens, its rows on
 Home) and what it takes on the disk (the app, its local storage, its
 cache, the total), measured on a thread. Clear cache empties its cache.

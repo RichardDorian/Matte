@@ -1,46 +1,31 @@
-//! The Display page.
+//! The Picture page, and its Advanced pages.
 
 use super::*;
 
 impl Settings {
-    pub(crate) fn display_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+    /// Picture: HDR and how video follows the TV, then the TV.
+    pub(crate) fn picture_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let s = self.store.get();
         let disp = self.display();
         let mut rows = Rows::default();
 
-        let value = match (&disp, s.ui_resolution) {
-            (Some(d), None) => tr!("Auto · {}", d.ui_mode.size_label()),
-            (Some(d), Some(_)) => d.ui_mode.size_label(),
-            (None, None) => tr!("Auto"),
-            (None, Some((w, h))) => Mode::new(w, h, 0.0).size_label(),
-        };
-        let r = rows.push(RowId::Resolution, tr!("Resolution"), value);
-        r.header = tr!("PICTURE").into();
-        r.description = tr!("From the ones your TV offers.").into();
-
-        let value = match (&disp, s.ui_refresh_hz) {
-            (Some(d), None) => tr!("Auto · {}", d.ui_mode.rate_label()),
-            (Some(d), Some(_)) => d.ui_mode.rate_label(),
-            (None, None) => tr!("Auto"),
-            (None, Some(hz)) => Mode::new(0, 0, hz).rate_label(),
-        };
-        rows.push(RowId::RefreshRate, tr!("Refresh rate"), value)
-            .description = tr!("Video may switch to its own rate, then back.").into();
-
         let hdr = self.effective_hdr();
         let r = rows.push(RowId::Choice(ChoiceKind::Hdr), "HDR", hdr.label());
-        r.header = tr!("VIDEO").into();
         r.description = match hdr {
             HdrMode::Auto => tr!("HDR only while HDR video plays. Menus stay SDR."),
             HdrMode::Off => tr!("Never switch the TV to HDR; HDR video is tone-mapped."),
         }
         .into();
 
+        let tone = s.tone_mapping;
+        let r = rows.push(
+            RowId::Choice(ChoiceKind::ToneMapping),
+            tr!("Tone mapping"),
+            tone.label(),
+        );
+        r.description = tone_mapping_description(tone).into();
+
         let matching = self.effective_frame_rate_matching();
-        let at = disp
-            .as_ref()
-            .map(|d| d.ui_mode.rate_label())
-            .unwrap_or_else(|| tr!("the refresh rate above"));
         rows.push(
             RowId::Choice(ChoiceKind::FrameRate),
             tr!("Match content frame rate"),
@@ -53,7 +38,10 @@ impl Settings {
             FrameRateMatching::SeamlessOnly => {
                 tr!("Follows the video with VRR, without blanking.")
             }
-            FrameRateMatching::Off => tr!("Video plays at {}, the refresh rate above.", at),
+            FrameRateMatching::Off => match &disp {
+                Some(d) => tr!("Video plays at {}, the menus' refresh rate.", d.ui_mode.rate_label()),
+                None => tr!("Video plays at the menus' refresh rate."),
+            },
         }
         .into();
         if let Some(d) = &disp {
@@ -84,54 +72,38 @@ impl Settings {
             .into();
         }
 
-        let r = rows.info(
-            "HDMI-CEC",
-            match &self.cec {
-                Some(CecStatus {
-                    adapter: Some(a),
-                    physical_address,
-                    ..
-                }) => {
-                    format!(
-                        "{a} · {}",
-                        physical_address
-                            .clone()
-                            .unwrap_or_else(|| "no address".into())
-                    )
-                }
-                Some(_) => tr!("No CEC adapter"),
-                None => tr!("Service not running"),
-            },
-        );
-        if disp.is_none() {
-            r.header = "TV".into();
-        }
-        r.description = tr!("The link that lets the TV's remote and power reach the box.").into();
-        let r = rows.push(RowId::TakeOverInput, tr!("Wake switches TV input"), "");
-        r.kind = kind::SWITCH;
-        r.on = s.cec_take_over_input;
-        r.description = tr!("When the box wakes, also switch the TV to this input.").into();
         // Last: nobody needs it every day.
-        let r = rows.push(RowId::Page(Page::DisplayAdvanced), tr!("Advanced"), "");
+        let r = rows.push(RowId::Page(Page::PictureAdvanced), tr!("Advanced"), "");
         r.header = tr!("MORE").into();
         r.description =
-            tr!("Tone mapping, refresh rate multiples, software decoding, sleep with the TV").into();
+            tr!("The menus' resolution and refresh rate, refresh rate multiples, software decoding").into();
         rows.finish()
     }
 
-    /// Display > Advanced: what hardly anyone needs to change.
-    pub(crate) fn display_advanced_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+    /// Picture > Advanced: what hardly anyone needs to change.
+    pub(crate) fn picture_advanced_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let s = self.store.get();
+        let disp = self.display();
         let mut rows = Rows::default();
 
-        let tone = s.tone_mapping;
-        let r = rows.push(
-            RowId::Choice(ChoiceKind::ToneMapping),
-            tr!("Tone mapping"),
-            tone.label(),
-        );
-        r.header = tr!("VIDEO").into();
-        r.description = tone_mapping_description(tone).into();
+        let value = match (&disp, s.ui_resolution) {
+            (Some(d), None) => tr!("Auto · {}", d.ui_mode.size_label()),
+            (Some(d), Some(_)) => d.ui_mode.size_label(),
+            (None, None) => tr!("Auto"),
+            (None, Some((w, h))) => Mode::new(w, h, 0.0).size_label(),
+        };
+        let r = rows.push(RowId::Resolution, tr!("Resolution"), value);
+        r.header = tr!("MENUS").into();
+        r.description = tr!("From the ones your TV offers.").into();
+
+        let value = match (&disp, s.ui_refresh_hz) {
+            (Some(d), None) => tr!("Auto · {}", d.ui_mode.rate_label()),
+            (Some(d), Some(_)) => d.ui_mode.rate_label(),
+            (None, None) => tr!("Auto"),
+            (None, Some(hz)) => Mode::new(0, 0, hz).rate_label(),
+        };
+        rows.push(RowId::RefreshRate, tr!("Refresh rate"), value)
+            .description = tr!("Video may switch to its own rate, then back.").into();
 
         let matching = self.effective_frame_rate_matching();
         let r = rows.push(
@@ -139,6 +111,7 @@ impl Settings {
             tr!("Prefer refresh rate multiples"),
             "",
         );
+        r.header = tr!("VIDEO").into();
         r.kind = kind::SWITCH;
         r.disabled = matching == FrameRateMatching::Off;
         // Greyed out, it does nothing: shown off, whatever is saved.
@@ -152,12 +125,23 @@ impl Settings {
         }
         .into();
 
-        let r = rows.push(RowId::FollowTvStandby, tr!("Sleep when the TV turns off"), "");
-        r.header = "TV".into();
-        r.kind = kind::SWITCH;
-        r.on = s.cec_follow_tv_standby;
-        r.description = tr!("When the TV goes to standby, the box goes to sleep too.").into();
+        let (no_software, _) = self.no_software();
+        let mode = s.software_decoding;
+        let r = rows.push(
+            RowId::Page(Page::SoftwareDecoding),
+            tr!("Software video decoding"),
+            mode.label(),
+        );
+        r.header = tr!("DECODING").into();
+        r.description = software_decoding_description(mode, &no_software).into();
+        rows.finish()
+    }
 
+    /// Picture > Advanced > Software video decoding: whether the processor
+    /// decodes what the hardware can't, and which codecs.
+    pub(crate) fn software_decoding_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+        let s = self.store.get();
+        let mut rows = Rows::default();
         // Decision 0063: the CPU decodes what the hardware can't, or not.
         let (no_software, viewer_sets) = self.no_software();
         let mode = s.software_decoding;
@@ -166,7 +150,6 @@ impl Settings {
             tr!("Software video decoding"),
             mode.label(),
         );
-        r.header = tr!("DECODING").into();
         r.description = software_decoding_description(mode, &no_software).into();
         // A PC: the viewer says which codecs the processor keeps up with.
         if mode == SoftwareDecoding::Partial && viewer_sets {

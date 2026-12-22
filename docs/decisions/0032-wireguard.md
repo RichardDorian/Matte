@@ -25,7 +25,7 @@
   one is used at a time. *Add and connect* turns it on for the new VPN if no
   other has it. netd applies it once per boot (a mark in `/run`): restarted
   alone, it goes on with the VPN in use.
-- **A page of its own**: most viewers never need a VPN, so Network & internet
+- **A page of its own**: most viewers never need a VPN, so Network
   has one row for it, with its state, that opens the list.
 - **OpenVPN** has its place in *Add a VPN*, marked "Not supported yet": OK
   does nothing there. Tailscale is added there too (decision 0059).
@@ -86,7 +86,7 @@
   server's address and its last handshake. The kernel counts and tells
   nobody, so Settings asks netd (`VpnStats`) every 2 s, only while that page
   is open. Nothing is kept once the tunnel closes.
-- **Adding one** (Settings > Network & internet > VPN > Add a VPN): from a `.conf` file
+- **Adding one** (Settings > Network > VPN > Add a VPN): from a `.conf` file
   on a USB drive (at its top or in `wireguard/`), or typed, field by field;
   a wrong one is kept and corrected. MTU, keepalive and listen port are
   under *Advanced*, "Auto" unless a number is typed. Both end on a page that says what goes

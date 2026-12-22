@@ -1,4 +1,4 @@
-//! Settings > Apps > an app: what it is, what it takes on the disk, and
+//! Settings > System > Apps > an app: what it is, what it takes on the disk, and
 //! clearing its cache or its local storage (decision 0031). A sandboxed
 //! app (decision 0038) also shows its permissions, can go back to the
 //! version before (appd keeps it), and can be uninstalled (decision 0060).

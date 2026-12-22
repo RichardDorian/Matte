@@ -1,10 +1,10 @@
-//! System > Location and Time zone: the countries, the regions and their
+//! General > Language & region > Location, and Date & time > Time zone: the countries, the regions and their
 //! cities, and what choosing one sets.
 
 use super::*;
 
 impl Settings {
-    /// System > Time zone: the regions, and one region's cities.
+    /// General > Date & time > Time zone: the regions, and one region's cities.
     pub(crate) fn zone_rows(&self, region: Option<&str>) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
         let all = self.zones.get_or_init(zones::list);
@@ -53,7 +53,7 @@ impl Settings {
             .map_or_else(|| code.to_string(), |z| z.country.clone())
     }
 
-    /// System > Location, and setup's Location step: the countries where
+    /// General > Language & region > Location, and setup's Location step: the countries where
     /// the box's language is spoken most, then every one by name.
     pub(crate) fn country_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();

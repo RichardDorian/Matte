@@ -16,9 +16,7 @@ impl Settings {
         ui.set_screen(if n.screen == Screen::Choice { 1 } else { 0 });
         ui.set_setup(self.setup.is_some());
         ui.set_settings_category(n.settings_cat as i32);
-        ui.set_show_storage(
-            n.settings_cat == CAT_STORAGE && self.setup.is_none() && self.app_sub_page().is_none(),
-        );
+        ui.set_show_storage(self.storage_open());
         ui.set_settings_in_detail(n.settings_in_detail);
         ui.set_settings_row(n.settings_row as i32);
         let (title, mut rows, ids) = self.page_rows();
@@ -85,8 +83,8 @@ impl Settings {
             + page.options.get(focus).map_or(0.0, choice_row_height);
         let scroll =
             (bottom + 120.0 - CHOICE_VIEWPORT).clamp(0.0, (content - CHOICE_VIEWPORT).max(0.0));
-        let parent = match (self.sub_page_device(), self.setup) {
-            (Some(id), _) => self.store.get().audio_name(&id, ""),
+        let parent = match (self.page(), self.setup) {
+            (Some(p), _) => self.page_title(&p),
             (None, Some(step)) => step.label().to_string(),
             (None, None) => category_title(self.nav.settings_cat),
         };

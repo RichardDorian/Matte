@@ -1,4 +1,4 @@
-//! Network & internet > VPN, a page of its own (decision 0032): the
+//! Network > VPN, a page of its own (decision 0032): the
 //! WireGuard configurations netd has saved, and adding one, from a file on a USB drive or typed.
 //! Tailscale is one of the VPNs too, added from the same place
 //! (tailscale.rs, decision 0059).
@@ -17,7 +17,7 @@ mod actions;
 mod rows;
 mod stats;
 
-/// A page open over Network & internet, innermost last in `VpnUi::pages`.
+/// A page open over Network, innermost last in `VpnUi::pages`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum VpnPage {
     /// The saved ones, and adding one. The others open over it.

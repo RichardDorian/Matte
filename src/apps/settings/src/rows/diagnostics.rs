@@ -1,4 +1,4 @@
-//! System > Diagnostics: its switches, then a row for each page of what
+//! System > Developer: its switches, then a row for each page of what
 //! the devices report (`crate::diagnostics` makes their lines).
 
 use super::*;
@@ -31,7 +31,7 @@ fn push_lines(rows: &mut Rows, lines: Vec<Line>) {
 }
 
 impl Settings {
-    /// Diagnostics' own rows: the switches, then a row a sub-page.
+    /// Developer's own rows: the switches, then a row a sub-page.
     pub(crate) fn diagnostics_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let s = self.store.get();
         let mut rows = Rows::default();
@@ -148,7 +148,7 @@ impl Settings {
         rows.finish()
     }
 
-    /// The rows of Diagnostics' page `page`.
+    /// The rows of Developer's page `page`.
     pub(crate) fn diag_page_rows(&self, page: DiagPage) -> (Vec<SettingRow>, Vec<RowId>) {
         use crate::diagnostics as d;
         let display = self.display();

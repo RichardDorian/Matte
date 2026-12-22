@@ -9,7 +9,7 @@ out of setup for that reason: there were no translations).
 - **One language per box**, `language` in settings.toml, a BCP 47 tag
   (`fr`, `pt-BR`); none is English, the language the text is written in.
   A tag with no catalogue is shown in its base language (`pt-BR` → `pt`),
-  else in English. Chosen in Settings > System > Language and as setup's
+  else in English. Chosen in Settings > General > Language & region and as setup's
   first step; applied without a reboot.
 - **gettext catalogues, built in.** One per language for the whole system,
   `po/<tag>.po`, from one template, `po/matte.pot`. Nothing is read from

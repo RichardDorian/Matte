@@ -74,7 +74,7 @@ pub struct AudioOutput {
     /// None: full level, the receiver or TV has the volume.
     #[serde(default)]
     pub volume_percent: Option<u32>,
-    /// What the device reports about itself, for Settings > Diagnostics.
+    /// What the device reports about itself, for Settings > System > Developer.
     #[serde(default)]
     pub details: AudioDetails,
     /// Bluetooth: the codec in use (A2DP), and every codec this device and

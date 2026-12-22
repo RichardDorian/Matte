@@ -86,7 +86,7 @@ is never touched by the system. Removing an app removes both of its stores.
 
 ## What the viewer can do
 
-Settings > Apps > the app shows what it takes on the disk: the app
+Settings > System > Apps > the app shows what it takes on the disk: the app
 itself, its local storage (the whole data folder, LocalStorage and the
 app's own files in it) and its cache. Two buttons empty them:
 
