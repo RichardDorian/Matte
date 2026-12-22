@@ -18,17 +18,11 @@ impl Settings {
                 Ok(())
             }
             RowId::AudioDevice(id) => {
-                self.audio_page = Some(id.clone());
-                self.nav.open_sub_page();
+                self.open_page(Page::AudioDevice(id));
                 Ok(())
             }
             RowId::DevicePassthrough(fmt) => self.toggle_passthrough(fmt),
             RowId::DeviceEnabled => self.toggle_audio_device_enabled(),
-            RowId::DisabledDevices => {
-                self.disabled_page = true;
-                self.nav.open_sub_page();
-                Ok(())
-            }
             RowId::DeviceRename => self.rename_audio_device(),
             RowId::DeviceForget => self.forget_audio_device(),
             // btd applies it at its next poll (within a second).
@@ -120,17 +114,12 @@ impl Settings {
             | RowId::VpnSaveEdit(_)
             | RowId::VpnSave { .. }) => self.vpn_activate(id),
             RowId::Tailscale(a) => self.tailscale_activate(a),
-            RowId::DisplayAdvanced => {
-                self.nav.open_sub_page();
-                Ok(())
-            }
             RowId::BtDevice(address) => {
-                self.bt_page = Some(BtPage::Device(address));
-                self.nav.open_sub_page();
+                self.open_page(Page::BtDevice(address));
                 Ok(())
             }
-            RowId::System(page) => {
-                self.open_system_page(page);
+            RowId::Page(page) => {
+                self.open_page(page);
                 Ok(())
             }
             RowId::Zone(zone) => self.time_zone_chosen(zone),
@@ -149,11 +138,6 @@ impl Settings {
             RowId::DeviceName(None) => self.ask_device_name(),
             RowId::TimeServer => self.ask_time_server(),
             RowId::Dns(link) => self.ask_dns(link),
-            RowId::BtPairPage => {
-                self.bt_page = Some(BtPage::Pair);
-                self.nav.open_sub_page();
-                Ok(())
-            }
             RowId::BtPair(address) => self.pair_bt_device(address),
             RowId::BtScan => {
                 self.bt_scan = Some(Instant::now());
@@ -232,7 +216,7 @@ impl Settings {
 
     /// The open audio device passes `fmt` through, or no longer does.
     fn toggle_passthrough(&mut self, fmt: String) -> std::io::Result<()> {
-        let Some(id) = self.audio_page.clone() else {
+        let Some(id) = self.sub_page_device() else {
             return Ok(());
         };
         if self.store.get().audio_device(&id).surround != SurroundMode::Auto {
@@ -251,7 +235,7 @@ impl Settings {
 
     /// The open audio device disabled, or enabled again.
     fn toggle_audio_device_enabled(&mut self) -> std::io::Result<()> {
-        let Some(id) = self.audio_page.clone() else {
+        let Some(id) = self.sub_page_device() else {
             return Ok(());
         };
         let disable = !self.store.get().audio_device_disabled(&id);
@@ -278,7 +262,7 @@ impl Settings {
 
     /// Asks for a name for the open audio device.
     fn rename_audio_device(&mut self) -> std::io::Result<()> {
-        let Some(id) = self.audio_page.clone() else {
+        let Some(id) = self.sub_page_device() else {
             return Ok(());
         };
         let reported = self.audio_reported_name(&id);
@@ -298,7 +282,7 @@ impl Settings {
 
     /// The open audio device forgotten: its settings go, and its page closes.
     fn forget_audio_device(&mut self) -> std::io::Result<()> {
-        let Some(id) = self.audio_page.take() else {
+        let Some(id) = self.sub_page_device() else {
             return Ok(());
         };
         let name = self.store.get().audio_name(&id, "");
@@ -308,7 +292,7 @@ impl Settings {
                 s.audio_output = None;
             }
         });
-        self.nav.close_sub_page();
+        self.close_page();
         self.flash(tr!("{} forgotten", name), 1);
         r
     }
@@ -353,7 +337,6 @@ impl Settings {
         let Some(address) = self.bt_page_device() else {
             return Ok(());
         };
-        self.bt_page = None;
         let name = self
             .bt_device(&address)
             .map(|d| d.name.clone())
@@ -361,7 +344,7 @@ impl Settings {
         self.bt_request(BtRequest::Forget {
             address: address.clone(),
         });
-        self.nav.close_sub_page();
+        self.close_page();
         self.flash(tr!("{} forgotten", name), 1);
         self.store
             .update(move |s| s.bt_auto_connect_off.retain(|a| *a != address))
@@ -391,9 +374,7 @@ impl Settings {
     /// Time zone `zone` chosen (None: Auto).
     fn time_zone_chosen(&mut self, zone: Option<String>) -> std::io::Result<()> {
         // Chosen: back to System.
-        while self.nav.sub_depth() > 0 {
-            self.nav.close_sub_page();
-        }
+        self.close_pages();
         let r = self.store.update(move |s| s.time_zone = zone.clone());
         if r.is_ok() {
             self.setup_answered();

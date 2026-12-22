@@ -23,6 +23,7 @@ mod diagnostics;
 mod event;
 mod nav;
 mod net;
+mod pages;
 mod rows;
 mod search;
 mod services;
@@ -47,6 +48,7 @@ use matte_settings::{
     ToneMapping,
 };
 use nav::*;
+use pages::Page;
 use net::*;
 use rows::*;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -135,38 +137,7 @@ impl DisplayState {
     }
 }
 
-/// A Bluetooth sub-page of Remotes & devices.
-#[derive(Debug, Clone, PartialEq)]
-pub enum BtPage {
-    /// A paired device's page, by address.
-    Device(String),
-    /// Pair a new device: what the scan finds.
-    Pair,
-}
-
-/// A sub-page of System.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SystemPage {
-    /// The box's name (issue #183).
-    Name,
-    Advanced,
-    /// System updates (decision 0054).
-    Updates,
-    /// Location: the countries (decision 0045).
-    Countries,
-    /// The time zones of one country (its ISO 3166 code) that has several.
-    Country(String),
-    /// Time zone: the regions.
-    Zones,
-    /// One region's cities.
-    Region(String),
-    /// What the devices report, and the developers' switches.
-    Diagnostics,
-    /// One of Diagnostics' pages.
-    Diag(DiagPage),
-}
-
-/// A page of System > Diagnostics.
+/// A page of System > Diagnostics (`Page::Diag`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiagPage {
     /// The debug bridge (decision 0065): its switch and the computers.
@@ -239,16 +210,9 @@ pub struct Settings {
     display: Option<Rc<DisplayState>>,
     net: Option<NetStatus>,
     audio: Option<AudioStatus>,
-    /// Audio device whose settings page is open (Settings > Sound > device).
-    audio_page: Option<String>,
-    /// Sound > Disabled devices is open (under `audio_page`, if that is
-    /// open too).
-    disabled_page: bool,
-    /// Bluetooth sub-page open in Remotes & devices.
-    bt_page: Option<BtPage>,
-    /// System's sub-pages, outermost first; the open ones are as many as
-    /// `nav` says.
-    system_pages: Vec<SystemPage>,
+    /// The pages open over the category's own rows (`pages`), innermost
+    /// last; the open ones are as many as `nav` says.
+    pages: Vec<Page>,
     /// The time zones, read when first needed.
     zones: std::cell::OnceCell<Vec<matte_settings::zones::Zone>>,
     /// Network & internet > VPN: its pages, and the one being added.
@@ -278,8 +242,6 @@ pub struct Settings {
     decoders: Option<Vec<decoders::Device>>,
     /// Every app, from the shell.
     apps: Vec<AppInfo>,
-    /// The app whose page is open (Settings > Apps > an app).
-    app_page: Option<String>,
     /// What it takes on the disk, once measured (its id with it).
     app_usage: Option<(String, app_page::Usage)>,
     /// The open page's app as appd describes it (a sandboxed app).
@@ -444,10 +406,7 @@ fn main() {
         display: None,
         net: None,
         audio: None,
-        audio_page: None,
-        disabled_page: false,
-        bt_page: None,
-        system_pages: vec![],
+        pages: vec![],
         zones: Default::default(),
         vpn: Default::default(),
         init_services: None,
@@ -464,7 +423,6 @@ fn main() {
         storage_measuring: false,
         storage_measure_again: false,
         apps: Vec::new(),
-        app_page: None,
         app_usage: None,
         app_appd: None,
         armed: None,
@@ -586,7 +544,7 @@ impl Settings {
     /// renewing the scan's lease.
     fn bt_scan_check(&mut self, now: Instant) {
         let want_scan = self.nav.screen == Screen::Settings
-            && self.bt_sub_page() == Some(BtPage::Pair)
+            && self.page() == Some(Page::BtPair)
             && self.store.get().bluetooth_enabled
             && self
                 .bt

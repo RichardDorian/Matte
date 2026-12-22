@@ -47,14 +47,14 @@ fn matches(words: &[String], text: &str) -> bool {
 fn opens_page(id: &RowId) -> bool {
     matches!(
         id,
-        RowId::DisplayAdvanced
-            | RowId::AudioDevice(_)
+        RowId::AudioDevice(_)
             | RowId::BtDevice(_)
-            | RowId::System(
-                SystemPage::Advanced
-                    | SystemPage::Updates
-                    | SystemPage::Diagnostics
-                    | SystemPage::Diag(_)
+            | RowId::Page(
+                Page::DisplayAdvanced
+                    | Page::Advanced
+                    | Page::Updates
+                    | Page::Diagnostics
+                    | Page::Diag(_)
             )
     )
 }
@@ -208,36 +208,23 @@ impl Settings {
     /// Title, rows and actions of category `cat`'s page `path` leads to,
     /// as it would be on screen, without opening it.
     fn page_at(&mut self, cat: usize, path: &[RowId]) -> (String, Vec<SettingRow>, Vec<RowId>) {
-        let saved = (
-            self.nav.clone(),
-            self.audio_page.take(),
-            self.bt_page.take(),
-            std::mem::take(&mut self.system_pages),
-            std::mem::take(&mut self.disabled_page),
-        );
+        let saved = (self.nav.clone(), std::mem::take(&mut self.pages));
         self.nav.settings_cat = cat;
         self.nav.settings_sub = vec![0; path.len()];
-        for id in path {
-            match id {
-                RowId::AudioDevice(d) => self.audio_page = Some(d.clone()),
-                RowId::BtDevice(a) => self.bt_page = Some(BtPage::Device(a.clone())),
-                RowId::System(p) => self.system_pages.push(p.clone()),
-                _ => {}
-            }
-        }
-        // Apps' and VPNs' pages aren't searched: their state is elsewhere.
-        let app_page = self.app_page.take();
+        self.pages = path
+            .iter()
+            .filter_map(|id| match id {
+                RowId::AudioDevice(d) => Some(Page::AudioDevice(d.clone())),
+                RowId::BtDevice(a) => Some(Page::BtDevice(a.clone())),
+                RowId::Page(p) => Some(p.clone()),
+                _ => None,
+            })
+            .collect();
+        // VPNs' pages aren't searched: their state is elsewhere.
         let vpn_pages = std::mem::take(&mut self.vpn.pages);
         let page = self.build_rows(cat);
-        self.app_page = app_page;
         self.vpn.pages = vpn_pages;
-        (
-            self.nav,
-            self.audio_page,
-            self.bt_page,
-            self.system_pages,
-            self.disabled_page,
-        ) = saved;
+        (self.nav, self.pages) = saved;
         page
     }
 
@@ -247,11 +234,7 @@ impl Settings {
             return;
         };
         self.nav.open_settings(hit.cat);
-        self.audio_page = None;
-        self.bt_page = None;
-        self.system_pages.clear();
-        self.disabled_page = false;
-        self.app_page = None;
+        self.pages.clear();
         self.vpn.reset();
         // The rows that open the pages to it, as if pressed.
         for step in &hit.path {

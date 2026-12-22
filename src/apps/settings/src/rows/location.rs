@@ -5,7 +5,7 @@ use super::*;
 
 impl Settings {
     /// System > Time zone: the regions, and one region's cities.
-    pub(super) fn zone_rows(&self, region: Option<&str>) -> (Vec<SettingRow>, Vec<RowId>) {
+    pub(crate) fn zone_rows(&self, region: Option<&str>) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
         let all = self.zones.get_or_init(zones::list);
         let used = self.store.get().time_zone.clone();
@@ -25,7 +25,7 @@ impl Settings {
                     .as_deref()
                     .filter(|z| z.split('/').next() == Some(name))
                     .map(zones::city);
-                let page = RowId::System(SystemPage::Region(name.into()));
+                let page = RowId::Page(Page::Region(name.into()));
                 let r = rows.push(page, name, city.unwrap_or_default());
                 if i == 0 {
                     r.header = tr!("REGIONS").into();
@@ -87,7 +87,7 @@ impl Settings {
 
     /// A country with several time zones: them, by city, with the part of
     /// the country each is for.
-    pub(super) fn country_zone_rows(&self, code: &str) -> (Vec<SettingRow>, Vec<RowId>) {
+    pub(crate) fn country_zone_rows(&self, code: &str) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
         let all = self.zones.get_or_init(zones::list);
         let used = self.store.get().time_zone.clone();
@@ -138,12 +138,10 @@ impl Settings {
         })?;
         if several {
             // The city, on a page of its own (on the one in use, if any).
-            self.open_system_page(SystemPage::Country(code));
+            self.open_page(Page::Country(code));
             Ok(())
         } else {
-            while self.nav.sub_depth() > 0 {
-                self.nav.close_sub_page();
-            }
+            self.close_pages();
             self.setup_answered();
             Ok(())
         }

@@ -3,34 +3,20 @@
 use super::*;
 
 impl Settings {
-    /// The Bluetooth sub-page open, while it is.
-    pub(crate) fn bt_sub_page(&self) -> Option<BtPage> {
-        self.bt_page
-            .clone()
-            .filter(|_| self.nav.sub_depth() > 0 && self.nav.settings_cat == CAT_DEVICES)
-    }
-
     /// The paired device whose page is open, while it is.
     pub(crate) fn bt_page_device(&self) -> Option<String> {
-        match self.bt_sub_page() {
-            Some(BtPage::Device(address)) => Some(address),
+        match self.page() {
+            Some(Page::BtDevice(address)) => Some(address),
             _ => None,
         }
     }
 
     /// The audio device whose page is open, while it is.
     pub(crate) fn sub_page_device(&self) -> Option<String> {
-        self.audio_page
-            .clone()
-            .filter(|_| self.nav.sub_depth() > 0 && self.nav.settings_cat == CAT_SOUND)
-    }
-
-    /// Sound > Disabled devices is on screen (not a device's page over it).
-    pub(crate) fn disabled_list_open(&self) -> bool {
-        self.disabled_page
-            && self.audio_page.is_none()
-            && self.nav.sub_depth() > 0
-            && self.nav.settings_cat == CAT_SOUND
+        match self.page() {
+            Some(Page::AudioDevice(id)) => Some(id),
+            _ => None,
+        }
     }
 
     /// Focus on audio device `id`'s row, wherever it is now (it moves to
@@ -41,7 +27,7 @@ impl Settings {
         let row = ids
             .iter()
             .position(|x| matches!(x, RowId::AudioDevice(d) if d == id))
-            .or_else(|| ids.iter().position(|x| *x == RowId::DisabledDevices));
+            .or_else(|| ids.iter().position(|x| *x == RowId::Page(Page::DisabledDevices)));
         if let Some(i) = row {
             self.nav.settings_row = i;
         }
@@ -96,7 +82,7 @@ impl Settings {
         &mut self,
         f: impl Fn(&mut matte_settings::AudioDevice) + Send + 'static,
     ) -> std::io::Result<()> {
-        let Some(id) = self.audio_page.clone() else {
+        let Some(id) = self.sub_page_device() else {
             return Ok(());
         };
         self.store.update(move |s| {
@@ -147,7 +133,7 @@ impl Settings {
         }
         if !disabled.is_empty() {
             let r = rows.push(
-                RowId::DisabledDevices,
+                RowId::Page(Page::DisabledDevices),
                 tr!("Disabled devices"),
                 disabled.len().to_string(),
             );

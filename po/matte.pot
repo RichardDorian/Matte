@@ -279,10 +279,10 @@ msgstr ""
 
 #: src/apps/iptv/src/input.rs
 #: src/apps/iptv/src/view.rs
+#: src/apps/settings/src/pages.rs
 #: src/apps/settings/src/setup.rs
 #: src/apps/settings/src/vpn.rs
 #: src/apps/settings/src/rows/activate.rs
-#: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/apps/settings/src/rows/system.rs
 msgid "Name"
@@ -1256,6 +1256,44 @@ msgstr ""
 msgid "WEP networks aren't supported: WEP is no longer secure"
 msgstr ""
 
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Advanced"
+msgstr ""
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/sound.rs
+msgid "Disabled devices"
+msgstr ""
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/devices.rs
+msgid "Pair a new device"
+msgstr ""
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Updates"
+msgstr ""
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Location"
+msgstr ""
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Time zone"
+msgstr ""
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "Diagnostics"
+msgstr ""
+
 #: src/apps/settings/src/search.rs
 #: src/apps/store/src/input.rs
 #: src/apps/store/ui/screen.slint
@@ -1311,17 +1349,6 @@ msgstr ""
 #: src/apps/settings/src/rows/network.rs
 #: src/bin/shell/src/app/window.rs
 msgid "Network"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Location"
-msgstr ""
-
-#: src/apps/settings/src/setup.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Updates"
 msgstr ""
 
 #: src/apps/settings/src/setup.rs
@@ -2316,11 +2343,6 @@ msgid "PAIRED DEVICES"
 msgstr ""
 
 #: src/apps/settings/src/rows/devices.rs
-#: src/apps/settings/src/rows/mod.rs
-msgid "Pair a new device"
-msgstr ""
-
-#: src/apps/settings/src/rows/devices.rs
 msgid "Remotes, controllers, keyboards, headphones and speakers."
 msgstr ""
 
@@ -2519,12 +2541,6 @@ msgstr ""
 
 #: src/apps/settings/src/rows/display.rs
 msgid "When the box wakes, also switch the TV to this input."
-msgstr ""
-
-#: src/apps/settings/src/rows/display.rs
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Advanced"
 msgstr ""
 
 #: src/apps/settings/src/rows/display.rs
@@ -2807,21 +2823,6 @@ msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
 msgid "Sent with {} bits. 16-bit content is padded, without loss."
-msgstr ""
-
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Time zone"
-msgstr ""
-
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "Diagnostics"
-msgstr ""
-
-#: src/apps/settings/src/rows/mod.rs
-#: src/apps/settings/src/rows/sound.rs
-msgid "Disabled devices"
 msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
