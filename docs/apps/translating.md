@@ -1,6 +1,6 @@
 # Translating an app
 
-The viewer chooses the box's language in Settings > System > Language (and
+The viewer chooses the box's language in Settings > General > Language & region (and
 in setup). An app shows its text in it if it can.
 
 ## A native app (matte-app)

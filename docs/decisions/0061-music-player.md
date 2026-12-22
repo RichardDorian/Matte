@@ -110,7 +110,7 @@ opening the device again: a short gap, as before.
 ## What a file or a CD doesn't say
 
 A CD's own CD-Text and a file's own tags come first. What is missing can be
-looked up, **only if the viewer turns it on**, in Settings > Sound > Music:
+looked up, **only if the viewer turns it on**, in Settings > General > Privacy:
 
 | Setting (off by default) | Asks | Sends |
 |---|---|---|

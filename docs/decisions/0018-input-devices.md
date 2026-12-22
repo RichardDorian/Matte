@@ -44,7 +44,7 @@ buttons. An action map can use a Linux key name or a quoted decimal
 evdev code, which works even if the name is missing from the built-in
 table. Gamepads have their own button map, with the D-pad, hat and
 left stick all moving focus. Only a keyboard types. Settings >
-Remotes & devices gives each keyboard its own layout (issue #93): OK
+General > Keyboard gives each keyboard its own layout (issue #93): OK
 on a keyboard in the device list picks US QWERTY, French AZERTY or
 German QWERTZ for it. A keyboard is known by its key,
 `<bus>:<vendor>:<product>:<name>` from EVIOCGID and its name, so it
@@ -62,11 +62,11 @@ digits. A missing or invalid keyboard shortcut or gamepad map is
 logged and treated as empty. The desktop window gets characters
 from the host layout. The on-screen keyboard stays as it is.
 
-**What the user sees.** Settings > Remotes & devices lists, after
-Bluetooth, every event node in use: its name, type, whether it is USB,
+**What the user sees.** Settings > Bluetooth > Remotes & controllers lists
+every event node in use: its name, type, whether it is USB,
 Bluetooth or built in (EVIOCGID), and the profile it uses. A TV remote
 over HDMI-CEC is listed when cecd has an adapter. The remote and
-controller maps follow, then the keyboard layout, always last. The input thread sends the
+controller maps follow; the keyboard layout is under General > Keyboard. The input thread sends the
 list to the shell whenever a device comes or goes.
 
 **Repeat and recovery.** The shell keeps the existing repeat delay

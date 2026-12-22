@@ -1,4 +1,4 @@
-//! The Sound page and its per-device sub-pages.
+//! The Sound page, its devices and their pages.
 
 use super::*;
 
@@ -14,14 +14,14 @@ impl Settings {
     /// The audio device whose page is open, while it is.
     pub(crate) fn sub_page_device(&self) -> Option<String> {
         match self.page() {
-            Some(Page::AudioDevice(id)) => Some(id),
+            Some(Page::AudioDevice(id) | Page::AudioAdvanced(id)) => Some(id),
             _ => None,
         }
     }
 
     /// Focus on audio device `id`'s row, wherever it is now (it moves to
     /// Disabled devices when disabled, and back when used again); on
-    /// Sound, Disabled devices if it went there.
+    /// Audio devices, Disabled devices if it went there.
     pub(crate) fn focus_device_row(&mut self, id: &str) {
         let ids = self.build_rows(self.nav.settings_cat).2;
         let row = ids
@@ -92,7 +92,8 @@ impl Settings {
         })
     }
 
-    pub(crate) fn sound_rows(&self, ui: &SettingsWindow) -> (Vec<SettingRow>, Vec<RowId>) {
+    /// Sound: where it goes, and the way to every device.
+    pub(crate) fn sound_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let s = self.store.get();
         let list = self.audio_device_list();
         let disabled = matte_settings::outputs::disabled_list(s, self.audio.as_ref());
@@ -120,16 +121,38 @@ impl Settings {
             )
             .description = tr!("Where sound goes. Auto: the device plugged in last.").into();
         }
-        for (i, d) in list.iter().enumerate() {
+        let r = rows.push(
+            RowId::Page(Page::AudioDevices),
+            tr!("Audio devices"),
+            (list.len() + disabled.len()).to_string(),
+        );
+        r.header = tr!("DEVICES").into();
+        r.description = tr!("Each one's surround sound, delay, formats and name.").into();
+        rows.finish()
+    }
+
+    /// Sound > Audio devices: each one, then the ones disabled.
+    pub(crate) fn audio_devices_rows(&self, ui: &SettingsWindow) -> (Vec<SettingRow>, Vec<RowId>) {
+        let s = self.store.get();
+        let list = self.audio_device_list();
+        let disabled = matte_settings::outputs::disabled_list(s, self.audio.as_ref());
+        let active = self.audio.as_ref().and_then(|a| a.active.clone());
+        let mut rows = Rows::default();
+        if list.is_empty() {
+            rows.info(tr!("No audio device"), "").description = if disabled.is_empty() {
+                tr!("Connect a TV, receiver, headset or DAC.")
+            } else {
+                tr!("All of them are disabled.")
+            }
+            .into();
+        }
+        for d in &list {
             let status = match d.2 {
                 Some(_) if active.as_ref() == Some(&d.0) => tr!("In use"),
                 Some(_) => tr!("Connected"),
                 None => tr!("Not connected"),
             };
-            let r = self.sound_device_row(&mut rows, d, &status, ui);
-            if i == 0 {
-                r.header = tr!("DEVICES").into();
-            }
+            self.sound_device_row(&mut rows, d, &status, ui);
         }
         if !disabled.is_empty() {
             let r = rows.push(
@@ -140,19 +163,10 @@ impl Settings {
             r.header = " ".into();
             r.description = tr!("Devices you disabled. Open one to use it again.").into();
         }
-        let r = rows.push(RowId::MusicLookup, tr!("Look up music info online"), "");
-        r.header = tr!("MUSIC").into();
-        r.kind = kind::SWITCH;
-        r.on = s.music_lookup_online;
-        r.description = tr!("Names and covers that a file or a CD doesn't have, from musicbrainz.org and coverartarchive.org. They are sent what is known of it: title and artist, or the CD's identifier. Off: nothing is sent.").into();
-        let r = rows.push(RowId::LyricsLookup, tr!("Look up lyrics online"), "");
-        r.kind = kind::SWITCH;
-        r.on = s.lyrics_lookup_online;
-        r.description = tr!("Lyrics that a file doesn't have, from lrclib.net. It is sent the title, artist, album and length. Off: nothing is sent.").into();
         rows.finish()
     }
 
-    /// Sound > Disabled devices.
+    /// Sound > Audio devices > Disabled devices.
     pub(crate) fn disabled_rows(&self, ui: &SettingsWindow) -> (Vec<SettingRow>, Vec<RowId>) {
         let disabled =
             matte_settings::outputs::disabled_list(self.store.get(), self.audio.as_ref());
@@ -305,19 +319,9 @@ impl Settings {
         )
         .description = tr!("Sound later (+) or earlier (−), for lip sync.").into();
 
-        // PCM, for a device that gets decoded sound only: what it gets.
-        // From the saved settings, so a change shows at once.
-        if let Some(o) = out {
-            let passes = dev.surround == SurroundMode::Auto
-                && o.supported_passthrough
-                    .iter()
-                    .any(|f| !dev.passthrough_off.contains(f));
-            if !passes {
-                Self::pcm_rows(&mut rows, &dev, o);
-            }
-        }
-
-        Self::passthrough_rows(&mut rows, &dev, out);
+        let r = rows.push(RowId::Page(Page::AudioAdvanced(id.into())), tr!("Advanced"), "");
+        r.header = tr!("MORE").into();
+        r.description = tr!("Passthrough, and the PCM sent: sample rate, bit depth, channels").into();
 
         let r = if dev.disabled {
             let r = rows.push(RowId::DeviceEnabled, tr!("Use this device again"), "");
@@ -335,6 +339,30 @@ impl Settings {
         r.kind = kind::ACTION;
         r.tone = tone::DANGER;
         r.description = tr!("Back to defaults next time it's plugged in.").into();
+        rows.finish()
+    }
+
+    /// An audio device > Advanced: what it gets, decoded here or passed
+    /// through.
+    pub(crate) fn audio_advanced_rows(&self, id: &str) -> (Vec<SettingRow>, Vec<RowId>) {
+        let dev = self.store.get().audio_device(id);
+        let out = self
+            .audio
+            .as_ref()
+            .and_then(|a| a.outputs.iter().find(|o| o.id == id));
+        let mut rows = Rows::default();
+        // PCM, for a device that gets decoded sound only: what it gets.
+        // From the saved settings, so a change shows at once.
+        if let Some(o) = out {
+            let passes = dev.surround == SurroundMode::Auto
+                && o.supported_passthrough
+                    .iter()
+                    .any(|f| !dev.passthrough_off.contains(f));
+            if !passes {
+                Self::pcm_rows(&mut rows, &dev, o);
+            }
+        }
+        Self::passthrough_rows(&mut rows, &dev, out);
         rows.finish()
     }
 

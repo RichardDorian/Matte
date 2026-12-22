@@ -183,7 +183,7 @@ impl Drop for Playback {
 /// volume and the tone mapping setting.
 fn tick_loop(inner: Arc<Inner>) {
     let mut tick = 0u32;
-    // Settings > Display > Advanced > Tone mapping, re-read when the file
+    // Settings > Picture > Tone mapping, re-read when the file
     // changes (the tick looks anyway: nothing to wake).
     let mut settings = matte_settings::Reader::watched(|| {});
     while inner.alive.load(Ordering::Relaxed) {

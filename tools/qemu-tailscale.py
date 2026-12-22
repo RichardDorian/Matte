@@ -3,7 +3,7 @@
 
 The box boots on a fresh data disk, goes through setup, then, driven like
 a remote over QMP, as a viewer would:
-  1. Settings > Network & internet > VPN > Add a VPN > Tailscale: netd
+  1. Settings > Network > VPN > Add a VPN > Tailscale: netd
      downloads Tailscale's latest build (the VM needs the internet) and
      uses it; its page shows the sign-in code,
   2. the code, read off the screen with zbarimg, is printed (and written to
@@ -170,15 +170,16 @@ def setup(box):
 
 
 def open_vpn(box):
-    """Settings > Network & internet > VPN, from Home."""
+    """Settings > Network > VPN, from Home."""
     q = box.q
     at = box.mark()
     q.key("up", "up", "right", "ret")  # the top bar's Settings button
     check(box.wait(r"apps: matte.settings drew its first frame", 20, at), "Settings opened")
     time.sleep(1)
-    # The categories, Network & internet (the first), its page to the
-    # bottom: VPN is its last row.
-    q.key("left", *["up"] * 8, "right", *["down"] * 40)
+    # The categories from the search bar above them: Picture, Sound,
+    # Subtitles & accessibility, [Network]; its page to the
+    # bottom: VPN is the row above Advanced, the last.
+    q.key("left", *["up"] * 8, *["down"] * 4, "right", *["down"] * 40, "up")
     time.sleep(0.5)
     q.shot("10-network-vpn-row")
     q.key("ret")

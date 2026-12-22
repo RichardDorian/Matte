@@ -8,7 +8,7 @@ already has, with its reasons (decisions 0004, 0013, 0025 and others).
 | Step | What it holds |
 |---|---|
 | Language | "Which language do you speak?": the languages themselves, each in itself, no Continue, focus on English. The screen turns to the language focused before it is chosen, so a viewer finds their own; OK chooses it and goes on. Every step after it is in it (decision 0066), and the keyboard layout is the language's until a country says better |
-| Location | "Where are you?": System > Location's countries, those where the language is spoken most first, no Continue, focus on the first one: OK on a country chooses it (and its city, in a country with several) and goes on. Before Network: a Wi-Fi password is typed with the layout it sets |
+| Location | "Where are you?": General > Language & region > Location's countries, those where the language is spoken most first, no Continue, focus on the first one: OK on a country chooses it (and its city, in a country with several) and goes on. Before Network: a Wi-Fi password is typed with the layout it sets |
 | Name | System > Name's names, in the language ("Téléviseur", "TV du salon"), no Continue: OK on one chooses it and goes on; **Another name** to type one (decision 0064). Before Network: DHCP gives the router this name |
 | Network | Wi-Fi as Settings shows it, without VPN or Ethernet. Continue says how: **Continue with Ethernet** (or Wi-Fi); **Skip for now** when not connected: files and discs play without a network |
 | Updates | Automatic updates, on (decision 0054) |
@@ -68,7 +68,7 @@ switch as in Settings: unplugging the cable doesn't turn Wi-Fi back on.
 
 **No remote to pair.** A keyboard, a USB remote, a game controller or
 the TV's remote (CEC) all work before setup starts; a Bluetooth remote is
-paired from Settings > Remotes & devices, never by a scan started without
+paired from Settings > Bluetooth, never by a scan started without
 asking, which would pair whatever is in range.
 
 **When it shows.** `setup_version` in settings.toml: below

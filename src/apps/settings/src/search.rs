@@ -3,9 +3,9 @@
 //! result opens that page with focus on the row.
 //!
 //! The pages searched are every category's own and the pages of settings
-//! their rows open (Display > Advanced, a device's settings, System >
-//! Diagnostics and its pages...);
-//! lists to pick from (time zones, names, VPN fields) aren't.
+//! their rows open (Picture > Advanced, a device's settings, System >
+//! Developer and its pages...);
+//! lists to pick from (time zones, names, apps, VPN fields) aren't.
 
 use super::*;
 
@@ -50,17 +50,29 @@ fn opens_page(id: &RowId) -> bool {
         RowId::AudioDevice(_)
             | RowId::BtDevice(_)
             | RowId::Page(
-                Page::DisplayAdvanced
-                    | Page::Advanced
+                Page::PictureAdvanced
+                    | Page::SoftwareDecoding
+                    | Page::AudioDevices
+                    | Page::AudioAdvanced(_)
+                    | Page::Subtitles
+                    | Page::NetworkAdvanced
+                    | Page::Remotes
+                    | Page::LanguageRegion
+                    | Page::Keyboard
+                    | Page::DateTime
+                    | Page::ClockAdvanced
+                    | Page::PowerTv
+                    | Page::Privacy
                     | Page::Updates
-                    | Page::Diagnostics
+                    | Page::Storage
+                    | Page::Developer
                     | Page::Diag(_)
             )
     )
 }
 
-/// How many pages deep search goes (System > Diagnostics > Display >
-/// Resolutions).
+/// How many pages deep search goes (System > Developer > Display >
+/// Resolutions, Sound > Audio devices > a device > Advanced).
 const MAX_DEPTH: usize = 3;
 
 impl Settings {

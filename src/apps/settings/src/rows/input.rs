@@ -1,14 +1,17 @@
-//! Remotes & devices, after Bluetooth: the input devices read, and what
-//! their buttons do.
+//! Bluetooth > Remotes & controllers: the input devices read, their
+//! batteries, and what their buttons do.
 
 use super::*;
 
 impl Settings {
-    /// Remotes & devices, after Bluetooth: every input device read with
-    /// the profile it uses, the profiles, and the keyboard layout.
-    pub(super) fn input_rows(&self, rows: &mut Rows) {
-        self.input_device_rows(rows);
-        self.input_map_rows(rows);
+    /// Bluetooth > Remotes & controllers: every input device read with
+    /// the profile it uses, the batteries, and the profiles.
+    pub(crate) fn remotes_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
+        let mut rows = Rows::default();
+        self.input_device_rows(&mut rows);
+        self.battery_rows(&mut rows);
+        self.input_map_rows(&mut rows);
+        rows.finish()
     }
 
     /// Every remote, keyboard and controller read, and the TV's remote.
@@ -26,7 +29,7 @@ impl Settings {
             Some(devices) if devices.is_empty() && cec.is_none() => {
                 let r = rows.info(tr!("No devices"), "");
                 r.header = tr!("DEVICES").into();
-                r.description = tr!("Plug one in, or pair one above.").into();
+                r.description = tr!("Plug one in, or pair one on Bluetooth.").into();
             }
             Some(devices) => {
                 let mut header = Some(tr!("DEVICES"));
@@ -75,21 +78,12 @@ impl Settings {
         }
     }
 
-    /// What their buttons do, and the keyboard layout.
+    /// What their buttons do.
     pub(super) fn input_map_rows(&self, rows: &mut Rows) {
-        let layout = self.keyboard_layout().label();
         let r = rows.info(tr!("Remotes"), tr!("Remote buttons"));
         r.header = tr!("BUTTONS").into();
         r.description = tr!("From policy/keymaps/evdev.toml.").into();
         let r = rows.info(tr!("Game controllers"), tr!("Controller buttons"));
         r.description = tr!("From policy/keymaps/gamepad.toml.").into();
-
-        let r = rows.push(
-            RowId::Choice(ChoiceKind::KeyboardLayout),
-            tr!("Keyboard layout"),
-            layout,
-        );
-        r.header = tr!("KEYBOARD").into();
-        r.description = tr!("For keyboards without their own, chosen under Devices.").into();
     }
 }

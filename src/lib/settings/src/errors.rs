@@ -2,7 +2,7 @@
 //!
 //! A message says what failed, in plain words. The technical reason (a
 //! signature that doesn't match, an HTTP status, an errno...) goes to the
-//! log, and on screen only when Settings > Diagnostics > Show error details
+//! log, and on screen only when Settings > System > Developer > Show error details
 //! is on.
 
 use matte_i18n::tr;

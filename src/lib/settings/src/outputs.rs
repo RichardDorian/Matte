@@ -80,7 +80,7 @@ pub fn bt_connectable(s: &Settings, bt: Option<&BtStatus>, id: &str) -> Option<R
             .and_then(|b| b.devices.iter().find(|d| d.address == address))
             .is_some_and(|d| d.paired)
         {
-            Err(tr!("Not paired any more. Pair it again in Remotes & devices."))
+            Err(tr!("Not paired any more. Pair it again in Settings > Bluetooth."))
         } else {
             Ok(())
         },

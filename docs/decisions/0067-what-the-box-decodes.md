@@ -38,7 +38,7 @@ off for it (decision 0063), it doesn't play at all.
     default is dav1d) decodes only while the CPU must not. It is listed
     only then, as the player uses it only then.
 - *Software*: FFmpeg's default decoder runs on the CPU, and the CPU may
-  decode the codec under Settings > Display > Software video decoding
+  decode the codec under Settings > Picture > Advanced > Software video decoding
   and the board's list (decision 0063). Sound is always decoded by the
   CPU.
 

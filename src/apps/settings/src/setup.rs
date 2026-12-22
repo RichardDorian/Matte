@@ -87,7 +87,7 @@ impl Step {
         match self {
             Step::Network => CAT_NETWORK,
             Step::Language | Step::Name | Step::Location | Step::Updates | Step::Done => {
-                CAT_SYSTEM
+                CAT_GENERAL
             }
         }
     }
@@ -195,7 +195,7 @@ impl Settings {
         ui.set_setup_step(at as i32);
         ui.set_setup_icon(icon(step.icon(), ui));
         let intro = if self.nav.sub_depth() == 0 && step == Step::Language {
-            tr!("The menus and messages are in it. Settings > System changes it later.")
+            tr!("The menus and messages are in it. Settings > General changes it later.")
         } else if self.nav.sub_depth() == 0 && step == Step::Location {
             tr!("The clock and the keyboard layout follow your country.")
         } else if self.nav.sub_depth() == 0 && step == Step::Name {

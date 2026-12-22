@@ -1,6 +1,6 @@
 # 0050: The viewer chooses how subtitles look
 
-**Decision.** Settings > Accessibility has a Subtitles section: Size
+**Decision.** Settings > Subtitles & accessibility has a Subtitles page: Size
 (Small, Default, Large, Extra large), Text colour (White, Yellow, Cyan,
 Green), Background (Outline, Drop shadow, Semi-transparent box, Black
 box) and Brightness in HDR (below). Default, White and Outline are the

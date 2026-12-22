@@ -1,6 +1,6 @@
 # 0063: Software video decoding, off for what the CPU can't keep up with
 
-**Decision.** Settings > Display > Advanced > Software video decoding says whether the
+**Decision.** Settings > Picture > Advanced > Software video decoding says whether the
 CPU decodes video that no hardware decoder takes (issue #126):
 
 - *Allowed*: always, as before.
@@ -10,7 +10,7 @@ CPU decodes video that no hardware decoder takes (issue #126):
 
 A video the CPU must not decode isn't played. The player stops, and the
 viewer reads why and where to change it: "HEVC video can't be decoded in
-hardware here, and software decoding is off for it (Settings > Display)."
+hardware here, and software decoding is off for it (Settings > Picture > Advanced)."
 
 **Why.** Without a hardware decoder, a 4K HEVC film on a Raspberry Pi 3 or
 a small PC plays at a few frames a second, the sound ahead of the picture.
@@ -29,7 +29,7 @@ its list is the list.
 **The PCs.** Their GPU and CPU are anyone's: the AMD, Intel and NVIDIA
 images run on any of them. Their file (`policy/video-decoders.toml`, which
 the QEMU board and desktop runs read too) says `viewer_sets_no_software`:
-under Partially allowed, Display > Advanced lists the codecs (H.264, HEVC,
+under Partially allowed, Picture > Advanced > Software video decoding lists the codecs (H.264, HEVC,
 VP9, AV1, VP8, MPEG-2, MPEG-4, VC-1) with a switch each, on where the
 processor may decode it. The board's list is where it starts; the
 viewer's, once changed, is saved (`no_software_codecs`) and used instead.

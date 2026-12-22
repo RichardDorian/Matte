@@ -208,7 +208,7 @@ let hevc = d.video.iter().find(|c| c.codec == "hevc");
 // software: the CPU decodes what the hardware doesn't (it may not keep up with 4K).
 ```
 
-The answer follows the viewer's settings (Settings > Display > Software
+The answer follows the viewer's settings (Settings > Picture > Advanced > Software
 video decoding), so ask again before each choice rather than once. Sound
 is always decoded in software. Whether it passes through to a receiver
 isn't said.

@@ -216,7 +216,7 @@ struct Shared {
     pcm_delay_us: AtomicI64,
     /// A sound device is open: after a seek, it starts the clock.
     pcm_open: AtomicBool,
-    /// How HDR frames are tone-mapped (Settings > Display), as a
+    /// How HDR frames are tone-mapped (Settings > Picture), as a
     /// `matte_av::ToneMapping`: followed while playing.
     tone_mapping: AtomicU8,
     /// Video frames skipped before conversion because they were late.

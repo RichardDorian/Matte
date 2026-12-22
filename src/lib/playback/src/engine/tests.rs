@@ -84,7 +84,7 @@ fn a_refused_video_is_explained() {
         plain.as_deref(),
         Some(
             "HEVC video can't be decoded in hardware here, and software decoding is off for it \
-             (Settings > Display)."
+             (Settings > Picture > Advanced)."
         )
     );
     let PlayerEvent::Error { plain, .. } = super::cant_play("no video decoder for prores") else {

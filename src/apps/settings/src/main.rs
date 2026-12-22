@@ -137,7 +137,7 @@ impl DisplayState {
     }
 }
 
-/// A page of System > Diagnostics (`Page::Diag`).
+/// A page of System > Developer (`Page::Diag`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiagPage {
     /// The debug bridge (decision 0065): its switch and the computers.
@@ -215,7 +215,7 @@ pub struct Settings {
     pages: Vec<Page>,
     /// The time zones, read when first needed.
     zones: std::cell::OnceCell<Vec<matte_settings::zones::Zone>>,
-    /// Network & internet > VPN: its pages, and the one being added.
+    /// Network > VPN: its pages, and the one being added.
     vpn: vpn::VpnUi,
     init_services: Option<Vec<ServiceStatus>>,
     cec: Option<CecStatus>,
@@ -344,23 +344,28 @@ fn kernel_version() -> String {
     }
 }
 
-/// The category a `settings:` URI names ("settings:network"); the
-/// default one for anything else.
-fn category_of(uri: &str) -> usize {
+/// The category a `settings:` URI names ("settings:network"), and the
+/// page of it to open, if it names one ("settings:storage"); Picture for
+/// anything else. The names of the categories before decision 0019's
+/// second layout still work ("settings:display", "settings:devices").
+fn place_of(uri: &str) -> (usize, Option<Page>) {
     match uri
         .strip_prefix("settings:")
         .unwrap_or("")
         .trim_start_matches('/')
     {
-        "network" => CAT_NETWORK,
-        "sound" => CAT_SOUND,
-        "devices" => CAT_DEVICES,
-        "accessibility" => CAT_ACCESSIBILITY,
-        "apps" => CAT_APPS,
-        "storage" => CAT_STORAGE,
-        "system" => CAT_SYSTEM,
-        "diagnostics" => CAT_SYSTEM,
-        _ => CAT_DISPLAY,
+        "sound" => (CAT_SOUND, None),
+        "accessibility" => (CAT_ACCESSIBILITY, None),
+        "subtitles" => (CAT_ACCESSIBILITY, Some(Page::Subtitles)),
+        "network" => (CAT_NETWORK, None),
+        "bluetooth" | "devices" => (CAT_BLUETOOTH, None),
+        "remotes" => (CAT_BLUETOOTH, Some(Page::Remotes)),
+        "general" => (CAT_GENERAL, None),
+        "system" => (CAT_SYSTEM, None),
+        "apps" => (CAT_SYSTEM, Some(Page::Apps)),
+        "storage" => (CAT_SYSTEM, Some(Page::Storage)),
+        "developer" | "diagnostics" => (CAT_SYSTEM, Some(Page::Developer)),
+        _ => (CAT_PICTURE, None),
     }
 }
 

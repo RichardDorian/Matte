@@ -75,7 +75,7 @@ atomic modesetting. The player's VA-API code builds and its tests pass
 here, and nothing ran on an NVIDIA card. To check on one:
 
 - the modules load and the GSP firmware is found (`init.log`, the kernel
-  log), the UI on the GPU (Settings > Diagnostics: NVIDIA's renderer);
+  log), the UI on the GPU (Settings > System > Developer: NVIDIA's renderer);
 - `present_gpu` flips and page flip events (`nvidia-drm`'s `vblank`
   option is off by default), HDR metadata, VRR;
 - VA-API decoding (the information panel), frames on a plane or drawn by

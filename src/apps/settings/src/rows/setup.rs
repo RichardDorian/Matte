@@ -46,16 +46,20 @@ impl Settings {
                         next.description = tr!("Drives and discs play without one.").into();
                     }
                 }
-                // Not a VPN yet: Settings has it, for later.
+                // Not a VPN nor DNS servers yet: Settings has them, for later.
                 rows.take(self.net_rows_with(&ui, false), |id| {
                     !matches!(
                         id,
-                        RowId::Vpn(_) | RowId::VpnAdd | RowId::VpnOpen(_) | RowId::VpnSwitch(_)
+                        RowId::Vpn(_)
+                            | RowId::VpnAdd
+                            | RowId::VpnOpen(_)
+                            | RowId::VpnSwitch(_)
+                            | RowId::Page(Page::NetworkAdvanced)
                     )
                 });
             }
             Step::Location => {
-                // System > Location's countries, no Continue: OK on one
+                // General > Language & region > Location's countries, no Continue: OK on one
                 // goes on (by its cities when it has several).
                 let (rows, ids) = self.country_rows();
                 return (step.title(), rows, ids);

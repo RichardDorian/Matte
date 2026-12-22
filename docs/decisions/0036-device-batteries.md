@@ -45,8 +45,8 @@ can ask the device and wait for it, which mustn't hold up the drives.
 - *A warning* at 20% and at 10%, over a film too, kept in the notifications.
   Each is said once, until the device charges or is 5 points above the limit;
   switching it off and on isn't enough. This is kept for the boot.
-- *Settings > Remotes & devices*: with each Bluetooth device, and under
-  Batteries for the others. The only list: in Quick settings too, it was
+- *Settings > Bluetooth*: with each Bluetooth device; *Remotes &
+  controllers*, a page of it, under Batteries for the others. The only list: in Quick settings too, it was
   one too many.
 
 **Not done.** Xbox controllers over USB or their own receiver (xpad gives no

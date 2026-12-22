@@ -1,4 +1,4 @@
-//! The System page, its sub-pages, and apps.
+//! The System page, its pages, and apps.
 
 use super::*;
 
@@ -18,7 +18,7 @@ impl Settings {
         };
         let r = rows.push(
             RowId::Page(Page::Updates),
-            tr!("Version"),
+            tr!("Updates"),
             tr!("Matte {}", version),
         );
         r.description = summary.into();
@@ -33,73 +33,19 @@ impl Settings {
             .unwrap_or(0.0) as u64;
         rows.info(tr!("Uptime"), format!("{}h {:02}m", up / 3600, (up / 60) % 60));
 
-        self.language_rows(&mut rows);
-        let country = self.store.get().country.clone();
         let r = rows.push(
-            RowId::Page(Page::Countries),
-            tr!("Location"),
-            country.as_deref().map(|c| self.country_name(c)).unwrap_or_default(),
+            RowId::Page(Page::Apps),
+            tr!("Apps"),
+            self.apps.iter().filter(|a| a.error.is_none()).count().to_string(),
         );
-        if country.is_none() {
-            r.description = tr!("Your country: it sets the time zone.").into();
-        }
-
-        let zone = self.store.get().time_zone.clone();
-        let r = rows.push(
-            RowId::Page(Page::Zones),
-            tr!("Time zone"),
-            zone.as_deref().map_or("UTC".into(), zones::city),
-        );
-        r.header = tr!("CLOCK").into();
-        if zone.is_none() {
-            r.description = tr!("Choose yours for the right time here.").into();
-        }
-        if let Some(c) = self.net.as_ref().and_then(|n| n.clock.as_ref()) {
-            let (value, what) = match (&c.server, &c.error) {
-                (Some(_), None) => (tr!("Set from the network"), String::new()),
-                (Some(_), Some(e)) => (
-                    tr!("Set from the network"),
-                    tr!("The last try didn't work{}.", matte_settings::why(e)),
-                ),
-                (None, _) => (
-                    tr!("Not checked yet"),
-                    tr!("If it is wrong, apps can't use secure (HTTPS) servers."),
-                ),
-            };
-            rows.info(tr!("Time"), value).description = what.into();
-        }
-
-        let minutes = self.store.get().screen_saver_minutes;
-        let saver = if minutes == 0 {
-            tr!("Never")
-        } else {
-            tr!("After {} min", minutes)
-        };
-        rows.push(
-            RowId::Choice(ChoiceKind::ScreenSaver),
-            tr!("Screen saver"),
-            saver,
-        )
-        .header = tr!("STANDBY").into();
-
-        let button = self.store.get().power_button.label();
-        rows.push(
-            RowId::Choice(ChoiceKind::PowerButton),
-            tr!("Power button"),
-            button,
-        )
-        .header = tr!("POWER").into();
-        let r = rows.push(RowId::Restart, tr!("Restart"), "");
-        r.kind = kind::ACTION;
-        let r = rows.push(RowId::Poweroff, tr!("Power off"), "");
-        r.kind = kind::ACTION;
-        r.tone = tone::DANGER;
-        // Last: nobody needs them every day.
-        let r = rows.push(RowId::Page(Page::Diagnostics), tr!("Diagnostics"), "");
+        r.header = tr!("APPS & STORAGE").into();
+        r.description = tr!("Every app, and where it comes from.").into();
+        let r = rows.push(RowId::Page(Page::Storage), tr!("Storage"), "");
+        r.description = tr!("How much is free, the apps by size, the drives plugged in.").into();
+        // Last: nobody needs it every day.
+        let r = rows.push(RowId::Page(Page::Developer), tr!("Developer"), "");
         r.header = tr!("MORE").into();
         r.description = tr!("What the TV and the devices report, the services, the debug bridge").into();
-        let r = rows.push(RowId::Page(Page::Advanced), tr!("Advanced"), "");
-        r.description = tr!("Time server").into();
         rows.finish()
     }
 
@@ -217,36 +163,7 @@ impl Settings {
         }
     }
 
-    /// System > Advanced: what hardly anyone needs to change.
-    pub(crate) fn advanced_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
-        let mut rows = Rows::default();
-        let chosen = self.store.get().time_server.clone();
-        let clock = self.net.as_ref().and_then(|n| n.clock.clone());
-        let r = rows.push(
-            RowId::TimeServer,
-            tr!("Time server"),
-            chosen.clone().unwrap_or_else(|| tr!("Auto")),
-        );
-        r.header = tr!("CLOCK").into();
-        let which = match chosen {
-            Some(_) => tr!("The only one asked for the time."),
-            None => tr!("The router's if it gives one, else public ones."),
-        };
-        let result = match clock {
-            Some(ClockStatus { error: Some(e), .. }) => {
-                tr!(" The last try didn't work{}.", matte_settings::why(e))
-            }
-            Some(ClockStatus {
-                server: Some(s), ..
-            }) => tr!(" Set by {}.", s),
-            Some(_) => tr!(" Not answered yet."),
-            None => String::new(),
-        };
-        r.description = format!("{which}{result}").into();
-        rows.finish()
-    }
-
-    /// Settings > Apps: the apps installed, then the system's, each with
+    /// System > Apps: the apps installed, then the system's, each with
     /// where it comes from and what it opens.
     pub(crate) fn app_rows(&self, ui: &SettingsWindow) -> (Vec<SettingRow>, Vec<RowId>) {
         use matte_app::AppSource;
@@ -325,7 +242,7 @@ impl Settings {
         rows.finish()
     }
 
-    /// Diagnostics, after what the devices report: init's services, each
+    /// Developer, after what the devices report: init's services, each
     /// restartable.
     pub(super) fn service_rows(&self, rows: &mut Rows) {
         match &self.init_services {
@@ -347,7 +264,7 @@ impl Settings {
         }
     }
 
-    /// Diagnostics > Debug bridge (decision 0065), where bridged runs
+    /// Developer > Debug bridge (decision 0065), where bridged runs
     /// (development builds): the switch, the address to type on the
     /// computer, the shells open, the computers allowed always.
     pub(super) fn bridge_rows(&self, rows: &mut Rows) {

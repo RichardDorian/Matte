@@ -6,7 +6,7 @@
 //!   matte-bridge forget 192.168.1.20             the box's key changed
 //!   matte-bridge key                             this computer's key
 //!
-//! Turn it on in the box's Settings > Diagnostics > Debug bridge, which
+//! Turn it on in the box's Settings > System > Developer > Debug bridge, which
 //! shows its address. The first time, the TV asks whether to allow this
 //! computer; "Always allow" spares the question afterwards.
 //!
@@ -29,7 +29,7 @@ usage: matte-bridge connect HOST[:PORT] [-t|-T] [--name NAME] [-- COMMAND...]
        matte-bridge key
 
 A root shell on a Matte box (development builds), once allowed on its TV.
-Turn the bridge on in Settings > Diagnostics > Debug bridge, which shows
+Turn the bridge on in Settings > System > Developer > Debug bridge, which shows
 the box's address. The port is 6574 unless given.
 
 connect   an interactive shell, or COMMAND run with sh -c; the exit status
@@ -274,7 +274,7 @@ fn open(addrs: &[SocketAddr]) -> Result<TcpStream, String> {
         }
     }
     Err(format!(
-        "{last}. Is Settings > Diagnostics > Debug bridge on, and the box on this network?"
+        "{last}. Is Settings > System > Developer > Debug bridge on, and the box on this network?"
     ))
 }
 
@@ -308,7 +308,7 @@ fn connect(args: &[String]) -> Result<i32, String> {
             return Err(format!(
                 "the box at {target} isn't the one seen before: its key was {}, it is {} now.\n\
                  If its data was erased or another box has this address, compare with its \
-                 Settings > Diagnostics > Debug bridge, then: matte-bridge forget {target}",
+                 Settings > System > Developer > Debug bridge, then: matte-bridge forget {target}",
                 short(k),
                 short(&box_key)
             ))
@@ -317,7 +317,7 @@ fn connect(args: &[String]) -> Result<i32, String> {
     };
     if first {
         eprintln!(
-            "{target}: first connection. The box's key is {}; Settings > Diagnostics > Debug bridge shows it.",
+            "{target}: first connection. The box's key is {}; Settings > System > Developer > Debug bridge shows it.",
             short(&box_key)
         );
     }

@@ -1,4 +1,4 @@
-//! Tailscale in Network & internet > VPN (decision 0059): one of the VPNs
+//! Tailscale in Network > VPN (decision 0059): one of the VPNs
 //! there, added from *Add a VPN* like a WireGuard one. Adding it downloads
 //! it (netd does) and uses it; its page shows the code to sign in with a
 //! phone, then the account, the box's address and the tailnet's devices.

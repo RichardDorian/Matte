@@ -167,7 +167,7 @@ impl Shell {
         }
     }
 
-    /// Settings > Apps' list: every app, and the folders that failed.
+    /// Settings > System > Apps' list: every app, and the folders that failed.
     pub(super) fn app_infos(&self) -> Vec<AppInfo> {
         let r = &self.apps.registry;
         let mut v: Vec<AppInfo> = r

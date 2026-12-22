@@ -9,7 +9,7 @@ have neither a shell nor the bridge. Why it works this way is in
 
 - A development image: a `<board>-dev` build (`just image intel-dev`,
   `just image rpi4-dev`, ...) or the QEMU image (`just image`), built
-  after the bridge was added. Settings > System > Diagnostics has a **Debug bridge**
+  after the bridge was added. Settings > System > Developer has a **Debug bridge**
   page only where it is there.
 - The box and the computer on the same network.
 - `matte-bridge` on the computer. From the repository, `just bridge ...`
@@ -24,7 +24,7 @@ have neither a shell nor the bridge. Why it works this way is in
 
 ## Connecting
 
-1. On the TV, open **Settings > System > Diagnostics > Debug bridge** and turn on
+1. On the TV, open **Settings > System > Developer > Debug bridge** and turn on
    **Debug bridge**.
    Below the switch it shows:
    - the command to type, `matte-bridge connect 192.168.1.20`,
@@ -102,7 +102,7 @@ tar c policy | matte-bridge connect 192.168.1.20 -- 'tar x -C /tmp'
   `/data/bridge/key` on the box, `~/.config/matte-bridge/key` on the
   computer (`$XDG_CONFIG_HOME`). The connection is encrypted (TLS 1.3).
 - **On the box:** the computers allowed always are listed under
-  **Settings > System > Diagnostics > Debug bridge**, under Computers always
+  **Settings > System > Developer > Debug bridge**, under Computers always
   allowed. OK on one forgets
   it and ends its shells, and it is asked about again next time. They are
   kept in `/data/bridge/computers.toml`.
@@ -116,7 +116,7 @@ tar c policy | matte-bridge connect 192.168.1.20 -- 'tar x -C /tmp'
 
   This is expected after erasing the box's data partition, or when the
   router gives the address to another box. Compare the key with
-  Settings > System > Diagnostics > Debug bridge, then:
+  Settings > System > Developer > Debug bridge, then:
 
   ```sh
   matte-bridge forget 192.168.1.20
@@ -133,14 +133,14 @@ computer. Boot it on the host's network instead:
 just run-qemu --net host
 ```
 
-Settings > System > Diagnostics > Debug bridge then shows the host's own address, because the VM
+Settings > System > Developer > Debug bridge then shows the host's own address, because the VM
 shares it. Connect to that address from the host or from another machine
 on the LAN.
 
 ## On the desktop (`just run-desktop`)
 
 bridged runs too, as your user: the shell it gives is your own, not root's.
-Turn it on in Settings > System > Diagnostics > Debug bridge, then:
+Turn it on in Settings > System > Developer > Debug bridge, then:
 
 ```sh
 just bridge connect 127.0.0.1
@@ -150,7 +150,7 @@ just bridge connect 127.0.0.1
 
 | What you see | What to do |
 |---|---|
-| No Debug bridge row in System > Diagnostics | The image has no bridge: a release build, or built before the bridge. On the serial shell, `cat /run/log/bridged.log`; `cannot start bridged` in init's log means the binary isn't in the image. |
+| No Debug bridge row in System > Developer | The image has no bridge: a release build, or built before the bridge. On the serial shell, `cat /run/log/bridged.log`; `cannot start bridged` in init's log means the binary isn't in the image. |
 | `Connection refused` or a timeout | The switch is off, the address is wrong, or the box isn't on your network (the QEMU VM: `--net host`). |
 | `Port 6574 can't be used` under the switch | Something else has the port: set `debug_bridge_port` in settings.toml. |
 | `not allowed on the TV a moment ago; try again in N s` | It was refused: wait, then ask again. |

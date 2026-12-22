@@ -44,11 +44,11 @@ fn pixel(png_path: &Path, x: u32, y: u32) -> [u8; 3] {
 #[test]
 fn settings_focused_row_is_white() {
     let p = render("display", "down down");
-    // Third row (HDR, under the VIDEO header), focused: white fill. Rows
+    // Third row (Match content frame rate), focused: white fill. Rows
     // show their descriptions whether focused or not, so the rows above it
     // are taller.
     // (Right of its description, which ends before x = 1300.)
-    assert_eq!(pixel(&p, 1450, 580), [0xFF, 0xFF, 0xFF]);
+    assert_eq!(pixel(&p, 1450, 437), [0xFF, 0xFF, 0xFF]);
     // Idle rows keep surface-2.
     assert_eq!(pixel(&p, 1200, 288), [0x21, 0x1F, 0x1D]);
 }
@@ -96,39 +96,53 @@ fn storage_shows_what_is_used_on_the_summary_bar() {
 
 #[test]
 fn focus_stays_on_its_row_when_devices_appear() {
-    // On Keyboard layout (the last row of Remotes & devices), a remote
-    // shows up in the list above it: OK still opens the layouts.
+    // On General > Keyboard, on a keyboard's row, another keyboard shows
+    // up above it: OK still opens that keyboard's layouts.
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settings-render");
     std::fs::create_dir_all(&dir).unwrap();
-    let event = dir.join("devices.json");
-    std::fs::write(
-        &event,
-        r#"{"type":"system","news":"input-devices","devices":[{"name":"Remote","kind":"remote","bus":"bluetooth"},{"name":"Keyboard","kind":"keyboard","bus":"usb"}]}"#,
-    )
-    .unwrap();
-    let downs = vec!["down"; 30].join(" ");
+    let keyboard = |key: &str, name: &str| {
+        format!(r#"{{"key":"{key}","name":"{name}","kind":"keyboard","bus":"usb"}}"#)
+    };
+    let event = |name: &str, devices: &[String]| {
+        let path = dir.join(name);
+        std::fs::write(
+            &path,
+            format!(
+                r#"{{"type":"system","news":"input-devices","devices":[{}]}}"#,
+                devices.join(",")
+            ),
+        )
+        .unwrap();
+        path
+    };
+    let one = event("keyboards-1.json", &[keyboard("kb-b", "Keyboard B")]);
+    let two = event(
+        "keyboards-2.json",
+        &[keyboard("kb-a", "Keyboard A"), keyboard("kb-b", "Keyboard B")],
+    );
+    // General (after Picture ... Bluetooth) > Keyboard (after Language &
+    // region): the layout, then Keyboard B.
     render(
         "devices",
         &format!(
-            "tv left down down right {downs} event:{} ok down ok",
-            event.display()
+            "left down down down down down right down ok event:{} down event:{} ok down ok",
+            one.display(),
+            two.display()
         ),
     );
     let saved = std::fs::read_to_string(dir.join("data-devices/settings.toml")).unwrap();
-    assert!(saved.contains("keyboard_layout = \"french\""), "{saved}");
+    assert!(saved.contains("kb-b = \"french\""), "{saved}");
 }
 
 #[test]
-fn the_time_server_is_in_systems_advanced_page() {
-    // System's last row opens Advanced, with one row: focused, white.
-    let keys = format!(
-        "net-demo left down down down down down down right{}",
-        " down".repeat(12)
-    );
+fn the_time_server_is_in_date_and_times_advanced_page() {
+    // General > Date & time's last row opens Advanced, with one row:
+    // focused, white.
+    let keys = "net-demo left down down down down down right down down ok down down";
     let p = render("advanced", &format!("{keys} ok"));
     assert_eq!(pixel(&p, 1200, 250), [0xFF, 0xFF, 0xFF], "Time server");
     let closed = render("advanced-closed", &format!("{keys} ok back"));
-    let before = render("advanced-before", &keys);
+    let before = render("advanced-before", keys);
     assert_eq!(
         std::fs::read(closed).unwrap(),
         std::fs::read(before).unwrap(),
@@ -164,17 +178,18 @@ fn zoneinfo() -> PathBuf {
 #[test]
 fn a_time_zone_is_chosen_by_region_and_city() {
     let dir = zoneinfo();
-    // System > Time zone (after Name, Version, Kernel, Uptime, Language,
-    // Location) > Europe (after UTC, America, Asia) > Paris (after Berlin,
-    // London): System again.
-    let system = "net-demo left down down down down down down right down down down down down down";
-    render("zone", &format!("{system} ok down down down ok down down ok"));
+    // General > Date & time (after Language & region, Keyboard) > Time
+    // zone > Europe (after UTC, America, Asia) > Paris (after Berlin,
+    // London): General again.
+    let general = "net-demo left down down down down down right down down ok";
+    render("zone", &format!("{general} ok down down down ok down down ok"));
     let saved = std::fs::read_to_string(dir.join("data-zone/settings.toml")).unwrap();
     assert!(saved.contains("time_zone = \"Europe/Paris\""), "{saved}");
-    // Opened again, the pages start on it; UTC is the first of them.
+    // Opened again, the pages start on it (Europe); UTC is the first of
+    // them.
     render(
         "zone-utc",
-        &format!("{system} ok down down down ok down down ok ok ok ok ok up up up ok"),
+        &format!("{general} ok down down down ok down down ok ok ok up up up ok"),
     );
     let saved = std::fs::read_to_string(dir.join("data-zone-utc/settings.toml")).unwrap();
     assert!(!saved.contains("time_zone"), "{saved}");
@@ -254,16 +269,17 @@ fn setup_infers_the_time_zone_and_keyboard_from_the_country() {
 #[test]
 fn refresh_rate_multiples_need_frame_rate_matching() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settings-render");
-    // Display > Advanced (the last row), after Tone mapping.
-    let advanced = "down down down down down down down down down down ok down";
+    // Picture > Advanced (the last row) > Prefer refresh rate multiples
+    // (after Resolution and Refresh rate).
+    let advanced = "down down down down down ok down down";
     render("multiples", &format!("open:settings:display {advanced} ok"));
     let saved = std::fs::read_to_string(dir.join("data-multiples/settings.toml")).unwrap();
     assert!(saved.contains("prefer_refresh_multiples = true"), "{saved}");
-    // Match content frame rate (after Resolution, Refresh rate and HDR)
-    // Off (Always, Seamless only, Off): OK on it does nothing.
+    // Match content frame rate (after HDR and Tone mapping) Off (Always,
+    // Seamless only, Off): OK on it does nothing.
     render(
         "multiples-off",
-        &format!("open:settings:display down down down ok down down ok {advanced} ok"),
+        &format!("open:settings:display down down ok down down ok {advanced} ok"),
     );
     let saved = std::fs::read_to_string(dir.join("data-multiples-off/settings.toml")).unwrap();
     assert!(saved.contains("match_frame_rate = \"off\""), "{saved}");
@@ -275,8 +291,9 @@ fn refresh_rate_multiples_need_frame_rate_matching() {
 
 #[test]
 fn the_debug_bridge_switch() {
-    // System > Diagnostics, where bridged runs (`settings:diagnostics`
-    // opens it): the bridge's page, where OK on the switch turns it off.
+    // System > Developer, where bridged runs (`settings:diagnostics`
+    // still opens it): the bridge's page, where OK on the switch turns it
+    // off.
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settings-render");
     render(
         "bridge",
@@ -288,28 +305,30 @@ fn the_debug_bridge_switch() {
 
 #[test]
 fn batteries_are_listed_without_bluetooth() {
-    // Remotes & devices without btd: the batteries still show.
-    let with = render("batteries", "battery-demo left down down right");
-    let without = render("no-batteries", "left down down right");
+    // Bluetooth > Remotes & controllers without btd: the batteries still
+    // show.
+    let keys = "left down down down down right down ok";
+    let with = render("batteries", &format!("battery-demo {keys}"));
+    let without = render("no-batteries", keys);
     assert_ne!(
         std::fs::read(with).unwrap(),
         std::fs::read(without).unwrap()
     );
 }
 
-/// The Accessibility page's subtitle sample takes what is chosen (decision
-/// 0050): Extra large, Yellow, Black box.
+/// The Subtitles page's sample takes what is chosen (decision 0050): Extra
+/// large, Yellow, Black box.
 #[test]
 fn the_subtitle_sample_shows_the_chosen_style() {
     let p = render(
         "subtitles",
-        "open:settings:accessibility ok down down ok down ok down ok down ok down down down ok wait:300",
+        "open:settings:subtitles ok down down ok down ok down ok down ok down down down ok wait:300",
     );
     let decoder = png::Decoder::new(std::fs::File::open(&p).unwrap());
     let mut reader = decoder.read_info().unwrap();
     let mut buf = vec![0; reader.output_buffer_size()];
     reader.next_frame(&mut buf).unwrap();
-    // The sample's band, under the SUBTITLES header.
+    // The sample's band, above Size.
     let (mut yellow, mut black) = (0, 0);
     for y in 250..480u32 {
         for x in 720..1800u32 {
@@ -325,8 +344,9 @@ fn the_subtitle_sample_shows_the_chosen_style() {
 
 #[test]
 fn a_search_result_opens_its_page_on_its_row() {
-    // The third result for "refresh" is on Display > Advanced: OK opens
-    // that page, focus on it (a focused row is white).
+    // The third result for "refresh" is on Picture > Advanced (Prefer
+    // refresh rate multiples, its third row): OK opens that page, focus on
+    // it (a focused row is white).
     let p = render("search", "tv search:refresh down down ok");
-    assert_eq!(pixel(&p, 1450, 395), [0xFF, 0xFF, 0xFF], "on its row");
+    assert_eq!(pixel(&p, 1450, 557), [0xFF, 0xFF, 0xFF], "on its row");
 }

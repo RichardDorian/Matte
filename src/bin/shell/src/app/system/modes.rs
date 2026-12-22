@@ -16,7 +16,7 @@ impl Shell {
     }
 
     /// The TV's mode for a resolution and refresh rate setting (`None`:
-    /// Auto), as Settings > Display offers them.
+    /// Auto), as Settings > Picture > Advanced offers them.
     fn mode_for(&self, size: Option<(u32, u32)>, hz: Option<f64>) -> Option<Mode> {
         let d = self.display()?;
         let size = size.unwrap_or_else(|| d.auto_mode.size());

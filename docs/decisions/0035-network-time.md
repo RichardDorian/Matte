@@ -16,7 +16,7 @@ network or VPN that changes starts that over.
    pool.ntp.org, which asks products to have a zone of their own there. Not
    Google's, which spreads leap seconds over the day.
 
-*Settings > System > Advanced > Time server* replaces all of them: that
+*Settings > General > Date & time > Advanced > Time server* replaces all of them: that
 server is asked alone, and Settings says when it doesn't answer. Someone who
 chooses one wants to know whom the box talks to. Empty is Auto.
 
@@ -39,7 +39,7 @@ internet. A server on the local network still answers: the router's, or one
 chosen by its address in Advanced. Otherwise, the kill switch has to be
 turned off for a moment.
 
-**Time zone.** *Settings > System > Time zone*, by region, then city (each
+**Time zone.** *Settings > General > Date & time > Time zone*, by region, then city (each
 with its country). Choosing the country (setup's Location step, or *System >
 Location*) sets it too: the country's zone, or, for a country with several,
 the city chosen on its own page (decision 0045). UTC until one is chosen: the network doesn't say where the

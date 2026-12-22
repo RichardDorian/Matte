@@ -674,7 +674,7 @@ msgstr "Löscht alles, was {} gespeichert hat. Sie startet wie neu."
 
 #: src/apps/settings/src/choice.rs
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/picture.rs
 #: src/apps/settings/src/rows/sound.rs
 #: src/bin/shell/src/app/system.rs
 msgid "Auto · {}"
@@ -745,7 +745,6 @@ msgstr "{} Bit"
 
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/diagnostics.rs
-#: src/apps/settings/src/rows/mod.rs
 msgid "Display"
 msgstr "Anzeige"
 
@@ -966,12 +965,14 @@ msgstr "Audio"
 
 #: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/rows/devices.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/general.rs
 #: src/bin/shell/src/app/window.rs
 msgid "Service not running"
 msgstr "Dienst läuft nicht"
 
 #: src/apps/settings/src/diagnostics.rs
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/sound.rs
 msgid "Audio devices"
 msgstr "Audiogeräte"
 
@@ -1141,6 +1142,8 @@ msgid "Speaker"
 msgstr "Lautsprecher"
 
 #: src/apps/settings/src/net.rs
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/general.rs
 #: src/apps/settings/src/rows/input.rs
 msgid "Keyboard"
 msgstr "Tastatur"
@@ -1258,10 +1261,18 @@ msgid "WEP networks aren't supported: WEP is no longer secure"
 msgstr "WEP-Netzwerke werden nicht unterstützt: WEP ist nicht mehr sicher"
 
 #: src/apps/settings/src/pages.rs
-#: src/apps/settings/src/rows/display.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/general.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/apps/settings/src/rows/picture.rs
+#: src/apps/settings/src/rows/sound.rs
 msgid "Advanced"
 msgstr "Erweitert"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/picture.rs
+msgid "Software video decoding"
+msgstr "Software-Videodekodierung"
 
 #: src/apps/settings/src/pages.rs
 #: src/apps/settings/src/rows/sound.rs
@@ -1269,9 +1280,51 @@ msgid "Disabled devices"
 msgstr "Deaktivierte Geräte"
 
 #: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/accessibility.rs
+#: src/bin/shell/src/app/player/info.rs
+msgid "Subtitles"
+msgstr "Untertitel"
+
+#: src/apps/settings/src/pages.rs
 #: src/apps/settings/src/rows/devices.rs
 msgid "Pair a new device"
 msgstr "Neues Gerät koppeln"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/devices.rs
+msgid "Remotes & controllers"
+msgstr "Fernbedienungen & Controller"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/general.rs
+msgid "Language & region"
+msgstr "Sprache & Region"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/general.rs
+msgid "Date & time"
+msgstr "Datum & Uhrzeit"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/general.rs
+msgid "Power & TV"
+msgstr "Ein/Aus & TV"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/general.rs
+msgid "Privacy"
+msgstr "Datenschutz"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/general.rs
+msgid "Location"
+msgstr "Standort"
+
+#: src/apps/settings/src/pages.rs
+#: src/apps/settings/src/rows/general.rs
+msgid "Time zone"
+msgstr "Zeitzone"
 
 #: src/apps/settings/src/pages.rs
 #: src/apps/settings/src/setup.rs
@@ -1280,20 +1333,22 @@ msgid "Updates"
 msgstr "Updates"
 
 #: src/apps/settings/src/pages.rs
-#: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/storage.rs
 #: src/apps/settings/src/rows/system.rs
-msgid "Location"
-msgstr "Standort"
+#: src/ui/home.slint
+#: src/ui/topbar.slint
+msgid "Apps"
+msgstr "Apps"
 
 #: src/apps/settings/src/pages.rs
 #: src/apps/settings/src/rows/system.rs
-msgid "Time zone"
-msgstr "Zeitzone"
+msgid "Storage"
+msgstr "Speicher"
 
 #: src/apps/settings/src/pages.rs
 #: src/apps/settings/src/rows/system.rs
-msgid "Diagnostics"
-msgstr "Diagnose"
+msgid "Developer"
+msgstr "Entwickler"
 
 #: src/apps/settings/src/search.rs
 #: src/apps/store/src/input.rs
@@ -1321,6 +1376,7 @@ msgstr "Der Name einer Einstellung oder was sie tut"
 #: src/apps/settings/src/search.rs
 #: src/apps/settings/src/rows/devices.rs
 #: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/general.rs
 #: src/bin/shell/src/app/live_view.rs
 #: src/bin/shell/src/app/player/info.rs
 msgid "On"
@@ -1330,6 +1386,7 @@ msgstr "An"
 #: src/apps/settings/src/tailscale.rs
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/diagnostics.rs
+#: src/apps/settings/src/rows/general.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/apps/settings/src/vpn/rows.rs
 #: src/bin/shell/src/app/sleep_timer.rs
@@ -1347,6 +1404,7 @@ msgid "Language"
 msgstr "Sprache"
 
 #: src/apps/settings/src/setup.rs
+#: src/apps/settings/src/rows/mod.rs
 #: src/apps/settings/src/rows/network.rs
 #: src/bin/shell/src/app/window.rs
 msgid "Network"
@@ -1382,8 +1440,8 @@ msgid "Welcome to your new TV"
 msgstr "Willkommen bei Ihrem neuen Fernseher"
 
 #: src/apps/settings/src/setup.rs
-msgid "The menus and messages are in it. Settings > System changes it later."
-msgstr "Menüs und Meldungen sind in dieser Sprache. Einstellungen > System ändert sie später."
+msgid "The menus and messages are in it. Settings > General changes it later."
+msgstr "Menüs und Meldungen sind in dieser Sprache. Einstellungen > Allgemein ändert sie später."
 
 #: src/apps/settings/src/setup.rs
 msgid "The clock and the keyboard layout follow your country."
@@ -1410,13 +1468,6 @@ msgstr "Interner Speicher"
 #: src/bin/shell/src/app/player/info.rs
 msgid "System"
 msgstr "System"
-
-#: src/apps/settings/src/storage.rs
-#: src/apps/settings/src/rows/mod.rs
-#: src/ui/home.slint
-#: src/ui/topbar.slint
-msgid "Apps"
-msgstr "Apps"
 
 #: src/apps/settings/src/storage.rs
 msgid "Free"
@@ -1544,7 +1595,6 @@ msgid "Devices on your account show here."
 msgstr "Die Geräte Ihres Kontos erscheinen hier."
 
 #: src/apps/settings/src/tailscale.rs
-#: src/apps/settings/src/rows/system.rs
 msgid "Version"
 msgstr "Version"
 
@@ -1763,7 +1813,7 @@ msgid "Type it in"
 msgstr "Eintippen"
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/picture.rs
 msgid "Resolution"
 msgstr "Auflösung"
 
@@ -1772,7 +1822,7 @@ msgid "You'll confirm a new one. A black screen comes back by itself."
 msgstr "Sie bestätigen die neue. Ein schwarzes Bild kehrt von selbst zurück."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/picture.rs
 msgid "Refresh rate"
 msgstr "Bildwiederholrate"
 
@@ -1781,10 +1831,10 @@ msgid "Whether the TV is switched to HDR for HDR video."
 msgstr "Ob der Fernseher für HDR-Videos auf HDR umschaltet."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/general.rs
 #: src/apps/settings/src/rows/mod.rs
+#: src/apps/settings/src/rows/picture.rs
 #: src/apps/settings/src/rows/sound.rs
-#: src/apps/settings/src/rows/system.rs
 #: src/apps/settings/src/vpn/rows.rs
 #: src/bin/shell/src/app/system.rs
 #: src/lib/settings/src/choices.rs
@@ -1792,7 +1842,7 @@ msgid "Auto"
 msgstr "Auto"
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/picture.rs
 msgid "HDR only while HDR video plays. Menus stay SDR."
 msgstr "HDR nur während HDR-Videos. Menüs bleiben SDR."
 
@@ -1801,18 +1851,13 @@ msgid "Never switches the TV to HDR. HDR video is tone-mapped to SDR."
 msgstr "Schaltet den Fernseher nie auf HDR. HDR-Videos werden auf SDR umgerechnet."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/picture.rs
 msgid "Tone mapping"
 msgstr "Tone-Mapping"
 
 #: src/apps/settings/src/choice/options.rs
 msgid "How HDR video looks on a TV that isn't in HDR."
 msgstr "Wie HDR-Videos auf einem Fernseher ohne HDR aussehen."
-
-#: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
-msgid "Software video decoding"
-msgstr "Software-Videodekodierung"
 
 #: src/apps/settings/src/choice/options.rs
 msgid "Whether the processor decodes video the hardware can't. It can't keep up with every video."
@@ -1831,7 +1876,7 @@ msgid "the Refresh rate setting"
 msgstr "die Einstellung Bildwiederholrate"
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/picture.rs
 msgid "Match content frame rate"
 msgstr "Bildrate an Inhalt anpassen"
 
@@ -1845,7 +1890,7 @@ msgid "Always"
 msgstr "Immer"
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/picture.rs
 msgid "The TV follows the video. It blanks for a moment."
 msgstr "Der Fernseher folgt dem Video. Er wird kurz schwarz."
 
@@ -1855,7 +1900,7 @@ msgid "Seamless only"
 msgstr "Nur nahtlos"
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/picture.rs
 msgid "Follows the video with VRR, without blanking."
 msgstr "Folgt dem Video mit VRR, ohne Schwarzbild."
 
@@ -1960,7 +2005,7 @@ msgid "Where sound goes. Each device keeps its own settings."
 msgstr "Wohin der Ton geht. Jedes Gerät behält seine eigenen Einstellungen."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/general.rs
 msgid "Screen saver"
 msgstr "Bildschirmschoner"
 
@@ -1969,7 +2014,7 @@ msgid "Screen off when idle. Not while video plays."
 msgstr "Bildschirm aus bei Inaktivität. Nicht während Videos."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/general.rs
 msgid "Never"
 msgstr "Nie"
 
@@ -1978,12 +2023,12 @@ msgid "The screen stays on."
 msgstr "Der Bildschirm bleibt an."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/general.rs
 msgid "After {} min"
 msgstr "Nach {} Min."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/general.rs
 msgid "Power button"
 msgstr "Ein/Aus-Taste"
 
@@ -2068,7 +2113,7 @@ msgid "{} {} nits."
 msgstr "{} {} Nits."
 
 #: src/apps/settings/src/choice/options.rs
-#: src/apps/settings/src/rows/input.rs
+#: src/apps/settings/src/rows/general.rs
 msgid "Keyboard layout"
 msgstr "Tastaturlayout"
 
@@ -2083,6 +2128,42 @@ msgstr "Was diese Tastatur tippt. Jede Tastatur behält ihres."
 #: src/apps/settings/src/choice/options.rs
 msgid "The language of the menus and messages. Apps that offer it follow it."
 msgstr "Die Sprache der Menüs und Meldungen. Apps, die sie anbieten, folgen ihr."
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "Reduce motion"
+msgstr "Bewegung reduzieren"
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "MOTION"
+msgstr "BEWEGUNG"
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "Crossfades only: no scaling or sliding."
+msgstr "Nur Überblendungen: kein Zoomen oder Schieben."
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "Size"
+msgstr "Größe"
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "Text colour"
+msgstr "Textfarbe"
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "Background"
+msgstr "Hintergrund"
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "From the next title. Not disc subtitles."
+msgstr "Ab dem nächsten Titel. Nicht Disc-Untertitel."
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "Brightness in HDR"
+msgstr "Helligkeit bei HDR"
+
+#: src/apps/settings/src/rows/accessibility.rs
+msgid "Every subtitle, while the TV is in HDR."
+msgstr "Alle Untertitel, solange der Fernseher in HDR ist."
 
 #: src/apps/settings/src/rows/activate.rs
 msgid "Turn on Match content frame rate first"
@@ -2117,7 +2198,7 @@ msgid "What phones, apps and the router call this box"
 msgstr "Wie Telefone, Apps und der Router diese Box nennen"
 
 #: src/apps/settings/src/rows/activate.rs
-#: src/apps/settings/src/rows/system.rs
+#: src/apps/settings/src/rows/general.rs
 msgid "Time server"
 msgstr "Zeitserver"
 
@@ -2130,6 +2211,7 @@ msgid "Empty: Auto"
 msgstr "Leer: Auto"
 
 #: src/apps/settings/src/rows/activate.rs
+#: src/apps/settings/src/rows/network.rs
 msgid "DNS servers"
 msgstr "DNS-Server"
 
@@ -2271,8 +2353,8 @@ msgid "Bluetooth is off"
 msgstr "Bluetooth ist aus"
 
 #: src/apps/settings/src/rows/devices.rs
-msgid "Turn Bluetooth on in Remotes & devices to pair a device."
-msgstr "Schalten Sie Bluetooth unter Fernbedienungen & Geräte ein, um ein Gerät zu koppeln."
+msgid "Turn Bluetooth on to pair a device."
+msgstr "Schalten Sie Bluetooth ein, um ein Gerät zu koppeln."
 
 #: src/apps/settings/src/rows/devices.rs
 msgid "Pairing…"
@@ -2298,6 +2380,19 @@ msgstr "Versetzen Sie das Gerät zuerst in den Kopplungsmodus: Bei einem Xbox-Co
 #: src/apps/settings/src/rows/devices.rs
 msgid "NOT IN THE LIST?"
 msgstr "NICHT IN DER LISTE?"
+
+#: src/apps/settings/src/rows/devices.rs
+#: src/apps/settings/src/rows/general.rs
+#: src/apps/settings/src/rows/network.rs
+#: src/apps/settings/src/rows/picture.rs
+#: src/apps/settings/src/rows/sound.rs
+#: src/apps/settings/src/rows/system.rs
+msgid "MORE"
+msgstr "MEHR"
+
+#: src/apps/settings/src/rows/devices.rs
+msgid "Every remote, keyboard and controller read, their batteries and buttons."
+msgstr "Jede erkannte Fernbedienung, Tastatur und jeder Controller, ihre Akkus und Tasten."
 
 #: src/apps/settings/src/rows/devices.rs
 msgid "BLUETOOTH"
@@ -2481,113 +2576,142 @@ msgstr[1] "{n} Modi"
 msgid "Every mode the TV offers, by resolution."
 msgstr "Jeder Modus, den der Fernseher anbietet, nach Auflösung."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "PICTURE"
-msgstr "BILD"
+#: src/apps/settings/src/rows/general.rs
+msgid "Your country: it sets the time zone."
+msgstr "Ihr Land: Es legt die Zeitzone fest."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "From the ones your TV offers."
-msgstr "Aus denen, die Ihr Fernseher anbietet."
+#: src/apps/settings/src/rows/general.rs
+msgid "The layout of keyboards without their own."
+msgstr "Das Layout von Tastaturen ohne eigenes."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Video may switch to its own rate, then back."
-msgstr "Videos können auf ihre eigene Frequenz wechseln und dann zurück."
+#: src/apps/settings/src/rows/general.rs
+msgid "Choose yours for the right time here."
+msgstr "Wählen Sie Ihre, damit die Uhrzeit hier stimmt."
 
-#: src/apps/settings/src/rows/display.rs
-#: src/bin/shell/src/app/player/info.rs
-msgid "VIDEO"
-msgstr "VIDEO"
+#: src/apps/settings/src/rows/general.rs
+msgid "The power button, the screen saver, and what the TV does."
+msgstr "Die Ein/Aus-Taste, der Bildschirmschoner und was der Fernseher tut."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Never switch the TV to HDR; HDR video is tone-mapped."
-msgstr "Den Fernseher nie auf HDR schalten; HDR-Videos werden umgerechnet."
+#: src/apps/settings/src/rows/general.rs
+msgid "What is looked up on the internet about your music."
+msgstr "Was im Internet über Ihre Musik gesucht wird."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "the refresh rate above"
-msgstr "die Bildwiederholrate oben"
+#: src/apps/settings/src/rows/general.rs
+msgid "REGION"
+msgstr "REGION"
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Video plays at {}, the refresh rate above."
-msgstr "Videos laufen mit {}, der Bildwiederholrate oben."
+#: src/apps/settings/src/rows/general.rs
+msgid "For keyboards without their own, chosen below."
+msgstr "Für Tastaturen ohne eigenes, unten gewählt."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "SDR only"
-msgstr "Nur SDR"
+#: src/apps/settings/src/rows/general.rs
+msgid "KEYBOARDS"
+msgstr "TASTATUREN"
 
-#: src/apps/settings/src/rows/display.rs
-msgid " · VRR {}–{} Hz"
-msgstr " · VRR {}–{} Hz"
+#: src/apps/settings/src/rows/general.rs
+msgid "Set from the network"
+msgstr "Aus dem Netzwerk gestellt"
 
-#: src/apps/settings/src/rows/display.rs
-msgid " · VRR {}–{} Hz (not usable with this GPU)"
-msgstr " · VRR {}–{} Hz (mit dieser GPU nicht nutzbar)"
+#: src/apps/settings/src/rows/general.rs
+msgid "The last try didn't work{}."
+msgstr "Der letzte Versuch hat nicht geklappt{}."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "{0} · {n} mode offered · {1}{2}"
-msgid_plural "{0} · {n} modes offered · {1}{2}"
-msgstr[0] "{0} · {n} Modus angeboten · {1}{2}"
-msgstr[1] "{0} · {n} Modi angeboten · {1}{2}"
+#: src/apps/settings/src/rows/general.rs
+msgid "Not checked yet"
+msgstr "Noch nicht geprüft"
 
-#: src/apps/settings/src/rows/display.rs
-msgid "No CEC adapter"
-msgstr "Kein CEC-Adapter"
+#: src/apps/settings/src/rows/general.rs
+msgid "If it is wrong, apps can't use secure (HTTPS) servers."
+msgstr "Ist sie falsch, können Apps keine sicheren (HTTPS-)Server nutzen."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "The link that lets the TV's remote and power reach the box."
-msgstr "Die Verbindung, über die Fernbedienung und Ein/Aus des Fernsehers die Box erreichen."
+#: src/apps/settings/src/rows/general.rs
+msgid "Time"
+msgstr "Uhrzeit"
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Wake switches TV input"
-msgstr "Aufwecken schaltet TV-Eingang um"
+#: src/apps/settings/src/rows/general.rs
+msgid "CLOCK"
+msgstr "UHR"
 
-#: src/apps/settings/src/rows/display.rs
-msgid "When the box wakes, also switch the TV to this input."
-msgstr "Wenn die Box aufwacht, auch den Fernseher auf diesen Eingang schalten."
+#: src/apps/settings/src/rows/general.rs
+msgid "The only one asked for the time."
+msgstr "Der einzige, der nach der Uhrzeit gefragt wird."
 
-#: src/apps/settings/src/rows/display.rs
-#: src/apps/settings/src/rows/system.rs
-msgid "MORE"
-msgstr "MEHR"
+#: src/apps/settings/src/rows/general.rs
+msgid "The router's if it gives one, else public ones."
+msgstr "Die des Routers, falls er welche liefert, sonst öffentliche."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Tone mapping, refresh rate multiples, software decoding, sleep with the TV"
-msgstr "Tone-Mapping, Vielfache der Bildwiederholrate, Software-Dekodierung, Ruhezustand mit dem Fernseher"
+#: src/apps/settings/src/rows/general.rs
+msgid " The last try didn't work{}."
+msgstr " Der letzte Versuch hat nicht geklappt{}."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Prefer refresh rate multiples"
-msgstr "Vielfache der Bildwiederholrate bevorzugen"
+#: src/apps/settings/src/rows/general.rs
+msgid " Set by {}."
+msgstr " Festgelegt von {}."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Needs Match content frame rate."
-msgstr "Benötigt Bildrate an Inhalt anpassen."
+#: src/apps/settings/src/rows/general.rs
+msgid " Not answered yet."
+msgstr " Noch keine Antwort."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "24 fps plays at 72 or 120 Hz if the TV offers it: menus stay smooth."
-msgstr "24 fps laufen mit 72 oder 120 Hz, falls der Fernseher es anbietet: Menüs bleiben flüssig."
+#: src/apps/settings/src/rows/general.rs
+msgid "POWER"
+msgstr "EIN/AUS"
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Video plays at its own rate, even 24 Hz, where menus stutter."
-msgstr "Videos laufen mit ihrer eigenen Frequenz, auch 24 Hz, bei der Menüs ruckeln."
+#: src/apps/settings/src/rows/general.rs
+#: src/bin/shell/src/app/actions.rs
+#: src/ui/quick.slint
+msgid "Restart"
+msgstr "Neu starten"
 
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/general.rs
+#: src/bin/shell/src/app/actions.rs
+#: src/lib/settings/src/choices.rs
+#: src/ui/quick.slint
+msgid "Power off"
+msgstr "Ausschalten"
+
+#: src/apps/settings/src/rows/general.rs
 msgid "Sleep when the TV turns off"
 msgstr "Ruhezustand, wenn der Fernseher ausgeht"
 
-#: src/apps/settings/src/rows/display.rs
+#: src/apps/settings/src/rows/general.rs
 msgid "When the TV goes to standby, the box goes to sleep too."
 msgstr "Wenn der Fernseher in den Standby geht, geht die Box auch in den Ruhezustand."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "DECODING"
-msgstr "DEKODIERUNG"
+#: src/apps/settings/src/rows/general.rs
+msgid "Wake switches TV input"
+msgstr "Aufwecken schaltet TV-Eingang um"
 
-#: src/apps/settings/src/rows/display.rs
-msgid "SOFTWARE DECODING"
-msgstr "SOFTWARE-DEKODIERUNG"
+#: src/apps/settings/src/rows/general.rs
+msgid "When the box wakes, also switch the TV to this input."
+msgstr "Wenn die Box aufwacht, auch den Fernseher auf diesen Eingang schalten."
 
-#: src/apps/settings/src/rows/display.rs
-msgid "Off: plays only when the hardware decodes it."
-msgstr "Aus: Spielt nur ab, was die Hardware dekodiert."
+#: src/apps/settings/src/rows/general.rs
+msgid "No CEC adapter"
+msgstr "Kein CEC-Adapter"
+
+#: src/apps/settings/src/rows/general.rs
+msgid "The link that lets the TV's remote and power reach the box."
+msgstr "Die Verbindung, über die Fernbedienung und Ein/Aus des Fernsehers die Box erreichen."
+
+#: src/apps/settings/src/rows/general.rs
+msgid "Look up music info online"
+msgstr "Musikinfos online suchen"
+
+#: src/apps/settings/src/rows/general.rs
+msgid "MUSIC"
+msgstr "MUSIK"
+
+#: src/apps/settings/src/rows/general.rs
+msgid "Names and covers that a file or a CD doesn't have, from musicbrainz.org and coverartarchive.org. They are sent what is known of it: title and artist, or the CD's identifier. Off: nothing is sent."
+msgstr "Namen und Cover, die einer Datei oder CD fehlen, von musicbrainz.org und coverartarchive.org. Gesendet wird, was bekannt ist: Titel und Interpret oder die Kennung der CD. Aus: nichts wird gesendet."
+
+#: src/apps/settings/src/rows/general.rs
+msgid "Look up lyrics online"
+msgstr "Songtexte online suchen"
+
+#: src/apps/settings/src/rows/general.rs
+msgid "Lyrics that a file doesn't have, from lrclib.net. It is sent the title, artist, album and length. Off: nothing is sent."
+msgstr "Songtexte, die einer Datei fehlen, von lrclib.net. Gesendet werden Titel, Interpret, Album und Länge. Aus: nichts wird gesendet."
 
 #: src/apps/settings/src/rows/input.rs
 msgid "Desktop window"
@@ -2606,8 +2730,8 @@ msgid "No devices"
 msgstr "Keine Geräte"
 
 #: src/apps/settings/src/rows/input.rs
-msgid "Plug one in, or pair one above."
-msgstr "Schließen Sie eines an oder koppeln Sie oben eines."
+msgid "Plug one in, or pair one on Bluetooth."
+msgstr "Schließen Sie eines an oder koppeln Sie eines unter Bluetooth."
 
 #: src/apps/settings/src/rows/input.rs
 msgid "Controller buttons"
@@ -2661,14 +2785,6 @@ msgstr "Gamecontroller"
 msgid "From policy/keymaps/gamepad.toml."
 msgstr "Aus policy/keymaps/gamepad.toml."
 
-#: src/apps/settings/src/rows/input.rs
-msgid "KEYBOARD"
-msgstr "TASTATUR"
-
-#: src/apps/settings/src/rows/input.rs
-msgid "For keyboards without their own, chosen under Devices."
-msgstr "Für Tastaturen ohne eigenes, unter Geräte gewählt."
-
 #: src/apps/settings/src/rows/location.rs
 msgid "REGIONS"
 msgstr "REGIONEN"
@@ -2682,24 +2798,21 @@ msgid "ALL COUNTRIES"
 msgstr "ALLE LÄNDER"
 
 #: src/apps/settings/src/rows/mod.rs
-msgid "Network & internet"
-msgstr "Netzwerk & Internet"
+#: src/bin/shell/src/app/player/info.rs
+msgid "Picture"
+msgstr "Bild"
 
 #: src/apps/settings/src/rows/mod.rs
 msgid "Sound"
 msgstr "Ton"
 
 #: src/apps/settings/src/rows/mod.rs
-msgid "Remotes & devices"
-msgstr "Fernbedienungen & Geräte"
+msgid "Subtitles & accessibility"
+msgstr "Untertitel & Bedienungshilfen"
 
 #: src/apps/settings/src/rows/mod.rs
-msgid "Accessibility"
-msgstr "Bedienungshilfen"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Storage"
-msgstr "Speicher"
+msgid "General"
+msgstr "Allgemein"
 
 #: src/apps/settings/src/rows/mod.rs
 msgid "Every device takes it. Most delay, lowest quality."
@@ -2826,47 +2939,6 @@ msgstr "Feinerer Ton wird mit Dithering auf 16 Bit reduziert."
 msgid "Sent with {} bits. 16-bit content is padded, without loss."
 msgstr "Mit {} Bit gesendet. 16-Bit-Inhalte werden verlustfrei aufgefüllt."
 
-#: src/apps/settings/src/rows/mod.rs
-msgid "Size"
-msgstr "Größe"
-
-#: src/apps/settings/src/rows/mod.rs
-#: src/ui/player.slint
-msgid "SUBTITLES"
-msgstr "UNTERTITEL"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Text colour"
-msgstr "Textfarbe"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Background"
-msgstr "Hintergrund"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "From the next title. Not disc subtitles."
-msgstr "Ab dem nächsten Titel. Nicht Disc-Untertitel."
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Brightness in HDR"
-msgstr "Helligkeit bei HDR"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Every subtitle, while the TV is in HDR."
-msgstr "Alle Untertitel, solange der Fernseher in HDR ist."
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Reduce motion"
-msgstr "Bewegung reduzieren"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "MOTION"
-msgstr "BEWEGUNG"
-
-#: src/apps/settings/src/rows/mod.rs
-msgid "Crossfades only: no scaling or sliding."
-msgstr "Nur Überblendungen: kein Zoomen oder Schieben."
-
 #: src/apps/settings/src/rows/network.rs
 msgid "Network service"
 msgstr "Netzwerkdienst"
@@ -2882,6 +2954,10 @@ msgstr "WLAN"
 #: src/apps/settings/src/rows/network.rs
 msgid "This box has no Wi-Fi adapter that Matte supports."
 msgstr "Diese Box hat keinen WLAN-Adapter, den Matte unterstützt."
+
+#: src/apps/settings/src/rows/network.rs
+msgid "Ethernet {}"
+msgstr "Ethernet {}"
 
 #: src/apps/settings/src/rows/network.rs
 msgid "IP address"
@@ -2910,10 +2986,6 @@ msgstr "Kein Kabel"
 #: src/apps/settings/src/rows/network.rs
 msgid "No DHCP server answered"
 msgstr "Kein DHCP-Server hat geantwortet"
-
-#: src/apps/settings/src/rows/network.rs
-msgid "Ethernet {}"
-msgstr "Ethernet {}"
 
 #: src/apps/settings/src/rows/network.rs
 msgid "ETHERNET"
@@ -2976,6 +3048,85 @@ msgstr "Automatisch: die des Netzwerks. OK, um andere einzutippen."
 msgid "Instead of the network's. Empty: Automatic."
 msgstr "Statt der des Netzwerks. Leer: Automatisch."
 
+#: src/apps/settings/src/rows/picture.rs
+msgid "Never switch the TV to HDR; HDR video is tone-mapped."
+msgstr "Den Fernseher nie auf HDR schalten; HDR-Videos werden umgerechnet."
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "Video plays at {}, the menus' refresh rate."
+msgstr "Videos laufen mit {}, der Bildwiederholrate der Menüs."
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "Video plays at the menus' refresh rate."
+msgstr "Videos laufen mit der Bildwiederholrate der Menüs."
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "SDR only"
+msgstr "Nur SDR"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid " · VRR {}–{} Hz"
+msgstr " · VRR {}–{} Hz"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid " · VRR {}–{} Hz (not usable with this GPU)"
+msgstr " · VRR {}–{} Hz (mit dieser GPU nicht nutzbar)"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "{0} · {n} mode offered · {1}{2}"
+msgid_plural "{0} · {n} modes offered · {1}{2}"
+msgstr[0] "{0} · {n} Modus angeboten · {1}{2}"
+msgstr[1] "{0} · {n} Modi angeboten · {1}{2}"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "The menus' resolution and refresh rate, refresh rate multiples, software decoding"
+msgstr "Auflösung und Bildwiederholrate der Menüs, Vielfache der Bildwiederholrate, Software-Dekodierung"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "MENUS"
+msgstr "MENÜS"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "From the ones your TV offers."
+msgstr "Aus denen, die Ihr Fernseher anbietet."
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "Video may switch to its own rate, then back."
+msgstr "Videos können auf ihre eigene Frequenz wechseln und dann zurück."
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "Prefer refresh rate multiples"
+msgstr "Vielfache der Bildwiederholrate bevorzugen"
+
+#: src/apps/settings/src/rows/picture.rs
+#: src/bin/shell/src/app/player/info.rs
+msgid "VIDEO"
+msgstr "VIDEO"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "Needs Match content frame rate."
+msgstr "Benötigt Bildrate an Inhalt anpassen."
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "24 fps plays at 72 or 120 Hz if the TV offers it: menus stay smooth."
+msgstr "24 fps laufen mit 72 oder 120 Hz, falls der Fernseher es anbietet: Menüs bleiben flüssig."
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "Video plays at its own rate, even 24 Hz, where menus stutter."
+msgstr "Videos laufen mit ihrer eigenen Frequenz, auch 24 Hz, bei der Menüs ruckeln."
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "DECODING"
+msgstr "DEKODIERUNG"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "SOFTWARE DECODING"
+msgstr "SOFTWARE-DEKODIERUNG"
+
+#: src/apps/settings/src/rows/picture.rs
+msgid "Off: plays only when the hardware decodes it."
+msgstr "Aus: Spielt nur ab, was die Hardware dekodiert."
+
 #: src/apps/settings/src/rows/setup.rs
 #: src/apps/settings/src/vpn/rows.rs
 msgid "Continue"
@@ -3034,28 +3185,12 @@ msgid "Where sound goes. Auto: the device plugged in last."
 msgstr "Wohin der Ton geht. Auto: das zuletzt angeschlossene Gerät."
 
 #: src/apps/settings/src/rows/sound.rs
+msgid "Each one's surround sound, delay, formats and name."
+msgstr "Raumklang, Verzögerung, Formate und Name jedes Geräts."
+
+#: src/apps/settings/src/rows/sound.rs
 msgid "Devices you disabled. Open one to use it again."
 msgstr "Geräte, die Sie deaktiviert haben. Öffnen Sie eines, um es wieder zu verwenden."
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Look up music info online"
-msgstr "Musikinfos online suchen"
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "MUSIC"
-msgstr "MUSIK"
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Names and covers that a file or a CD doesn't have, from musicbrainz.org and coverartarchive.org. They are sent what is known of it: title and artist, or the CD's identifier. Off: nothing is sent."
-msgstr "Namen und Cover, die einer Datei oder CD fehlen, von musicbrainz.org und coverartarchive.org. Gesendet wird, was bekannt ist: Titel und Interpret oder die Kennung der CD. Aus: nichts wird gesendet."
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Look up lyrics online"
-msgstr "Songtexte online suchen"
-
-#: src/apps/settings/src/rows/sound.rs
-msgid "Lyrics that a file doesn't have, from lrclib.net. It is sent the title, artist, album and length. Off: nothing is sent."
-msgstr "Songtexte, die einer Datei fehlen, von lrclib.net. Gesendet werden Titel, Interpret, Album und Länge. Aus: nichts wird gesendet."
 
 #: src/apps/settings/src/rows/sound.rs
 msgid "No disabled device"
@@ -3112,6 +3247,10 @@ msgstr "TON"
 #: src/apps/settings/src/rows/sound.rs
 msgid "In use: {}. This device takes {}."
 msgstr "In Gebrauch: {}. Dieses Gerät nimmt {} an."
+
+#: src/apps/settings/src/rows/sound.rs
+msgid "Passthrough, and the PCM sent: sample rate, bit depth, channels"
+msgstr "Passthrough und das gesendete PCM: Abtastrate, Bittiefe, Kanäle"
 
 #: src/apps/settings/src/rows/sound.rs
 msgid "Use this device again"
@@ -3189,57 +3328,16 @@ msgid "Uptime"
 msgstr "Laufzeit"
 
 #: src/apps/settings/src/rows/system.rs
-msgid "Your country: it sets the time zone."
-msgstr "Ihr Land: Es legt die Zeitzone fest."
+msgid "APPS & STORAGE"
+msgstr "APPS & SPEICHER"
 
 #: src/apps/settings/src/rows/system.rs
-msgid "CLOCK"
-msgstr "UHR"
+msgid "Every app, and where it comes from."
+msgstr "Jede App und woher sie kommt."
 
 #: src/apps/settings/src/rows/system.rs
-msgid "Choose yours for the right time here."
-msgstr "Wählen Sie Ihre, damit die Uhrzeit hier stimmt."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Set from the network"
-msgstr "Aus dem Netzwerk gestellt"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "The last try didn't work{}."
-msgstr "Der letzte Versuch hat nicht geklappt{}."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Not checked yet"
-msgstr "Noch nicht geprüft"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "If it is wrong, apps can't use secure (HTTPS) servers."
-msgstr "Ist sie falsch, können Apps keine sicheren (HTTPS-)Server nutzen."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "Time"
-msgstr "Uhrzeit"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "STANDBY"
-msgstr "STANDBY"
-
-#: src/apps/settings/src/rows/system.rs
-msgid "POWER"
-msgstr "EIN/AUS"
-
-#: src/apps/settings/src/rows/system.rs
-#: src/bin/shell/src/app/actions.rs
-#: src/ui/quick.slint
-msgid "Restart"
-msgstr "Neu starten"
-
-#: src/apps/settings/src/rows/system.rs
-#: src/bin/shell/src/app/actions.rs
-#: src/lib/settings/src/choices.rs
-#: src/ui/quick.slint
-msgid "Power off"
-msgstr "Ausschalten"
+msgid "How much is free, the apps by size, the drives plugged in."
+msgstr "Wie viel frei ist, die Apps nach Größe, die angeschlossenen Laufwerke."
 
 #: src/apps/settings/src/rows/system.rs
 msgid "What the TV and the devices report, the services, the debug bridge"
@@ -3345,26 +3443,6 @@ msgstr "Anderer Name"
 #: src/apps/settings/src/rows/system.rs
 msgid "Type the name you want."
 msgstr "Tippen Sie den gewünschten Namen ein."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "The only one asked for the time."
-msgstr "Der einzige, der nach der Uhrzeit gefragt wird."
-
-#: src/apps/settings/src/rows/system.rs
-msgid "The router's if it gives one, else public ones."
-msgstr "Die des Routers, falls er welche liefert, sonst öffentliche."
-
-#: src/apps/settings/src/rows/system.rs
-msgid " The last try didn't work{}."
-msgstr " Der letzte Versuch hat nicht geklappt{}."
-
-#: src/apps/settings/src/rows/system.rs
-msgid " Set by {}."
-msgstr " Festgelegt von {}."
-
-#: src/apps/settings/src/rows/system.rs
-msgid " Not answered yet."
-msgstr " Noch keine Antwort."
 
 #: src/apps/settings/src/rows/system.rs
 msgid "The system hasn't listed any app yet."
@@ -5201,10 +5279,6 @@ msgid "Waiting for the player"
 msgstr "Warten auf den Player"
 
 #: src/bin/shell/src/app/player/info.rs
-msgid "Picture"
-msgstr "Bild"
-
-#: src/bin/shell/src/app/player/info.rs
 msgid "{} × {} · {} fps"
 msgstr "{} × {} · {} fps"
 
@@ -5368,10 +5442,6 @@ msgstr "Uhr"
 #: src/bin/shell/src/app/player/info.rs
 msgid "Container"
 msgstr "Container"
-
-#: src/bin/shell/src/app/player/info.rs
-msgid "Subtitles"
-msgstr "Untertitel"
 
 #: src/bin/shell/src/app/player/skips.rs
 msgid "Skipped"
@@ -5771,8 +5841,8 @@ msgid "Not connected, and Bluetooth is off."
 msgstr "Nicht verbunden, und Bluetooth ist aus."
 
 #: src/lib/settings/src/outputs.rs
-msgid "Not paired any more. Pair it again in Remotes & devices."
-msgstr "Nicht mehr gekoppelt. Koppeln Sie es erneut unter Fernbedienungen & Geräte."
+msgid "Not paired any more. Pair it again in Settings > Bluetooth."
+msgstr "Nicht mehr gekoppelt. Koppeln Sie es erneut unter Einstellungen > Bluetooth."
 
 #: src/ui/allapps.slint
 msgid "Hold OK"
@@ -5814,6 +5884,10 @@ msgstr "Läuft gerade"
 #: src/ui/live.slint
 msgid "No channels here."
 msgstr "Hier keine Sender."
+
+#: src/ui/player.slint
+msgid "SUBTITLES"
+msgstr "UNTERTITEL"
 
 #: src/ui/player.slint
 msgid "CHAPTERS"

@@ -2,7 +2,7 @@
 //! ([`disc`]) or a piece ([`piece`]) whose file doesn't say, on MusicBrainz
 //! and the Cover Art Archive; a piece's lyrics on LRCLIB.
 //!
-//! Each only while the viewer's setting for it (Settings > Sound > Music,
+//! Each only while the viewer's setting for it (Settings > General > Privacy,
 //! both off by default) is on, read again just before every request. What
 //! is sent says which music it is, never where it was or who listens. An
 //! answer is kept, and used without asking again.
