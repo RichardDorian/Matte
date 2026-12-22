@@ -1,0 +1,19 @@
+# What the two programs of src/uibench share: what Home shows, the key
+# presses, the measuring and the OpenGL context.
+[package]
+name = "matte-uibench"
+description = "Times a UI toolkit drawing Home, frame by frame"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[features]
+gl = ["dep:khronos-egl"]
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+libc = "0.2"
+khronos-egl = { version = "6", features = ["dynamic"], optional = true }
+
+[workspace]

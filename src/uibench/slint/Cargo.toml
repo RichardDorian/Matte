@@ -1,0 +1,32 @@
+# Home with Slint: the shell's own .slint files, timed (decision 0068).
+# Slint and Freya each bind their own build of Skia, which cargo refuses in
+# one dependency graph: hence two programs, each its own workspace.
+[package]
+name = "matte-uibench-slint"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[features]
+# FemtoVG too, the shell's renderer on a GPU.
+gl = ["matte-uibench/gl", "slint/renderer-femtovg"]
+
+[dependencies]
+matte-uibench = { path = "../common" }
+# As src/Cargo.toml.
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-path"] }
+fontique = { version = "0.12", default-features = false, features = ["fontconfig-dlopen"] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+matte-app-build = { path = "../../lib/app-build" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[workspace]

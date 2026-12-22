@@ -29,7 +29,7 @@ MATTE_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = \
 	--exclude buildroot --exclude output --exclude 'output-*' \
 	--exclude src/target --exclude .git --exclude docs --exclude tests \
 	--exclude dl --exclude shots --exclude target-data --exclude tools \
-	--exclude examples --exclude src/fuzz
+	--exclude examples --exclude src/fuzz --exclude src/uibench
 
 # Buildroot copies the tree with rsync but without --delete: a file deleted
 # or renamed in it since the last build stays in the build's copy (a crate

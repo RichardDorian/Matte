@@ -1,0 +1,44 @@
+// The shell's Home and its top bar, as they are in the system, in a window
+// of their own.
+
+import { Icons } from "@matte/theme.slint";
+import { HomeScreen } from "../../../ui/home.slint";
+import { TopBar } from "../../../ui/topbar.slint";
+import { AppEntry, FeaturedItem, HomeCard, HomeRow } from "../../../ui/types.slint";
+
+export { AppEntry, FeaturedItem, HomeCard, HomeRow }
+
+export component BenchWindow inherits Window {
+    preferred-width: 1920px;
+    preferred-height: 1080px;
+    background: #0E0D0C;
+    default-font-family: "Inter";
+
+    in property <int> zone: 1;
+    in property <int> app-focus;
+    in property <int> row-focus;
+    in property <int> card-focus;
+    in property <int> featured-index;
+    in property <string> clock;
+    in property <[AppEntry]> apps;
+    in property <[FeaturedItem]> featured;
+    in property <[HomeRow]> rows;
+
+    HomeScreen {
+        active: true;
+        zone: root.zone;
+        app-focus: root.app-focus;
+        row-focus: root.row-focus;
+        card-focus: root.card-focus;
+        featured-index: root.featured-index;
+        apps: root.apps;
+        featured: root.featured;
+        rows: root.rows;
+    }
+    TopBar {
+        x: 0;
+        y: 0;
+        clock: root.clock;
+        network-icon: Icons.wifi;
+    }
+}

@@ -22,6 +22,8 @@
 #                          needs write access to /dev/bus/usb/BBB/DDD.
 #   --data PATH            another data partition image (the smoke test uses
 #                          its own, so it never wipes this one)
+#   --disk PATH            one more disk, read-only (/dev/vdc): a raw image
+#                          (tools/ui-bench.py's programs)
 #   --rtc TIME             starts with TIME (UTC, 2001-01-01T00:00:00) in
 #                          the hardware clock, as a box whose battery is
 #                          dead: the network sets it (decision 0035)
@@ -69,6 +71,7 @@ NET=user
 AUDIO_DRV=""
 BT_HOST=""
 DATA_DISK="$DIR/data.ext4"
+DISK=""
 RTC=utc
 DISC=""
 QMP="$DIR/qmp.sock"
@@ -76,7 +79,7 @@ GPU=none
 VNC_DISPLAY=47
 usage() {
     echo "usage: run-qemu.sh [headless] [-c|--cpus N] [-m|--mem SIZE] [--net user|bridge|host]" >&2
-    echo "       [--audio DRIVER] [--bt-host VVVV:PPPP] [--data PATH] [--rtc TIME] [--disc PATH]" >&2
+    echo "       [--audio DRIVER] [--bt-host VVVV:PPPP] [--data PATH] [--disk PATH] [--rtc TIME] [--disc PATH]" >&2
     echo "       [--qmp PATH] [--gpu none|virgl] [--vnc-display N]" >&2
     echo "       (the header of this script says what each does)" >&2
     exit 2
@@ -98,6 +101,7 @@ while [ $# -gt 0 ]; do
         --audio)   AUDIO_DRV="$val" ;;
         --bt-host) BT_HOST="$val" ;;
         --data)    DATA_DISK="$val" ;;
+        --disk)    DISK="$val" ;;
         --rtc)     RTC="$val" ;;
         --disc)    DISC="$val" ;;
         --qmp)     QMP="$val" ;;
@@ -140,6 +144,11 @@ if [ -n "$BT_HOST" ]; then
     BT_OPTS="-device usb-host,vendorid=0x${BT_HOST%:*},productid=0x${BT_HOST#*:}"
 fi
 
+DISK_OPTS=""
+if [ -n "$DISK" ]; then
+    DISK_OPTS="-drive file=$DISK,if=virtio,format=raw,readonly=on"
+fi
+
 DISC_OPTS=""
 if [ -n "$DISC" ]; then
     # A legacy -drive with media=cdrom: usb-storage makes it a SCSI CD-ROM.
@@ -156,6 +165,7 @@ exec qemu-system-x86_64 \
     -append "root=/dev/vda ro rootfstype=squashfs console=ttyS0 quiet loglevel=3 init=/sbin/init matte.console=all drm.edid_firmware=Virtual-1:edid/matte-tv.bin" \
     -drive file="$DIR/rootfs.squashfs",if=virtio,format=raw,readonly=on \
     -drive file="$DATA_DISK",if=virtio,format=raw \
+    $DISK_OPTS \
     -vga none -device $GPU_DEV,xres=1920,yres=1080,edid=on \
     $NET_OPTS -device virtio-net-pci,netdev=net0 \
     -device qemu-xhci \

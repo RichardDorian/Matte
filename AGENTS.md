@@ -24,6 +24,7 @@ Apps are installed from the App Store (Catalogue); the base image stays minimal.
   - Platform: `http`, `storage`, `settings`, `policy`, `dbus`, `watch`, `wireguard`, `disk` (GPT/MBR edits), `release` (versions, update channels).
 - `apps/` first-party apps: `files`, `settings`, `store`, `discs`, `iptv`. Live TV is the shell's Live tab.
 - `ui/` shell Slint files.
+- `uibench/` Home in Slint and in Freya, timed (ADR 0068): not in the workspace, `just ui-bench`.
 
 Elsewhere:
 

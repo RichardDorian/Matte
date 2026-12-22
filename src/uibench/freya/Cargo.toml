@@ -1,0 +1,37 @@
+# Home with Freya, in Rust only, timed (decision 0068). See ../slint.
+[package]
+name = "matte-uibench-freya"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[features]
+# Skia on OpenGL ES too. Off for the VM: Skia's prebuilt OpenGL library is
+# linked to libGL and libwayland-egl, which the image doesn't have. It is
+# only prebuilt for some sets of features: this is Freya's own on Linux.
+gl = [
+    "matte-uibench/gl",
+    "freya-engine/gl",
+    "freya-engine/vulkan",
+    "freya-engine/x11",
+    "freya-engine/wayland",
+]
+
+[dependencies]
+matte-uibench = { path = "../common" }
+# Freya without its window, clipboard or components: host.rs drives it, as
+# the shell's platform/ drives Slint.
+freya-core = "=0.5.4"
+freya-engine = "=0.5.4"
+torin = "=0.5.4"
+futures-channel = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[workspace]

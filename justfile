@@ -120,6 +120,16 @@ kernel-config board="qemu":
 run-qemu *args:
     output/qemu/images/run-qemu.sh {{args}}
 
+# Compare what a frame of Home costs with Slint and with Freya (decision
+# 0068), on this PC: `just ui-bench --gl`, `--4k`, `--shots DIR`.
+ui-bench *args:
+    tools/ui-bench.py {{args}}
+
+# The same in the QEMU VM, with its processors and memory (needs `just
+# image`): `just ui-bench-vm --cpus 2`.
+ui-bench-vm *args:
+    tools/ui-bench.py --vm {{args}}
+
 # Wipe the `just run-qemu` VM's data partition (settings, Wi-Fi, apps):
 # the next boot is a new box, setup first. Refused while a VM has it open.
 reset-qemu:
