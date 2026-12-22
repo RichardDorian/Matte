@@ -17,6 +17,7 @@ mockups (`atv-player*.jpg`, December 2026) in Matte's own look:
   with their name at the top:
   - Audio and Subtitles: one row per track ("English" then "DTS · 5.1 ·
     its title"), the one in use checked. Subtitles starts with Off.
+    Picking a track closes the panel.
   - Chapters: one row per chapter with its start time, the one playing
     checked. Picking one seeks there and closes the panel.
   - Info: the playback information panel as it was (video, display, sound,
@@ -38,7 +39,7 @@ app can add them later.
 |---|---|---|---|---|
 | Progress bar | Up: buttons (the first) · Down: controls up | move the playhead −10 s / +30 s, seek 1 s later (decision 0030) | play / pause; seek now while moving | hide the controls, stop once they are hidden; stay where it plays while moving |
 | Buttons | Down: progress bar | next button | open its panel | hide the controls |
-| Panel | choose a row / scroll | the next button's panel | pick (lists) | close (back to its button) |
+| Panel | choose a row / scroll | the next button's panel | pick and close (lists; Queue and Lyrics stay open) · close (Info, About) | close (back to its button) |
 
 Play, Pause and Play/Pause work everywhere. Menu goes to the buttons (it
 used to open the audio and subtitle list); the remote's Info key opens

@@ -303,6 +303,8 @@ impl Shell {
                     self.player.tracks.0 = Some(index);
                     self.services.player(PlayerCommand::SelectAudio { index });
                 }
+                // Chosen: back to the video.
+                self.nav.close_player_panel();
             }
             PlayerButton::Subtitles => {
                 let index = match row {
@@ -322,6 +324,7 @@ impl Shell {
                     self.services
                         .player(PlayerCommand::SelectSubtitle { index });
                 }
+                self.nav.close_player_panel();
             }
             // Playback goes there; the panel closes on the way.
             PlayerButton::Chapters => {

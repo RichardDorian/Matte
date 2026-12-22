@@ -244,6 +244,11 @@ impl Nav {
             Action::Ok if b.is_list() && self.player_row < c.player_rows => {
                 vec![Effect::PlayerPick(b, self.player_row)]
             }
+            // Nothing to pick (Info, About): OK is done reading.
+            Action::Ok if !b.is_list() => {
+                self.close_player_panel();
+                vec![Effect::Moved]
+            }
             Action::Left | Action::Right => {
                 match neighbour(c, b, if action == Action::Left { -1 } else { 1 }) {
                     // One without a panel: its button, panels closed.

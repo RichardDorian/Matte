@@ -655,11 +655,18 @@ fn player_remote_keys_open_their_panels() {
         vec![Effect::PlayerPanel(PlayerButton::Info)]
     );
     n.open_player_panel(PlayerButton::Info, 0);
-    // Info scrolls, never picks; the Info key closes it.
+    // Info scrolls, never picks; OK and the Info key close it.
     n.handle(Action::Down, &c);
     assert_eq!(n.player_row, 1);
-    assert!(n.handle(Action::Ok, &c).is_empty());
+    assert_eq!(n.handle(Action::Ok, &c), vec![Effect::Moved]);
+    assert!(!n.player_panel);
+    assert_eq!(n.player_button, Some(PlayerButton::Info));
+    n.open_player_panel(PlayerButton::Info, 0);
     n.handle(Action::Info, &c);
+    assert!(!n.player_panel);
+    // About too has nothing to pick: OK closes it.
+    n.open_player_panel(PlayerButton::About, 0);
+    assert_eq!(n.handle(Action::Ok, &c), vec![Effect::Moved]);
     assert!(!n.player_panel);
     assert_eq!(
         n.handle(Action::Tracks, &c),
