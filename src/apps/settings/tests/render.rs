@@ -270,13 +270,13 @@ fn setup_infers_the_time_zone_and_keyboard_from_the_country() {
 fn refresh_rate_multiples_need_frame_rate_matching() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("settings-render");
     // Picture > Advanced (the last row) > Prefer refresh rate multiples
-    // (after Resolution and Refresh rate).
+    // (after Resolution and Refresh rate), on by default: OK turns it off.
     let advanced = "down down down down down ok down down";
     render("multiples", &format!("open:settings:display {advanced} ok"));
     let saved = std::fs::read_to_string(dir.join("data-multiples/settings.toml")).unwrap();
-    assert!(saved.contains("prefer_refresh_multiples = true"), "{saved}");
+    assert!(saved.contains("prefer_refresh_multiples = false"), "{saved}");
     // Match content frame rate (after HDR and Tone mapping) Off (Always,
-    // Seamless only, Off): OK on it does nothing.
+    // Seamless only, Off): OK on it does nothing, it stays on.
     render(
         "multiples-off",
         &format!("open:settings:display down down ok down down ok {advanced} ok"),
@@ -284,7 +284,7 @@ fn refresh_rate_multiples_need_frame_rate_matching() {
     let saved = std::fs::read_to_string(dir.join("data-multiples-off/settings.toml")).unwrap();
     assert!(saved.contains("match_frame_rate = \"off\""), "{saved}");
     assert!(
-        saved.contains("prefer_refresh_multiples = false"),
+        saved.contains("prefer_refresh_multiples = true"),
         "{saved}"
     );
 }
