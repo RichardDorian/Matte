@@ -1017,3 +1017,105 @@ fn a_custom_input_plays_and_changes_its_subtitles_without_a_seek() {
     );
     showing.stop(s);
 }
+
+/// An app's streams that end before it wrote anything (a skip, then
+/// another), or while it writes nothing: the next one opens all the same.
+#[test]
+fn a_stream_nobody_writes_doesnt_hold_the_next() {
+    use matte_ipc::PlayerCommand;
+    use matte_ipc::{AudioSpec, SourceSpec};
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("matte-streams-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let fifo = |name: &str| {
+        let path = dir.join(name);
+        let _ = std::fs::remove_file(&path);
+        let c = std::ffi::CString::new(path.to_str().unwrap()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+        path
+    };
+    let (tx, rx) = std::sync::mpsc::channel();
+    let tx = Mutex::new(tx);
+    let p = super::Playback::new(move |ev| {
+        let _ = tx.lock().unwrap().send(ev);
+    });
+    let open = |path: &std::path::Path, title| {
+        p.submit(PlayerCommand::Open {
+            input: PlayerInput::Custom(CustomInput {
+                live: true,
+                audio: vec![AudioSpec {
+                    source: SourceSpec {
+                        format: Some("wav".into()),
+                        ..SourceSpec::new(path.to_string_lossy())
+                    },
+                    language: None,
+                    title: None,
+                    default: true,
+                }],
+                ..Default::default()
+            }),
+            start_ms: 0,
+            title,
+            muted: true,
+        })
+    };
+    let opened = |wanted: u64| {
+        let until = Instant::now() + Duration::from_secs(5);
+        while let Ok(ev) = rx.recv_timeout(until.saturating_duration_since(Instant::now())) {
+            match ev {
+                PlayerEvent::DisplayPlan { title, .. } if title == wanted => return true,
+                PlayerEvent::Error { message, .. } => panic!("{message}"),
+                _ => {}
+            }
+        }
+        false
+    };
+    // Enough to open on, more than the pipe holds; then the app keeps it
+    // open and writes nothing more.
+    let write = |path: &std::path::Path| {
+        let path = path.to_path_buf();
+        std::thread::spawn(move || {
+            let mut f = std::fs::OpenOptions::new().write(true).open(path).unwrap();
+            let mut wav = live_wav_header();
+            wav.resize(100 << 10, 0);
+            f.write_all(&wav).unwrap();
+            f
+        })
+    };
+
+    let never = fifo("never.wav");
+    open(&never, 1);
+    std::thread::sleep(Duration::from_millis(100));
+    p.submit(PlayerCommand::Stop);
+    std::fs::remove_file(&never).unwrap();
+
+    let silent = fifo("silent.wav");
+    open(&silent, 2);
+    let writer = write(&silent);
+    assert!(opened(2), "after a stream nobody wrote");
+    let _silent_app = writer.join().unwrap();
+    p.submit(PlayerCommand::Play);
+
+    let next = fifo("next.wav");
+    open(&next, 3);
+    let writer = write(&next);
+    assert!(opened(3), "after a stream whose app went silent");
+    let _next_app = writer.join().unwrap();
+    p.submit(PlayerCommand::Stop);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The header an app writes: 44.1 kHz stereo S16LE, no length.
+fn live_wav_header() -> Vec<u8> {
+    let mut h = Vec::new();
+    h.extend_from_slice(b"RIFF\xff\xff\xff\xffWAVEfmt ");
+    h.extend_from_slice(&16u32.to_le_bytes());
+    h.extend_from_slice(&1u16.to_le_bytes());
+    h.extend_from_slice(&2u16.to_le_bytes());
+    h.extend_from_slice(&44_100u32.to_le_bytes());
+    h.extend_from_slice(&(44_100u32 * 4).to_le_bytes());
+    h.extend_from_slice(&4u16.to_le_bytes());
+    h.extend_from_slice(&16u16.to_le_bytes());
+    h.extend_from_slice(b"data\xff\xff\xff\xff");
+    h
+}

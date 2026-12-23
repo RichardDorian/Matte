@@ -277,6 +277,10 @@ pub trait Source: Send {
     fn position(&self) -> u64;
     fn seek(&mut self, pos: u64);
     fn size(&self) -> Option<u64>;
+    /// Whether `seek` works: a pipe's bytes come once, in order.
+    fn seekable(&self) -> bool {
+        true
+    }
     /// Why reading failed, if it did.
     fn error(&self) -> Option<String>;
     /// What it knows of the title that the container doesn't say.
