@@ -22,10 +22,8 @@ pub enum SystemRequest {
     /// Open the power menu (Sleep, Restart, Power off) with `focus`
     /// focused: the viewer confirms there.
     PowerMenu { focus: PowerAction },
-    /// An app was installed into, updated in, or removed from the
-    /// installed apps' folder (the App Store, which leaves running apps
-    /// alone): read the folders again. Home, All apps and the `Apps` news
-    /// follow.
+    /// An app was installed, updated or removed (the App Store): read the
+    /// apps' folders again. Home, All apps and the `Apps` news follow.
     ReloadApps,
     /// Open app `id` at its start screen, over this one (Back comes back
     /// here), as Home would: the App Store's Open.
@@ -180,8 +178,6 @@ pub(crate) fn is_zero(n: &usize) -> bool {
 pub enum AppSource {
     /// Part of the system image (`/usr/share/matte/apps`).
     System,
-    /// Installed on the data partition (`/data/apps`).
-    Installed,
     /// Installed by appd from a signed OCI artifact, run in its sandbox
     /// (`/data/appd/apps`, decisions 0035 to 0038).
     Sandboxed,

@@ -50,7 +50,7 @@ pub fn step(s: &mut Settings, step: &str) -> bool {
 }
 
 /// The system's two apps, one installed (open, with a row on Home)
-/// and a folder whose manifest is wrong.
+/// and one whose manifest is wrong.
 fn apps_demo(s: &mut Settings) {
     use matte_app::{AppInfo, AppSource};
     let app = |id: &str, name: &str, source, dir: &str, handles: &[&str]| AppInfo {
@@ -99,14 +99,14 @@ fn apps_demo(s: &mut Settings) {
             ..app(
                 "org.example.movies",
                 "Movies",
-                AppSource::Installed,
-                "/data/apps/movies",
+                AppSource::Sandboxed,
+                "/data/appd/apps/org.example.movies",
                 &["tmdb://movie", "tmdb://show"],
             )
         },
         AppInfo {
             error: Some("id `My App`: lowercase letters, digits, dots and dashes only".into()),
-            ..app("", "myapp", AppSource::Installed, "/data/apps/myapp", &[])
+            ..app("", "myapp", AppSource::Sandboxed, "/data/appd/apps/myapp", &[])
         },
     ];
 }

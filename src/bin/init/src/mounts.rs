@@ -205,8 +205,8 @@ pub(super) fn early_mounts(cfg: &Config) {
         if bind {
             // A folder of a mount made above, mounted again with flags of
             // its own (a bind mount takes the source's, then is remounted
-            // with these): /data/apps runs the installed apps' programs,
-            // the rest of /data stays noexec.
+            // with these): /data/tailscale runs tailscaled, the rest of
+            // /data stays noexec.
             let r = std::fs::create_dir_all(&m.source)
                 .and_then(|()| mount(&m.source, &m.target, "", libc::MS_BIND, ""))
                 .and_then(|()| {

@@ -1,5 +1,6 @@
-//! An app's manifest, `app.toml`, next to everything else the app ships
-//! (docs/apps/manifest.md).
+//! A system app's manifest, `app.toml`, next to its pictures
+//! (docs/apps/manifest.md). Sandboxed apps have a JSON one
+//! (`matte-app-manifest`).
 //!
 //! ```toml
 //! id = "matte.files"
@@ -35,9 +36,6 @@ struct Raw {
     icon: Option<String>,
     #[serde(default)]
     banner: Option<String>,
-    /// `banner`'s old name.
-    #[serde(default)]
-    icon_file: Option<String>,
     #[serde(default)]
     handles: Vec<String>,
     #[serde(default)]
@@ -80,7 +78,8 @@ pub struct Manifest {
     /// Its name by language (BCP 47 tags), and as written under "".
     pub names: BTreeMap<String, String>,
     pub version: String,
-    /// The program, with its arguments.
+    /// The program, a name looked up next to the shell and in PATH, with
+    /// its arguments. Empty for a sandboxed app: appd starts it.
     pub exec: PathBuf,
     pub args: Vec<String>,
     /// The tile's colour, 0xRRGGBB.
@@ -134,25 +133,10 @@ pub fn parse(dir: &Path, text: &str) -> Result<Manifest, String> {
         .filter(|h| h.len() == 6)
         .and_then(|h| u32::from_str_radix(h, 16).ok())
         .ok_or_else(|| format!("color `{}`: write it #RRGGBB", raw.color))?;
-    // A program name alone is looked up in PATH (the system's apps, in
-    // /usr/bin); anything with a slash is a path in the app's folder.
-    let exec = if raw.exec.contains('/') {
-        let p = Path::new(&raw.exec);
-        if p.is_absolute()
-            || p.components()
-                .any(|c| matches!(c, std::path::Component::ParentDir))
-        {
-            return Err(format!(
-                "exec `{}`: a path inside the app's folder",
-                raw.exec
-            ));
-        }
-        dir.join(p)
-    } else if raw.exec.is_empty() {
-        return Err("exec is empty".into());
-    } else {
-        PathBuf::from(&raw.exec)
-    };
+    // The system's apps are in /usr/bin, looked up in PATH.
+    if raw.exec.is_empty() || raw.exec.contains('/') {
+        return Err(format!("exec `{}`: a program's name, without a path", raw.exec));
+    }
     let file = |key: &str, f: &str| {
         if f.is_empty() || f.contains("..") || Path::new(f).is_absolute() {
             Err(format!("{key} `{f}`: a file in the app's folder"))
@@ -160,16 +144,12 @@ pub fn parse(dir: &Path, text: &str) -> Result<Manifest, String> {
             Ok(dir.join(f))
         }
     };
-    let banner = match (raw.banner, raw.icon_file) {
-        (Some(_), Some(_)) => return Err("banner and icon_file: give banner only".into()),
-        (Some(f), None) => file("banner", &f)?,
-        (None, Some(f)) => file("icon_file", &f)?,
-        (None, None) => {
-            return Err("banner: required, a 16:9 picture in the app's folder".into());
-        }
+    let banner = match raw.banner {
+        Some(f) => file("banner", &f)?,
+        None => return Err("banner: required, a 16:9 picture in the app's folder".into()),
     };
     let icon = match raw.icon {
-        // Before icons, `icon` named one of the design system's ("folder").
+        // Not one of the design system's icons ("folder").
         Some(i) if !i.contains(['.', '/']) && !i.is_empty() => {
             return Err(format!(
                 "icon `{i}`: a square picture in the app's folder (\"icon.png\")"
@@ -208,7 +188,7 @@ pub fn parse(dir: &Path, text: &str) -> Result<Manifest, String> {
         name: raw.name,
         names,
         version: raw.version,
-        exec,
+        exec: PathBuf::from(raw.exec),
         args: raw.args,
         color,
         mono,
@@ -290,42 +270,16 @@ handles = ["file"]
         }
         let e = parse(dir, &FILES.replace("icon = \"icon.png\"\n", "")).unwrap_err();
         assert!(e.contains("icon"), "{e}");
-        // A design-system icon's name, as icons were before.
+        // A design-system icon's name.
         let e = parse(dir, &FILES.replace("\"icon.png\"", "\"folder\"")).unwrap_err();
         assert!(e.contains("square picture"), "{e}");
     }
 
     #[test]
-    fn manifests_written_before_banners_still_load() {
-        // `icon_file` was the banner.
-        let old = r##"
-id = "dev.example.player"
-name = "Player"
-version = "1.0.0"
-exec = "bin/player"
-color = "#101010"
-icon = "icon.png"
-icon_file = "tile.png"
-"##;
-        let m = parse(Path::new("/data/apps/player"), old).unwrap();
-        assert_eq!(m.banner, Path::new("/data/apps/player/tile.png"));
-        let both = old.replace("icon_file", "banner = \"b.png\"\nicon_file");
-        assert!(parse(Path::new("/a"), &both).is_err(), "banner twice");
-    }
-
-    #[test]
-    fn an_installed_app_runs_from_its_folder() {
-        let text = FILES
-            .replace("exec = \"matte-files\"", "exec = \"bin/player\"")
-            .replace("matte.files", "org.example.player");
-        let m = parse(Path::new("/data/apps/player"), &text).unwrap();
-        assert_eq!(m.exec, Path::new("/data/apps/player/bin/player"));
-        for bad in ["/usr/bin/sh", "../other/bin", "bin/../../x"] {
+    fn the_program_is_a_name() {
+        for bad in ["", "bin/files", "/usr/bin/sh", "../other/bin"] {
             let text = FILES.replace("matte-files", bad);
-            assert!(
-                parse(Path::new("/data/apps/player"), &text).is_err(),
-                "{bad}"
-            );
+            assert!(parse(Path::new("/a"), &text).is_err(), "{bad}");
         }
     }
 

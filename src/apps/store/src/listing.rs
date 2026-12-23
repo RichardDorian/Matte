@@ -15,8 +15,8 @@ impl Store {
     }
 
     /// The installed app `id` is the one of repository `location`: it came
-    /// from there, or it doesn't say (copied by hand, or installed before
-    /// the store kept it) and that repository adopts it.
+    /// from there, or the store doesn't know (installed with
+    /// `matte-appctl`) and that repository adopts it.
     pub(super) fn from(&self, id: &str, location: &str) -> bool {
         self.origin.get(id).is_none_or(|o| o == location)
     }
@@ -81,20 +81,6 @@ impl Store {
     /// What a page's buttons do, in order.
     pub(super) fn actions(&self) -> Vec<Do> {
         if self.installed.is_none() || self.job.is_some() {
-            return vec![];
-        }
-        // The system installs sandboxed apps only: an app put in place by
-        // hand (or by a store before decision 0060) can only be opened.
-        let can = |id: &str, loc: Option<&str>| match self.installed(id) {
-            Some(i) => i.source != AppSource::Installed,
-            None => loc.and_then(|l| self.store_app(l, id)).is_some(),
-        };
-        let ok = match &self.screen {
-            Screen::App(loc, id) => can(id, Some(loc)),
-            Screen::Unlisted(id) => can(id, None),
-            _ => true,
-        };
-        if !ok {
             return vec![];
         }
         match &self.screen {

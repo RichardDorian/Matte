@@ -23,15 +23,18 @@ pub const SANDBOXED_APPS: &str = "/data/appd/apps";
 pub struct Entry {
     pub manifest: Manifest,
     pub source: AppSource,
-    /// Installed by appd from an OCI artifact and run in its sandbox
-    /// (decision 0037); `source` is then `Installed`.
-    pub sandboxed: bool,
 }
 
 impl Entry {
     /// May use the system API.
     pub fn system(&self) -> bool {
         self.source == AppSource::System
+    }
+
+    /// Installed by appd from an OCI artifact and run in its sandbox
+    /// (decision 0037).
+    pub fn sandboxed(&self) -> bool {
+        self.source == AppSource::Sandboxed
     }
 }
 
@@ -60,63 +63,18 @@ impl Registry {
         }
     }
 
-    /// The apps in the policy's folders.
+    /// The system's apps, in the policy's folder, and those appd
+    /// installed.
     pub fn load(policy: &AppsPolicy) -> Self {
-        Self::scan(&policy.app_dirs(), policy)
+        Self::scan(&policy.app_dir(), Path::new(SANDBOXED_APPS), policy)
     }
 
-    /// The apps in `dirs` (the first holds the system's), ordered and
-    /// with the handlers chosen by `policy`.
-    pub fn scan(dirs: &[PathBuf], policy: &AppsPolicy) -> Self {
+    /// The system's apps in `system` and appd's in `sandboxed`, ordered
+    /// and with the handlers chosen by `policy`.
+    pub fn scan(system: &Path, sandboxed: &Path, policy: &AppsPolicy) -> Self {
         let mut r = Registry::default();
-        for (n, dir) in dirs.iter().enumerate() {
-            let source = if n == 0 {
-                AppSource::System
-            } else {
-                AppSource::Installed
-            };
-            let mut folders: Vec<PathBuf> = match std::fs::read_dir(dir) {
-                Ok(rd) => rd
-                    .filter_map(|e| e.ok())
-                    .map(|e| e.path())
-                    .filter(|p| p.join("app.toml").is_file())
-                    .collect(),
-                Err(e) => {
-                    log::info!("apps: {}: {e}", dir.display());
-                    continue;
-                }
-            };
-            folders.sort();
-            for folder in folders {
-                match manifest::load(&folder) {
-                    Ok(m) => match r.apps.iter().find(|a| a.manifest.id == m.id) {
-                        Some(first) => r.broken.push(Broken {
-                            dir: folder,
-                            source,
-                            error: format!(
-                                "{} is already the id of {}",
-                                m.id,
-                                first.manifest.dir.display()
-                            ),
-                        }),
-                        None => r.apps.push(Entry {
-                            manifest: m,
-                            source,
-                            sandboxed: false,
-                        }),
-                    },
-                    Err(e) => {
-                        log::warn!("apps: {}: {e}", folder.display());
-                        r.broken.push(Broken {
-                            dir: folder,
-                            source,
-                            error: e,
-                        });
-                    }
-                }
-            }
-        }
-        r.add_sandboxed(Path::new(SANDBOXED_APPS));
+        r.add_system(system);
+        r.add_sandboxed(sandboxed);
         let rank = |a: &Entry| {
             policy
                 .order
@@ -153,6 +111,48 @@ impl Registry {
             }
         );
         r
+    }
+
+    /// The apps that come with the system: a folder each, with its
+    /// `app.toml`.
+    fn add_system(&mut self, dir: &Path) {
+        let mut folders: Vec<PathBuf> = match std::fs::read_dir(dir) {
+            Ok(rd) => rd
+                .filter_map(|e| e.ok())
+                .map(|e| e.path())
+                .filter(|p| p.join("app.toml").is_file())
+                .collect(),
+            Err(e) => {
+                log::warn!("apps: {}: {e}", dir.display());
+                return;
+            }
+        };
+        folders.sort();
+        for folder in folders {
+            let error = match manifest::load(&folder) {
+                Ok(m) => match self.get(&m.id) {
+                    Some(first) => format!(
+                        "{} is already the id of {}",
+                        m.id,
+                        first.manifest.dir.display()
+                    ),
+                    None => {
+                        self.apps.push(Entry {
+                            manifest: m,
+                            source: AppSource::System,
+                        });
+                        continue;
+                    }
+                },
+                Err(e) => e,
+            };
+            log::warn!("apps: {}: {error}", folder.display());
+            self.broken.push(Broken {
+                dir: folder,
+                source: AppSource::System,
+                error,
+            });
+        }
     }
 
     /// Apps appd installed (decision 0038): their manifests, checked at
@@ -227,7 +227,6 @@ impl Registry {
                     dir: app_dir,
                 },
                 source: AppSource::Sandboxed,
-                sandboxed: true,
             });
             if let Some(e) = self.apps.last_mut() {
                 e.manifest.localize(matte_i18n::language());
@@ -241,8 +240,8 @@ impl Registry {
 
     /// The app that opens `uri`: the one apps.toml names for the most
     /// specific pattern matching it (if that app handles it), else the
-    /// handler with the most specific pattern, a system app before an
-    /// installed one, then the first by id.
+    /// handler with the most specific pattern, a system app before a
+    /// sandboxed one, then the first by id.
     pub fn resolve(&self, uri: &str) -> Option<&Entry> {
         let u = Uri::parse(uri)?;
         let handles = |a: &Entry| {
@@ -355,10 +354,23 @@ mod tests {
         .unwrap();
     }
 
+    /// An app as appd keeps it.
+    fn sandboxed(root: &Path, id: &str, name: &str, handles: &str) {
+        let d = root.join(id).join("current");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(
+            d.join("manifest.json"),
+            format!(
+                r#"{{"schemaVersion":1,"id":"{id}","version":"1.0.0","name":"{name}","entrypoint":["/app/x"],"arch":"x86_64","min_api":{{"ui":1,"lifecycle":1}},"permissions":[],"limits":{{"memory_mib":64,"pids":16}},"handles":[{handles}]}}"#
+            ),
+        )
+        .unwrap();
+    }
+
     fn policy(text: &str) -> AppsPolicy {
         AppsPolicy::parse(
             Path::new("apps.toml"),
-            &format!("dirs = [\"/x\"]\nstop_timeout_ms = 1000\n{text}"),
+            &format!("dir = \"/x\"\nstop_timeout_ms = 1000\n{text}"),
         )
         .unwrap()
     }
@@ -407,13 +419,15 @@ mod tests {
         let (sys, data) = (root.join("sys"), root.join("data"));
         app(&sys, "files", "matte.files", "\"file\"");
         app(&sys, "settings", "matte.settings", "\"settings\"");
-        app(&data, "movies", "org.example.movies", "\"tmdb\", \"file\"");
-        app(&data, "shows", "org.example.shows", "\"tmdb://show\"");
-        app(&data, "fake", "matte.files", "\"file\"");
-        std::fs::create_dir_all(data.join("broken")).unwrap();
-        std::fs::write(data.join("broken/app.toml"), "id = 3").unwrap();
+        sandboxed(&data, "org.example.movies", "movies", "\"tmdb\", \"file\"");
+        sandboxed(&data, "org.example.shows", "shows", "\"tmdb://show\"");
+        sandboxed(&data, "matte.files", "fake", "\"file\"");
+        std::fs::create_dir_all(data.join("broken/current")).unwrap();
+        std::fs::write(data.join("broken/current/manifest.json"), "{}").unwrap();
+        // An app folder on the data partition, as before the sandbox.
+        app(&data, "old", "org.example.old", "\"old\"");
         let p = policy("order = [\"matte.settings\"]");
-        let r = Registry::scan(&[sys.clone(), data.clone()], &p);
+        let r = Registry::scan(&sys, &data, &p);
         let ids: Vec<&str> = r.apps.iter().map(|a| a.manifest.id.as_str()).collect();
         assert_eq!(
             ids,
@@ -427,7 +441,8 @@ mod tests {
         );
         assert_eq!(r.broken.len(), 2, "a taken id and a bad manifest");
         assert!(r.get("matte.files").unwrap().system());
-        assert!(!r.get("org.example.movies").unwrap().system());
+        assert!(r.get("org.example.movies").unwrap().sandboxed());
+        assert!(r.get("org.example.old").is_none(), "only appd's apps");
 
         let who = |u: &str| r.resolve(u).map(|a| a.manifest.id.clone());
         assert_eq!(
@@ -449,7 +464,7 @@ mod tests {
 
         // apps.toml decides, for the apps that handle the URI.
         let p = policy("[uri]\n\"file\" = \"org.example.movies\"\n\"tmdb://show\" = \"org.example.movies\"\n\"tmdb\" = \"org.example.shows\"");
-        let r = Registry::scan(&[sys, data], &p);
+        let r = Registry::scan(&sys, &data, &p);
         let who = |u: &str| r.resolve(u).map(|a| a.manifest.id.clone());
         assert_eq!(who("file:///x").as_deref(), Some("org.example.movies"));
         assert_eq!(

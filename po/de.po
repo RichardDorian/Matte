@@ -517,12 +517,6 @@ msgid "Comes with Matte"
 msgstr "In Matte enthalten"
 
 #: src/apps/settings/src/app_page.rs
-#: src/apps/settings/src/rows/system.rs
-#: src/apps/store/src/sync.rs
-msgid "Installed"
-msgstr "Installiert"
-
-#: src/apps/settings/src/app_page.rs
 msgid "Signed, sandboxed"
 msgstr "Signiert, abgeschottet"
 
@@ -4029,20 +4023,8 @@ msgid "{}: a system app has this id"
 msgstr "{}: eine System-App hat diese ID"
 
 #: src/apps/store/src/repo.rs
-msgid "source {}: packages aren't installed any more, only signed OCI artifacts (oci = …)"
-msgstr "source {}: Pakete werden nicht mehr installiert, nur signierte OCI-Artefakte (oci = …)"
-
-#: src/apps/store/src/repo.rs
 msgid "oci {}: a registry and a repository, like ghcr.io/owner/app"
 msgstr "oci {}: eine Registry und ein Repository, etwa ghcr.io/owner/app"
-
-#: src/apps/store/src/repo.rs
-msgid "source and oci: one or the other"
-msgstr "source und oci: das eine oder das andere"
-
-#: src/apps/store/src/repo.rs
-msgid "source or oci: where its releases are"
-msgstr "source oder oci: wo ihre Versionen sind"
 
 #: src/apps/store/src/repo.rs
 msgid "name is empty"
@@ -4055,10 +4037,6 @@ msgstr "Kategorie {}: eine von {}"
 #: src/apps/store/src/repo.rs
 msgid "channel {}: stable or prerelease"
 msgstr "Kanal {}: stable oder prerelease"
-
-#: src/apps/store/src/repo.rs
-msgid "Its maker still publishes it as an old package: Matte now installs only signed, sandboxed apps."
-msgstr "Ihr Hersteller veröffentlicht sie noch als altes Paket: Matte installiert nur noch signierte, abgeschottete Apps."
 
 #: src/apps/store/src/repo.rs
 msgid "Its repository lists it wrong{}."
@@ -4136,6 +4114,10 @@ msgstr "Installiert aus {}"
 #: src/apps/store/src/sync.rs
 msgid "Update available"
 msgstr "Update verfügbar"
+
+#: src/apps/store/src/sync.rs
+msgid "Installed"
+msgstr "Installiert"
 
 #: src/apps/store/src/sync.rs
 msgid "Needs Matte {}"

@@ -207,7 +207,7 @@ pub(super) fn copy_frame(
 impl Running {
     /// Start `app`. Its messages go to `sink` as `Update::App`.
     pub fn spawn(app: &Entry, start: Start, sink: Sink) -> std::io::Result<Self> {
-        if app.sandboxed {
+        if app.sandboxed() {
             return Self::spawn_sandboxed(app, start, sink);
         }
         let m = &app.manifest;

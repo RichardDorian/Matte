@@ -177,7 +177,7 @@ try:
     ok, at = sh("cat /etc/resolv.conf; ls /run/dns; echo 'dn''s-done'", "dns-done", 10)
     check("nameserver" in serial_text()[at:], "netd writes the DNS servers in /run/dns (apps' resolv.conf)")
 
-    # 4b. A Slint app ported from the old system (examples/hello-sandboxed):
+    # 4b. A Slint app (examples/hello-sandboxed):
     # the design system, a row on Home.
     at = mark()
     q.key("home", *["left"] * 10, *["right"] * 7, "ret")

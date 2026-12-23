@@ -3,7 +3,7 @@
 The viewer chooses the box's language in Settings > General > Language & region (and
 in setup). An app shows its text in it if it can.
 
-## A native app (matte-app)
+## A system app (matte-app)
 
 Mark the text the viewer reads. In Slint, `@tr`:
 
@@ -30,15 +30,7 @@ the viewer changes it; text the app made in Rust (a model it filled) it
 makes again on `Event::Preferences`.
 
 Translations are gettext catalogues, `po/<tag>.po` (`fr.po`, `pt-BR.po`),
-built into the app. For an app in its own repository, point both halves at
-its own folder in `.cargo/config.toml`:
-
-```toml
-[env]
-MATTE_PO_DIR = { value = "po", relative = true }
-```
-
-The first-party apps use the system's catalogues in this repository's
+built into the app. The system's apps use the catalogues in this repository's
 `po/`, made with `tools/i18n.py` (`just i18n` extracts the marked text,
 `tools/i18n.py new de` starts a language, `stats` says how much is done).
 `MATTE_LANGUAGE=fr` renders an app in a language headless; `en-XA`, a

@@ -335,21 +335,21 @@ mod tests {
             &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../policy/apps.toml"),
         )
         .unwrap();
-        assert_eq!(p.dirs[0], Path::new("/usr/share/matte/apps"));
+        assert_eq!(p.dir, Path::new("/usr/share/matte/apps"));
         assert!(
-            AppsPolicy::parse(Path::new("x"), "dirs = [\"apps\"]\nstop_timeout_ms = 1000").is_err(),
+            AppsPolicy::parse(Path::new("x"), "dir = \"apps\"\nstop_timeout_ms = 1000").is_err(),
             "relative dir"
         );
         assert!(
-            AppsPolicy::parse(Path::new("x"), "dirs = [\"/a\"]\nstop_timeout_ms = 5").is_err(),
+            AppsPolicy::parse(Path::new("x"), "dir = \"/a\"\nstop_timeout_ms = 5").is_err(),
             "timeout"
         );
         // The cache's limits: from the file, else the defaults.
         assert_eq!(p.cache.min_free_mb, 512);
         let bare =
-            AppsPolicy::parse(Path::new("x"), "dirs = [\"/a\"]\nstop_timeout_ms = 1000").unwrap();
+            AppsPolicy::parse(Path::new("x"), "dir = \"/a\"\nstop_timeout_ms = 1000").unwrap();
         assert_eq!(bare.cache, CachePolicy::default());
-        let low = "dirs = [\"/a\"]\nstop_timeout_ms = 1000\n[cache]\nmin_free_mb = 900\ntarget_free_mb = 800\nmax_per_app_mb = 0\ncheck_secs = 60";
+        let low = "dir = \"/a\"\nstop_timeout_ms = 1000\n[cache]\nmin_free_mb = 900\ntarget_free_mb = 800\nmax_per_app_mb = 0\ncheck_secs = 60";
         assert!(
             AppsPolicy::parse(Path::new("x"), low).is_err(),
             "target under min"

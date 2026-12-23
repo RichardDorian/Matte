@@ -57,5 +57,5 @@ is read from the settings at each call. If the player can't be asked
 - Containers and subtitle formats.
 - A size limit on software decoding: the CPU is listed whatever the
   picture's size (as in decision 0063).
-- Native apps (`matte-app`) have no method of their own. They ask the
+- System apps (`matte-app`) have no method of their own. They ask the
   player directly, the same way (`matte_ipc::ask_decoders`).

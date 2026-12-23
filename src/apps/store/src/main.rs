@@ -319,9 +319,9 @@ fn write_json<T: serde::Serialize>(path: &Path, value: &T) {
     }
 }
 
-/// The ids of the system's apps (the first apps folder).
+/// The ids of the system's apps.
 fn system_ids(policy: Option<&AppsPolicy>) -> HashSet<String> {
-    let Some(dir) = policy.and_then(|p| p.app_dirs().into_iter().next()) else {
+    let Some(dir) = policy.map(AppsPolicy::app_dir) else {
         return HashSet::new();
     };
     std::fs::read_dir(dir)

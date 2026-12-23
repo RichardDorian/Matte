@@ -53,12 +53,7 @@ fn reads_the_official_repository() {
     .unwrap();
     let i = parse(URL, &text, &system()).unwrap();
     assert_eq!(i.name, "Matte");
-    // Entries still published as packages only are left out.
-    assert!(
-        i.skipped.iter().all(|s| s.contains("packages")),
-        "{:?}",
-        i.skipped
-    );
+    assert!(i.skipped.is_empty(), "{:?}", i.skipped);
     let j = i
         .apps
         .iter()
@@ -128,13 +123,13 @@ summary = "Dit bonjour."
 }
 
 #[test]
-fn reads_oci_entries_in_format_2() {
+fn reads_oci_entries_only() {
     let key = "keys = [{ id = \"k\", pem = \"\"\"\n-----BEGIN PUBLIC KEY-----\nx\n-----END PUBLIC KEY-----\n\"\"\" }]";
     let entry = |id: &str, extra: &str| {
         format!("[[apps]]\nid = \"{id}\"\nname = \"N\"\nsummary = \"\"\ncolor = \"#000000\"\n{extra}\n")
     };
     let text = format!(
-        "format = 2\nname = \"R\"\n{}{}{}{}{}{}",
+        "format = 2\nname = \"R\"\n{}{}{}{}{}",
         entry("oci", &format!("oci = \"ghcr.io/o/app\"\n{key}")),
         entry("gh", "source = \"github:o/r\""),
         entry("nokeys", "oci = \"ghcr.io/o/a\""),
@@ -143,7 +138,6 @@ fn reads_oci_entries_in_format_2() {
             &format!("source = \"github:o/r\"\noci = \"ghcr.io/o/a\"\n{key}")
         ),
         entry("tagged", &format!("oci = \"ghcr.io/o/a:1.0\"\n{key}")),
-        entry("ghkeys", &format!("source = \"github:o/r\"\n{key}")),
     );
     let i = parse(URL, &text, &system()).unwrap();
     let installable: Vec<_> = i
@@ -158,17 +152,17 @@ fn reads_oci_entries_in_format_2() {
         Source::Unavailable(w) => w.clone(),
         s => panic!("{id}: {s:?}"),
     };
-    assert!(why("gh").contains("old package"));
     // Its reason only with error details on (decision 0062): off in tests.
-    assert!(why("nokeys").contains("lists it wrong"));
-    assert_eq!(i.skipped.len(), 5, "{:?}", i.skipped);
-    assert!(i.skipped.iter().any(|s| s.contains("packages")));
-    // Format 1 has no oci.
+    for id in ["gh", "nokeys", "both", "tagged"] {
+        assert!(why(id).contains("lists it wrong"), "{id}");
+    }
+    assert_eq!(i.skipped.len(), 4, "{:?}", i.skipped);
+    // Format 1 had no oci: refused whole.
     let old = format!(
         "format = 1\nname = \"R\"\n{}",
         entry("oci", &format!("oci = \"ghcr.io/o/app\"\n{key}"))
     );
-    assert!(parse(URL, &old, &system()).unwrap().skipped[0].contains("format = 2"));
+    assert!(parse(URL, &old, &system()).unwrap_err().contains("format 1"));
     for good in [
         "ghcr.io/o/a",
         "localhost.lan:5000/a/b/c",
@@ -233,12 +227,12 @@ fn a_bad_entry_is_skipped_a_bad_header_fails() {
     );
     assert!(parse(URL, "name = \"R\"", &system()).is_err());
     assert!(
-        parse(URL, "format = 1\nname = \"R\"\nextra = 1", &system()).is_err(),
+        parse(URL, "format = 2\nname = \"R\"\nextra = 1", &system()).is_err(),
         "an unknown key in the header"
     );
     assert!(parse(URL, "<html>", &system()).is_err());
     assert!(
-        parse(URL, "format = 1\nname = \"R\"", &system())
+        parse(URL, "format = 2\nname = \"R\"", &system())
             .unwrap()
             .apps
             .is_empty(),

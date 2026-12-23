@@ -369,7 +369,6 @@ impl Settings {
             tr!("Source"),
             match a.source {
                 AppSource::System => tr!("Comes with Matte"),
-                AppSource::Installed => tr!("Installed"),
                 AppSource::Sandboxed => tr!("Signed, sandboxed"),
             },
         );

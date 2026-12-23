@@ -14,7 +14,7 @@ settings we control; own the code wherever policy lives.
 | PID 1 | `matte-init`: mounts, ordered start, supervision, shutdown | `/etc/matte/services.toml` |
 | Policy | display modes, audio formats, storage, keymaps | `policy/*.toml` |
 | Services | `shell`, `player`, `netd`, `btd`, `devd`, `audiod`, `cecd`, `updated`; `bridged` in development builds (decision 0065) | our code |
-| Apps | Files, CD/DVD/Blu-ray, IPTV, Settings, the App Store, installed apps: processes the shell starts, each drawing its own UI | `/usr/share/matte/apps`, `/data/apps`, `policy/apps.toml` |
+| Apps | Files, CD/DVD/Blu-ray, IPTV, Settings, the App Store: processes the shell starts; installed apps, sandboxed, started by appd. Each draws its own UI | `/usr/share/matte/apps`, `/data/appd/apps`, `policy/apps.toml` |
 | Third-party daemons | `dbus-daemon`, `iwd` (Wi-Fi), `bluetoothd` (BlueZ), `bluealsa` (A2DP) | started and supervised by init; driven by netd, btd and audiod |
 | UI | Slint, used only as a renderer; we own KMS and evdev | `src/ui/*.slint` |
 
@@ -40,14 +40,14 @@ settings we control; own the code wherever policy lives.
 * Every process owns one socket, `/run/matte/<name>.sock`. Messages are the
   enums in `src/lib/ipc/src/proto/` (a module per service), one JSON
   document per line.
-* Apps (decision 0022) are started by the shell, not init, while they are
+* System apps (decision 0022) are started by the shell, not init, while they are
   on screen: each gets a socket pair (fd 3) and shared memory to draw in
   (fd 4). They draw their own UI with Slint; the shell shows it under its
   overlays and gives them the remote's actions. Files, Live TV and IPTV
   (decision 0034), CD/DVD/Blu-ray (decision 0033), Settings and the App Store
   are the system's apps; channel providers publish channels the shell keeps
   (`/data/live`) and may be started without a screen to answer it; the others (Jellyfin) are
-  sandboxed OCI apps from repositories, which an app store asks appd to install (decisions 0028, 0060). Their API, `matte-app`, is
+  sandboxed OCI apps from repositories, which an app store asks appd to install (decisions 0028, 0060). Both kinds' APIs are
   documented in [docs/apps](apps/). Apps keep data in LocalStorage
   (`/data/app-data/<id>`) and CacheStorage (`/data/app-cache/<id>`), which
   the shell empties when the data partition runs short (decision 0031).

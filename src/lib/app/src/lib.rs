@@ -1,4 +1,4 @@
-//! The Matte app SDK (docs/apps/).
+//! The system apps' SDK (docs/apps/); sandboxed apps use `matte-sdk`.
 //!
 //! An app is its own process, started by the shell. It draws its own UI
 //! with Slint, and the shell shows it full screen; the shell keeps the

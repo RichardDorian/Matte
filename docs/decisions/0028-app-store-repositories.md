@@ -1,5 +1,9 @@
 # 0028: The app store and its repositories
 
+**Changed since:** `format = 2` is the only one read; an app is a signed
+OCI artifact (`oci` and `keys`, decisions 0035 and 0036) the system
+installs and sandboxes (decision 0060), not a GitHub release (`source`).
+
 **Decision.** Matte gets a system app, the App Store (`matte.store`), that
 installs apps from *repositories*. A repository is one static TOML file,
 `matte-repo.toml`, that lists apps; each app points to a GitHub repository

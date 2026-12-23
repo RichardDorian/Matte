@@ -1,6 +1,6 @@
 # 0062: An app chooses the audio and subtitle track a title starts with
 
-**Decision.** An app's `PlayRequest` (system and native apps) can say, besides
+**Decision.** An app's `PlayRequest` (system apps) can say, besides
 `url`:
 
 - `audio_stream`: the file's own stream to play as sound first, by its index

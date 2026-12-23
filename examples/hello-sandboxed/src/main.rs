@@ -1,6 +1,6 @@
-//! examples/hello on the sandboxed app system: the same UI and the same
-//! behaviour, through matte-sdk. Compare the two
-//! main.rs: what changed is how the system is reached, not the app.
+//! A sandboxed app with a Slint UI in the design system, through
+//! matte-sdk: remote actions, the system player, a row on Home and links
+//! of its own.
 
 mod platform;
 

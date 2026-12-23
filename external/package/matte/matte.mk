@@ -58,8 +58,7 @@ endif
 
 # The system's apps (decision 0022): each app's manifest, in its own
 # folder under /usr/share/matte/apps; their programs are in /usr/bin. The
-# others (Jellyfin, ...) are installed from the App Store into /data/apps
-# (decision 0028).
+# others (Jellyfin, ...) are sandboxed, installed by appd (decision 0060).
 MATTE_APPS = files settings store discs iptv
 # Files of theirs next to the manifest (their banner and icon), from
 # src/apps.

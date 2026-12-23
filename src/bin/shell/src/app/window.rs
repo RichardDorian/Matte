@@ -226,7 +226,7 @@ impl Shell {
                     .home_ids
                     .get(n.home_app)
                     .and_then(|id| self.apps.registry.get(id))
-                    .is_some_and(|a| a.sandboxed),
+                    .is_some_and(|a| a.sandboxed()),
         );
         ui.set_home_row(n.home_card.0 as i32);
         ui.set_home_card(n.home_card.1 as i32);

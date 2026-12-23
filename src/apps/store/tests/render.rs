@@ -30,14 +30,7 @@ fn render_index(name: &str, index: &Path, script: &str) -> (PathBuf, String) {
             &format!("index:{} {script} shot:{}", index.display(), out.display()),
         ])
         .env("MATTE_POLICY_DIR", repo.join("policy"))
-        .env(
-            "MATTE_APPS_DIRS",
-            format!(
-                "{}:{}",
-                repo.join("src/apps").display(),
-                dir.join("apps").display()
-            ),
-        )
+        .env("MATTE_APPS_DIR", repo.join("src/apps"))
         .output()
         .expect("run matte-store");
     let log = String::from_utf8_lossy(&run.stderr).into_owned();
@@ -98,21 +91,17 @@ fn installs_the_latest_release() {
     assert!(log.contains("store: Install dev.dimmarr.jellyfin"), "{log}");
 }
 
-/// An app still listed as an old package (Encore before it moved to an
-/// OCI artifact): listed all the same, its page says why instead of
-/// offering Install, and nothing is looked up.
+/// An entry that is wrong (no OCI repository): listed all the same, its
+/// page says why instead of offering Install, and nothing is looked up.
 #[test]
 fn shows_an_app_that_cant_be_installed() {
     let official = std::fs::read_to_string(repo_root().join("matte-repo.toml")).unwrap();
-    let old = official.replace(
-        "oci = \"ghcr.io/ghadisaab/encore\"",
-        "source = \"github:GhadiSaab/tvos-encore\"",
-    );
-    assert_ne!(old, official, "Encore's oci line");
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("store-render-old");
+    let wrong = official.replace("oci = \"ghcr.io/ghadisaab/encore\"\n", "");
+    assert_ne!(wrong, official, "Encore's oci line");
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("store-render-wrong");
     std::fs::create_dir_all(&dir).unwrap();
     let index = dir.join("matte-repo.toml");
-    std::fs::write(&index, old).unwrap();
+    std::fs::write(&index, wrong).unwrap();
     let (p, log) = render_index("unavailable", &index, "right ok ok");
     assert!(!log.contains("looking up dev.ghadisaab.encore"), "{log}");
     assert!(!log.contains("store: Install"), "{log}");

@@ -7,9 +7,8 @@
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 
-/// The newest `format` this store reads: 2 adds apps published as signed
-/// OCI artifacts (`oci` and `keys`, decision 0036) next to format 1's
-/// GitHub releases (`source`).
+/// The `format` this store reads: apps published as signed OCI artifacts
+/// (`oci` and `keys`, decision 0036).
 pub const FORMAT: u32 = 2;
 
 /// The tag the store installs from an OCI repository: the latest release
@@ -96,8 +95,7 @@ pub struct Index {
 
 /// Where an app's releases are: an OCI repository (`ghcr.io/owner/app`),
 /// signed artifacts the system installs and runs in their sandbox
-/// (decisions 0035 to 0038, 0060). The packages of GitHub releases
-/// (`source = "github:…"`, decision 0029) aren't installed any more.
+/// (decisions 0035 to 0038, 0060).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Source {
     Oci(String),
@@ -198,12 +196,9 @@ struct RawIndex {
 #[serde(deny_unknown_fields)]
 struct RawApp {
     id: String,
-    #[serde(default)]
-    source: Option<String>,
-    /// Format 2: the OCI repository and its signing keys (appd reads the
-    /// keys, see `matte_app_trust::repo`).
-    #[serde(default)]
-    oci: Option<String>,
+    /// The OCI repository and its signing keys (appd reads the keys, see
+    /// `matte_app_trust::repo`).
+    oci: String,
     #[serde(default)]
     keys: Option<toml::Value>,
     name: String,
@@ -241,7 +236,9 @@ pub fn parse(url: &str, text: &str, system: &HashSet<String>) -> Result<Index, S
         Some(f) if f > FORMAT as i64 => {
             return Err(tr!("it is format {}, and this version of Matte reads format {}: update Matte", f, FORMAT))
         }
-        Some(f) if f < 1 => return Err(format!("format {f} doesn't exist")),
+        Some(f) if f < FORMAT as i64 => {
+            return Err(format!("format {f} isn't read any more: only {FORMAT}"))
+        }
         _ => {}
     }
     let raw: RawIndex =
@@ -269,7 +266,7 @@ pub fn parse(url: &str, text: &str, system: &HashSet<String>) -> Result<Index, S
             .clone()
             .try_into::<RawApp>()
             .map_err(|e| e.message().to_string())
-            .and_then(|a| app(url, a, format.unwrap_or(1)));
+            .and_then(|a| app(url, a));
         match r {
             Ok(a) if apps.iter().any(|o| o.id == a.id) => {
                 skipped.push(tr!("{}: listed twice", label))
@@ -322,7 +319,7 @@ pub fn oci_repository(r: &str) -> bool {
         })
 }
 
-/// An app's id, as app.toml's rule (docs/apps/manifest.md).
+/// An app's id: the manifest's rule (docs/apps/oci-publishing.md).
 pub fn app_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64
@@ -332,28 +329,17 @@ pub fn app_id(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-')
 }
 
-fn app(url: &str, a: RawApp, format: i64) -> Result<StoreApp, String> {
+fn app(url: &str, a: RawApp) -> Result<StoreApp, String> {
     if !app_id(&a.id) {
         return Err("id: lowercase letters, digits, dots and dashes only".into());
     }
-    let source = match (&a.source, &a.oci) {
-        (Some(src), None) => {
-            return Err(tr!("source {}: packages aren't installed any more, only signed OCI artifacts (oci = …)", src))
-        }
-        (None, Some(_)) if format < 2 => return Err("oci: needs format = 2".into()),
-        (None, Some(oci)) => {
-            if !oci_repository(oci) {
-                return Err(tr!("oci {}: a registry and a repository, like ghcr.io/owner/app", oci));
-            }
-            match &a.keys {
-                Some(toml::Value::Array(k)) if !k.is_empty() => {}
-                _ => return Err("keys: an oci app needs its signing keys".into()),
-            }
-            Source::Oci(oci.clone())
-        }
-        (Some(_), Some(_)) => return Err(tr!("source and oci: one or the other")),
-        (None, None) => return Err(tr!("source or oci: where its releases are")),
-    };
+    if !oci_repository(&a.oci) {
+        return Err(tr!("oci {}: a registry and a repository, like ghcr.io/owner/app", a.oci));
+    }
+    match &a.keys {
+        Some(toml::Value::Array(k)) if !k.is_empty() => {}
+        _ => return Err("keys: an app needs its signing keys".into()),
+    }
     if a.name.trim().is_empty() {
         return Err(tr!("name is empty"));
     }
@@ -402,7 +388,7 @@ fn app(url: &str, a: RawApp, format: i64) -> Result<StoreApp, String> {
             .map(|p| resolve(url, p))
             .collect::<Result<_, _>>()?,
         id: a.id,
-        source,
+        source: Source::Oci(a.oci),
         name: a.name,
         summary: a.summary,
         description: a.description,
@@ -447,11 +433,7 @@ fn unavailable(url: &str, value: &toml::Value, why: &str) -> Option<StoreApp> {
             .filter_map(|v| v.as_str().map(String::from))
             .collect()
     };
-    let why = if value.get("source").is_some() && value.get("oci").is_none() {
-        tr!("Its maker still publishes it as an old package: Matte now installs only signed, sandboxed apps.")
-    } else {
-        tr!("Its repository lists it wrong{}.", matte_settings::why(why))
-    };
+    let why = tr!("Its repository lists it wrong{}.", matte_settings::why(why));
     Some(StoreApp {
         id: id.into(),
         source: Source::Unavailable(why),

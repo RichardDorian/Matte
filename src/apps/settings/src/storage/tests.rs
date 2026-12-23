@@ -51,7 +51,7 @@ fn app(id: &str, name: &str) -> matte_app::AppInfo {
         id: id.into(),
         name: name.into(),
         version: "1.0".into(),
-        source: matte_app::AppSource::Installed,
+        source: matte_app::AppSource::Sandboxed,
         dir: String::new(),
         icon: None,
         handles: vec![],

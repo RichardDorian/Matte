@@ -48,13 +48,12 @@ struct Entry {
     keys: Option<toml::Value>,
 }
 
-/// Read the keys of a repository file. Format 1 files have none.
+/// Read the keys of a repository file.
 pub fn parse(text: &str) -> Result<Keyring, String> {
     let table: toml::Table = toml::from_str(text)
         .map_err(|e| format!("it isn't a repository file ({})", e.message()))?;
     let format = table.get("format").and_then(|f| f.as_integer());
     match format {
-        Some(1) => return Ok(Keyring::default()),
         Some(FORMAT) => {}
         Some(f) => return Err(format!("format {f} isn't one this version of Matte reads")),
         None => return Err("it isn't a repository file (no format)".into()),
@@ -72,7 +71,7 @@ pub fn parse(text: &str) -> Result<Keyring, String> {
         };
         let label = e.id.clone().unwrap_or_else(|| format!("entry {}", n + 1));
         let (Some(id), Some(oci)) = (e.id, e.oci) else {
-            // Not an OCI app (format 1 style entry): nothing to sign.
+            out.skipped.push(format!("{label}: no id or no oci"));
             continue;
         };
         if out.apps.contains_key(&id) {
@@ -141,7 +140,7 @@ mod tests {
 
     fn entry(id: &str, keys: &[(&str, &KeyPair, bool)]) -> String {
         let mut s = format!(
-            "[[apps]]\nid = \"{id}\"\nsource = \"github:o/r\"\noci = \"ghcr.io/o/{id}\"\nkeys = ["
+            "[[apps]]\nid = \"{id}\"\noci = \"ghcr.io/o/{id}\"\nkeys = ["
         );
         for (kid, k, revoked) in keys {
             s += &format!(
@@ -177,11 +176,11 @@ mod tests {
                 + "[[apps]]\nid = \"com.bad.app\"\noci = \"ghcr.io/o/bad\"\nkeys = [{ id = \"k\", pem = \"garbage\" }]\n"
                 + "[[apps]]\nid = \"com.nokeys.app\"\noci = \"ghcr.io/o/x\"\n"
                 + &entry("com.revoked.app", &[("k", &a, true)])
-                + "[[apps]]\nid = \"com.old.app\"\nsource = \"github:o/r\"\n"),
+                + "[[apps]]\nid = \"com.nooci.app\"\n"),
         );
         let ring = parse(&text).unwrap();
         assert_eq!(ring.apps.keys().collect::<Vec<_>>(), vec!["com.a.app"]);
-        assert_eq!(ring.skipped.len(), 3, "{:?}", ring.skipped);
+        assert_eq!(ring.skipped.len(), 4, "{:?}", ring.skipped);
     }
 
     #[test]
@@ -196,8 +195,8 @@ mod tests {
     }
 
     #[test]
-    fn format_one_has_no_keys_and_three_is_refused() {
-        assert!(parse("format = 1\nname = \"x\"").unwrap().apps.is_empty());
+    fn other_formats_are_refused() {
+        assert!(parse("format = 1\nname = \"x\"").is_err());
         assert!(parse("format = 3\nname = \"x\"").is_err());
     }
 

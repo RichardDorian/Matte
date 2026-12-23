@@ -516,12 +516,6 @@ msgid "Comes with Matte"
 msgstr ""
 
 #: src/apps/settings/src/app_page.rs
-#: src/apps/settings/src/rows/system.rs
-#: src/apps/store/src/sync.rs
-msgid "Installed"
-msgstr ""
-
-#: src/apps/settings/src/app_page.rs
 msgid "Signed, sandboxed"
 msgstr ""
 
@@ -4028,19 +4022,7 @@ msgid "{}: a system app has this id"
 msgstr ""
 
 #: src/apps/store/src/repo.rs
-msgid "source {}: packages aren't installed any more, only signed OCI artifacts (oci = …)"
-msgstr ""
-
-#: src/apps/store/src/repo.rs
 msgid "oci {}: a registry and a repository, like ghcr.io/owner/app"
-msgstr ""
-
-#: src/apps/store/src/repo.rs
-msgid "source and oci: one or the other"
-msgstr ""
-
-#: src/apps/store/src/repo.rs
-msgid "source or oci: where its releases are"
 msgstr ""
 
 #: src/apps/store/src/repo.rs
@@ -4053,10 +4035,6 @@ msgstr ""
 
 #: src/apps/store/src/repo.rs
 msgid "channel {}: stable or prerelease"
-msgstr ""
-
-#: src/apps/store/src/repo.rs
-msgid "Its maker still publishes it as an old package: Matte now installs only signed, sandboxed apps."
 msgstr ""
 
 #: src/apps/store/src/repo.rs
@@ -4134,6 +4112,10 @@ msgstr ""
 
 #: src/apps/store/src/sync.rs
 msgid "Update available"
+msgstr ""
+
+#: src/apps/store/src/sync.rs
+msgid "Installed"
 msgstr ""
 
 #: src/apps/store/src/sync.rs

@@ -38,7 +38,7 @@ then empty.
 
 | Key | | |
 |---|---|---|
-| `format` | required | `1`, or `2` for a file that lists sandboxed apps (`oci`, below). A higher number is refused with why. Use `1` while no entry needs `2`: older systems refuse a `2`. |
+| `format` | required | `2`. Any other is refused with why. |
 | `name` | required | Shown in the store and in its settings. |
 | `description` | | One or two sentences. |
 | `homepage` | | `https` URL. |
@@ -47,13 +47,12 @@ then empty.
 
 | Key | | |
 |---|---|---|
-| `id` | required | Unique in this repository; lowercase letters, digits, dots and dashes, reverse domain style (as in [`app.toml`](manifest.md)). The package's `app.toml` must have the same. |
-| `oci` | required | Format 2: the OCI repository of a sandboxed app, `ghcr.io/owner/app` (no tag). The store has the system install what its `latest` tag points to, by digest ([Publishing a sandboxed app](oci-publishing.md)). |
-| `source` | | `github:owner/repo`, a package ([Releasing an app](package.md)): no longer installed: the app is listed, its page says why it can't be installed. |
-| `keys` | with `oci` | Its cosign public keys: `[{ id = "2026-12", pem = """…""" }]`, `revoked = true` on one that may no longer sign. appd checks every install and launch with them ([decision 0036](../decisions/0036-app-signatures.md)). |
+| `id` | required | Unique in this repository; lowercase letters, digits, dots and dashes, reverse domain style. The app's [manifest](oci-publishing.md) must have the same. |
+| `oci` | required | The OCI repository it is published to, `ghcr.io/owner/app` (no tag). The store has the system install what its `latest` tag points to, by digest ([Publishing a sandboxed app](oci-publishing.md)). |
+| `keys` | required | Its cosign public keys: `[{ id = "2026-12", pem = """…""" }]`, `revoked = true` on one that may no longer sign. appd checks every install and launch with them ([decision 0036](../decisions/0036-app-signatures.md)). |
 | `name` | required | On the tile and in the store. |
 | `summary` | required | One line, on the tile. |
-| `color` | required | The tile's colour, `#RRGGBB`; the same as `app.toml`'s so the store's tile matches Home's. |
+| `color` | required | The tile's colour, `#RRGGBB`; the same as the manifest's so the store's tile matches Home's. |
 | `description` | | The detail screen's text. |
 | `mono` | | Two letters on the tile when there's no icon; the name's first two by default. |
 | `icon` | | A picture (PNG, JPEG, WebP) filling the tile, 16:9: the app's banner. |
@@ -90,9 +89,9 @@ repository is [`matte-repo.toml`](../../matte-repo.toml) in this repository.
 - The same `id` in two repositories: both are listed, with their
   repository; an installed app keeps the repository it came from.
 
-## Sandboxed apps
+## Installing
 
-For an `oci` entry the store asks appd to inspect `<oci>:latest`: the
+The store asks appd to inspect `<oci>:latest`: the
 signature is checked with this file's keys, and the manifest's id must be
 the entry's, before anything is downloaded. Install and update then name
 the digest it found, so what was checked is what is installed. The store

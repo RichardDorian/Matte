@@ -1,13 +1,14 @@
 # The manifest: app.toml
 
-Every app is a folder with an `app.toml`. The shell reads it when it
+Every [system app](README.md) is a folder with an `app.toml` (a sandboxed
+app's manifest is [another](oci-publishing.md)). The shell reads it when it
 starts; one that can't be read is listed in Settings > System > Apps with why.
 
 ```toml
-id = "org.example.hello"
+id = "matte.hello"
 name = "Hello"
 version = "0.1.0"
-exec = "bin/hello"
+exec = "matte-hello"
 args = []
 color = "#6A4BC4"
 mono = "He"
@@ -19,10 +20,10 @@ provides = ["live-tv"]
 
 | Key | | |
 |---|---|---|
-| `id` | required | Unique on the system: lowercase letters, digits, dots and dashes, reverse domain style. An id already taken by an app in an earlier folder of `apps.toml` (a system app) is refused. |
+| `id` | required | Unique on the system: lowercase letters, digits, dots and dashes, reverse domain style. An id another app has already is refused. |
 | `name` | required | On the tile and in Settings > System > Apps. |
 | `version` | required | Shown in Settings > System > Apps. |
-| `exec` | required | The program. With a slash: a path inside the app's folder (`bin/hello`; never absolute, never `..`). Without: a program next to the shell (`/usr/bin`) or in `PATH`, for the system's apps. |
+| `exec` | required | The program's name, without a path: next to the shell (`/usr/bin`) or in `PATH`. |
 | `args` | | Its arguments. |
 | `color` | required | The app's colour, `#RRGGBB`: behind its cards on Home and on its launch screen. |
 | `banner` | required | Its banner: a 16:9 picture in the app's folder (PNG, JPEG, WebP) filling its tile on Home, in the Apps tab and in the App Store. 1280x720 shows sharp on a 4K screen. |
@@ -36,9 +37,8 @@ Unknown keys are refused: a typo doesn't go unnoticed. The system makes
 each picture at the size it is drawn at, so any size works; it fills its
 place, cut in the middle if its shape differs.
 
-`icon_file`, the banner's old name, is still read as `banner`. An `icon`
-naming one of the design system's icons (`icon = "film"`), as manifests
-did before icons, is refused: it must be a picture.
+An `icon` naming one of the design system's icons (`icon = "film"`) is
+refused: it must be a picture.
 
 The program starts in the app's folder (its working directory), with
 `MATTE_APP_ID` set. Its own data goes in `app.data_dir()`

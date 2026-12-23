@@ -36,13 +36,12 @@ build *args:
     [ $# -gt 0 ] || set -- --workspace; cd src && {{q}}cargo build "$@"
 
 # Run every service on this PC: shell in a window, daemons observe-only.
-# Apps installed from the App Store go to target-data/apps.
 run-desktop: build
     mkdir -p {{run_dir}} target-data
     MATTE_RUN_DIR={{run_dir}} MATTE_DATA_DIR={{justfile_directory()}}/target-data \
     MATTE_POLICY_DIR={{justfile_directory()}}/policy \
     MATTE_FEATURED_DIR={{justfile_directory()}}/assets/featured \
-    MATTE_APPS_DIRS={{justfile_directory()}}/src/apps:{{justfile_directory()}}/target-data/apps \
+    MATTE_APPS_DIR={{justfile_directory()}}/src/apps \
         src/target/debug/matte-init --config tools/dev-services.toml
 
 # Render UI screenshots headlessly (no services) into shots/: the shell's
@@ -52,7 +51,7 @@ run-desktop: build
 screenshots $MATTE_LANGUAGE="": build
     mkdir -p shots
     MATTE_POLICY_DIR={{justfile_directory()}}/policy MATTE_DATA_DIR={{justfile_directory()}}/target-data MATTE_RUN_DIR={{run_dir}} \
-    MATTE_FEATURED_DIR=assets/featured MATTE_APPS_DIRS={{justfile_directory()}}/src/apps \
+    MATTE_FEATURED_DIR=assets/featured MATTE_APPS_DIR={{justfile_directory()}}/src/apps \
     {{q}}src/target/debug/matte-shell --backend headless --script \
       "shot:shots/splash.png boot shot:shots/home.png down hold shot:shots/home-moving.png back menu shot:shots/quick.png back \
        up right right right right ok wait:1500 shot:shots/settings.png"

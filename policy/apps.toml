@@ -1,13 +1,11 @@
 # Apps (decision 0022): where they are, where they show, and which one opens
 # a link several of them can open.
 #
-# Every app is a folder holding its manifest, app.toml (docs/apps/manifest.md).
-
-# Folders of apps, in this order. The first holds the apps that come with
-# the system (read-only root): only they may use the system API. The others
-# hold installed apps. An app id found again in a later folder is refused:
-# an installed app can't take a system app's place.
-dirs = ["/usr/share/matte/apps", "/data/apps"]
+# The folder of the apps that come with the system (read-only root), each a
+# folder holding its manifest, app.toml (docs/apps/manifest.md). Only they
+# may use the system API. Every other app is installed by appd and runs in
+# its sandbox (decisions 0037, 0038); it can't take a system app's id.
+dir = "/usr/share/matte/apps"
 
 # Home and the Apps tab show these first, in this order; any other app
 # after them, by name.

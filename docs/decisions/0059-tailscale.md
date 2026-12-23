@@ -31,8 +31,8 @@ use.
   the rest is done.
 - **Kept on the data partition**, in `/data/tailscale` (root's, `0755`, so
   that its user goes through it): the program, its version, and `state/`,
-  its keys and settings, `0700` and owned by its user. Like `/data/apps`,
-  the folder is mounted again without `noexec`, so the program can run.
+  its keys and settings, `0700` and owned by its user.
+  Unlike the rest of `/data`, the folder is mounted again without `noexec`, so the program can run.
   *Remove* in Settings logs out and empties the folder.
 - **Updates**: Tailscale's page shows the version in use, and *Update*
   when a newer stable one is out (asked when the page opens). A client

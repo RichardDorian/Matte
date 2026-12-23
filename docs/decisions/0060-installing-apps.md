@@ -108,6 +108,6 @@ that wants one can uninstall after.
   release channel; the system would have to read every store's. A store
   that wants automatic updates asks for them.
 - **Dropping the legacy packages later.** Keeping two installers means
-  two trust models. A repository entry with `source = "github:…"` is no
-  longer offered: its app is published as an OCI artifact (`oci = …`) to
-  come back.
+  two trust models. An app comes back by being published as an OCI
+  artifact (`oci = …`). The apps installed from packages went with the
+  rest of the unsandboxed app system (decision 0022).

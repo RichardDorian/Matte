@@ -70,9 +70,7 @@ the folders the sandbox mounts over (`/data`, `/cache`, `/tmp`, `/proc`,
 `/dev`, `/run`, `/sys`, `/.matte`) at conversion, and refuses a payload that brings any of them (decision 0038), so the app doesn't need to.
 
 **Why not keep app.toml.** The OCI config blob is JSON by the spec's
-tooling, and `oras push --config` takes it as is. The two formats live side
-by side until the old system goes (phase 6). System apps keep `app.toml`:
-they are not OCI artifacts (decision 0037).
+tooling, and `oras push --config` takes it as is. Only system apps keep `app.toml`: they are not OCI artifacts (decision 0037).
 
 **Publishing:** `docs/apps/oci-publishing.md` (`oras push` + `cosign sign
 --key`).

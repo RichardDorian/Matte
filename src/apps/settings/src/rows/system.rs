@@ -173,26 +173,15 @@ impl Settings {
             r.description = tr!("The system hasn't listed any app yet.").into();
             return rows.finish();
         }
-        // What the viewer installed first, sandboxed then the old
-        // packages (/data/apps), only those marked; then what comes with
-        // Matte, which its header already says.
-        let origin = |source: AppSource| match source {
-            AppSource::Installed => Some(tr!("Installed")),
-            AppSource::System | AppSource::Sandboxed => None,
-        };
-        for (header, sources) in [
-            (
-                tr!("INSTALLED APPS"),
-                &[AppSource::Sandboxed, AppSource::Installed][..],
-            ),
-            (tr!("SYSTEM APPS"), &[AppSource::System][..]),
+        // What the viewer installed first, then what comes with Matte.
+        for (header, source) in [
+            (tr!("INSTALLED APPS"), AppSource::Sandboxed),
+            (tr!("SYSTEM APPS"), AppSource::System),
         ] {
-            let list: Vec<&matte_app::AppInfo> = sources
-                .iter()
-                .flat_map(|s| self.apps.iter().filter(move |a| a.source == *s))
-                .collect();
+            let list: Vec<&matte_app::AppInfo> =
+                self.apps.iter().filter(|a| a.source == source).collect();
             if list.is_empty() {
-                if sources[0] != AppSource::System {
+                if source != AppSource::System {
                     let r = rows.info(tr!("None installed"), "");
                     r.header = header.into();
                     r.description = tr!("The apps you install from the App Store show here.").into();
@@ -219,11 +208,7 @@ impl Settings {
                             tr!("Version {}", a.version),
                         );
                         // The rest is on its page.
-                        r.description = match origin(a.source) {
-                            Some(o) => format!("{o} · {}", a.id),
-                            None => a.id.clone(),
-                        }
-                        .into();
+                        r.description = a.id.as_str().into();
                         match self.app_icon(a.icon.as_deref(), crate::app_page::ROW_ICON) {
                             Some(p) => {
                                 r.has_picture = true;

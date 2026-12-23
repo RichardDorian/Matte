@@ -1,5 +1,5 @@
-# examples/hello ported to the sandboxed app system (decisions 0035 to
-# 0040): the same Slint UI in the design system, drawn by Slint's software
+# A sandboxed app (decisions 0035 to 0040) with a Slint UI in the design
+# system, drawn by Slint's software
 # renderer into matte-sdk's buffers (src/platform.rs), the system player,
 # a row on Home and its own links. In an app's own repository these come
 # from git:

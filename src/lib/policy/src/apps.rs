@@ -7,10 +7,9 @@ use super::*;
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppsPolicy {
-    /// Folders holding one folder per app with its `app.toml`, in this
-    /// order: an id found again in a later folder is refused. The first
-    /// is the system's own apps; the others are installed apps.
-    pub dirs: Vec<PathBuf>,
+    /// The folder of the system's apps: one folder per app, with its
+    /// `app.toml`. Every other app is appd's (decision 0038).
+    pub dir: PathBuf,
     /// Home and All apps show these apps first, in this order; any other
     /// app after them, by name.
     #[serde(default)]
@@ -76,16 +75,10 @@ impl AppsPolicy {
     }
 
     fn validate(&self, path: &Path) -> Result<()> {
-        if self.dirs.is_empty() {
+        if !self.dir.is_absolute() {
             return Err(invalid(
                 path,
-                "dirs must name at least the system apps' folder",
-            ));
-        }
-        if let Some(d) = self.dirs.iter().find(|d| !d.is_absolute()) {
-            return Err(invalid(
-                path,
-                format!("{} is not an absolute path", d.display()),
+                format!("{} is not an absolute path", self.dir.display()),
             ));
         }
         if let Some(p) = self
@@ -117,21 +110,13 @@ impl AppsPolicy {
         Ok(())
     }
 
-    /// `dirs` with `$MATTE_APPS_DIRS` (colon separated) in their place when
-    /// set: desktop development runs the apps from the source tree.
-    pub fn app_dirs(&self) -> Vec<PathBuf> {
-        match std::env::var_os("MATTE_APPS_DIRS") {
-            Some(v) => std::env::split_paths(&v)
-                .filter(|p| !p.as_os_str().is_empty())
-                .collect(),
-            None => self.dirs.clone(),
+    /// `dir`, or `$MATTE_APPS_DIR` in its place when set: desktop
+    /// development runs the apps from the source tree.
+    pub fn app_dir(&self) -> PathBuf {
+        match std::env::var_os("MATTE_APPS_DIR") {
+            Some(v) if !v.is_empty() => PathBuf::from(v),
+            _ => self.dir.clone(),
         }
-    }
-
-    /// The folder apps are installed into: the first after the system's,
-    /// `None` when there is none (the App Store can't install then).
-    pub fn install_dir(&self) -> Option<PathBuf> {
-        self.app_dirs().into_iter().nth(1)
     }
 }
 

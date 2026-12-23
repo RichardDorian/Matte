@@ -1,7 +1,7 @@
 # Protocol
 
-What `matte-app` speaks with the shell, for whoever writes an app without
-it. The types are in `matte_ipc::app` (`src/lib/ipc/src/app/`);
+What `matte-app`, so every system app, speaks with the shell. Sandboxed
+apps have the [system APIs](api.md) instead. The types are in `matte_ipc::app` (`src/lib/ipc/src/app/`);
 `APP_PROTOCOL` is their version.
 
 ## File descriptors

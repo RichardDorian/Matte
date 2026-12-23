@@ -212,7 +212,7 @@ impl Shell {
         let Some(id) = self.home_ids.get(self.nav.home_app).cloned() else {
             return;
         };
-        if !self.apps.registry.get(&id).is_some_and(|a| a.sandboxed) {
+        if !self.apps.registry.get(&id).is_some_and(|a| a.sandboxed()) {
             return;
         }
         self.move_done(false);

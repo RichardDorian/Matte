@@ -1,24 +1,20 @@
-# Building an app
+# Building a system app
 
-[examples/hello](../../examples/hello) is a complete app in a folder of
-its own, outside the Matte workspace. This page goes through what it
-needs.
+For an app that is part of the image, in `src/apps/`. Any other app is
+sandboxed: start from the [quickstart](sdk-quickstart.md).
 
 ## The crate
 
-```toml
-[package]
-name = "hello"
-version = "0.1.0"
-edition = "2021"
+`src/apps/<app>`, a member of the workspace, package and program
+`matte-<app>`:
 
+```toml
 [dependencies]
-matte-app = { git = "https://github.com/RichardDorian/tvos" }
-# Your UI's generated code uses slint directly: the same version as the SDK.
-slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
+matte-app.workspace = true
+slint.workspace = true
 
 [build-dependencies]
-matte-app-build = { git = "https://github.com/RichardDorian/tvos" }
+matte-app-build.workspace = true
 ```
 
 `matte-app` brings Slint's software renderer and the platform that draws
@@ -66,40 +62,14 @@ fn main() {
 The window inherits `Window`, 1920x1080, with `Theme.ground` as its
 background.
 
-## Installing it
+## Adding it to the system
 
-An installed app is a folder in `/data/apps` (`policy/apps.toml`, `dirs`)
-with its [manifest](manifest.md) and its files:
+- `src/apps/<app>/app.toml`, its [manifest](manifest.md), with `banner.png`
+  and `icon.png` beside it (`tools/app-art.py` draws them).
+- `external/package/matte/matte.mk`: its name in `MATTE_BINS` (the program,
+  in `/usr/bin`) and `MATTE_APPS` (the manifest and pictures, in
+  `/usr/share/matte/apps/<app>`).
+- `policy/apps.toml`'s `order`: its place on Home.
 
-```
-/data/apps/hello/
-    app.toml          exec = "bin/hello"
-    bin/hello         built for the box (the board's Rust target)
-```
-
-The App Store doesn't install such a folder any more ([decision
-0060](../decisions/0060-installing-apps.md)): to publish an app, make it a
-sandboxed one ([Publishing a sandboxed app](oci-publishing.md)).
-By hand, copy the
-folder onto the data partition: the shell reads the folders when it
-starts, and Home shows the app from then on.
-
-On a PC, `just run-desktop` installs apps into `target-data/apps`: copy
-yours there, or run with your own folder in `MATTE_APPS_DIRS` (colon
-separated; the first folder is the system's, the second where the
-App Store installs), e.g. `MATTE_APPS_DIRS=$PWD/src/apps:$HOME/my-apps`.
-
-`matte-app` loads fontconfig at run time: the box has none, and the
-program must need no shared library but glibc's and `libgcc_s`
-(`objdump -p` lists them under `NEEDED`).
-
-## Building it for the box
-
-The box's programs are glibc programs for the board's target (Buildroot's
-toolchain, `output/<board>/host`). Build with that toolchain's linker and
-the same target, e.g. for the Intel board:
-
-```sh
-cargo build --release --target x86_64-unknown-linux-gnu \
-    --config target.x86_64-unknown-linux-gnu.linker=\"$PWD/output/intel/host/bin/x86_64-linux-gcc\"
-```
+On a PC, `just run-desktop` runs the apps of the source tree
+(`MATTE_APPS_DIR`, in place of `policy/apps.toml`'s `dir`).

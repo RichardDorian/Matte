@@ -2,8 +2,9 @@
 
 **Superseded** for installing by [decision 0060](0060-installing-apps.md):
 the system installs apps, signed OCI artifacts only; the App Store no
-longer downloads or unpacks packages, and a repository entry with
-`source = "github:…"` is listed, its page saying it can't be installed.
+longer downloads or unpacks packages. `/data/apps`, where they were
+installed, isn't read or mounted any more, and a repository entry's
+`source` is an unknown key (decision 0022). What follows is history.
 
 **Decision.** This is the package half of [decision 0028](0028-app-store-repositories.md):
 what an app's release publishes, and how the App Store (`matte.store`,
@@ -17,7 +18,7 @@ and the official repository (`matte-repo.toml`) lists it.
 release is found through `https://github.com/<owner>/<repo>/releases/latest/download/matte-package.toml`
 without the API (decision 0028). It says the app's id and version, and for
 each architecture the package's file (an asset of the same release, by
-name), its size and its SHA-256 ([docs/apps/package.md](../apps/package.md)).
+name), its size and its SHA-256 (`docs/apps/package.md`, since removed).
 `format = 1`; a newer one is refused with why, as a repository's is. The
 package is fetched the same way (`releases/latest/download/<file>`): if a
 release lands between the two requests, the size or the hash no longer

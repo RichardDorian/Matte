@@ -41,7 +41,7 @@ fragment don't count.
 1. `policy/apps.toml`, `[uri]`: the most specific pattern there that matches
    names the app (if that app handles the URI).
 2. Else the app whose own matching pattern is the most specific.
-3. Then a system app before an installed one, then the first by id.
+3. Then a system app before a sandboxed one, then the first by id.
 
 ## The system's
 

@@ -18,7 +18,7 @@ Apps are installed from the App Store (Catalogue); the base image stays minimal.
   - `bridge`: the debug bridge (ADR 0065), development builds: `matte-bridged` on the box, `matte-bridge` on the computer.
 - `lib/` shared crates:
   - IPC and APIs: `ipc` (internal messages and socket), `api` (varlink, ADR 0039), `sdk` (client for sandboxed apps).
-  - App system: `app` (app SDK, Slint on the shell's screen), `app-build`, `app-manifest`, `app-trust` (cosign), `appstore`, `oci`, `sandbox` (crun).
+  - App system: `app` (the system apps' SDK, Slint on the shell's screen), `app-build`, `app-manifest`, `app-trust` (cosign), `appstore`, `oci`, `sandbox` (crun).
   - Media: `playback` (Video Playback API), `av` (FFmpeg / VA-API / ALSA), `media` (clock, pacing, probing), `alsa`, `disc`, `live`, `picture`.
   - Graphics and input: `display` (KMS, EDID, mode policy), `gl` (GLES on EGL/GBM), `input` (evdev).
   - Platform: `http`, `storage`, `settings`, `policy`, `dbus`, `watch`, `wireguard`, `disk` (GPT/MBR edits), `release` (versions, update channels).
@@ -30,7 +30,7 @@ Elsewhere:
 - `api/*.varlink`: interface definitions.
 - `policy/`: what the box supports.
 - `external/`: Buildroot external tree. Boards live in `external/board/`, their defconfigs (and `dev` fragments) in `external/configs/`.
-- `examples/`: sample apps (native and sandboxed OCI).
+- `examples/`: sample apps (sandboxed OCI).
 - `matte-repo.toml`: the official app repository the App Store reads.
 - `assets/` (fonts, sounds, splash, demo media) and `brand/` (logos).
 - `tools/`: dev scripts, every one with `--help`.

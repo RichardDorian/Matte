@@ -165,7 +165,7 @@ impl Shell {
             return;
         }
         let on_home = self.home_ids.contains(&id);
-        let uninstall = self.apps.registry.get(&id).is_some_and(|a| a.sandboxed);
+        let uninstall = self.apps.registry.get(&id).is_some_and(|a| a.sandboxed());
         self.app_menu = Some(id);
         self.nav.dialog = Some(Dialog {
             kind: DialogKind::AppOptions {

@@ -2,10 +2,10 @@
 
 ## Headless
 
-Any app runs without the shell:
+Any system app runs without the shell:
 
 ```sh
-hello --headless --script "down down ok shot:list.png back" [--data DIR] [--id ID]
+matte-files --headless --script "down down ok shot:list.png back" [--data DIR] [--id ID]
 ```
 
 Time is simulated: animations settle the same way on every run. The steps:
@@ -37,9 +37,9 @@ pixels the design system pins down.
 ## With the shell
 
 `just run-desktop` runs everything on a PC, the shell in a window;
-`MATTE_APPS_DIRS` says where the apps are. The shell's headless backend
+`MATTE_APPS_DIR` says where the system's apps are. The shell's headless backend
 starts real apps too (waiting in real time while one runs):
 
 ```sh
-MATTE_APPS_DIRS=$PWD/src/apps matte-shell --backend headless --script "boot ok wait:1500 shot:files.png"
+MATTE_APPS_DIR=$PWD/src/apps matte-shell --backend headless --script "boot ok wait:1500 shot:files.png"
 ```

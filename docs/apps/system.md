@@ -1,8 +1,8 @@
 # System API
 
-For system apps only: the apps in the first folder of `policy/apps.toml`
-(`/usr/share/matte/apps`, on the read-only root). An installed app that
-asks is killed.
+For system apps only: those that come with the system
+(`/usr/share/matte/apps`, on the read-only root). A sandboxed app has no
+way to ask.
 
 ```rust
 app.system(SystemRequest::Subscribe);
@@ -24,7 +24,7 @@ app.system(SystemRequest::Subscribe);
 |---|---|
 | `Display { display }` | The output: connector, modes offered, the UI's and Auto's, HDR and VRR, the driver, the TV's EDID (raw: parse it with `matte_display::edid`). `None` in a desktop window. |
 | `InputDevices { devices }` | The remotes, keyboards and controllers read; `None` where keys come from a window. |
-| `Apps { apps }` | Every app: id, name, version, system or installed, folder, URIs it opens and those apps.toml gives it, running, its rows on Home, whether it is a channel provider and its channels; and the folders that failed, with why. |
+| `Apps { apps }` | Every app: id, name, version, system or sandboxed, folder, URIs it opens and those apps.toml gives it, running, its rows on Home, whether it is a channel provider and its channels; and the folders that failed, with why. |
 | `ModeResult { kept, message }` | How `SetUiMode` went (the viewer was told). |
 | `LiveTv { revision, refreshing }` | What channel providers published, the favourites or the channels watched changed: read them again with `matte_live::Store`. `refreshing`: the providers publishing again now. |
 

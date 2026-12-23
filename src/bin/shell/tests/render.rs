@@ -39,7 +39,7 @@ fn render_with(name: &str, script: &str, renderer: &str) -> PathBuf {
         .env("MATTE_FEATURED_DIR", dir.join("no-featured"))
         // The system's apps, from the source tree: Files, Settings, App Store.
         .env(
-            "MATTE_APPS_DIRS",
+            "MATTE_APPS_DIR",
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps"),
         )
         .status()

@@ -1,26 +1,45 @@
 # Writing apps for Matte
 
-An app is a program of its own, with a manifest, that the shell starts
-when the viewer opens it. It draws its own UI with [Slint](https://slint.dev)
-and the system's design system; the shell shows it full screen, gives it
-the remote's actions and keeps the volume, Quick settings and the toasts
-over it. Files, Settings, Live TV and the App Store are apps like any other, in
-`src/apps/` ([decision 0022](../decisions/0022-apps.md)); the App Store
-installs the others from repositories ([decisions 0028](../decisions/0028-app-store-repositories.md)
-and [0029](../decisions/0029-app-packages.md)), such as
-[Jellyfin](https://github.com/DimMarr/matte-jellyfin).
+There are two kinds of app:
 
-The API is the `matte-app` crate (`src/lib/app`) and the build helper
-`matte-app-build` (`src/lib/app-build`). An app can live in its own
-repository: [examples/hello](../../examples/hello) is one, built outside
-this workspace.
+- **Sandboxed apps**: every app the viewer installs, such as
+  [Jellyfin](https://github.com/DimMarr/matte-jellyfin). A signed OCI
+  artifact, run in a container, that reaches the system only through
+  Varlink APIs. **To write an app for Matte, write one of these.**
+- **System apps**: Files, Settings, the App Store, CD/DVD/Blu-ray and IPTV,
+  in `src/apps/`, part of the system image ([decision
+  0022](../decisions/0022-apps.md)). They run outside the sandbox, on the
+  `matte-app` crate. Nothing outside the image can be one.
+
+Both draw their own UI; the shell shows it full screen, gives it the
+remote's actions and keeps the volume, Quick settings and the toasts
+over it. The App Store lists the apps of [repositories](repository.md)
+([decision 0028](../decisions/0028-app-store-repositories.md)), and the
+system installs them ([decision 0060](../decisions/0060-installing-apps.md)).
+
+## Sandboxed apps (OCI, decisions 0035 to 0039)
 
 | Page | What it covers |
 |---|---|
-| [Building an app](building.md) | The crate, `build.rs`, installing it, a first app |
-| [The manifest](manifest.md) | `app.toml`: id, name, program, tile, URIs |
+| [Quickstart](sdk-quickstart.md) | `matte-sdk`: a surface, frames, events |
+| [System APIs](api.md) | `dev.mattetv.lifecycle.v1`, `ui.v1`, `storage.v1`, `player.v1`, `content.v1`, `notify.v1`, `audio.v1` |
+| [Publishing](oci-publishing.md) | The manifest, the payload, `oras push`, `cosign sign`, the repository's keys |
+| [Manifest schema](oci-manifest.schema.json) | JSON Schema of the app manifest |
 | [The repository](repository.md) | `matte-repo.toml`: the catalog the App Store installs from |
-| [Releasing an app](package.md) | The old package and `matte-package.toml`, no longer installed |
+| [Translating an app](translating.md) | The viewer's language, the name in other languages |
+
+[examples/hello-sandboxed](../../examples/hello-sandboxed) draws its UI
+with [Slint](https://slint.dev) and the system's design system.
+
+## System apps (matte-app)
+
+The API is the `matte-app` crate (`src/lib/app`) and the build helper
+`matte-app-build` (`src/lib/app-build`).
+
+| Page | What it covers |
+|---|---|
+| [Building a system app](building.md) | The crate, `build.rs`, `main.rs`, adding it to the image |
+| [The manifest](manifest.md) | `app.toml`: id, name, program, tile, URIs |
 | [UI and input](ui-and-input.md) | `start`, `run`, events, actions, focus, the design system, text entry |
 | [Translating an app](translating.md) | `@tr`, `tr!`, the viewer's language, the name in other languages |
 | [Video player](player.md) | `play`, `PlaybackProgress`, `PlaybackEnded`, resuming, servers |
@@ -33,22 +52,9 @@ this workspace.
 | [Notifications](notifications.md) | `flash`, `notify` |
 | [System API](system.md) | What only system apps may ask |
 | [Testing](testing.md) | Headless runs and screenshots |
-| [Protocol](protocol.md) | The messages under the API, for the curious |
+| [Protocol](protocol.md) | The messages under the API |
 
-### Sandboxed apps (OCI, decisions 0035 to 0039)
-
-Apps installed from an OCI registry run in a container, reach the system
-only through Varlink APIs, and are signed with cosign. Being rolled out:
-the system's own apps stay as above for now.
-
-| Page | What it covers |
-|---|---|
-| [Quickstart](sdk-quickstart.md) | `matte-sdk`: a surface, frames, events |
-| [System APIs](api.md) | `dev.mattetv.lifecycle.v1`, `ui.v1`, `storage.v1`, `player.v1`, `content.v1`, `notify.v1`, `audio.v1` |
-| [Publishing](oci-publishing.md) | The manifest, the payload, `oras push`, `cosign sign`, the repository's keys |
-| [Manifest schema](oci-manifest.schema.json) | JSON Schema of the app manifest |
-
-## The life of an app
+## The life of a system app
 
 1. The viewer opens it: its tile on Home or in the Apps tab, or a link it opens
    (a card on Home, another app).

@@ -144,7 +144,7 @@ pub struct CodecDecoders {
 
 /// Ask the player what decodes each codec (`PlayerCommand::Decoders`), on
 /// a connection of its own that opens no playback: (video, audio). For the
-/// shell's `dev.mattetv.player.v1.Decoders` and native apps.
+/// shell's `dev.mattetv.player.v1.Decoders` and system apps.
 pub fn ask_decoders(
     timeout: std::time::Duration,
 ) -> std::io::Result<(Vec<CodecDecoders>, Vec<CodecDecoders>)> {
