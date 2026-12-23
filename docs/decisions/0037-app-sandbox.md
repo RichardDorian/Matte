@@ -107,7 +107,9 @@ mounts `/run/dns` read-only at the same path with the `network`
 permission, and every payload gets `/etc/resolv.conf` as a link to it at
 conversion (a payload can't bring its own). A file bind mount wouldn't do:
 netd replaces the file by renaming, which a bind mount of the old one
-would never see. Which servers the file lists (the network's, IPv6's,
+would never see. appd makes the folder when it starts, so an app opened
+before the network is up starts too, and finds the servers there once netd
+has written them. Which servers the file lists (the network's, IPv6's,
 typed in Settings, a VPN's) is decision 0051. Certificates are the app's own (no `/etc/ssl` from the
 host): bundle the roots (`webpki-roots`) or a `cert.pem` in the payload.
 

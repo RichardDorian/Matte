@@ -120,6 +120,12 @@ fn main() {
     let as_root = !a.unprivileged;
     if as_root {
         prepare_cgroups();
+        // Mounted in every app with `network`, but netd writes in it only
+        // once a network is up: without the folder, such an app opened
+        // before that (or offline) wouldn't start at all.
+        if let Err(e) = std::fs::create_dir_all(matte_sandbox::spec::DNS_DIR) {
+            log::warn!("{}: {e}", matte_sandbox::spec::DNS_DIR);
+        }
         let abi = matte_sandbox::landlock::abi();
         if abi < matte_sandbox::landlock::SCOPE_ABI {
             log::warn!("Landlock ABI {abi}: abstract sockets and signals are not scoped per app");
