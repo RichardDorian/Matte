@@ -17,6 +17,7 @@ use matte_api::rpc::{self, Fault, Request};
 use matte_api::Connection;
 use matte_ipc::app::{AudioEvent, AudioRequest};
 use std::fs::File;
+use std::io::ErrorKind;
 use std::os::fd::AsFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -71,6 +72,7 @@ enum Opened {
 /// newer news comes first.
 fn open_when_read(path: &str, rx: &Receiver<News>) -> Opened {
     let until = Instant::now() + OPEN_TIMEOUT;
+    let mut why = "the player didn't open it";
     loop {
         // Without blocking: a pipe nobody reads yet is ENXIO, tried again.
         match std::fs::OpenOptions::new()
@@ -90,11 +92,15 @@ fn open_when_read(path: &str, rx: &Receiver<News>) -> Opened {
                 return Opened::Pipe(f);
             }
             Err(e) if e.raw_os_error() == Some(libc::ENXIO) => {}
+            // The shell ended the stream and took its pipe away: it says so
+            // next. No failure, and nothing to give up: the shell's stream
+            // may be a newer one by now.
+            Err(e) if e.kind() == ErrorKind::NotFound => why = "it is gone",
             Err(e) => return Opened::Failed(e.to_string()),
         }
         let left = until.saturating_duration_since(Instant::now());
         if left.is_zero() {
-            return Opened::Failed("the player didn't open it".into());
+            return Opened::Failed(why.into());
         }
         match rx.recv_timeout(left.min(Duration::from_millis(20))) {
             Ok(n) => return Opened::Superseded(n),
@@ -305,6 +311,41 @@ mod tests {
         assert!(r.fds.is_empty());
     }
 
+    /// Skips in a row: the shell ended a stream and took its pipe away
+    /// before this thread opened it, and only then says so. That is no
+    /// failure, and giving up would end the stream after it.
+    #[test]
+    fn a_stream_already_gone_doesnt_end_the_next() {
+        let gone = fifo("gone.wav");
+        std::fs::remove_file(&gone).unwrap();
+        let next = fifo("next.wav");
+        let (app, shell) = UnixStream::pair().unwrap();
+        let (tx, rx) = channel();
+        let (gave_up, gave_up_rx) = channel();
+        std::thread::spawn(move || {
+            serve_events(Connection::new(shell), rx, move || {
+                let _ = gave_up.send(());
+            })
+        });
+        let started = |p: &std::path::Path| AudioEvent::Started {
+            path: p.to_string_lossy().into_owned(),
+        };
+        tx.send(started(&gone)).unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        tx.send(AudioEvent::Ended { error: None }).unwrap();
+        tx.send(started(&next)).unwrap();
+        let player = std::thread::spawn(move || File::open(next).unwrap());
+        let mut app = Connection::new(app);
+        let r: rpc::Reply<EventReply> = rpc::recv_reply(&mut app).unwrap();
+        assert_eq!(r.parameters.event.kind, EventKind::Ended);
+        assert_eq!(r.parameters.event.error, None);
+        let r: rpc::Reply<EventReply> = rpc::recv_reply(&mut app).unwrap();
+        assert_eq!(r.parameters.event.kind, EventKind::Started);
+        assert_eq!(r.fds.len(), 1);
+        assert!(gave_up_rx.try_recv().is_err(), "it gave up");
+        player.join().unwrap();
+    }
+
     #[test]
     fn the_thread_ends_when_the_app_hangs_up() {
         let (app, shell) = UnixStream::pair().unwrap();
@@ -330,7 +371,8 @@ mod tests {
             })
         });
         tx.send(AudioEvent::Started {
-            path: "/nonexistent/matte-audio.wav".into(),
+            // No pipe: a folder can't be opened for writing.
+            path: std::env::temp_dir().to_string_lossy().into_owned(),
         })
         .unwrap();
         let mut app = Connection::new(app);
