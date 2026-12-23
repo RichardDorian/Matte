@@ -92,9 +92,9 @@ so the app never learns a path of the host.
   is over, as with `matte_app::audio::Writer`. The shell's thread that
   holds the app's `Events` call waits for the player (5 s at most), then
   sends the fd: the shell's own thread never waits, and the events keep
-  their order. A stream stopped before that never starts. If the pipe
-  can't be opened, the app gets `ended` with an error and the shell's
-  stream stops.
+  their order. A stream stopped before that never starts, whether its
+  pipe is still there or gone already. If the pipe can't be opened, the
+  app gets `ended` with an error and the shell's stream stops.
 - **Write only.** The app's fd is the pipe's only writer: closing it is
   the end of the stream for the player, and a player that stops reading
   fails the app's next write.
