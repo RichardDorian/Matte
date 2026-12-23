@@ -123,15 +123,6 @@ pub(super) struct Pipeline {
 /// there is to know. About 0.2 s of 44.1 kHz stereo.
 const LIVE_WAV_PROBE: u32 = 32 << 10;
 
-/// An app's own sound (decision 0041): a WAV written into a pipe as it plays.
-fn is_live_wav(spec: &SourceSpec) -> bool {
-    use std::os::unix::fs::FileTypeExt;
-    spec.format.as_deref() == Some("wav")
-        && !is_remote(&spec.uri)
-        && std::fs::metadata(spec.uri.strip_prefix("file://").unwrap_or(&spec.uri))
-            .is_ok_and(|m| m.file_type().is_fifo())
-}
-
 /// A source opened as the consumer says. `video` and `audio`: use that
 /// stream of it.
 fn open_part(
@@ -140,6 +131,10 @@ fn open_part(
     video: bool,
     audio: bool,
 ) -> Result<Media, String> {
+    let path = spec.uri.strip_prefix("file://").unwrap_or(&spec.uri);
+    // What an app writes as it plays: its own sound (decision 0041), video.
+    let pipe = !is_remote(&spec.uri) && Pipe::is_at(path);
+    let live_wav = pipe && spec.format.as_deref() == Some("wav");
     let o = OpenOptions {
         hwaccel: video,
         format: spec.format.clone(),
@@ -152,7 +147,7 @@ fn open_part(
         } else {
             matte_av::SoftwareVideo::Allowed
         },
-        probe_bytes: is_live_wav(spec).then_some(LIVE_WAV_PROBE),
+        probe_bytes: live_wav.then_some(LIVE_WAV_PROBE),
     };
     if is_remote(&spec.uri) {
         let stream = Stream::open(&spec.uri, spec.headers.clone(), closed.clone())?;
@@ -163,8 +158,10 @@ fn open_part(
             }),
             &o,
         )
+    } else if pipe {
+        Media::open_source_with(Box::new(Pipe::open(path, closed.clone())?), &o)
     } else {
-        Media::open_with(spec.uri.strip_prefix("file://").unwrap_or(&spec.uri), &o)
+        Media::open_with(path, &o)
     }
 }
 

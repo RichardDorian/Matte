@@ -22,7 +22,8 @@ struct tav_track {
 
 /* Where a title's bytes come from when it isn't a file: `read` returns the
  * bytes read, 0 at the end, < 0 on failure; `seek` returns the position, or
- * the size for whence TAV_SEEK_SIZE, < 0 if it can't. */
+ * the size for whence TAV_SEEK_SIZE, < 0 if it can't; NULL for bytes that
+ * only come in order (a pipe). */
 #define TAV_SEEK_SIZE 0x10000
 struct tav_io {
     void *opaque;

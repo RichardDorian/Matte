@@ -296,7 +296,8 @@ pub(crate) fn tone_mapping_from(v: c_int) -> ToneMapping {
 pub(crate) struct RawIo {
     pub(crate) opaque: *mut c_void,
     pub(crate) read: extern "C" fn(*mut c_void, *mut u8, c_int) -> c_int,
-    pub(crate) seek: extern "C" fn(*mut c_void, i64, c_int) -> i64,
+    /// None: it can't.
+    pub(crate) seek: Option<extern "C" fn(*mut c_void, i64, c_int) -> i64>,
 }
 
 /// TAV_SEEK_SIZE.

@@ -30,6 +30,98 @@ impl matte_av::Source for Remote {
     }
 }
 
+/// How often a wait on a pipe looks whether the title was closed.
+const PIPE_POLL_MS: libc::c_int = 20;
+
+/// A pipe an app writes its sound or video into as it plays (decision
+/// 0041). Opening it and reading it wait for the app, which may never
+/// write (a skip ends a stream before it began): FFmpeg would wait in the
+/// kernel, and with it every command for the player. Here the wait ends
+/// when the title is closed.
+pub(super) struct Pipe {
+    file: std::fs::File,
+    closed: Cancel,
+    position: u64,
+    error: Option<String>,
+}
+
+impl Pipe {
+    /// Whether `path` is a pipe.
+    pub(super) fn is_at(path: &str) -> bool {
+        use std::os::unix::fs::FileTypeExt;
+        std::fs::metadata(path).is_ok_and(|m| m.file_type().is_fifo())
+    }
+
+    /// Without waiting for its writer: `read` does.
+    pub(super) fn open(path: &str, closed: Cancel) -> Result<Self, String> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(path)
+            .map_err(|e| e.to_string())?;
+        Ok(Self {
+            file,
+            closed,
+            position: 0,
+            error: None,
+        })
+    }
+
+    fn read_some(&mut self, buf: &mut [u8]) -> Result<usize, String> {
+        use std::io::{ErrorKind, Read};
+        use std::os::fd::AsRawFd;
+        while !(self.closed)() {
+            let mut p = libc::pollfd {
+                fd: self.file.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            };
+            // Nothing before the first writer: a read then would be the
+            // end (0). Once it closed the pipe, POLLHUP and the real end.
+            match unsafe { libc::poll(&mut p, 1, PIPE_POLL_MS) } {
+                0 => continue,
+                n if n < 0 => {
+                    let e = std::io::Error::last_os_error();
+                    if e.kind() == ErrorKind::Interrupted {
+                        continue;
+                    }
+                    return Err(e.to_string());
+                }
+                _ => {}
+            }
+            match self.file.read(buf) {
+                Ok(n) => return Ok(n),
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+        Err("stopped".into())
+    }
+}
+
+impl matte_av::Source for Pipe {
+    fn read(&mut self, buf: &mut [u8]) -> Result<usize, String> {
+        let r = self.read_some(buf);
+        self.position += *r.as_ref().unwrap_or(&0) as u64;
+        self.error = r.as_ref().err().cloned();
+        r
+    }
+    fn position(&self) -> u64 {
+        self.position
+    }
+    fn seek(&mut self, _pos: u64) {}
+    fn size(&self) -> Option<u64> {
+        None
+    }
+    fn seekable(&self) -> bool {
+        false
+    }
+    fn error(&self) -> Option<String> {
+        self.error.clone()
+    }
+}
+
 /// A live stream comes at its own pace: buffered this long before it
 /// opens, so that frames aren't late from the start and a stall of the
 /// network isn't one on screen (decision 0034).

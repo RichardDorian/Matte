@@ -760,7 +760,7 @@ static int64_t io_seek(void *opaque, int64_t pos, int whence) {
 /* A format context reading through `io`, which must outlive it. */
 static int io_alloc(const struct tav_io *io, AVFormatContext **fmt, AVIOContext **pb) {
     uint8_t *buf = av_malloc(IO_BUFFER);
-    *pb = buf ? avio_alloc_context(buf, IO_BUFFER, 0, (void *)io, io_read, NULL, io_seek) : NULL;
+    *pb = buf ? avio_alloc_context(buf, IO_BUFFER, 0, (void *)io, io_read, NULL, io->seek ? io_seek : NULL) : NULL;
     *fmt = *pb ? avformat_alloc_context() : NULL;
     if (!*fmt) {
         if (!*pb)

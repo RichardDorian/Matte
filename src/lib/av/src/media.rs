@@ -55,7 +55,7 @@ impl Media {
         let io = RawIo {
             opaque: &mut *source as *mut Box<dyn Source> as *mut c_void,
             read: source_read,
-            seek: source_seek,
+            seek: source.seekable().then_some(source_seek),
         };
         let media = Self::open_raw(std::ptr::null(), &io, o, Some(source))?;
         for (id, lang) in &described.languages {
@@ -581,7 +581,7 @@ impl Media {
         let io = from.as_mut().map(|b| RawIo {
             opaque: &mut **b as *mut Box<dyn Source> as *mut c_void,
             read: source_read,
-            seek: source_seek,
+            seek: Some(source_seek),
         });
         let mut err = [0 as c_char; 256];
         let r = unsafe {

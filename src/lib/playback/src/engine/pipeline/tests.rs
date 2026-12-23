@@ -796,3 +796,47 @@ fn the_subtitles_a_title_starts_with_follow_the_choice() {
         None
     );
 }
+
+/// A pipe's reader waits for its writer and what it writes, and no longer
+/// than the title is open: one that never comes, or stops writing, must
+/// not hold the player.
+#[test]
+fn a_pipe_is_waited_for_until_the_title_closes() {
+    use matte_av::Source;
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("matte-pipeline-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("waited.wav");
+    let _ = std::fs::remove_file(&path);
+    let c = std::ffi::CString::new(path.to_str().unwrap()).unwrap();
+    assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+    let path = path.to_str().unwrap();
+    assert!(Pipe::is_at(path));
+
+    // Its writer comes late, and a pause between writes isn't the end.
+    let p = path.to_string();
+    let mut pipe = Pipe::open(path, Arc::new(|| false)).unwrap();
+    let writer = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(60));
+        let mut f = std::fs::OpenOptions::new().write(true).open(p).unwrap();
+        f.write_all(b"ab").unwrap();
+        std::thread::sleep(Duration::from_millis(60));
+        f.write_all(b"cd").unwrap();
+    });
+    let mut buf = [0u8; 8];
+    assert_eq!(pipe.read(&mut buf), Ok(2));
+    assert_eq!(pipe.read(&mut buf), Ok(2));
+    assert_eq!(&buf[..2], b"cd");
+    assert_eq!(pipe.read(&mut buf), Ok(0));
+    assert_eq!(pipe.position(), 4);
+    writer.join().unwrap();
+
+    // Closed while nobody writes, then while a writer says nothing.
+    for silent_writer in [false, true] {
+        let until = std::time::Instant::now() + Duration::from_millis(80);
+        let closed: Cancel = Arc::new(move || std::time::Instant::now() >= until);
+        let mut pipe = Pipe::open(path, closed).unwrap();
+        let _w = silent_writer.then(|| std::fs::OpenOptions::new().write(true).open(path).unwrap());
+        assert!(pipe.read(&mut buf).is_err());
+    }
+}

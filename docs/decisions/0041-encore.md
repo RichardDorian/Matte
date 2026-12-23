@@ -64,6 +64,10 @@ certificates (`SSL_CERT_FILE`).
 - Pause is immediate (the player holds its device). Dropping what is
   queued (a skip, a seek) is a new stream: what was queued, 250 ms at
   most, is dropped with the old one.
+- Several skips at once end streams before their app wrote anything, or
+  while it writes nothing. The player waits for a pipe's writer and its
+  bytes only as long as the title is open, so such a stream never holds
+  the next one.
 
 ## Not now
 
