@@ -292,14 +292,14 @@ impl Shell {
                     r.send(&AppEvent::PlaybackProgress(p));
                 }
             }
-            PlayerEvent::State {
-                state: PlaybackState::Ended,
-            } => self.stream_stop(None, false),
-            PlayerEvent::Error { message, .. } => {
-                log::warn!("stream: {message}");
-                self.stream_stop(Some(message.clone()), false);
-            }
-            _ => {}
+            _ => match audio_stream::stream_over(ev, s.title, s.opened) {
+                Some(None) => self.stream_stop(None, false),
+                Some(Some(message)) => {
+                    log::warn!("stream: {message}");
+                    self.stream_stop(Some(message), false);
+                }
+                None => {}
+            },
         }
         true
     }

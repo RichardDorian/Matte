@@ -114,6 +114,7 @@ impl Session {
         );
         let sh = Arc::new(Shared {
             send,
+            title: AtomicU64::new(0),
             closed,
             ring: Mutex::new(None),
             out_size: Mutex::new(None),
@@ -484,6 +485,7 @@ impl Session {
         self.duration_us = d.duration_us;
         self.selected = d.selected;
         self.title = d.title;
+        self.sh.title.store(d.title, Ordering::Relaxed);
         self._cover = d.cover;
         true
     }

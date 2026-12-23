@@ -448,7 +448,7 @@ impl Shell {
                 }
             }
             // Live TV: the channel says it can't play, the viewer zaps on.
-            PlayerEvent::Error { message, plain } if self.live.session.is_some() => {
+            PlayerEvent::Error { message, plain, .. } if self.live.session.is_some() => {
                 self.live_player_failed(message, plain);
             }
             PlayerEvent::LookedUp { id, tags, cover } => self.music_looked_up(id, tags, cover),
@@ -466,7 +466,7 @@ impl Shell {
                     tr!("Couldn't play this piece."),
                 ))
             }
-            PlayerEvent::Error { message, plain } => self.player_failed(message, plain),
+            PlayerEvent::Error { message, plain, .. } => self.player_failed(message, plain),
         }
     }
 

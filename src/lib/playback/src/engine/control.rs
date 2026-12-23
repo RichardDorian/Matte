@@ -578,6 +578,7 @@ fn open(
     match Session::open_muted(&input, closed.clone(), emit, muted) {
         Ok(mut s) => {
             s.title = id;
+            s.sh.title.store(id, Ordering::Relaxed);
             let i = &s.info;
             log::info!(
                 "opened {} ({}x{}, {:.3} fps, {} ms, {:?}, video {}, audio {:?})",
@@ -643,7 +644,7 @@ fn open(
             inner.send(PlayerEvent::State {
                 state: PlaybackState::Idle,
             });
-            inner.send(cant_play(&message));
+            inner.send(cant_play(&message, id));
         }
     }
 }

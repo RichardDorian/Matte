@@ -57,6 +57,22 @@ pub(super) fn make_pipe(path: &std::path::Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Whether `ev` is the end of the app's stream `title`, and the error it
+/// ended with. The player may still tell of the stream before it, which a
+/// skip replaced: it ended (only one that `opened` can) or failed, and
+/// that isn't the end of this one.
+pub(super) fn stream_over(ev: &PlayerEvent, title: u64, opened: bool) -> Option<Option<String>> {
+    match ev {
+        PlayerEvent::State {
+            state: PlaybackState::Ended,
+        } if opened => Some(None),
+        PlayerEvent::Error {
+            message, title: t, ..
+        } if *t == title || *t == 0 => Some(Some(message.clone())),
+        _ => None,
+    }
+}
+
 impl Shell {
     /// What an app asks of its audio stream.
     pub(super) fn app_audio(&mut self, generation: u64, top: bool, req: AudioRequest) {
@@ -186,14 +202,14 @@ impl Shell {
                     self.services.player(PlayerCommand::Play);
                 }
             }
-            PlayerEvent::State {
-                state: PlaybackState::Ended,
-            } => self.audio_stop(None),
-            PlayerEvent::Error { message, .. } => {
-                log::warn!("audio: {message}");
-                self.audio_stop(Some(message.clone()));
-            }
-            _ => {}
+            _ => match stream_over(ev, a.title, a.opened) {
+                Some(None) => self.audio_stop(None),
+                Some(Some(message)) => {
+                    log::warn!("audio: {message}");
+                    self.audio_stop(Some(message));
+                }
+                None => {}
+            },
         }
         true
     }
@@ -213,6 +229,32 @@ mod tests {
         assert_eq!(c.audio.len(), 1);
         assert_eq!(c.audio[0].source.uri, "/run/matte/a.wav");
         assert_eq!(c.audio[0].source.format.as_deref(), Some("wav"));
+    }
+
+    #[test]
+    fn the_stream_before_doesnt_end_this_one() {
+        let ended = PlayerEvent::State {
+            state: PlaybackState::Ended,
+        };
+        let failed = |title| PlayerEvent::Error {
+            message: "no".into(),
+            plain: None,
+            title,
+        };
+        let no = Some(Some("no".to_string()));
+        // Stream 7, which the player is still opening: 6 ended or failed.
+        assert_eq!(stream_over(&ended, 7, false), None);
+        assert_eq!(stream_over(&failed(6), 7, false), None);
+        assert_eq!(stream_over(&failed(6), 7, true), None);
+        // Its own ends.
+        assert_eq!(stream_over(&failed(7), 7, false), no);
+        assert_eq!(stream_over(&failed(0), 7, true), no);
+        assert_eq!(stream_over(&ended, 7, true), Some(None));
+        // Any other state is no end.
+        let idle = PlayerEvent::State {
+            state: PlaybackState::Idle,
+        };
+        assert_eq!(stream_over(&idle, 7, true), None);
     }
 
     #[test]

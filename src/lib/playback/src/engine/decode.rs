@@ -401,7 +401,8 @@ impl Decoder {
         }
         if !(self.sh.closed)() {
             log::error!("decode error: {e}");
-            (self.sh.send)(cant_play(&e));
+            let title = self.sh.title.load(Ordering::Relaxed);
+            (self.sh.send)(cant_play(&e, title));
         }
         self.sh.eof.store(true, Ordering::Relaxed);
         self.sh.stop.store(true, Ordering::Relaxed);

@@ -161,6 +161,9 @@ struct Sink {
 
 struct Shared {
     send: Emit,
+    /// The consumer's id for what plays (`PlayerCommand::Open::title`); 0
+    /// until it is known.
+    title: AtomicU64,
     /// The title was closed (`Stop`, another `Open`): reads fail from then
     /// on, and that is no error to show.
     closed: Cancel,

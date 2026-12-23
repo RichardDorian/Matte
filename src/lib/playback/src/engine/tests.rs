@@ -71,11 +71,15 @@ fn software_video_follows_the_setting_and_the_board() {
 /// change it; other failures keep the shell's words.
 #[test]
 fn a_refused_video_is_explained() {
-    let PlayerEvent::Error { message, plain } =
-        super::cant_play("software video decoding is off for hevc")
+    let PlayerEvent::Error {
+        message,
+        plain,
+        title,
+    } = super::cant_play("software video decoding is off for hevc", 7)
     else {
         panic!("an error");
     };
+    assert_eq!(title, 7);
     assert_eq!(
         message,
         "Can't play this: software video decoding is off for hevc"
@@ -87,7 +91,8 @@ fn a_refused_video_is_explained() {
              (Settings > Picture > Advanced)."
         )
     );
-    let PlayerEvent::Error { plain, .. } = super::cant_play("no video decoder for prores") else {
+    let PlayerEvent::Error { plain, .. } = super::cant_play("no video decoder for prores", 7)
+    else {
         panic!("an error");
     };
     assert_eq!(plain, None);
