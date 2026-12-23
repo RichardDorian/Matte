@@ -345,6 +345,10 @@ pub enum PlayerEvent {
         /// error details says. None: the shell's own words.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         plain: Option<String>,
+        /// `PlayerCommand::Open::title`: it may come once another title was
+        /// asked for. 0: not known.
+        #[serde(default)]
+        title: u64,
     },
     /// The tracks in use (`Track::index`); after `Opened` and after every
     /// change.

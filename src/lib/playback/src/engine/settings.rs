@@ -40,13 +40,14 @@ pub(super) fn software_video_for(
     }
 }
 
-/// The event for a title that can't be played, `message` saying why; with
+/// The event for title `title` that can't be played, `message` saying why; with
 /// words for the viewer when they can do something about it: video the
 /// CPU must not decode (decision 0063).
-pub(super) fn cant_play(message: &str) -> PlayerEvent {
+pub(super) fn cant_play(message: &str, title: u64) -> PlayerEvent {
     PlayerEvent::Error {
         message: format!("Can't play this: {message}"),
         plain: matte_av::software_refused(message).map(software_refused_words),
+        title,
     }
 }
 
