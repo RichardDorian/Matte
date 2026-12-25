@@ -40,6 +40,9 @@ pub struct Input<'a> {
     /// gettext. Asked again with `dev.mattetv.ui.v1.GetLanguage`, which also
     /// says when it changes.
     pub language: &'a str,
+    /// The box's fonts folder, where it has one: what the design system's
+    /// fonts lack (Japanese, Korean, Chinese...) is taken from it.
+    pub fonts: Option<PathBuf>,
 }
 
 /// Where in the container (decision 0037).
@@ -51,6 +54,9 @@ pub const DNS_DIR: &str = "/run/dns";
 /// Host GPU userspace runtime (EGL, GLES, GBM, DRI, VA-API), mounted
 /// read-only with exec when the app has the `gpu` permission.
 pub const GPU_LIB_DIR: &str = "/run/matte/gpu/lib";
+/// The box's fonts, read-only for every app, as `MATTE_FONT_DIR`: the
+/// payload's own folders can't be mounted on (its erofs is read-only).
+pub const FONT_DIR: &str = "/run/matte/fonts";
 pub const RENDER_NODE: &str = "/dev/dri/renderD128";
 pub const TMP_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -94,6 +100,9 @@ fn env(i: &Input) -> Vec<String> {
         "XDG_CACHE_HOME=/cache".into(),
         "TMPDIR=/tmp".into(),
     ];
+    if i.fonts.is_some() {
+        env.push(format!("MATTE_FONT_DIR={FONT_DIR}"));
+    }
     if m.gpu() {
         if let Some(board) = i.board.map(str::trim).filter(|b| {
             !b.is_empty() && b.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
@@ -129,6 +138,9 @@ fn mounts(i: &Input) -> Vec<Value> {
     ];
     if m.network() {
         mounts.push(bind(Path::new(DNS_DIR), DNS_DIR, &["ro"]));
+    }
+    if let Some(fonts) = &i.fonts {
+        mounts.push(bind(fonts, FONT_DIR, &["ro"]));
     }
     if m.gpu() {
         mounts.push(json!({
