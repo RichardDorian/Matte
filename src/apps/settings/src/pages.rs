@@ -37,8 +37,8 @@ pub enum Page {
     BtDevice(String),
     /// Pair a new device: what the scan finds.
     BtPair,
-    /// The remotes, keyboards and controllers read, their batteries and
-    /// what their buttons do.
+    /// The remotes, keyboards and controllers read, and their
+    /// batteries.
     Remotes,
 
     // General.

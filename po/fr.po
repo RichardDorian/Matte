@@ -2772,26 +2772,6 @@ msgstr "Télécommande par HDMI-CEC"
 msgid "Keys the TV forwards, through {}."
 msgstr "Les touches que la TV transmet, par {}."
 
-#: src/apps/settings/src/rows/input.rs
-msgid "Remotes"
-msgstr "Télécommandes"
-
-#: src/apps/settings/src/rows/input.rs
-msgid "BUTTONS"
-msgstr "BOUTONS"
-
-#: src/apps/settings/src/rows/input.rs
-msgid "From policy/keymaps/evdev.toml."
-msgstr "Depuis policy/keymaps/evdev.toml."
-
-#: src/apps/settings/src/rows/input.rs
-msgid "Game controllers"
-msgstr "Manettes de jeu"
-
-#: src/apps/settings/src/rows/input.rs
-msgid "From policy/keymaps/gamepad.toml."
-msgstr "Depuis policy/keymaps/gamepad.toml."
-
 #: src/apps/settings/src/rows/location.rs
 msgid "REGIONS"
 msgstr "RÉGIONS"

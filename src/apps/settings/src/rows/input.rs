@@ -1,16 +1,15 @@
-//! Bluetooth > Remotes & controllers: the input devices read, their
-//! batteries, and what their buttons do.
+//! Bluetooth > Remotes & controllers: the input devices read and
+//! their batteries.
 
 use super::*;
 
 impl Settings {
     /// Bluetooth > Remotes & controllers: every input device read with
-    /// the profile it uses, the batteries, and the profiles.
+    /// the profile it uses, and the batteries.
     pub(crate) fn remotes_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let mut rows = Rows::default();
         self.input_device_rows(&mut rows);
         self.battery_rows(&mut rows);
-        self.input_map_rows(&mut rows);
         rows.finish()
     }
 
@@ -76,14 +75,5 @@ impl Settings {
                 }
             }
         }
-    }
-
-    /// What their buttons do.
-    pub(super) fn input_map_rows(&self, rows: &mut Rows) {
-        let r = rows.info(tr!("Remotes"), tr!("Remote buttons"));
-        r.header = tr!("BUTTONS").into();
-        r.description = tr!("From policy/keymaps/evdev.toml.").into();
-        let r = rows.info(tr!("Game controllers"), tr!("Controller buttons"));
-        r.description = tr!("From policy/keymaps/gamepad.toml.").into();
     }
 }
