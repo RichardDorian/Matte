@@ -21,6 +21,7 @@ pub(super) enum ChoiceKind {
     /// Which device sound goes to.
     AudioOutput,
     ScreenSaver,
+    SleepAfter,
     PowerButton,
     /// The look of text subtitles (decision 0050).
     SubtitleSize,
@@ -60,6 +61,7 @@ pub(super) enum ChoiceValue {
     /// None = Auto; else an index in `audio_device_list()`.
     AudioOutput(Option<usize>),
     ScreenSaver(u32),
+    SleepAfter(u32),
     PowerButton(PowerButton),
     SubtitleSize(SubtitleSize),
     SubtitleColour(SubtitleColour),
@@ -131,6 +133,7 @@ pub(super) fn choice_row_height(o: &ChoiceOption) -> f32 {
 }
 
 pub(super) const SCREEN_SAVER_STEPS: [u32; 5] = [0, 5, 10, 30, 60];
+pub(super) const SLEEP_AFTER_STEPS: [u32; 7] = [0, 5, 10, 20, 30, 60, 120];
 
 /// The languages offered: English, those with a catalogue, and the
 /// pseudo-language in development builds (to find text not translated).
@@ -411,6 +414,7 @@ impl Settings {
                     .and_then(|p| audio_list.iter().position(|d| &d.0 == p)),
             )),
             ChoiceKind::ScreenSaver => Some(ChoiceValue::ScreenSaver(s.screen_saver_minutes)),
+            ChoiceKind::SleepAfter => Some(ChoiceValue::SleepAfter(s.sleep_after_minutes)),
             ChoiceKind::PowerButton => Some(ChoiceValue::PowerButton(s.power_button)),
             ChoiceKind::SubtitleSize => Some(ChoiceValue::SubtitleSize(s.subtitle_size)),
             ChoiceKind::SubtitleColour => Some(ChoiceValue::SubtitleColour(s.subtitle_colour)),
@@ -545,6 +549,7 @@ impl Settings {
             }
             ChoiceValue::AudioOutput(dev) => self.set_audio_output(dev),
             ChoiceValue::ScreenSaver(v) => self.store.update(move |s| s.screen_saver_minutes = v),
+            ChoiceValue::SleepAfter(v) => self.store.update(move |s| s.sleep_after_minutes = v),
             ChoiceValue::PowerButton(v) => self.store.update(move |s| s.power_button = v),
             ChoiceValue::SubtitleSize(v) => self.store.update(move |s| s.subtitle_size = v),
             ChoiceValue::SubtitleColour(v) => self.store.update(move |s| s.subtitle_colour = v),

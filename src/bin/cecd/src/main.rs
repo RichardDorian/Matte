@@ -498,6 +498,15 @@ fn serve(shared: Arc<Mutex<Shared>>, queue: Arc<tx::Queue>) -> ! {
                     continue;
                 }
                 CecRequest::ActiveSource => tx::What::ActiveSource,
+                CecRequest::StandbyIfShown => {
+                    if shared.lock().unwrap().active_source.is_none() {
+                        if c.send(&CecResponse::NotShown).is_err() {
+                            return;
+                        }
+                        continue;
+                    }
+                    tx::What::Standby
+                }
                 CecRequest::Standby => tx::What::Standby,
                 CecRequest::Volume { up } => tx::What::Volume { up },
                 CecRequest::Mute => tx::What::Mute,

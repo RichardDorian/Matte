@@ -27,7 +27,7 @@ anyone changes is on a page below it, usually named Advanced. In order:
    keyboards without their own, then each keyboard plugged in with its
    own). Date & time (Time zone, how the clock was set; Advanced: Time
    server, decision 0035). Power & TV (Power button: Sleep, the default,
-   Power off or Show menu; Screen saver; Restart; Power off; then what
+   Power off or Show menu; Screen saver; Sleep, after it; Restart; Power off; then what
    the TV and the box do to each other over HDMI-CEC: Sleep when the TV
    turns off, Wake switches TV input). Privacy (what is looked up on the
    internet about the viewer's music, decision 0061).

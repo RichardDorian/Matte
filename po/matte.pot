@@ -2012,11 +2012,12 @@ msgstr ""
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
+#: src/bin/shell/src/app/window.rs
 msgid "Screen saver"
 msgstr ""
 
 #: src/apps/settings/src/choice/options.rs
-msgid "Screen off when idle. Not while video plays."
+msgid "The time on a black screen, when nobody uses the box. Not while video plays."
 msgstr ""
 
 #: src/apps/settings/src/choice/options.rs
@@ -2025,12 +2026,32 @@ msgid "Never"
 msgstr ""
 
 #: src/apps/settings/src/choice/options.rs
-msgid "The screen stays on."
+msgid "The screen stays as it is."
 msgstr ""
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
 msgid "After {} min"
+msgstr ""
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/general.rs
+#: src/bin/shell/src/app/actions.rs
+#: src/lib/settings/src/choices.rs
+#: src/ui/quick.slint
+msgid "Sleep"
+msgstr ""
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Counted from the screen saver. The TV turns off too. Not while video or music plays."
+msgstr ""
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Counted from the last key pressed. The TV turns off too. Not while video or music plays."
+msgstr ""
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The box stays on."
 msgstr ""
 
 #: src/apps/settings/src/choice/options.rs
@@ -2660,6 +2681,10 @@ msgstr ""
 
 #: src/apps/settings/src/rows/general.rs
 msgid "POWER"
+msgstr ""
+
+#: src/apps/settings/src/rows/general.rs
+msgid "{} min after the screen saver"
 msgstr ""
 
 #: src/apps/settings/src/rows/general.rs
@@ -4503,12 +4528,6 @@ msgid "Power"
 msgstr ""
 
 #: src/bin/shell/src/app/actions.rs
-#: src/lib/settings/src/choices.rs
-#: src/ui/quick.slint
-msgid "Sleep"
-msgstr ""
-
-#: src/bin/shell/src/app/actions.rs
 msgid "Keep {}?"
 msgstr ""
 
@@ -5079,6 +5098,10 @@ msgstr ""
 
 #: src/bin/shell/src/app/window.rs
 msgid "Blocked by VPN"
+msgstr ""
+
+#: src/bin/shell/src/app/window.rs
+msgid "Start now"
 msgstr ""
 
 #: src/bin/shell/src/app/apps_view/home.rs

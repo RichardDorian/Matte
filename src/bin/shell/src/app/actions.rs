@@ -48,12 +48,17 @@ impl Shell {
     }
 
     fn action_inner(&mut self, action: Action) {
-        self.last_input = Instant::now();
+        self.used();
         // Whatever was built for the last sync is out of date by now.
         self.cache = None;
         if self.asleep {
             // The first key only wakes the screen.
             self.wake();
+            self.sync();
+            return;
+        }
+        if self.saver_takes(action) {
+            // So with the screen saver.
             self.sync();
             return;
         }
@@ -129,6 +134,7 @@ impl Shell {
                 self.nav.open_quick_timer(current);
             }
             Effect::QuickTimerChoose(i) => self.set_sleep_timer(i),
+            Effect::ScreenSaver => self.saver_now(),
             Effect::SleepSoon(now) => self.sleep_soon(now),
             Effect::PlayPause => {
                 let cmd = if self.player.state == Some(PlaybackState::Playing) {

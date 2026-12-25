@@ -114,6 +114,7 @@ impl Shell {
                 let (value, running) = self.sleep_timer_label();
                 tile(tr!("Sleep timer"), value, "moon", running)
             },
+            tile(tr!("Screen saver"), tr!("Start now"), "monitor", false),
         ]
     }
 
@@ -123,6 +124,7 @@ impl Shell {
         self.arm_tick();
         let Some(ui) = self.ui.upgrade() else { return };
         self.sync_clock(&ui);
+        self.sync_screen_saver(&ui);
         self.sync_player_controls(&ui);
         if let Some(d) = self
             .nav
@@ -161,6 +163,7 @@ impl Shell {
         let Some(ui) = self.ui.upgrade() else { return };
         let cached_quick = cache.and_then(|c| c.quick_audio);
         self.sync_screen(&ui);
+        self.sync_screen_saver(&ui);
         self.sync_home(&ui);
         self.sync_quick(&ui, cached_quick);
         self.sync_low_battery(&ui);

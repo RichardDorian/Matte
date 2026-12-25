@@ -21,7 +21,8 @@ watching and Back turn the timer off. Nothing pressed: it sleeps at zero.
 Another dialog up at that minute (a power menu, "Keep this refresh
 rate?") isn't covered: the timer's asks once it is answered. With the
 screen saver on, nobody is asked, and the box sleeps at the time all the
-same: the TV still is on.
+same. If the box went to sleep on its own before (decision 0069), the timer
+is off.
 
 **When this ends.** The box sleeps when the player says the title ended.
 Stopped otherwise (Back, Stop, the app), there is no "this" any more and

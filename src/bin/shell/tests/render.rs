@@ -355,6 +355,83 @@ fn a_low_battery_shows_on_home() {
     assert!(!amber(&p, 1300..1740, 64..96));
 }
 
+/// The brightest channel anywhere on the screen, and how much of it isn't
+/// black.
+fn light(png_path: &Path) -> (u8, f32) {
+    let px = pixels(png_path);
+    let lit = px.iter().filter(|&&c| c > 0).count();
+    (px.iter().copied().max().unwrap(), lit as f32 / px.len() as f32)
+}
+
+#[test]
+fn the_screen_saver_is_the_time_on_black_and_a_key_takes_it_away() {
+    let on = render("saver", "boot toast:Hello idle:11");
+    let (max, lit) = light(&on);
+    assert!(max > 100, "the time shows: {max}");
+    assert!(lit < 0.1, "on black, over the toast too: {lit}");
+    // The first key does nothing else: Home is as it was.
+    let home = render("saver-none", "boot");
+    let back = render("saver-key", "boot idle:11 right wait:400");
+    let ring = |p: &Path| find(p, 839, FOCUS);
+    assert_eq!(ring(&home), ring(&back));
+    assert!(light(&back).1 > 0.9, "Home again");
+    // The next one acts: the focus moves on.
+    let next = render("saver-next", "boot idle:11 right right wait:400");
+    assert_ne!(ring(&home), ring(&next));
+}
+
+#[test]
+fn the_screen_saver_tile_starts_it() {
+    let tile = render("saver-tile", "boot menu down right wait:400");
+    assert_eq!(pixel(&tile, 1850, 360), FOCUS, "beside the Sleep timer");
+    // Over a paused title too, which is there again after a key.
+    for (name, from) in [("home", "boot"), ("player", "boot player-demo")] {
+        let on = render(
+            &format!("saver-tile-{name}"),
+            &format!("{from} home-hold down right ok wait:1400"),
+        );
+        assert!(light(&on).1 < 0.1, "{name}: the time on black");
+    }
+    let back = render("saver-tile-back", "boot menu down right ok wait:1400 right wait:400");
+    assert_eq!(pixel(&back, 81, 839), FOCUS, "Home as it was, the panel closed");
+}
+
+/// Whether the box sleeps after each `idle:` step of `script`.
+fn sleeps(name: &str, script: &str) -> Vec<bool> {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("render");
+    let _ = std::fs::remove_dir_all(dir.join(format!("data-{name}")));
+    let out = Command::new(env!("CARGO_BIN_EXE_matte-shell"))
+        .args(["--backend", "headless", "--script", script])
+        .env(
+            "MATTE_POLICY_DIR",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../policy"),
+        )
+        .env("MATTE_DATA_DIR", dir.join(format!("data-{name}")))
+        .env("MATTE_RUN_DIR", dir.join(format!("run-{name}")))
+        .output()
+        .expect("run matte-shell");
+    assert!(out.status.success());
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|l| l.strip_prefix("asleep: "))
+        .map(|v| v == "true")
+        .collect()
+}
+
+#[test]
+fn the_box_sleeps_after_the_screen_saver_but_not_while_music_plays() {
+    // 10 minutes, then 20.
+    assert_eq!(sleeps("idle", "boot idle:11 idle:18 idle:2"), [false, false, true]);
+    // A key starts both waits again.
+    assert_eq!(sleeps("idle-key", "boot idle:29 right idle:29"), [false, false]);
+    // Asked for, sleep's wait only.
+    assert_eq!(
+        sleeps("idle-tile", "boot menu down right ok idle:19 idle:2"),
+        [false, true]
+    );
+    assert_eq!(sleeps("idle-music", "boot music-demo idle:40 idle:40"), [false, false]);
+}
+
 #[test]
 fn the_debug_bridge_asks_over_everything() {
     // Over Home: Don't allow focused, the checkbox a row of its own with

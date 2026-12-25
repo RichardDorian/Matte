@@ -3,7 +3,8 @@ import { QuickTileData, ChoiceRow, NotificationRow } from "types.slint";
 import { AppIcon, FocusRing, Icon, IconButton, OptionRow, QuickTile } from "@matte/components.slint";
 
 // Side panel over the current screen. Opens with Menu or from Home's top bar.
-// The Audio output and Sleep timer tiles open their list in the panel itself.
+// The Audio output and Sleep timer tiles open their list in the panel itself;
+// Screen saver starts it.
 export component QuickSettingsPanel {
     in property <bool> open;
     in property <int> focus-index;

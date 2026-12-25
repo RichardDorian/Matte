@@ -497,7 +497,7 @@ impl Shell {
             .apps
             .running
             .last()
-            .map(|r| (r.generation, self.nav.screen == Screen::App && !self.asleep));
+            .map(|r| (r.generation, self.nav.screen == Screen::App && !self.unseen()));
         if seen != self.apps.visible {
             // The one that was seen, now under another app.
             if let Some((old, true)) = self

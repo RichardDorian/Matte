@@ -125,17 +125,17 @@ impl Shell {
     }
 
     /// Next title when its time is up, only while Home is what's on
-    /// screen (not under Quick settings or a dialog, not asleep): coming
+    /// screen (not under Quick settings or a dialog, not asleep nor under the screen saver): coming
     /// back, the same one is still there.
     pub(super) fn featured_tick(&mut self, now: Instant) {
-        let f = &mut self.featured;
         // Not while Watch has the focus: OK must open the title the viewer
         // is looking at, not one that just faded in.
         let shown = self.nav.screen == Screen::Home
             && self.nav.home_zone != HomeZone::Featured
             && !self.nav.quick_open
             && self.nav.dialog.is_none()
-            && !self.asleep;
+            && !self.unseen();
+        let f = &mut self.featured;
         if f.count < 2 || !shown {
             f.next_at = None;
             return;

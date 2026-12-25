@@ -9,7 +9,8 @@
 3. **It draws.** A sandboxed app calls `ready()` once its first frame is
    committed: an update that never does is rolled back.
 4. **It gets the remote's actions** while it is on screen, and
-   `Visible(false)` while the player or the system keyboard covers it.
+   `Visible(false)` while the player, the system keyboard or the screen
+   saver covers it, or the box sleeps.
 5. **It stops** when the viewer leaves: Back on its first screen (the app
    asks to close), or Home, which stops every app. It gets `Stop`, saves,
    and has a second to exit (`stop_timeout_ms` in `policy/apps.toml`)

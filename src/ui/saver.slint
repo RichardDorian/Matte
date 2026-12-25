@@ -1,0 +1,57 @@
+import { Theme } from "@matte/theme.slint";
+
+// The screen saver (decision 0069): the time and the date on black, and
+// what music plays. The shell gives it another place every minute, so
+// nothing stays long enough to mark the panel; between two it doesn't move,
+// and nothing is drawn.
+export component ScreenSaver inherits Rectangle {
+    in property <bool> shown;
+    // Where the text is, 0 to 1 in the room there is for it.
+    in property <float> at-x;
+    in property <float> at-y;
+    in property <string> clock;
+    in property <string> date;
+    in property <string> music;
+
+    background: black;
+    opacity: root.shown ? 1 : 0;
+    visible: self.opacity > 0;
+    // It comes slowly, and goes as any screen does: a key was pressed.
+    animate opacity { duration: root.shown && !Theme.reduce-motion ? 1200ms : Theme.screen-out; easing: ease-in-out; }
+
+    Rectangle {
+        width: 800px;
+        height: col.preferred-height;
+        x: Theme.margin-x + (parent.width - self.width - 2 * Theme.margin-x) * root.at-x;
+        y: Theme.margin-y + (parent.height - self.height - 2 * Theme.margin-y) * root.at-y;
+        // Not as it comes: it is there from the first.
+        animate x, y { duration: root.opacity < 1 || Theme.reduce-motion ? 0ms : 2000ms; easing: ease-in-out; }
+        col := VerticalLayout {
+            spacing: 8px;
+            Text {
+                text: root.clock;
+                horizontal-alignment: center;
+                color: Theme.text-2;
+                font-family: Theme.display-font;
+                font-size: 176px;
+                font-weight: 500;
+            }
+            Text {
+                text: root.date;
+                horizontal-alignment: center;
+                color: Theme.text-3;
+                font-family: Theme.ui-font;
+                font-size: 32px;
+                font-weight: 500;
+            }
+            if root.music != "": Text {
+                text: root.music;
+                horizontal-alignment: center;
+                overflow: elide;
+                color: Theme.text-3;
+                font-family: Theme.ui-font;
+                font-size: 26px;
+            }
+        }
+    }
+}

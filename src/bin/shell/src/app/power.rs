@@ -4,22 +4,49 @@
 use super::*;
 
 impl Shell {
-    /// Screen off (`cec_standby`: the TV too, Power > Sleep; not for the
-    /// screen saver). What plays pauses: nobody is watching. Music goes on
-    /// with the screen saver: it is listened to.
+    /// Screen off (`cec_standby`: the TV too, Power > Sleep). What plays
+    /// pauses: nobody is watching. Music goes on when only the TV went off:
+    /// it is listened to.
     pub(super) fn sleep(&mut self, cec_standby: bool) {
-        // Music goes on with the screen saver.
         if cec_standby || !self.music_on() {
             self.pause_unwatched();
         }
         self.flush_settings();
         self.asleep = true;
+        self.idle.saver = false;
+        self.idle.asked = None;
         self.host.set_blank(true);
         self.cec_quiet(CecRequest::Power { on: false });
         if cec_standby {
             self.cec(CecRequest::Standby, "");
             self.tv_off();
         }
+    }
+
+    /// Nobody used the box for long (decision 0069): it sleeps, and the TV
+    /// too, but only while it shows us. Someone may be on another input.
+    pub(super) fn sleep_unused(&mut self) {
+        self.sleep(false);
+        // Asleep for good: nothing left for the sleep timer to do.
+        self.sleep_timer = None;
+        self.services.request(
+            "cecd",
+            CecRequest::StandbyIfShown,
+            |r: Result<CecResponse, String>| match r {
+                Ok(CecResponse::Ok) => on_ui(|s| {
+                    // Woken meanwhile: the TV was sent off all the same.
+                    if s.asleep {
+                        s.tv_off();
+                    } else {
+                        s.cec_quiet(CecRequest::ActiveSource);
+                    }
+                }),
+                Ok(CecResponse::NotShown) => log::info!("cec: the TV shows another input"),
+                Ok(CecResponse::Error { message }) => log::debug!("cec: {message}"),
+                Ok(_) => {}
+                Err(e) => log::debug!("cec: {e}"),
+            },
+        );
     }
 
     /// What plays pauses: nobody is watching (asleep, or the TV shows
@@ -35,8 +62,7 @@ impl Shell {
     /// it too.
     fn tv_off(&mut self) {
         self.tv_standby = true;
-        // Asleep for good: the sleep timer has nothing left to do (the
-        // screen saver leaves it running, the TV still on).
+        // Asleep for good: the sleep timer has nothing left to do.
         self.sleep_timer = None;
         if self
             .nav
@@ -63,7 +89,7 @@ impl Shell {
     /// - if sleeping sent the TV to standby, One Touch Play (Image View On
     ///   and Active Source) wakes it and shows our input, as it was when it
     ///   went: always, whatever the setting.
-    /// - otherwise (the screen saver leaves the TV alone) the TV is on, and
+    /// - otherwise (it showed another input as we slept) the TV is on, and
     ///   perhaps on another input: "Wake switches TV input"
     ///   (`cec_take_over_input`) decides whether we take it.
     pub(super) fn wake(&mut self) {

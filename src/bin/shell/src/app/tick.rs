@@ -41,8 +41,6 @@ impl Shell {
     fn next_tick(&self) -> Option<Instant> {
         let now = Instant::now();
         let on = |c: bool, t: Option<Instant>| t.filter(|_| c);
-        let saver = self.store.get().screen_saver_minutes;
-        let playing = self.watching();
         // The clock (and the notifications' times) at the next minute.
         let secs = unix_now().max(0) as u64;
         let minute = now + Duration::from_secs(60 - secs % 60) + Duration::from_millis(20);
@@ -63,10 +61,7 @@ impl Shell {
             // Its countdown, second by second.
             on(confirming, Some(now + Duration::from_secs(1))),
             self.revert_mode_at,
-            on(
-                saver > 0 && !self.asleep && !playing,
-                Some(self.last_input + Duration::from_secs(saver as u64 * 60)),
-            ),
+            self.idle_next(),
             on(!self.asleep, Some(minute)),
             on(
                 self.nav.screen == Screen::Player,
@@ -99,6 +94,7 @@ impl Shell {
     /// changed (a key, an update), then the timer for the next one.
     pub(super) fn housekeeping(&mut self) {
         let now = Instant::now();
+        self.idle_follow(now);
         self.featured_tick(now);
         self.sync_apps();
         self.live_tab_follow();
@@ -108,6 +104,7 @@ impl Shell {
     }
 
     fn tick_rest(&mut self, now: Instant) {
+        let was_asleep = self.asleep;
         let mut changed = false;
         if self.toast.as_ref().is_some_and(|t| now >= t.2) {
             self.toast = None;
@@ -143,16 +140,12 @@ impl Shell {
         changed |= self.live_tick(now);
         changed |= self.sleep_timer_tick(now);
         self.stats_tick(now);
-        let saver = self.store.get().screen_saver_minutes;
-        let playing = self.watching();
-        if saver > 0
-            && !self.asleep
-            && !playing
-            && now.duration_since(self.last_input) >= Duration::from_secs(saver as u64 * 60)
-        {
-            self.sleep(false);
-        }
-        if self.asleep {
+        changed |= self.idle_follow(now);
+        changed |= self.idle_sleep_check(now);
+        if self.asleep && !was_asleep {
+            // The apps and matte-updated hear of it.
+            self.sync();
+        } else if self.asleep {
             // The screen is off: nothing to draw until a key wakes it.
             self.arm_tick();
         } else if changed {

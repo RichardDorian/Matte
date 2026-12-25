@@ -389,6 +389,12 @@ impl Script {
             let status = demos::bridge_status();
             with_shell(|s| s.update(services::Update::Bridge(Some(status))));
             advance(400);
+        } else if let Some(m) = step.strip_prefix("idle:") {
+            // Nobody used the box for that many minutes more: the screen
+            // saver after 10, asleep after 30.
+            let asleep = with_shell(|s| s.idle_for(m.parse().unwrap_or(0)));
+            println!("asleep: {}", asleep.unwrap_or(false));
+            advance(1400);
         } else if step == "keyboard-demo" {
             // The system keyboard, as an app asks for it.
             with_shell(|s| s.keyboard_demo());

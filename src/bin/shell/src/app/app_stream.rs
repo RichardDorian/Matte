@@ -37,6 +37,11 @@ pub(super) struct AppStream {
 }
 
 impl AppStream {
+    /// It plays, without a picture.
+    pub(super) fn sound_only(&self) -> bool {
+        self.playing && !self.video
+    }
+
     /// App streams consume their own player events, so the regular player's
     /// watching() check cannot see them. Only moving video counts as activity.
     fn progress(&mut self, position_ms: u64, paused: bool, now: Instant, last_input: &mut Instant) {

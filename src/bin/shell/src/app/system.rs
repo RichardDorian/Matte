@@ -431,6 +431,8 @@ impl Shell {
             let (discs, ok): (Vec<&Volume>, Vec<&Volume>) = ok.into_iter().partition(|v| v.optical);
             let disc = discs.iter().find_map(|v| disc_intent(v));
             if let Some(intent) = disc.filter(|i| self.free_for_disc(i)) {
+                // Someone is there.
+                self.used();
                 self.send_intent(intent);
             } else if !discs.is_empty() {
                 self.flash(

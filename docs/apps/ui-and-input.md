@@ -28,7 +28,7 @@ where to keep its files and what the viewer prefers.
 | `Open(Intent::Launch)` | Started from its tile: show the start screen. |
 | `Open(intent)` | Started, or brought back, for another [intent](intents.md) it accepts. |
 | `Action { action, repeat }` | A key for the app (below). |
-| `Visible(bool)` | `false` while the player or the system keyboard covers it: stop what moves. |
+| `Visible(bool)` | `false` while the player, the system keyboard or the screen saver covers it, or the box sleeps: stop what moves. |
 | `Preferences(p)` | Reduce motion changed: set `Theme.reduce-motion`. |
 | `PlaybackProgress(p)` | Where what `play` started is, while it plays ([player](api/player.md)). |
 | `PlaybackEnded(r)` | What `play` started has stopped ([player](api/player.md)). |

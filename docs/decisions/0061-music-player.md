@@ -21,7 +21,7 @@ player's screen or behind any other. It plays music files from USB drives
 | A video, a channel or an app's own sound (0041) plays | ends |
 | Live TV's muted preview (0034) | goes on; there is no preview meanwhile |
 | Power > Sleep | pauses, as a video |
-| The screen saver | goes on: the screen is turned off as usual |
+| The screen saver | goes on, its title on it; the box doesn't sleep meanwhile (0069) |
 | Its drive or disc is taken out | ends |
 
 - A piece that can't be played is skipped, and said. After three in a row

@@ -12,6 +12,9 @@ pub enum CecRequest {
     ActiveSource,
     /// Put the TV into standby.
     Standby,
+    /// The same, but only while the TV shows our input, as far as we know:
+    /// `NotShown` otherwise, and nothing is sent.
+    StandbyIfShown,
     /// Volume step on the audio system (or TV) via User Control Pressed.
     Volume {
         up: bool,
@@ -37,5 +40,7 @@ pub struct CecStatus {
 pub enum CecResponse {
     Status(CecStatus),
     Ok,
+    /// The TV shows another input, or never said it shows ours.
+    NotShown,
     Error { message: String },
 }

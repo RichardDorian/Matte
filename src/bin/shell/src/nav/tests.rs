@@ -328,10 +328,12 @@ fn quick_settings_layout() {
     n.handle(Action::Right, &c);
     assert_eq!(n.quick, QS_AUDIO);
     n.handle(Action::Down, &c);
-    assert_eq!(
-        n.quick, QS_SETTINGS,
-        "Settings sits under Audio output, on the right"
-    );
+    assert_eq!(n.quick, QS_SAVER, "the screen saver sits under Audio output");
+    n.handle(Action::Down, &c);
+    assert_eq!(n.quick, QS_SETTINGS, "Settings under it, on the right");
+    n.handle(Action::Up, &c);
+    assert_eq!(n.quick, QS_SAVER);
+    n.handle(Action::Down, &c);
     assert!(n.handle(Action::Right, &c).is_empty());
     n.handle(Action::Left, &c);
     assert_eq!(n.quick, QS_SLEEP);
@@ -345,7 +347,12 @@ fn quick_settings_layout() {
     n.handle(Action::Down, &c);
     assert_eq!(n.quick, QS_TIMER);
     n.handle(Action::Right, &c);
-    assert_eq!(n.quick, QS_AUDIO, "nothing beside it: Audio output");
+    assert_eq!(n.quick, QS_SAVER);
+    n.handle(Action::Left, &c);
+    assert_eq!(n.quick, QS_TIMER);
+    n.handle(Action::Right, &c);
+    n.handle(Action::Up, &c);
+    assert_eq!(n.quick, QS_AUDIO);
     n.quick = QS_TIMER;
     assert_eq!(n.handle(Action::Ok, &c), vec![Effect::QuickTimerOpen]);
     n.handle(Action::Down, &c);
@@ -354,6 +361,10 @@ fn quick_settings_layout() {
     n.quick = QS_SLEEP;
     assert_eq!(n.handle(Action::Ok, &c), vec![Effect::Sleep]);
     assert!(!n.quick_open);
+    n.open_quick();
+    n.quick = QS_SAVER;
+    assert_eq!(n.handle(Action::Ok, &c), vec![Effect::ScreenSaver]);
+    assert!(!n.quick_open, "the screen as it was, afterwards");
 }
 
 #[test]

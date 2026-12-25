@@ -146,6 +146,15 @@ impl Shell {
         if self.setup.splash_hold {
             return;
         }
+        if self.idle.saver && !ev.release {
+            if ev.repeat {
+                // Still the key that started it, held.
+                return;
+            }
+            // Any key takes the screen saver away, one that only types too
+            // (as Info, which does nothing here).
+            return self.action(ev.action.unwrap_or(Action::Info));
+        }
         let typing = self.nav.screen == Screen::Keyboard
             && self.nav.dialog.is_none()
             && !self.nav.quick_open

@@ -472,3 +472,9 @@ fn time_servers() {
         assert_eq!(ok(bad), None, "{bad}");
     }
 }
+
+#[test]
+fn files_from_before_sleep_after_the_screen_saver_get_its_default() {
+    let old: Settings = toml::from_str("screen_saver_minutes = 5").unwrap();
+    assert_eq!((old.screen_saver_minutes, old.sleep_after_minutes), (5, 20));
+}

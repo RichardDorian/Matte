@@ -571,6 +571,13 @@ impl Shell {
         self.sync();
     }
 
+    /// Sound without a picture plays: the queue's music, or an app's own.
+    pub(super) fn listening(&self) -> bool {
+        (self.music_on() && self.player.state == Some(PlaybackState::Playing))
+            || self.app_audio.as_ref().is_some_and(|a| !a.paused)
+            || self.app_stream.as_ref().is_some_and(|s| s.sound_only())
+    }
+
     /// Something plays, or live TV is paused (what is kept would go with
     /// the screen saver's wait): the screen saver waits.
     pub(super) fn watching(&self) -> bool {

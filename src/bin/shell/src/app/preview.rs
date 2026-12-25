@@ -75,7 +75,7 @@ impl Shell {
             } else {
                 Some(w.owner) == top && self.nav.screen == Screen::App
             };
-            seen && !self.asleep
+            seen && !self.unseen()
                 && self.player.state.is_none()
                 && self.live.session.is_none()
         });

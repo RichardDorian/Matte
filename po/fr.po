@@ -2013,12 +2013,13 @@ msgstr "Où va le son. Chaque appareil garde ses propres réglages."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
+#: src/bin/shell/src/app/window.rs
 msgid "Screen saver"
 msgstr "Économiseur d'écran"
 
 #: src/apps/settings/src/choice/options.rs
-msgid "Screen off when idle. Not while video plays."
-msgstr "Écran éteint en cas d'inactivité. Pas pendant une vidéo."
+msgid "The time on a black screen, when nobody uses the box. Not while video plays."
+msgstr "L'heure sur un écran noir, quand personne n'utilise le boîtier. Pas pendant une vidéo."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
@@ -2026,13 +2027,33 @@ msgid "Never"
 msgstr "Jamais"
 
 #: src/apps/settings/src/choice/options.rs
-msgid "The screen stays on."
-msgstr "L'écran reste allumé."
+msgid "The screen stays as it is."
+msgstr "L'écran reste tel quel."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
 msgid "After {} min"
 msgstr "Après {} min"
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/general.rs
+#: src/bin/shell/src/app/actions.rs
+#: src/lib/settings/src/choices.rs
+#: src/ui/quick.slint
+msgid "Sleep"
+msgstr "Veille"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Counted from the screen saver. The TV turns off too. Not while video or music plays."
+msgstr "À partir de l'économiseur d'écran. La TV s'éteint aussi. Pas pendant une vidéo ou de la musique."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Counted from the last key pressed. The TV turns off too. Not while video or music plays."
+msgstr "À partir de la dernière touche pressée. La TV s'éteint aussi. Pas pendant une vidéo ou de la musique."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The box stays on."
+msgstr "Le boîtier reste allumé."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
@@ -2662,6 +2683,10 @@ msgstr " Pas encore de réponse."
 #: src/apps/settings/src/rows/general.rs
 msgid "POWER"
 msgstr "ALIMENTATION"
+
+#: src/apps/settings/src/rows/general.rs
+msgid "{} min after the screen saver"
+msgstr "{} min après l'économiseur d'écran"
 
 #: src/apps/settings/src/rows/general.rs
 #: src/bin/shell/src/app/actions.rs
@@ -4504,12 +4529,6 @@ msgid "Power"
 msgstr "Alimentation"
 
 #: src/bin/shell/src/app/actions.rs
-#: src/lib/settings/src/choices.rs
-#: src/ui/quick.slint
-msgid "Sleep"
-msgstr "Veille"
-
-#: src/bin/shell/src/app/actions.rs
 msgid "Keep {}?"
 msgstr "Garder {} ?"
 
@@ -5081,6 +5100,10 @@ msgstr "Le volume ne peut pas être changé sur cet appareil"
 #: src/bin/shell/src/app/window.rs
 msgid "Blocked by VPN"
 msgstr "Bloqué par le VPN"
+
+#: src/bin/shell/src/app/window.rs
+msgid "Start now"
+msgstr "Lancer"
 
 #: src/bin/shell/src/app/apps_view/home.rs
 msgid "Up next"

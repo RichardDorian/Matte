@@ -107,8 +107,8 @@ impl Shell {
             Update::Shell(ShellMessage::TvStandby) => self.tv_went_to_standby(),
             Update::Shell(ShellMessage::SourceLost) => self.pause_unwatched(),
             Update::Shell(ShellMessage::SourceSelected) => {
+                self.used();
                 if self.asleep {
-                    self.last_input = Instant::now();
                     self.wake();
                 }
             }

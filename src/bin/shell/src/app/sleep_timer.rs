@@ -180,9 +180,10 @@ impl Shell {
             }
             Some(SleepTimer::At { deadline, .. }) => {
                 // Asked once, over whatever is on screen, but not over
-                // another question (the next tick asks), nor a screen off.
+                // another question (the next tick asks), nor with nobody there (the screen
+                // saver, a screen off).
                 if now + WARNING >= deadline
-                    && !self.asleep
+                    && !self.unseen()
                     && self.nav.dialog.is_none()
                     && !self.nav.setup
                 {

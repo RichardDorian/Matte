@@ -161,7 +161,7 @@ impl Settings {
         rows.finish()
     }
 
-    /// General > Power & TV: the power button and the screen saver, then
+    /// General > Power & TV: the power button, the screen saver and sleep, then
     /// what the TV and the box do to each other over HDMI-CEC.
     pub(crate) fn power_tv_rows(&self) -> (Vec<SettingRow>, Vec<RowId>) {
         let s = self.store.get();
@@ -181,6 +181,12 @@ impl Settings {
             tr!("Screen saver"),
             saver,
         );
+        let sleep = match (s.sleep_after_minutes, s.screen_saver_minutes) {
+            (0, _) => tr!("Never"),
+            (minutes, 0) => tr!("After {} min", minutes),
+            (minutes, _) => tr!("{} min after the screen saver", minutes),
+        };
+        rows.push(RowId::Choice(ChoiceKind::SleepAfter), tr!("Sleep"), sleep);
         let r = rows.push(RowId::Restart, tr!("Restart"), "");
         r.kind = kind::ACTION;
         let r = rows.push(RowId::Poweroff, tr!("Power off"), "");

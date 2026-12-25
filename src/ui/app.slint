@@ -12,6 +12,7 @@ import { QuickSettingsPanel } from "quick.slint";
 import { PlayerScreen } from "player.slint";
 import { KeyboardScreen } from "keyboard.slint";
 import { Splash } from "splash.slint";
+import { ScreenSaver } from "saver.slint";
 
 export { FeaturedItem, AppEntry, HomeRow, HomeCard, NotificationRow, InfoRow, PanelRow, BarSegment, QuickTileData, DialogOption, ChoiceRow, KeyCap, LiveRow, LyricsRow, LiveChip, LiveCard, GuideCell, GuideRow, GuideTick, LiveHero, Icons }
 
@@ -227,6 +228,10 @@ export component AppWindow inherits Window {
     // The icon of the app that sent it, if an app did.
     in property <bool> toast-has-icon;
     in property <image> toast-icon;
+    // The screen saver, and where its text is (saver.slint).
+    in property <bool> saver;
+    in property <float> saver-x;
+    in property <float> saver-y;
     // A tile of grain over the whole UI (issue #99), or none (headless
     // renders, the CPU renderer): see the Image at the end.
     in property <image> grain;
@@ -633,6 +638,18 @@ export component AppWindow inherits Window {
             }
         }
 
+        // Over everything the viewer left on screen, toasts too.
+        ScreenSaver {
+            shown: root.saver;
+            at-x: root.saver-x;
+            at-y: root.saver-y;
+            clock: root.clock;
+            date: root.date;
+            music: !root.quick-music || !root.player-playing ? ""
+                : root.quick-music-subtitle == "" ? root.quick-music-title
+                : root.quick-music-title + " · " + root.quick-music-subtitle;
+        }
+
         // Boot splash: the first frame the UI ever draws (splash.slint).
         Splash {
             shown: root.screen == 0 || root.splash-hold;
@@ -689,11 +706,12 @@ export component AppWindow inherits Window {
         // other pixel of this tile adds one level where the screen is dark
         // (white at 1/255: no change from mid-grey up), which breaks the
         // bands' edges into a grain too fine to see. Above everything; not
-        // over video, where the picture has grain of its own.
+        // over video, where the picture has grain of its own, nor over the
+        // screen saver, whose black is to stay black.
         Image {
             width: parent.width;
             height: parent.height;
-            visible: !root.player-video && !root.app-video;
+            visible: !root.player-video && !root.app-video && !root.saver;
             source: root.grain;
             horizontal-tiling: repeat;
             vertical-tiling: repeat;

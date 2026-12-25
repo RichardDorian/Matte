@@ -126,6 +126,9 @@ pub struct Settings {
     pub tone_mapping: ToneMapping,
     /// Minutes of inactivity before the screen saver; 0 = never.
     pub screen_saver_minutes: u32,
+    /// Minutes before the box sleeps, from the screen saver on, or from the
+    /// last use without one; 0 = never.
+    pub sleep_after_minutes: u32,
     /// What the power button does, see [`PowerButton`].
     pub power_button: PowerButton,
     /// Audio settings per output device, see [`AudioDevice`].
@@ -288,6 +291,7 @@ impl Default for Settings {
             hdr: HdrMode::Auto,
             tone_mapping: ToneMapping::Natural,
             screen_saver_minutes: 10,
+            sleep_after_minutes: 20,
             power_button: PowerButton::Sleep,
             audio_devices: Default::default(),
             audio_output: None,

@@ -8,7 +8,7 @@
 //! keyboard), `volume` (the volume of outputs that get PCM only),
 //! `featured_view` (Home's featured titles). The shell itself: `actions`
 //! (what a remote action does), `updates` (other processes' news), `tick`
-//! (deadlines), `window` (pushing the state to the window), `power` (sleep
+//! (deadlines), `idle` (the screen saver and sleep after it), `window` (pushing the state to the window), `power` (sleep
 //! and waking), `notifications` (toasts) and `clock`.
 
 use crate::data;
@@ -37,6 +37,7 @@ mod featured_view;
 mod home_apps;
 mod installs;
 mod host;
+mod idle;
 mod keyboard_view;
 mod live_guide;
 mod live_tab;
@@ -64,6 +65,7 @@ use clock::*;
 use featured_view::*;
 use home_apps::*;
 pub use host::*;
+use idle::*;
 use keyboard_view::*;
 use live_tab::*;
 use live_view::*;
@@ -193,6 +195,8 @@ pub struct Shell {
     /// A deferred save failed: tried again from then on.
     save_retry_at: Option<Instant>,
     last_input: Instant,
+    /// The screen saver, and sleep after it (decision 0069).
+    idle: Idle,
 
     /// Quick settings' audio list, built for the coming `sync` (see
     /// `ViewCache`).
@@ -313,6 +317,7 @@ impl Shell {
             save_error_shown: false,
             save_retry_at: None,
             last_input: Instant::now(),
+            idle: Idle::new(Instant::now()),
             cache: None,
             m_quick: Rc::new(VecModel::default()),
             m_quick_list: Rc::new(VecModel::default()),

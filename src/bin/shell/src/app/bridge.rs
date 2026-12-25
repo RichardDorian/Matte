@@ -72,6 +72,8 @@ impl Shell {
         {
             return;
         }
+        // The question takes the screen saver away.
+        self.used();
         if self.asleep {
             self.wake();
         }

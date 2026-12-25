@@ -2013,12 +2013,13 @@ msgstr "Wohin der Ton geht. Jedes Gerät behält seine eigenen Einstellungen."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
+#: src/bin/shell/src/app/window.rs
 msgid "Screen saver"
 msgstr "Bildschirmschoner"
 
 #: src/apps/settings/src/choice/options.rs
-msgid "Screen off when idle. Not while video plays."
-msgstr "Bildschirm aus bei Inaktivität. Nicht während Videos."
+msgid "The time on a black screen, when nobody uses the box. Not while video plays."
+msgstr "Die Uhrzeit auf schwarzem Bildschirm, wenn niemand die Box benutzt. Nicht während Videos."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
@@ -2026,13 +2027,33 @@ msgid "Never"
 msgstr "Nie"
 
 #: src/apps/settings/src/choice/options.rs
-msgid "The screen stays on."
-msgstr "Der Bildschirm bleibt an."
+msgid "The screen stays as it is."
+msgstr "Der Bildschirm bleibt, wie er ist."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
 msgid "After {} min"
 msgstr "Nach {} Min."
+
+#: src/apps/settings/src/choice/options.rs
+#: src/apps/settings/src/rows/general.rs
+#: src/bin/shell/src/app/actions.rs
+#: src/lib/settings/src/choices.rs
+#: src/ui/quick.slint
+msgid "Sleep"
+msgstr "Ruhezustand"
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Counted from the screen saver. The TV turns off too. Not while video or music plays."
+msgstr "Ab dem Bildschirmschoner. Der Fernseher geht auch aus. Nicht während Videos oder Musik."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Counted from the last key pressed. The TV turns off too. Not while video or music plays."
+msgstr "Ab dem letzten Tastendruck. Der Fernseher geht auch aus. Nicht während Videos oder Musik."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "The box stays on."
+msgstr "Die Box bleibt an."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/general.rs
@@ -2662,6 +2683,10 @@ msgstr " Noch keine Antwort."
 #: src/apps/settings/src/rows/general.rs
 msgid "POWER"
 msgstr "EIN/AUS"
+
+#: src/apps/settings/src/rows/general.rs
+msgid "{} min after the screen saver"
+msgstr "{} Min. nach dem Bildschirmschoner"
 
 #: src/apps/settings/src/rows/general.rs
 #: src/bin/shell/src/app/actions.rs
@@ -4504,12 +4529,6 @@ msgid "Power"
 msgstr "Ein/Aus"
 
 #: src/bin/shell/src/app/actions.rs
-#: src/lib/settings/src/choices.rs
-#: src/ui/quick.slint
-msgid "Sleep"
-msgstr "Ruhezustand"
-
-#: src/bin/shell/src/app/actions.rs
 msgid "Keep {}?"
 msgstr "{} behalten?"
 
@@ -5081,6 +5100,10 @@ msgstr "Die Lautstärke kann an diesem Gerät nicht geändert werden"
 #: src/bin/shell/src/app/window.rs
 msgid "Blocked by VPN"
 msgstr "Durch VPN gesperrt"
+
+#: src/bin/shell/src/app/window.rs
+msgid "Start now"
+msgstr "Jetzt starten"
 
 #: src/bin/shell/src/app/apps_view/home.rs
 msgid "Up next"

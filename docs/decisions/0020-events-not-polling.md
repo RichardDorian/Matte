@@ -25,7 +25,7 @@ reports while playing).
 | the shell | audiod, init, cecd, netd, btd, devd | a subscription to each: the service pushes its status on every change (`Publisher`) |
 | the player | the active output | a subscription to audiod |
 | the shell's display loop | a frame published while paused | `PlayerEvent::Frame` |
-| the shell's deadlines | toasts, the deferred save, the screen saver, the clock... | one timer set for the earliest (`Shell::next_tick`) |
+| the shell's deadlines | toasts, the deferred save, the screen saver, sleep, the clock... | one timer set for the earliest (`Shell::next_tick`) |
 | the input reader | `/dev/input` | inotify only (no periodic rescan) |
 | clients of a service or of D-Bus | its socket appearing | inotify on the run directory (`Connection::connect_wait`, `SystemBus::wait`) |
 

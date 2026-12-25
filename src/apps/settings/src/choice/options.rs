@@ -42,6 +42,7 @@ impl Settings {
             ChoiceKind::Codec => self.codec_choices(pcm),
             ChoiceKind::AudioOutput => self.audio_output_choices(audio_list),
             ChoiceKind::ScreenSaver => self.screen_saver_choices(),
+            ChoiceKind::SleepAfter => self.sleep_after_choices(),
             ChoiceKind::PowerButton => self.power_button_choices(),
             ChoiceKind::SubtitleSize => self.subtitle_size_choices(),
             ChoiceKind::SubtitleColour => self.subtitle_colour_choices(),
@@ -366,13 +367,13 @@ impl Settings {
     fn screen_saver_choices(&self) -> Choices {
         (
             tr!("Screen saver"),
-            tr!("Screen off when idle. Not while video plays."),
+            tr!("The time on a black screen, when nobody uses the box. Not while video plays."),
             SCREEN_SAVER_STEPS
                 .iter()
                 .map(|&m| match m {
                     0 => opt(
                         tr!("Never"),
-                        tr!("The screen stays on."),
+                        tr!("The screen stays as it is."),
                         None,
                         ChoiceValue::ScreenSaver(0),
                     ),
@@ -382,6 +383,29 @@ impl Settings {
                         None,
                         ChoiceValue::ScreenSaver(m),
                     ),
+                })
+                .collect(),
+        )
+    }
+
+    /// Never, then each of [`SLEEP_AFTER_STEPS`].
+    fn sleep_after_choices(&self) -> Choices {
+        let saver = self.store.get().screen_saver_minutes > 0;
+        (
+            tr!("Sleep"),
+            if saver {
+                tr!("Counted from the screen saver. The TV turns off too. Not while video or music plays.")
+            } else {
+                tr!("Counted from the last key pressed. The TV turns off too. Not while video or music plays.")
+            },
+            SLEEP_AFTER_STEPS
+                .iter()
+                .map(|&m| {
+                    let (label, about) = match m {
+                        0 => (tr!("Never"), tr!("The box stays on.")),
+                        m => (tr!("After {} min", m), String::new()),
+                    };
+                    opt(label, about, None, ChoiceValue::SleepAfter(m))
                 })
                 .collect(),
         )

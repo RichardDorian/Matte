@@ -64,4 +64,5 @@ clients that reject unknown fields.
 
 While a foreground app plays video, each advance in playback position
 resets the screen saver timer. Paused or stalled video and audio-only
-streams let the timer run. The separate sleep timer still applies.
+streams let the timer run; sound that plays only holds off the sleep
+that follows (decision 0069). The separate sleep timer still applies.
