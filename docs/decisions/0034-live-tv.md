@@ -8,7 +8,7 @@ one, the system's or an installed one, by declaring it in its manifest
 guide to the shell, which keeps them, shows them all in the Live tab and
 plays them. The system's first provider is
 IPTV (`matte.iptv`, `src/apps/iptv`), which reads M3U playlists and their
-XMLTV guide. The API is documented in [docs/apps/live-tv.md](../apps/live-tv.md).
+XMLTV guide. The API is documented in [docs/apps/api/live-tv.md](../apps/api/live-tv.md).
 
 Live TV was built in phases: channel providers, the app and MPEG-TS
 streams first, then HLS, then the preview of the focused channel, then

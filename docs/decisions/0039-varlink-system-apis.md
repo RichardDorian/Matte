@@ -43,5 +43,5 @@ at most 16 requests in flight; past any of them the connection is closed.
 socket fd)` and `Detach(app)`. Services listen for it on
 `/run/matte/<service>.varlink`, root only.
 
-**Reference.** `docs/apps/api.md` documents each interface for app
+**Reference.** `docs/apps/api/README.md` documents each interface for app
 developers; the SDK client is `matte-sdk` (`src/lib/sdk`).

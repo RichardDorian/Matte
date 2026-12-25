@@ -22,7 +22,7 @@ system installs them ([decision 0060](../decisions/0060-installing-apps.md)).
 | Page | What it covers |
 |---|---|
 | [Quickstart](sdk-quickstart.md) | `matte-sdk`: a surface, frames, events |
-| [System APIs](api.md) | `dev.mattetv.lifecycle.v1`, `ui.v1`, `storage.v1`, `player.v1`, `content.v1`, `notify.v1`, `audio.v1` |
+| [System APIs](api/README.md) | `dev.mattetv.lifecycle.v1`, `ui.v1`, `storage.v1`, `player.v1`, `content.v1`, `notify.v1`, `audio.v1` |
 | [Publishing](oci-publishing.md) | The manifest, the payload, `oras push`, `cosign sign`, the repository's keys |
 | [Manifest schema](oci-manifest.schema.json) | JSON Schema of the app manifest |
 | [The repository](repository.md) | `matte-repo.toml`: the catalog the App Store installs from |
@@ -42,17 +42,17 @@ The API is the `matte-app` crate (`src/lib/app`) and the build helper
 | [The manifest](manifest.md) | `app.toml`: id, name, program, tile, URIs |
 | [UI and input](ui-and-input.md) | `start`, `run`, events, actions, focus, the design system, text entry |
 | [Translating an app](translating.md) | `@tr`, `tr!`, the viewer's language, the name in other languages |
-| [Video player](player.md) | `play`, `PlaybackProgress`, `PlaybackEnded`, resuming, servers |
-| [Music player](music.md) | `play_music`, its queue, `MusicEvent` |
-| [Sound](audio.md) | `audio_start`: sound the app makes itself, played while it stays on screen |
-| [Content for Home](content.md) | `publish`: featured titles, Continue watching, rows |
-| [Live TV](live-tv.md) | Channel providers: `publish_lineup`, `publish_guide`, resolving a channel when it is tuned to |
+| [Video player](api/player.md) | `play`, `PlaybackProgress`, `PlaybackEnded`, resuming, servers |
+| [Music player](api/music.md) | `play_music`, its queue, `MusicEvent` |
+| [Sound](api/audio.md) | `audio_start`: sound the app makes itself, played while it stays on screen |
+| [Content for Home](api/content.md) | `publish`: featured titles, Continue watching, rows |
+| [Live TV](api/live-tv.md) | Channel providers: `publish_lineup`, `publish_guide`, resolving a channel when it is tuned to |
 | [URIs](uri.md) | Opening links, and the links an app opens |
-| [Storing data](storage.md) | `local_storage`, `cache_storage`: what the app keeps, what the system may empty |
-| [Notifications](notifications.md) | `flash`, `notify` |
-| [System API](system.md) | What only system apps may ask |
+| [Storing data](api/storage.md) | `local_storage`, `cache_storage`: what the app keeps, what the system may empty |
+| [Notifications](api/notifications.md) | `flash`, `notify` |
+| [System API](api/system.md) | What only system apps may ask |
 | [Testing](testing.md) | Headless runs and screenshots |
-| [Protocol](protocol.md) | The messages under the API |
+| [Protocol](api/protocol.md) | The messages under the API |
 
 ## The life of a system app
 
@@ -71,7 +71,7 @@ The API is the `matte-app` crate (`src/lib/app`) and the build helper
    killed.
 
 Nothing runs in the background. What the app wants Home to show while it
-isn't running, it publishes ([content](content.md)); the shell keeps it.
+isn't running, it publishes ([content](api/content.md)); the shell keeps it.
 
 ## Rules
 
@@ -83,4 +83,4 @@ isn't running, it publishes ([content](content.md)); the shell keeps it.
 - Back always goes back, and on the first screen it closes the app.
 - Keep what must survive in `app.local_storage()`, and what can be
   fetched again in `app.cache_storage()`, which the system empties when it
-  needs the room ([storing data](storage.md)). Both are the app's alone.
+  needs the room ([storing data](api/storage.md)). Both are the app's alone.

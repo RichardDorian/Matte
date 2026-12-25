@@ -110,7 +110,7 @@ decoding and dropping up to the target, so:
 ## The Video Player API (the shell's player screen and `app.play`)
 
 What uses the Video Playback API and adds the rest, as before
-(decision 0026, `docs/apps/player.md`): the controls and panels, the track
+(decision 0026, `docs/apps/api/player.md`): the controls and panels, the track
 menus, About and Chapters, the Info panel, the keys; the apps' `play`,
 `PlaybackProgress` and `PlaybackEnded`. It owns the display's side of
 playback: it does the switch the plan asks for (and the VRR, HDR and

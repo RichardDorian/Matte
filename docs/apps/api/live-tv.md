@@ -2,12 +2,12 @@
 
 Live TV, the Live tab of the Home screen, shows and plays the channels
 *channel providers* publish: IPTV's playlists, and any app that says it is
-one ([decision 0034](../decisions/0034-live-tv.md)). The viewer sees them
+one ([decision 0034](../../decisions/0034-live-tv.md)). The viewer sees them
 all in one guide, with one player and favourites.
 
 ## Being a provider
 
-In the [manifest](manifest.md):
+In the [manifest](../manifest.md):
 
 ```toml
 provides = ["live-tv"]

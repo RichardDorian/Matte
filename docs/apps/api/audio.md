@@ -1,10 +1,10 @@
 # Sound
 
-Only the system player makes sound on Matte ([decision 0001](../decisions/0001-no-pipewire.md)):
+Only the system player makes sound on Matte ([decision 0001](../../decisions/0001-no-pipewire.md)):
 it follows the output the viewer chose, Bluetooth, the volume of each
 device and its delay. An app that makes its own sound (a music service's
 player, a synthesiser) hands it to the player through an **audio stream**
-([decision 0041](../decisions/0041-encore.md)). Unlike `play`, the stream
+([decision 0041](../../decisions/0041-encore.md)). Unlike `play`, the stream
 doesn't take the screen: the app stays on it and keeps drawing.
 
 ```rust
@@ -54,7 +54,7 @@ app.run(move |event| match event {
 ## Sandboxed apps
 
 A sandboxed app has the same stream through `dev.mattetv.audio.v1`
-([System APIs](api.md)), when its manifest's `min_api` names
+([System APIs](README.md)), when its manifest's `min_api` names
 `"audio": 1`. It never sees a path: the pipe comes with the `started`
 event, already open for writing, once the player reads it.
 
@@ -83,4 +83,4 @@ it: such a system refuses to install an app whose `min_api` names
 `audio`.
 
 Nothing plays once the app is closed: apps run only while on screen
-([decision 0022](../decisions/0022-apps.md)).
+([decision 0022](../../decisions/0022-apps.md)).

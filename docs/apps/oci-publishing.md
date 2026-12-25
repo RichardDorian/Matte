@@ -29,7 +29,7 @@ every launch.
 
 Unknown keys and unknown permissions are refused. Permissions in v1:
 `network`, `storage.shared.media:ro`, `storage.shared.media:rw`,
-`apps.install` (an app store: [`dev.mattetv.apps.v1`](api.md#devmattetvappsv1)), `gpu`
+`apps.install` (an app store: [`dev.mattetv.apps.v1`](api/README.md#devmattetvappsv1)), `gpu`
 (OpenGL ES and VA-API on the box's GPU: [decision
 0037](../decisions/0037-app-sandbox.md)). Check a
 manifest before publishing with `matte-appctl pack` (it refuses what a box

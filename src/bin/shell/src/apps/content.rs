@@ -1,4 +1,4 @@
-//! What apps publish for Home (docs/apps/content.md): channels kept per
+//! What apps publish for Home (docs/apps/api/content.md): channels kept per
 //! app in `<data>/content/<app id>.json`, whether the app runs or not.
 
 use std::collections::BTreeMap;

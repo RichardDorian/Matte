@@ -29,7 +29,7 @@ changes nothing.
 
 | `ChannelKind` | On Home |
 |---|---|
-| `Featured` | Full screen, in turn with the other featured titles, before the system's stand-ins ([decision 0016](../decisions/0016-home-featured.md)). Each item needs `featured`. Its Watch button opens the item's `uri`. |
+| `Featured` | Full screen, in turn with the other featured titles, before the system's stand-ins ([decision 0016](../../decisions/0016-home-featured.md)). Each item needs `featured`. Its Watch button opens the item's `uri`. |
 | `ContinueWatching` | The first rows under the apps. `progress` draws a bar. |
 | `UpNext` | Next. |
 | `Trending` | Then. |
@@ -38,7 +38,7 @@ changes nothing.
 Within a kind, rows follow the apps' order on Home; an app the viewer took
 off Home shows none (decision 0023). Down from the apps
 scrolls the rows up; OK on a card opens its `uri` with the app that
-handles it ([URIs](uri.md)): usually the app itself, which gets
+handles it ([URIs](../uri.md)): usually the app itself, which gets
 `Event::Open(Some(uri))`.
 
 ## Items

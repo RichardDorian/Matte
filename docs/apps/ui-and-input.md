@@ -30,12 +30,12 @@ where to keep its files and what the viewer prefers.
 | `Action { action, repeat }` | A key for the app (below). |
 | `Visible(bool)` | `false` while the player or the system keyboard covers it: stop what moves. |
 | `Preferences(p)` | Reduce motion changed: set `Theme.reduce-motion`. |
-| `PlaybackProgress(p)` | Where what `play` started is, while it plays ([player](player.md)). |
-| `PlaybackEnded(r)` | What `play` started has stopped ([player](player.md)). |
+| `PlaybackProgress(p)` | Where what `play` started is, while it plays ([player](api/player.md)). |
+| `PlaybackEnded(r)` | What `play` started has stopped ([player](api/player.md)). |
 | `TextEntered { id, text }` | The system keyboard closed. |
-| `System(e)` | [System API](system.md) news. |
+| `System(e)` | [System API](api/system.md) news. |
 | `Stop` | The app is being stopped: save now. `run()` returns after it. |
-| `ResolveChannel { id, channel }`, `RefreshLineup { id }` | Channel providers only ([Live TV](live-tv.md)). |
+| `ResolveChannel { id, channel }`, `RefreshLineup { id }` | Channel providers only ([Live TV](api/live-tv.md)). |
 
 ## Actions
 

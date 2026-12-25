@@ -13,7 +13,7 @@ app.notify("Couldn't reach the server", Tone::Warning);   // also kept
   viewer may have missed (failures, something finished while they were
   away).
 
-Both show the app's icon (`icon` in its [manifest](manifest.md)) beside
+Both show the app's icon (`icon` in its [manifest](../manifest.md)) beside
 the text. If it can't be read, the tone's shows instead: `Tone::Success`,
 `Tone::Info` and `Tone::Warning` choose that icon and its colour.
 

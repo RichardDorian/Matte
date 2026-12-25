@@ -1,7 +1,7 @@
 # Protocol
 
 What `matte-app`, so every system app, speaks with the shell. Sandboxed
-apps have the [system APIs](api.md) instead. The types are in `matte_ipc::app` (`src/lib/ipc/src/app/`);
+apps have the [system APIs](README.md) instead. The types are in `matte_ipc::app` (`src/lib/ipc/src/app/`);
 `APP_PROTOCOL` is their version.
 
 ## File descriptors
@@ -33,7 +33,7 @@ doesn't touch the surface again until `{"type":"frame-done"}`. On
 ### Frames drawn by the GPU
 
 When the shell itself draws with the GPU ([decision
-0044](../decisions/0044-rendering.md)), `Welcome::features` has
+0044](../../decisions/0044-rendering.md)), `Welcome::features` has
 `"gpu-surface"` and `Welcome::render_node` names the GPU
 (`/dev/dri/renderD128`). The app may then draw with that GPU (OpenGL ES on
 a GBM device made on the render node; `matte-app` does it with Slint's

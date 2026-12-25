@@ -16,7 +16,7 @@ goes.
 ## The interface
 
 `dev.mattetv.apps.v1` (`api/dev.mattetv.apps.v1.varlink`, reference in
-`docs/apps/api.md`), served by appd itself:
+`docs/apps/api/README.md`), served by appd itself:
 
 | Method | |
 |---|---|

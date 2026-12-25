@@ -27,10 +27,10 @@ provides = ["live-tv"]
 | `args` | | Its arguments. |
 | `color` | required | The app's colour, `#RRGGBB`: behind its cards on Home and on its launch screen. |
 | `banner` | required | Its banner: a 16:9 picture in the app's folder (PNG, JPEG, WebP) filling its tile on Home, in the Apps tab and in the App Store. 1280x720 shows sharp on a 4K screen. |
-| `icon` | required | Its icon: a square picture in the app's folder, beside its [toasts and notifications](notifications.md) and in Settings > System > Apps. 512x512 is plenty. |
+| `icon` | required | Its icon: a square picture in the app's folder, beside its [toasts and notifications](api/notifications.md) and in Settings > System > Apps. 512x512 is plenty. |
 | `mono` | | Two letters on its colour, on the tile, if the banner can't be shown; the name's first two by default. |
 | `handles` | | The [URIs](uri.md) it opens. |
-| `provides` | | What it offers the system: `"live-tv"`, live channels and their guide for Home's Live tab ([Live TV](live-tv.md)). |
+| `provides` | | What it offers the system: `"live-tv"`, live channels and their guide for Home's Live tab ([Live TV](api/live-tv.md)). |
 | `translations` | | Its name in other languages, by BCP 47 tag: `[translations.fr]` then `name = "Bonjour"`. The viewer's language is used, else its base language (`pt-BR`, then `pt`), else `name`. |
 
 Unknown keys are refused: a typo doesn't go unnoticed. The system makes

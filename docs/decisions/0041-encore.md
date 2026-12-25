@@ -6,7 +6,7 @@ App Store app that makes the TV a Spotify Connect speaker. It runs
 Spotify's own headless Connect player, **Soloist**, and is its screen. For
 it, Matte gets an **audio stream**: an app on screen hands sound it makes
 to the system player, without the player screen
-([Sound](../apps/audio.md)).
+([Sound](../apps/api/audio.md)).
 
 ## Why Soloist
 

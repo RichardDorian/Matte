@@ -4,7 +4,7 @@
 shell keeps, played by the one player service (decision 0003), on the
 player's screen or behind any other. It plays music files from USB drives
 (Files), audio CDs (CD/DVD/Blu-ray) and whatever apps give it
-([Music](../apps/music.md)). There is no music app.
+([Music](../apps/api/music.md)). There is no music app.
 
 ## The queue is the shell's
 

@@ -2,7 +2,7 @@
 
 **Decision.** Apps keep data through two system APIs, values by key
 (`matte-storage`, `src/lib/storage`; in the SDK `app.local_storage()` and
-`app.cache_storage()`, [docs/apps/storage.md](../apps/storage.md)):
+`app.cache_storage()`, [docs/apps/api/storage.md](../apps/api/storage.md)):
 
 - **LocalStorage** (`/data/app-data/<id>/local-storage`): kept until the
   app is removed. Every write is flushed to the disk (the file, then its

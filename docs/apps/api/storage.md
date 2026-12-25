@@ -1,7 +1,7 @@
 # Storing data
 
 Two system APIs keep an app's data, by key
-([decision 0031](../decisions/0031-app-storage.md)):
+([decision 0031](../../decisions/0031-app-storage.md)):
 
 - **LocalStorage**: what the app must keep, such as a sign-in, settings or
   where the viewer stopped. It survives restarts, reboots and updates,
@@ -97,7 +97,7 @@ app's own files in it) and its cache. Two buttons empty them:
 Neither is offered while the app is open (under Settings): it would find
 its files gone under it. A sandboxed app can also be **uninstalled**
 there, after a second OK, open or not (it is stopped first), with both of
-its stores ([decision 0060](../decisions/0060-installing-apps.md)). An app must therefore cope with an empty store at
+its stores ([decision 0060](../../decisions/0060-installing-apps.md)). An app must therefore cope with an empty store at
 start, as it does on its first run.
 
 ## Where they are
@@ -106,5 +106,5 @@ LocalStorage is `local-storage/` in the app's data folder
 (`app.data_dir()`, `/data/app-data/<id>`). CacheStorage is
 `/data/app-cache/<id>`. Each value is a file named after its key. The rest
 of `app.data_dir()` is still the app's to use as it likes, and is kept
-like LocalStorage. A headless run ([testing](testing.md)) keeps its cache
+like LocalStorage. A headless run ([testing](../testing.md)) keeps its cache
 next to its data folder: `<data>-cache`.

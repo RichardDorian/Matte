@@ -87,7 +87,7 @@ pub enum Event {
     /// The app is being stopped: save now. [`App::run`] returns after this
     /// event's handler; the process is killed if it doesn't exit soon after.
     Stop,
-    /// Channel providers (docs/apps/live-tv.md): where `channel` plays now.
+    /// Channel providers (docs/apps/api/live-tv.md): where `channel` plays now.
     /// Answer with [`App::channel_resolved`] and the same `id`. A run
     /// started for it has no screen: it gets this instead of `Open`.
     ResolveChannel { id: u32, channel: String },
@@ -272,14 +272,14 @@ impl App {
         &self.inner.data_dir
     }
 
-    /// The LocalStorage API (docs/apps/storage.md): values the app keeps,
+    /// The LocalStorage API (docs/apps/api/storage.md): values the app keeps,
     /// by key, until it is removed. Every write reaches the disk before it
     /// returns.
     pub fn local_storage(&self) -> &LocalStorage {
         &self.inner.local
     }
 
-    /// The CacheStorage API (docs/apps/storage.md): values the app can
+    /// The CacheStorage API (docs/apps/api/storage.md): values the app can
     /// fetch or make again. The system may take any of them away when it
     /// needs the room, the least recently used first: be ready for a value
     /// to be gone.
@@ -325,13 +325,13 @@ impl App {
         self.send(AppRequest::OpenUri { uri: uri.into() });
     }
 
-    /// Play with the system player (docs/apps/player.md). The player takes
+    /// Play with the system player (docs/apps/api/player.md). The player takes
     /// the screen; [`Event::PlaybackEnded`] comes when it stops.
     pub fn play(&self, request: PlayRequest) {
         self.send(AppRequest::Play(request));
     }
 
-    /// Play music with the system player (docs/apps/music.md). The player
+    /// Play music with the system player (docs/apps/api/music.md). The player
     /// takes the screen; the music goes on once the viewer leaves it, even
     /// after the app is closed. [`Event::Music`] says how it goes while
     /// the app runs. Only where [`App::has_feature`]`(`[`MUSIC_FEATURE`]`)`.
@@ -340,7 +340,7 @@ impl App {
     }
 
     /// Show a channel on Home, replacing the app's channel with the same
-    /// id (docs/apps/content.md).
+    /// id (docs/apps/api/content.md).
     pub fn publish(&self, channel: Channel) {
         self.send(AppRequest::Publish { channel });
     }
@@ -380,7 +380,7 @@ impl App {
         id
     }
 
-    /// Channel providers (docs/apps/live-tv.md): the app's live channels,
+    /// Channel providers (docs/apps/api/live-tv.md): the app's live channels,
     /// in place of all it published before. Needs `provides = ["live-tv"]`
     /// in the manifest.
     pub fn publish_lineup(&self, channels: Vec<LiveChannel>) {
@@ -421,7 +421,7 @@ impl App {
     }
 
     /// Play sound the app makes itself while it stays on screen
-    /// (docs/apps/audio.md): [`Event::Audio`] says where to write it
+    /// (docs/apps/api/audio.md): [`Event::Audio`] says where to write it
     /// ([`audio::Writer`]). Only where [`App::has_feature`]`(audio::FEATURE)`.
     pub fn audio_start(&self, rate: u32, channels: u16) {
         self.send(AppRequest::Audio(AudioRequest::Start { rate, channels }));

@@ -1,12 +1,12 @@
 # Video player
 
 This is the Video Player API: what an app calls. Underneath it the Video
-Playback API (`matte-playback`, no UI, [decision 0027](../decisions/0027-playback-and-player-apis.md))
+Playback API (`matte-playback`, no UI, [decision 0027](../../decisions/0027-playback-and-player-apis.md))
 does the decoding, sound and display decisions; the player adds the screen.
 
 Apps play with the system's player: the same screen, controls, audio and
 subtitle tracks, Info panel, refresh rate and HDR switching as everywhere
-on Matte ([decisions 0003, 0004, 0013, 0026](../decisions/)). The app says
+on Matte ([decisions 0003, 0004, 0013, 0026](../../decisions/)). The app says
 what to play, and optionally what it is (About), its chapters and its
 trickplay pictures; the player takes the screen until the viewer stops.
 
@@ -24,7 +24,7 @@ app.play(PlayRequest {
 A title of a DVD or Blu-ray mounted at a path plays from
 `dvd:///run/media/sr0?title=1` (the title number) or
 `bluray:///run/media/sr0?title=800` (the playlist number): its tracks'
-languages and its length come from the disc ([decision 0033](../decisions/0033-discs.md)).
+languages and its length come from the disc ([decision 0033](../../decisions/0033-discs.md)).
 `matte_disc::Location` makes and reads these URIs.
 
 ## About and chapters
@@ -63,7 +63,7 @@ path). Picking a chapter seeks there; the one playing is checked.
 ## Trickplay
 
 While the viewer moves the playhead (Left and Right on the progress bar;
-the seek follows when they stop, [decision 0030](../decisions/0030-seeking-and-trickplay.md)),
+the seek follows when they stop, [decision 0030](../../decisions/0030-seeking-and-trickplay.md)),
 the player can show what the title looks like there. Give it pictures of
 the title over time; leave them out and only the time is shown.
 
@@ -122,7 +122,7 @@ it starts or pauses, and every 10 s while it plays.
 
 `http://` and `https://` URLs are read by the player itself (FFmpeg has no
 network of its own): by byte range, read ahead, reconnecting after a stall
-([decision 0024](../decisions/0024-jellyfin.md)). Credentials go in
+([decision 0024](../../decisions/0024-jellyfin.md)). Credentials go in
 `headers`, sent with every request for the title, never in the URL: the
 URL is logged and shown on the player's information panel, the headers
 never are.
@@ -143,7 +143,7 @@ Adaptive streaming keeps the video and each language's sound apart, and
 captions in files of their own. Give the video as `url` and the rest as
 sources: the player reads each with `headers`, offers the sound tracks
 and subtitles in Audio and Subtitles, and keeps them in sync
-([decision 0052](../decisions/0052-separate-sources-and-skips.md)).
+([decision 0052](../../decisions/0052-separate-sources-and-skips.md)).
 
 ```rust
 app.play(PlayRequest {
@@ -170,7 +170,7 @@ without them.
 
 A server often knows which sound and subtitles the viewer wants. `audio_stream`
 and `subtitle_stream` pick them, so the title starts with them
-([decision 0062](../decisions/0062-starting-tracks.md)):
+([decision 0062](../../decisions/0062-starting-tracks.md)):
 
 ```rust
 app.play(PlayRequest {
@@ -197,7 +197,7 @@ an audio (or subtitle) stream of the file is ignored, not an error, and
 
 Before choosing a stream (direct play or a transcode, H.264 or HEVC), an
 app can ask what plays here and how
-([decision 0067](../decisions/0067-what-the-box-decodes.md)):
+([decision 0067](../../decisions/0067-what-the-box-decodes.md)):
 
 ```rust
 let d = app.decoders()?;  // dev.mattetv.player.v1.Decoders

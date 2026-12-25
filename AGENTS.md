@@ -35,7 +35,7 @@ Elsewhere:
 - `assets/` (fonts, sounds, splash, demo media) and `brand/` (logos).
 - `tools/`: dev scripts, every one with `--help`.
 - `tests/`: app and hardware tests.
-- `docs/architecture.md`: the overview. `docs/apps/`: the app platform.
+- `docs/architecture.md`: the overview. `docs/apps/`: the app platform, for app developers: concepts and guides. `docs/apps/api/`: the API specifications.
 - `docs/decisions/NNNN-*.md`: ADRs. List titles with `grep -m1 '^#' docs/decisions/*.md`, then read only the one you need.
 - Historical docs (`docs/restructure.md`, `docs/legacy-app-system.md`): read them only when asked.
 

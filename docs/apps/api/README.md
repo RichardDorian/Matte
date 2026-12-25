@@ -2,13 +2,13 @@
 
 A sandboxed app reaches the system through Varlink interfaces, one Unix
 socket each in `/run/matte/` inside its container ([decision
-0039](../decisions/0039-varlink-system-apis.md)). A permission it doesn't
+0039](../../decisions/0039-varlink-system-apis.md)). A permission it doesn't
 have is a socket that isn't there. The system knows which app is calling
 by the socket; an app never sends its id. The IDL files in
-[`api/`](../../api) are the reference; `varlinkctl introspect
+[`api/`](../../../api) are the reference; `varlinkctl introspect
 unix:/run/matte/ui.sock dev.mattetv.ui.v1` prints one from inside an app.
 
-Use [`matte-sdk`](sdk-quickstart.md) rather than the protocol by hand.
+Use [`matte-sdk`](../sdk-quickstart.md) rather than the protocol by hand.
 
 | Socket | Interface | Who has it |
 |---|---|---|
@@ -20,7 +20,7 @@ Use [`matte-sdk`](sdk-quickstart.md) rather than the protocol by hand.
 | `audio.sock` | `dev.mattetv.audio.v1` | `min_api` names it |
 
 `gpu` adds no socket: the render node and the box's GPU drivers
-([decision 0037](../decisions/0037-app-sandbox.md)), for `GetRenderNode`
+([decision 0037](../../decisions/0037-app-sandbox.md)), for `GetRenderNode`
 and `AttachDmabuf` below.
 
 The protocol: JSON objects ended by a NUL byte. File descriptors travel
@@ -77,14 +77,14 @@ The viewer's drives, by opaque handles: never paths.
 
 Each on its own socket when `min_api` names it (`"player": 1`,
 `"content": 1`, `"notify": 1`, `"music": 1`); decisions
-[0040](../decisions/0040-player-content-notify-apis.md) and
-[0061](../decisions/0061-music-player.md).
+[0040](../../decisions/0040-player-content-notify-apis.md) and
+[0061](../../decisions/0061-music-player.md).
 
 | Method | |
 |---|---|
-| `player.Play(url, title, subtitle, start_ms, headers, about, chapters, trickplay, audio, subtitles, skip, audio_stream, subtitle_stream, subtitle_external)` | The system player plays `url` full screen (http or https only); ignored while the app isn't on screen. `headers` (a token) are sent with each request and never logged or shown. `audio`: sound tracks at URLs of their own, `url` being the video alone (adaptive streaming); `subtitles`: WebVTT, SRT or ASS at URLs of their own; `skip`: parts passed over as playback reaches them, a seek into one plays it ([decision 0052](../decisions/0052-separate-sources-and-skips.md)). `audio_stream`, `subtitle_stream` (-1: none) and `subtitle_external`: the tracks it starts with, by container stream index or place in `subtitles` ([decision 0062](../decisions/0062-starting-tracks.md)). A system older than these answers `InvalidParameter` naming the first: call again without them. |
+| `player.Play(url, title, subtitle, start_ms, headers, about, chapters, trickplay, audio, subtitles, skip, audio_stream, subtitle_stream, subtitle_external)` | The system player plays `url` full screen (http or https only); ignored while the app isn't on screen. `headers` (a token) are sent with each request and never logged or shown. `audio`: sound tracks at URLs of their own, `url` being the video alone (adaptive streaming); `subtitles`: WebVTT, SRT or ASS at URLs of their own; `skip`: parts passed over as playback reaches them, a seek into one plays it ([decision 0052](../../decisions/0052-separate-sources-and-skips.md)). `audio_stream`, `subtitle_stream` (-1: none) and `subtitle_external`: the tracks it starts with, by container stream index or place in `subtitles` ([decision 0062](../../decisions/0062-starting-tracks.md)). A system older than these answers `InvalidParameter` naming the first: call again without them. |
 | `player.Events()` (more) | `progress` (opened, started, paused, every 10 s), then `ended` (`finished`, or `error` for the viewer). |
-| `player.Decoders()` | What the player decodes on this box, as the settings are now: `video` and `audio` codecs (FFmpeg's names), each with its `hardware` decoders (`api`, `profiles`, largest picture) and `software` (the CPU decodes what they don't). A codec left out doesn't play ([decision 0067](../decisions/0067-what-the-box-decodes.md)). A system older than it answers `MethodNotFound`. |
+| `player.Decoders()` | What the player decodes on this box, as the settings are now: `video` and `audio` codecs (FFmpeg's names), each with its `hardware` decoders (`api`, `profiles`, largest picture) and `software` (the CPU decodes what they don't). A codec left out doesn't play ([decision 0067](../../decisions/0067-what-the-box-decodes.md)). A system older than it answers `MethodNotFound`. |
 | `content.Publish(id, kind, title, items)` | A row on Home (`featured`, `continue_watching`, `up_next`, `trending`, `other`), kept until replaced, whether the app runs or not. 8 rows, 40 items each. |
 | `content.Unpublish(id)` | |
 | `notify.Notify(text, tone, history)` | A toast, 200 characters, 6 a minute. `history`: kept in Quick settings. |
@@ -99,14 +99,14 @@ it before the call; changing it after does nothing.
 ## dev.mattetv.apps.v1
 
 For app stores, with the `apps.install` permission; [decision
-0060](../decisions/0060-installing-apps.md). The system installs: the
+0060](../../decisions/0060-installing-apps.md). The system installs: the
 store asks and can quit, Home shows the progress. The store is the
 installer of what it installs, and the only one (with Settings) that
 updates or uninstalls it.
 
 | Method | |
 |---|---|
-| `SetRepositoryKeys(repository, text)` | Your repository's file (`matte-repo.toml`, format 2): the keys of its apps ([decision 0036](../decisions/0036-app-signatures.md)). Your installs are checked with these only, at install and at every launch. Hand it over again after each refresh. |
+| `SetRepositoryKeys(repository, text)` | Your repository's file (`matte-repo.toml`, format 2): the keys of its apps ([decision 0036](../../decisions/0036-app-signatures.md)). Your installs are checked with these only, at install and at every launch. Hand it over again after each refresh. |
 | `Inspect(reference)` | `manifest` (the config blob, JSON), `digest`, `payload_size` of an artifact, a tag or a digest, signature checked, payload not downloaded. |
 | `Install(reference)` | `registry/repository@sha256:…`: a digest, not a tag. Queued; the reply is the job's number. An app you installed already is updated, its data kept. Another store's app is refused (in the job). |
 | `Jobs()` (more) | Your jobs, all first, then each change: `queued`, `downloading` (`downloaded` of `total` bytes), `installing`, `done`, `failed` with `error`. Ended jobs stay listed an hour. |
@@ -117,7 +117,7 @@ updates or uninstalls it.
 
 Sound the app makes itself (a music service's player, a synthesiser),
 played by the system player while the app stays on screen, when `min_api`
-names it (`"audio": 1`); [decision 0041](../decisions/0041-encore.md),
+names it (`"audio": 1`); [decision 0041](../../decisions/0041-encore.md),
 [Sound](audio.md).
 
 | Method | |
@@ -136,5 +136,5 @@ plays.
 ## Not in v1
 
 Live TV providers and the system API of the old protocol
-(`docs/apps/protocol.md`) have no Varlink interface: they are for system
+(`docs/apps/api/protocol.md`) have no Varlink interface: they are for system
 apps, which don't run sandboxed (decision 0037).

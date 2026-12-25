@@ -15,7 +15,7 @@ app.system(SystemRequest::Subscribe);
 | `PowerMenu { focus }` | The power menu (Sleep, Restart, Power off), on that choice: the viewer confirms there. |
 | `ReloadApps` | Read the apps' folders again, after an app was installed, updated or removed (the App Store). Home, the Apps tab and the `Apps` news follow. |
 | `OpenApp { id }` | Open that app at its start screen, over this one, as Home would; Back comes back to this app (the App Store's Open). |
-| `Watch { channel, zap }` | Live TV ([decision 0034](../decisions/0034-live-tv.md)): play a channel with the system player, from the app on screen. Channel up and down go through `zap`, in its order. `PlaybackEnded` says when it stops, its `url` the `tv://` URI of the channel watched last. |
+| `Watch { channel, zap }` | Live TV ([decision 0034](../../decisions/0034-live-tv.md)): play a channel with the system player, from the app on screen. Channel up and down go through `zap`, in its order. `PlaybackEnded` says when it stops, its `url` the `tv://` URI of the channel watched last. |
 | `SetFavourite { channel, favourite }` | Make a channel a favourite, or not (`viewer.json`, read with `matte_live::Store`). |
 | `RefreshLive` | Ask the channel providers whose lineup is 12 h old or more to publish again, one after the other, without a screen. |
 | `Preview { channel, rect }` | Play a channel muted in `rect` of the app's 1920x1080 stage, over what the app draws, while the app is on screen and nothing else plays; again by itself after watching. `channel: None` ends it. |

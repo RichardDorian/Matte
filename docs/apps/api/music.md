@@ -1,7 +1,7 @@
 # Music player
 
 Apps play music with the system's player: a queue, with its own screen
-([decision 0061](../decisions/0061-music-player.md)). Use it for music
+([decision 0061](../../decisions/0061-music-player.md)). Use it for music
 files and streams; use [`play`](player.md) for a film, and an
 [audio stream](audio.md) for sound the app makes itself.
 
