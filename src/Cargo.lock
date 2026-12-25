@@ -3150,6 +3150,7 @@ name = "matte-disc"
 version = "0.0.0-dev"
 dependencies = [
  "cc",
+ "matte-media",
 ]
 
 [[package]]

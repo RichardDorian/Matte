@@ -16,76 +16,14 @@
 use std::ffi::{c_char, c_int, CString};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    Dvd,
-    Bluray,
-}
+pub use matte_media::disc::{detect, Kind};
 
-impl Kind {
-    /// As the viewer reads it.
-    pub fn name(self) -> &'static str {
-        match self {
-            Kind::Dvd => "DVD",
-            Kind::Bluray => "Blu-ray",
-        }
+/// The C layer's number for a kind.
+fn raw(kind: Kind) -> c_int {
+    match kind {
+        Kind::Dvd => 1,
+        Kind::Bluray => 2,
     }
-
-    /// Its URIs' scheme.
-    pub fn scheme(self) -> &'static str {
-        match self {
-            Kind::Dvd => "dvd",
-            Kind::Bluray => "bluray",
-        }
-    }
-
-    /// The container a title's bytes are, for FFmpeg.
-    pub fn format(self) -> &'static str {
-        match self {
-            Kind::Dvd => "mpeg",
-            Kind::Bluray => "mpegts",
-        }
-    }
-
-    fn raw(self) -> c_int {
-        match self {
-            Kind::Dvd => 1,
-            Kind::Bluray => 2,
-        }
-    }
-}
-
-/// An entry of `dir` named `name`, whatever its case (an ISO 9660 mount
-/// may show names in lower case).
-fn child(dir: &Path, name: &str) -> Option<PathBuf> {
-    std::fs::read_dir(dir)
-        .ok()?
-        .flatten()
-        .find(|e| {
-            e.file_name()
-                .to_str()
-                .is_some_and(|n| n.eq_ignore_ascii_case(name))
-        })
-        .map(|e| e.path())
-}
-
-/// What kind of video disc the filesystem at `root` is, if one: a Blu-ray
-/// has `BDMV/index.bdmv`, a DVD `VIDEO_TS/VIDEO_TS.IFO`. A copy of a disc
-/// on a USB drive counts too.
-pub fn detect(root: &Path) -> Option<Kind> {
-    if child(root, "BDMV")
-        .and_then(|d| child(&d, "index.bdmv"))
-        .is_some()
-    {
-        return Some(Kind::Bluray);
-    }
-    if child(root, "VIDEO_TS")
-        .and_then(|d| child(&d, "VIDEO_TS.IFO"))
-        .is_some()
-    {
-        return Some(Kind::Dvd);
-    }
-    None
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -206,7 +144,7 @@ impl Disc {
         let d = unsafe {
             tdisc_open(
                 root.as_ptr(),
-                kind.raw(),
+                raw(kind),
                 err.as_mut_ptr(),
                 err.len() as c_int,
             )
@@ -364,7 +302,7 @@ impl Reader {
         let r = unsafe {
             tdisc_reader_open(
                 root.as_ptr(),
-                at.kind.raw(),
+                raw(at.kind),
                 id,
                 err.as_mut_ptr(),
                 err.len() as c_int,

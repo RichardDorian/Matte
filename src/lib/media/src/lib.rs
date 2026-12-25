@@ -6,6 +6,7 @@
 
 pub mod cadence;
 pub mod clock;
+pub mod disc;
 pub mod lang;
 pub mod lyrics;
 pub mod tags;
