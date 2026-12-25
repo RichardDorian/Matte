@@ -2,7 +2,7 @@
 //! into place and the database's record of it.
 
 use super::{
-    sanitize, Converter, Installed, Store, BANNER, MANIFEST, OCI_MANIFEST, PAYLOAD, SIGNATURE,
+    sanitize, Converter, Installed, Store, BANNER, ICON, MANIFEST, OCI_MANIFEST, PAYLOAD, SIGNATURE,
 };
 use crate::db::{self, AppRecord, VersionRecord};
 use crate::head::{self, Head};
@@ -214,16 +214,19 @@ impl Store {
             use std::io::Write;
             w.inner.flush()?;
         }
-        // Its banner: signed like the rest, a PNG, kept as it is (the shell
-        // decodes it, bounded, for Home's tile).
-        if let Some(b) = &head.banner {
+        // Its pictures: signed like the rest, PNGs, kept as they are (the
+        // shell and Settings decode them, bounded).
+        type Check = fn(&[u8]) -> Result<(), String>;
+        for (layer, name, check) in [
+            (&head.icon, ICON, am::check_icon as Check),
+            (&head.banner, BANNER, am::check_banner),
+        ] {
+            let Some(l) = layer else { continue };
             let bytes = src
-                .blob(&b.digest, b.size, am::MAX_BANNER_BYTES)
+                .blob(&l.digest, l.size, am::MAX_PICTURE_BYTES)
                 .map_err(Error::Oci)?;
-            if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-                return Err(Error::Artifact("its banner isn't a PNG".into()));
-            }
-            let p = work.join(BANNER);
+            check(&bytes).map_err(Error::Artifact)?;
+            let p = work.join(name);
             std::fs::write(&p, &bytes)?;
             std::fs::File::open(&p)?.sync_all()?;
         }

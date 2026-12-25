@@ -26,11 +26,14 @@ sleep 2
 tools/make-oci-sample.sh "$W/sample" >/dev/null
 cd "$W"
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -C sample/payload-oci-hello -cf - . | zstd -q -19 -o payload.tar.zst
-cp "$ROOT/examples/oci-hello/manifest.json" manifest.json
+cp "$ROOT/examples/oci-hello/manifest.json" "$ROOT/examples/oci-hello/icon.png" \
+    "$ROOT/examples/oci-hello/banner.png" .
 oras push --plain-http "$REG/oci-hello:1.0.0" \
     --artifact-type application/vnd.matte.app.v1 \
     --config manifest.json:application/vnd.matte.app.config.v1+json \
-    payload.tar.zst:application/vnd.matte.app.payload.v1.tar+zstd >/dev/null
+    payload.tar.zst:application/vnd.matte.app.payload.v1.tar+zstd \
+    icon.png:application/vnd.matte.app.icon.v1+png \
+    banner.png:application/vnd.matte.app.banner.v1+png >/dev/null
 DIGEST="$(oras resolve --plain-http "$REG/oci-hello:1.0.0")"
 COSIGN_PASSWORD= cosign generate-key-pair >/dev/null
 COSIGN_PASSWORD= cosign sign --yes --key cosign.key --tlog-upload=false \

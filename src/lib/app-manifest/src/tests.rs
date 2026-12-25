@@ -332,3 +332,35 @@ fn bad_intents_are_refused() {
         assert!(parse(&v2(bad.clone())).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn an_icon_always_and_a_banner_with_launch() {
+    let hidden = parse(&v2(serde_json::json!({}))).unwrap();
+    assert!(hidden.check_pictures(true, false).is_ok());
+    assert!(hidden.check_pictures(false, true).unwrap_err().contains("icon"));
+    let launch = serde_json::json!({ "intents": [{ "type": "launch" }] });
+    let shown = parse(&v2(launch)).unwrap();
+    assert!(shown.check_pictures(true, true).is_ok());
+    assert!(shown.check_pictures(true, false).unwrap_err().contains("banner"));
+    assert!(shown.check_pictures(false, true).is_err());
+    // Version 1 had neither to give.
+    let old = parse(PLAN_EXAMPLE.as_bytes()).unwrap();
+    assert!(old.check_pictures(false, false).is_ok());
+}
+
+#[test]
+fn an_icon_is_a_square_png() {
+    let png = |w: u32, h: u32| {
+        let mut b = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+        b.extend(w.to_be_bytes());
+        b.extend(h.to_be_bytes());
+        b
+    };
+    assert!(check_icon(&png(512, 512)).is_ok());
+    assert!(check_icon(&png(1280, 720)).unwrap_err().contains("1280x720"));
+    assert!(check_icon(&png(0, 0)).is_err());
+    assert!(check_icon(b"GIF89a").is_err());
+    assert!(check_icon(&png(512, 512)[..20]).is_err(), "cut short");
+    assert!(check_banner(&png(1280, 720)).is_ok());
+    assert!(check_banner(b"GIF89a").is_err());
+}

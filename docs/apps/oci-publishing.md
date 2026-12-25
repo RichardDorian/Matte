@@ -29,15 +29,15 @@ every launch.
 ```
 
 [The manifest](manifest.md) explains every key. The `launch` intent gives the app
-its icon: without it the app installs, but Home doesn't show it.
+its tile: without it the app installs, but Home doesn't show it.
 
 Unknown keys and unknown permissions are refused. [Permissions](permissions.md):
 `network`, `storage.shared.media:ro`, `storage.shared.media:rw`,
 `apps.install` (an app store: [`dev.mattetv.apps.v1`](api/README.md#devmattetvappsv1)), `gpu`
 (OpenGL ES and VA-API on the box's GPU: [decision
 0037](../decisions/0037-app-sandbox.md)). Check a
-manifest before publishing with `matte-appctl pack` (it refuses what a box
-would).
+manifest and its pictures before publishing with `matte-appctl pack` (it
+refuses what a box would).
 
 ## 2. The payload
 
@@ -60,11 +60,18 @@ oras push ghcr.io/example/player:1.4.2 \
   --artifact-type application/vnd.matte.app.v1 \
   --config manifest.json:application/vnd.matte.app.config.v1+json \
   payload.tar.zst:application/vnd.matte.app.payload.v1.tar+zstd \
+  icon.png:application/vnd.matte.app.icon.v1+png \
   banner.png:application/vnd.matte.app.banner.v1+png
 ```
 
-`banner.png` is optional: the tile of an app that accepts `launch`, a 16:9 PNG (1 MiB at most; 640x360
-is plenty). Without it the tile is the manifest's `color` and `mono`.
+The pictures are PNGs of 1 MiB at most:
+
+| Picture | | Shape | Where it shows |
+|---|---|---|---|
+| `icon.png` | required | square, 512x512 is plenty | Settings, and beside the app's notifications |
+| `banner.png` | required with a `launch` intent | 16:9, 1280x720 is sharp on a 4K screen | the app's tile, on Home and in the Apps tab |
+
+A box refuses to install an app without them, or whose icon isn't square.
 
 ## 4. Sign with cosign
 
@@ -164,7 +171,7 @@ and `cosign` against a local registry.
 
 ## During development
 
-`matte-appctl keygen <dir>` and `matte-appctl pack ... --key <dir>/key.pem`
-make the same artifact (cosign's simple signing, a P-256 key) into an OCI
+`matte-appctl keygen <dir>` and `matte-appctl pack ... --icon icon.png
+--banner banner.png --key <dir>/key.pem` make the same artifact (cosign's simple signing, a P-256 key) into an OCI
 layout, installable with `matte-appctl install oci:<dir>:<tag> --repo
 <file>`. `tools/make-oci-sample.sh` does it for `examples/oci-hello`.

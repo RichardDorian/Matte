@@ -8,7 +8,7 @@
 //! matte-appctl keygen <dir>                                   (signing)
 //! matte-appctl pack <manifest.json> <payload-dir> <oci-dir> --tag <t>
 //!                  [--key <key.pem>] [--reference <ref>] [--tag-signature]
-//!                  [--banner <banner.png>]
+//!                  --icon <icon.png> [--banner <banner.png>]
 //! ```
 //!
 //! `<ref>` is a registry reference (`ghcr.io/owner/app:1.0`) or an OCI
@@ -25,7 +25,7 @@ fn usage() -> ExitCode {
     eprintln!(
         "usage:\n  matte-appctl inspect <ref> [--repo <matte-repo.toml>] [--insecure <host>]...\n  \
          matte-appctl keygen <dir>\n  \
-         matte-appctl pack <manifest.json> <payload-dir> <oci-dir> --tag <tag> [--key <key.pem>] [--reference <ref>] [--tag-signature] [--banner <png>]\n  \
+         matte-appctl pack <manifest.json> <payload-dir> <oci-dir> --tag <tag> --icon <png> [--banner <png>] [--key <key.pem>] [--reference <ref>] [--tag-signature]\n  \
          matte-appctl install <ref> [--repo <file>] [--insecure <host>]...\n  \
          matte-appctl uninstall|clear-data|launch|stop|rollback <id>\n  \
          matte-appctl list\n  \
@@ -46,6 +46,7 @@ struct Opts {
     key: Option<PathBuf>,
     reference: Option<String>,
     tag_signature: bool,
+    icon: Option<PathBuf>,
     banner: Option<PathBuf>,
 }
 
@@ -58,6 +59,7 @@ fn opts(args: &[String]) -> Result<Opts, String> {
         key: None,
         reference: None,
         tag_signature: false,
+        icon: None,
         banner: None,
     };
     let mut it = args.iter();
@@ -74,6 +76,7 @@ fn opts(args: &[String]) -> Result<Opts, String> {
             "--key" => o.key = Some(value("--key")?.into()),
             "--reference" => o.reference = Some(value("--reference")?),
             "--tag-signature" => o.tag_signature = true,
+            "--icon" => o.icon = Some(value("--icon")?.into()),
             "--banner" => o.banner = Some(value("--banner")?.into()),
             s if s.starts_with("--") => return Err(format!("unknown option {s}")),
             s => o.positional.push(s.to_string()),
@@ -132,7 +135,10 @@ fn inspect(o: &Opts) -> Result<bool, String> {
         }
         Err(e) => {
             println!("artifact   {}", src.describe());
-            println!("signature  NOT VERIFIED: {e}");
+            match e {
+                matte_appstore::Error::Trust(_) => println!("signature  NOT VERIFIED: {e}"),
+                _ => println!("refused    {e}"),
+            }
             Ok(false)
         }
     }
@@ -186,24 +192,28 @@ fn pack(o: &Opts) -> Result<bool, String> {
         Some(k) if o.tag_signature => pack::Signature::Tag(k),
         Some(k) => pack::Signature::Referrer(k),
     };
-    let banner = match &o.banner {
-        Some(p) => {
-            let b = std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?;
-            if !b.starts_with(b"\x89PNG\r\n\x1a\n")
-                || b.len() as u64 > matte_app_manifest::MAX_BANNER_BYTES
-            {
-                return Err(format!("{}: a PNG of 1 MiB at most", p.display()));
-            }
-            Some(b)
+    let picture = |path: &Option<PathBuf>, check: fn(&[u8]) -> Result<(), String>| {
+        let Some(p) = path else { return Ok(None) };
+        let b = std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?;
+        if b.len() as u64 > matte_app_manifest::MAX_PICTURE_BYTES {
+            return Err(format!("{}: 1 MiB at most", p.display()));
         }
-        None => None,
+        check(&b).map_err(|e| format!("{}: {e}", p.display()))?;
+        Ok(Some(b))
     };
-    let d = pack::artifact_with_banner(
+    let icon = picture(&o.icon, matte_app_manifest::check_icon)?;
+    let banner = picture(&o.banner, matte_app_manifest::check_banner)?;
+    m.check_pictures(icon.is_some(), banner.is_some())
+        .map_err(|e| format!("{manifest}: {e} (--icon, --banner)"))?;
+    let d = pack::artifact_with_pictures(
         out.as_ref(),
         tag,
         &config,
         &payload,
-        banner.as_deref(),
+        pack::Pictures {
+            icon: icon.as_deref(),
+            banner: banner.as_deref(),
+        },
         &reference,
         sign,
     )

@@ -25,7 +25,7 @@ where to keep its files and what the viewer prefers.
 
 | Event | When |
 |---|---|
-| `Open(Intent::Launch)` | Started from its icon: show the start screen. |
+| `Open(Intent::Launch)` | Started from its tile: show the start screen. |
 | `Open(intent)` | Started, or brought back, for another [intent](intents.md) it accepts. |
 | `Action { action, repeat }` | A key for the app (below). |
 | `Visible(bool)` | `false` while the player or the system keyboard covers it: stop what moves. |

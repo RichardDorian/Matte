@@ -241,9 +241,9 @@ impl Appd {
         let m = &head.manifest;
         let banner = head.banner.as_ref().and_then(|b| {
             let bytes = src
-                .blob(&b.digest, b.size, matte_app_manifest::MAX_BANNER_BYTES)
+                .blob(&b.digest, b.size, matte_app_manifest::MAX_PICTURE_BYTES)
                 .ok()
-                .filter(|b| b.starts_with(b"\x89PNG\r\n\x1a\n"))?;
+                .filter(|b| matte_app_manifest::check_banner(b).is_ok())?;
             let p = self.jobs.banner_path(n);
             std::fs::create_dir_all(p.parent()?).ok()?;
             std::fs::write(&p, bytes).ok()?;

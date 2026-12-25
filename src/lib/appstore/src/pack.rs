@@ -86,16 +86,23 @@ pub fn artifact(
     reference: &str,
     sign: Signature,
 ) -> Result<String, Error> {
-    artifact_with_banner(out, tag, config, payload, None, reference, sign)
+    artifact_with_pictures(out, tag, config, payload, Pictures::default(), reference, sign)
 }
 
-/// [`artifact`], with a banner layer (a PNG) when `banner` is given.
-pub fn artifact_with_banner(
+/// An app's pictures, PNGs, each a layer (not checked, as the rest).
+#[derive(Default, Clone, Copy)]
+pub struct Pictures<'a> {
+    pub icon: Option<&'a [u8]>,
+    pub banner: Option<&'a [u8]>,
+}
+
+/// [`artifact`], with the layers of the app's pictures.
+pub fn artifact_with_pictures(
     out: &Path,
     tag: &str,
     config: &[u8],
     payload: &[u8],
-    banner: Option<&[u8]>,
+    pictures: Pictures,
     reference: &str,
     sign: Signature,
 ) -> Result<String, Error> {
@@ -108,13 +115,17 @@ pub fn artifact_with_banner(
         "size": payload.len(),
         "annotations": {"org.opencontainers.image.title": "payload"},
     })];
-    if let Some(b) = banner {
-        let bd = l.put_blob(b).map_err(Error::Oci)?;
+    for (picture, media_type, title) in [
+        (pictures.icon, am::ICON_MEDIA_TYPE, "icon.png"),
+        (pictures.banner, am::BANNER_MEDIA_TYPE, "banner.png"),
+    ] {
+        let Some(b) = picture else { continue };
+        let digest = l.put_blob(b).map_err(Error::Oci)?;
         layers.push(serde_json::json!({
-            "mediaType": am::BANNER_MEDIA_TYPE,
-            "digest": bd,
+            "mediaType": media_type,
+            "digest": digest,
             "size": b.len(),
-            "annotations": {"org.opencontainers.image.title": "banner.png"},
+            "annotations": {"org.opencontainers.image.title": title},
         }));
     }
     let manifest = serde_json::to_vec(&serde_json::json!({

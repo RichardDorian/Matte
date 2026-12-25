@@ -1,7 +1,7 @@
 # The manifest
 
 The manifest is what an app says of itself, and all the system knows of it
-before running it: who it is, how to start it, whether it has an icon, what
+before running it: who it is, how to start it, whether it has a tile, what
 it accepts and what it may use. The system shows and allows nothing the
 manifest doesn't declare.
 
@@ -15,13 +15,13 @@ Unknown keys are refused in both: a typo doesn't go unnoticed.
 
 ## Who it is
 
-`id`, `name`, `version` and `color` are every app's, with an icon or not:
+`id`, `name`, `version` and `color` are every app's, with a tile or not:
 the system uses them in Settings, in notifications and while the app
 starts. `translations` gives the name in other languages.
 
-## The icon: the `launch` intent
+## The tile: the `launch` intent
 
-**An app has no icon unless it asks for one**, by accepting the `launch`
+**An app has no tile on Home unless it asks for one**, by accepting the `launch`
 [intent](intents.md). With it, the app has a tile on Home and in
 the Apps tab, which opens it at its start screen.
 
@@ -38,6 +38,18 @@ that doesn't accept `launch`:
 
 It doesn't run in the background: nothing does yet ([an app's
 life](lifecycle.md)).
+
+## Its pictures
+
+Two, for two places:
+
+| Picture | | Shape | Where it shows |
+|---|---|---|---|
+| Icon | always required | square | Settings, and beside the app's notifications |
+| Banner | required with `launch` | 16:9 | its tile, on Home and in the Apps tab |
+
+A system app names them in its `app.toml`. A sandboxed app's aren't in its
+manifest: they are published beside it ([Publishing](oci-publishing.md#3-push-with-oras)).
 
 ## What it accepts: `intents`
 
@@ -85,19 +97,16 @@ see [Permissions](permissions.md). A system app has every API; it says with
 | `permissions` | | What it may use beyond its own folders. |
 | `limits` | required | `memory_mib` (16 to 2048) and `pids` (8 to 1024). |
 | `color` | | Its colour, `#RRGGBB`. |
-| `mono` | | Two letters on its colour, on a tile without a banner. |
-| `intents` | | The [intents](intents.md) it accepts, `launch` for an icon. |
+| `mono` | | Two letters on its colour, if the banner can't be shown. |
+| `intents` | | The [intents](intents.md) it accepts, `launch` for a tile. |
 | `translations` | | Its name by language (BCP 47 tag). |
-
-Its banner isn't in the manifest: it is a layer of the artifact
-([Publishing](oci-publishing.md)).
 
 ### Version 1
 
 Apps published with `schemaVersion` 1 still install and run. In version 1
-every app has an icon, and `handles` lists the patterns of a `uri` intent.
+every app has a tile, no app has an icon, and `handles` lists the patterns of a `uri` intent.
 To move to version 2: turn `handles` into `intents`, with a `launch` one for
-the icon. An app built with an SDK from before intents must also be
+the tile, and publish an icon and a banner. An app built with an SDK from before intents must also be
 rebuilt, whatever its manifest: it can't read how it was opened, and closes. A box older than version 2 refuses it, so move once your
 users' boxes are updated.
 

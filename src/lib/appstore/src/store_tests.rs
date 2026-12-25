@@ -431,40 +431,70 @@ fn crash_during_a_first_install_leaves_no_app() {
     assert!(f.launch().is_err());
 }
 
-/// A banner layer travels signed with the rest, and is kept next to the
-/// manifest; anything but a PNG, or one too large, is refused.
+/// The start of a PNG: all the store reads of one.
+fn png(w: u32, h: u32) -> Vec<u8> {
+    let mut b = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    b.extend(w.to_be_bytes());
+    b.extend(h.to_be_bytes());
+    b.extend(b"the shell decodes the rest, bounded");
+    b
+}
+
+/// The icon and the banner travel signed with the rest, and are kept next
+/// to the manifest. An app must have an icon, and a banner if it has a
+/// tile (decision 0068).
 #[test]
-fn a_banner_layer_is_kept_and_checked() {
-    let mut f = Fixture::new("banner");
-    let publish = |f: &Fixture, version: &str, banner: &[u8]| {
-        let layout = f.dir.join(format!("oci-banner-{version}"));
-        let p = payload(&f.dir.join(format!("p-banner-{version}")), version);
-        pack::artifact_with_banner(
+fn pictures_are_required_checked_and_kept() {
+    let mut f = Fixture::new("pictures");
+    let publish = |f: &Fixture, n: u32, launch: bool, icon: Option<&[u8]>, banner: Option<&[u8]>| {
+        let version = format!("1.{n}.0");
+        let layout = f.dir.join(format!("oci-pictures-{version}"));
+        let p = payload(&f.dir.join(format!("p-pictures-{version}")), &version);
+        let mut m: serde_json::Value =
+            serde_json::from_slice(&manifest_json(ID, &version)).unwrap();
+        m["schemaVersion"] = 2.into();
+        if launch {
+            m["intents"] = serde_json::json!([{ "type": "launch" }]);
+        }
+        pack::artifact_with_pictures(
             &layout,
-            version,
-            &manifest_json(ID, version),
+            &version,
+            &serde_json::to_vec(&m).unwrap(),
             &p,
-            Some(banner),
+            pack::Pictures { icon, banner },
             "r",
             Signature::Referrer(&f.key),
         )
         .unwrap();
         format!("oci:{}:{version}", layout.display())
     };
-    let png = b"\x89PNG\r\n\x1a\nnot really, but the shell decodes it, bounded";
-    let r = publish(&f, "1.0.0", png);
+    let (icon, banner) = (png(512, 512), png(1280, 720));
+    let r = publish(&f, 0, true, Some(&icon), Some(&banner));
     f.install(&r).unwrap();
-    let kept = f.store.app_dir(ID).join("current").join(BANNER);
-    assert_eq!(std::fs::read(&kept).unwrap(), png);
+    let current = f.store.app_dir(ID).join("current");
+    assert_eq!(std::fs::read(current.join(ICON)).unwrap(), icon);
+    assert_eq!(std::fs::read(current.join(BANNER)).unwrap(), banner);
 
-    let r = publish(&f, "1.1.0", b"GIF89a");
-    let e = f.install(&r).unwrap_err();
-    assert!(e.to_string().contains("isn't a PNG"), "{e}");
-    let big = [&png[..8], &vec![0u8; 1024 * 1024][..]].concat();
-    let r = publish(&f, "1.2.0", &big);
-    let e = f.install(&r).unwrap_err();
-    assert!(e.to_string().contains("banner"), "{e}");
+    let big = [icon.clone(), vec![0u8; 1024 * 1024]].concat();
+    let refused: [(bool, Option<&[u8]>, Option<&[u8]>, &str); 7] = [
+        (true, None, Some(&banner), "no icon"),
+        (false, None, None, "no icon"),
+        (true, Some(&icon), None, "no banner"),
+        (true, Some(&banner), Some(&banner), "isn't square"),
+        (true, Some(b"GIF89a"), Some(&banner), "icon isn't a PNG"),
+        (true, Some(&icon), Some(b"GIF89a"), "banner isn't a PNG"),
+        (true, Some(&big), Some(&banner), "its icon is"),
+    ];
+    for (n, (launch, icon, banner, why)) in refused.into_iter().enumerate() {
+        let r = publish(&f, n as u32 + 1, launch, icon, banner);
+        let e = f.install(&r).unwrap_err().to_string();
+        assert!(e.contains(why), "{why}: {e}");
+    }
     assert_eq!(f.versions_on_disk(), vec!["1.0.0"]);
+
+    // Without a tile, it needs no banner.
+    let r = publish(&f, 20, false, Some(&icon), None);
+    f.install(&r).unwrap();
 }
 
 #[test]

@@ -8,7 +8,7 @@
   "required": ["schemaVersion", "id", "version", "name", "entrypoint", "arch", "min_api", "limits"],
   "properties": {
     "schemaVersion": {
-      "description": "2. Version 1 is still read: every app has an icon, and `handles` are its URI patterns (decision 0068).",
+      "description": "2. Version 1 is still read: every app has a tile, and `handles` are its URI patterns (decision 0068).",
       "enum": [1, 2]
     },
     "id": {
@@ -66,7 +66,7 @@
     "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
     "mono": { "type": "string", "minLength": 2, "maxLength": 2 },
     "intents": {
-      "description": "Version 2: the intents the app accepts, one entry per type. `launch`: it has an icon on Home and in the Apps tab.",
+      "description": "Version 2: the intents the app accepts, one entry per type. `launch`: it has a tile on Home and in the Apps tab.",
       "type": "array",
       "maxItems": 2,
       "items": {

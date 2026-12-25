@@ -14,20 +14,22 @@ use std::fmt;
 pub const ARTIFACT_TYPE: &str = "application/vnd.matte.app.v1";
 pub const CONFIG_MEDIA_TYPE: &str = "application/vnd.matte.app.config.v1+json";
 pub const PAYLOAD_MEDIA_TYPE: &str = "application/vnd.matte.app.payload.v1.tar+zstd";
-/// An optional second layer: the app's tile on Home, a 16:9 PNG. Signed
-/// with the rest (the OCI manifest names its digest), readable without
-/// mounting the payload.
+/// The app's pictures are layers too: signed with the rest (the OCI
+/// manifest names their digests), readable without mounting the payload.
+/// Its icon, a square PNG: in Settings and beside its notifications.
+pub const ICON_MEDIA_TYPE: &str = "application/vnd.matte.app.icon.v1+png";
+/// Its banner, a 16:9 PNG: its tile on Home and in the Apps tab.
 pub const BANNER_MEDIA_TYPE: &str = "application/vnd.matte.app.banner.v1+png";
-/// The largest banner accepted.
-pub const MAX_BANNER_BYTES: u64 = 1024 * 1024;
+/// The largest picture accepted.
+pub const MAX_PICTURE_BYTES: u64 = 1024 * 1024;
 
 /// The largest manifest accepted.
 pub const MAX_BYTES: usize = 64 * 1024;
 
 /// The newest schema version this crate reads, and the one to write. 2
-/// (decision 0068): `intents` replaces `handles`, and an app has an icon
+/// (decision 0068): `intents` replaces `handles`, and an app has a tile
 /// only if it accepts the `launch` intent. Version 1 is still read: every app has
-/// an icon, and `handles` are the patterns of a `uri` intent.
+/// a tile, and `handles` are the patterns of a `uri` intent.
 pub const SCHEMA_VERSION: u32 = 2;
 
 /// The APIs a box serves, and the highest version of each.
@@ -221,6 +223,22 @@ impl Manifest {
     /// Apps tab.
     pub fn has_launcher(&self) -> bool {
         self.schema_version == 1 || self.intents.contains(&IntentFilter::Launch {})
+    }
+
+    /// The pictures its artifact must have (decision 0068): an icon, and
+    /// a banner if it has a tile. Version 1 had no icon, and a banner was
+    /// the app's choice.
+    pub fn check_pictures(&self, icon: bool, banner: bool) -> Result<(), &'static str> {
+        if self.schema_version == 1 {
+            return Ok(());
+        }
+        if !icon {
+            return Err("it has no icon: a square PNG is required");
+        }
+        if !banner && self.has_launcher() {
+            return Err("it has no banner: a 16:9 PNG is required with a `launch` intent");
+        }
+        Ok(())
     }
 
     /// The patterns of the URIs it opens.
@@ -523,6 +541,31 @@ fn validate(m: &Manifest) -> Result<(), Error> {
         return Err(invalid("too many or bad URI patterns"));
     }
     Ok(())
+}
+
+/// The width and height of a PNG, from its header. `None`: it isn't one.
+fn png_size(bytes: &[u8]) -> Option<(u32, u32)> {
+    let header = bytes.strip_prefix(b"\x89PNG\r\n\x1a\n")?.get(4..16)?;
+    let size = header.strip_prefix(b"IHDR")?;
+    let n = |b: &[u8]| Some(u32::from_be_bytes(b.try_into().ok()?));
+    Some((n(&size[..4])?, n(&size[4..])?))
+}
+
+/// Check an icon layer: a square PNG.
+pub fn check_icon(bytes: &[u8]) -> Result<(), String> {
+    match png_size(bytes) {
+        None => Err("its icon isn't a PNG".into()),
+        Some((w, h)) if w != h || w == 0 => Err(format!("its icon isn't square: {w}x{h}")),
+        Some(_) => Ok(()),
+    }
+}
+
+/// Check a banner layer: a PNG. The shell cuts it to 16:9.
+pub fn check_banner(bytes: &[u8]) -> Result<(), String> {
+    match png_size(bytes) {
+        None => Err("its banner isn't a PNG".into()),
+        Some(_) => Ok(()),
+    }
 }
 
 #[cfg(test)]

@@ -81,7 +81,7 @@ impl Shell {
             .filter_map(|a| {
                 let m = &a.manifest;
                 let path = &m.icon;
-                // Sandboxed apps have no icon file (their tile is a layer).
+                // Installed apps of schema version 1 have none.
                 if path.as_os_str().is_empty() {
                     return None;
                 }

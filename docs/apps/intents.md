@@ -10,13 +10,13 @@ it was ([decision 0068](../decisions/0068-intents.md)).
 
 | Type | Means | Carries | Sent by |
 |---|---|---|---|
-| `launch` | Show the start screen: the viewer picked the app's icon | | the system |
+| `launch` | Show the start screen: the viewer picked the app's tile | | the system |
 | `uri` | Show what this URI names | `uri` | apps and the system |
 
-An app that accepts `launch` has an icon on Home and in the Apps tab. One
+An app that accepts `launch` has a tile on Home and in the Apps tab. One
 that doesn't has none, and only its other intents open it.
 
-A `launch` goes to the app whose icon was picked. Apps can't send it: it
+A `launch` goes to the app whose tile was picked. Apps can't send it: it
 says nothing of which app to open.
 
 An app that declares a type the system doesn't know is refused at install.

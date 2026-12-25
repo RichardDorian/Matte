@@ -44,13 +44,23 @@ pub struct Head {
     pub verified: Verified,
     /// The payload layer, to download next.
     pub payload: Descriptor,
-    /// The banner layer, if it has one.
+    /// The icon layer: every app's but those of schema version 1.
+    pub icon: Option<Descriptor>,
+    /// The banner layer: that of every app with a tile (but version 1's).
     pub banner: Option<Descriptor>,
 }
 
+/// What an OCI manifest names, checked to be an app artifact's.
+struct Artifact {
+    config: Descriptor,
+    payload: Descriptor,
+    icon: Option<Descriptor>,
+    banner: Option<Descriptor>,
+}
+
 /// Read an OCI manifest and check that it is an app artifact: its config,
-/// its payload, and its banner if it has one.
-fn artifact(bytes: &[u8]) -> Result<(Descriptor, Descriptor, Option<Descriptor>), Error> {
+/// its payload and its pictures, each once, in any order.
+fn artifact(bytes: &[u8]) -> Result<Artifact, Error> {
     let m: OciManifest = serde_json::from_slice(bytes)
         .map_err(|e| Error::Artifact(format!("its manifest can't be read: {e}")))?;
     if m.schema_version != 2 || m.media_type.as_deref() != Some(matte_oci::OCI_MANIFEST) {
@@ -71,26 +81,25 @@ fn artifact(bytes: &[u8]) -> Result<(Descriptor, Descriptor, Option<Descriptor>)
     if m.config.size > am::MAX_BYTES as u64 {
         return Err(Error::Artifact("its app manifest is too large".into()));
     }
-    let (payload, banner) = match m.layers.as_slice() {
-        [p] => (p, None),
-        [p, b] if b.media_type == am::BANNER_MEDIA_TYPE => (p, Some(b)),
-        [p, b] if p.media_type == am::BANNER_MEDIA_TYPE => (b, Some(p)),
-        l => {
-            return Err(Error::Artifact(format!(
-                "it has {} layers: a payload, and a banner maybe",
-                l.len()
-            )))
+    let (mut payload, mut icon, mut banner) = (None, None, None);
+    for l in m.layers {
+        let (slot, name) = match l.media_type.as_str() {
+            am::PAYLOAD_MEDIA_TYPE => (&mut payload, "payload"),
+            am::ICON_MEDIA_TYPE => (&mut icon, "icon"),
+            am::BANNER_MEDIA_TYPE => (&mut banner, "banner"),
+            other => return Err(Error::Artifact(format!("its layer is {other}"))),
+        };
+        if slot.is_some() {
+            return Err(Error::Artifact(format!("it has two {name} layers")));
         }
-    };
-    if payload.media_type != am::PAYLOAD_MEDIA_TYPE {
-        return Err(Error::Artifact(format!(
-            "its layer is {}",
-            payload.media_type
-        )));
+        *slot = Some(l);
     }
-    if let Some(b) = banner {
-        if b.size > am::MAX_BANNER_BYTES || !matte_oci::valid_digest(&b.digest) {
-            return Err(Error::Artifact(format!("its banner is {} bytes", b.size)));
+    let payload: Descriptor =
+        payload.ok_or_else(|| Error::Artifact("it has no payload layer".into()))?;
+    for (name, l) in [("icon", &icon), ("banner", &banner)] {
+        let Some(l) = l else { continue };
+        if l.size > am::MAX_PICTURE_BYTES || !matte_oci::valid_digest(&l.digest) {
+            return Err(Error::Artifact(format!("its {name} is {} bytes", l.size)));
         }
     }
     if payload.size > MAX_PAYLOAD_BYTES {
@@ -102,7 +111,12 @@ fn artifact(bytes: &[u8]) -> Result<(Descriptor, Descriptor, Option<Descriptor>)
     if !matte_oci::valid_digest(&m.config.digest) || !matte_oci::valid_digest(&payload.digest) {
         return Err(Error::Artifact("a digest isn't sha256".into()));
     }
-    Ok((m.config, payload.clone(), banner.cloned()))
+    Ok(Artifact {
+        config: m.config,
+        payload,
+        icon,
+        banner,
+    })
 }
 
 /// The signature manifests that may sign `digest`: its referrers first,
@@ -139,7 +153,12 @@ pub fn fetch(
 ) -> Result<Head, Error> {
     // 1. The OCI manifest, its config blob, checked against the manifest.
     let oci_manifest = src.manifest().map_err(Error::Oci)?;
-    let (config_desc, payload, banner) = artifact(&oci_manifest.bytes)?;
+    let Artifact {
+        config: config_desc,
+        payload,
+        icon,
+        banner,
+    } = artifact(&oci_manifest.bytes)?;
     let config = src
         .blob(&config_desc.digest, config_desc.size, am::MAX_BYTES as u64)
         .map_err(Error::Oci)?;
@@ -177,6 +196,9 @@ pub fn fetch(
             };
             match trust::verify(&oci_manifest.bytes, &sig, &keys) {
                 Ok(verified) => {
+                    manifest
+                        .check_pictures(icon.is_some(), banner.is_some())
+                        .map_err(|e| Error::Artifact(e.into()))?;
                     return Ok(Head {
                         oci_manifest,
                         config,
@@ -184,6 +206,7 @@ pub fn fetch(
                         signature: sig,
                         verified,
                         payload,
+                        icon,
                         banner,
                     })
                 }
@@ -202,7 +225,11 @@ pub fn recheck(
     signature: &SignatureArtifact,
     keys: &[PublicKey],
 ) -> Result<(am::Manifest, Descriptor), Error> {
-    let (config_desc, payload, _) = artifact(oci_manifest)?;
+    let Artifact {
+        config: config_desc,
+        payload,
+        ..
+    } = artifact(oci_manifest)?;
     if !trust::digest_eq(&config_desc.digest, &trust::digest(config)) {
         return Err(Error::Artifact(
             "the stored app manifest was changed".into(),

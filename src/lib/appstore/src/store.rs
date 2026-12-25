@@ -28,7 +28,9 @@ pub const OCI_MANIFEST: &str = "oci-manifest.json";
 pub const SIGNATURE: &str = "cosign-signature.json";
 pub const MANIFEST: &str = "manifest.json";
 pub const PAYLOAD: &str = "payload.erofs";
-/// The banner layer, as it came (a PNG), when the artifact has one.
+/// The icon and banner layers, as they came (PNGs), when the artifact has
+/// them.
+pub const ICON: &str = "icon.png";
 pub const BANNER: &str = "banner.png";
 
 /// Turns a downloaded payload blob into an erofs image.

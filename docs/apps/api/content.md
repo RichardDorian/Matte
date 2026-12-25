@@ -36,7 +36,7 @@ changes nothing.
 | `Other` | Last, under its `title`. |
 
 Within a kind, rows follow the apps' order on Home; an app the viewer took
-off Home shows none (decision 0023), and those of apps without an icon
+off Home shows none (decision 0023), and those of apps without a tile
 come after. Down from the apps
 scrolls the rows up; OK on a card sends its `uri` as an intent to the
 app that accepts it ([Intents](../intents.md)): usually the app itself, which gets

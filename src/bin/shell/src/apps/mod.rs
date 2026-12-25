@@ -221,7 +221,13 @@ impl Registry {
                     banner: Some(app_dir.join("current/banner.png"))
                         .filter(|p| p.is_file())
                         .unwrap_or_default(),
-                    icon: PathBuf::new(),
+                    // By its version's folder, not `current`: an update's
+                    // icon is another path, so it isn't taken for the old
+                    // one where it is kept decoded (Settings).
+                    icon: app_dir
+                        .join("current/icon.png")
+                        .canonicalize()
+                        .unwrap_or_default(),
                     launcher: m.has_launcher(),
                     uris,
                     provides: Vec::new(),
@@ -446,7 +452,12 @@ mod tests {
             .replace("\"schemaVersion\":1", "\"schemaVersion\":2")
             .replace(",\"handles\":[]", "");
         std::fs::write(&path, text).unwrap();
+        let icon = data.join("org.example.backup/current/icon.png");
+        std::fs::write(&icon, "").unwrap();
         let r = Registry::scan(&sys, &data, &policy(""));
+        let backup = r.get("org.example.backup").unwrap();
+        assert_eq!(backup.manifest.icon, icon.canonicalize().unwrap());
+        assert!(r.get("org.example.old").unwrap().manifest.icon.as_os_str().is_empty());
         assert_eq!((r.apps.len(), r.broken.len()), (4, 0));
         let icons: Vec<&str> = r.launchable().map(|a| a.manifest.id.as_str()).collect();
         assert_eq!(icons, ["matte.files", "org.example.old"]);

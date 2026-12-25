@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Banners (16:9) and icons (square) for the system's apps and the example
-app: the app's colour, a subtle gradient of it (same hue, a little lighter
+apps: the app's colour, a subtle gradient of it (same hue, a little lighter
 at the top, a little darker at the bottom), and its glyph (the design
 system's, theme.slint) in white, stroked as the UI strokes icons (width =
 size / 12 on the 24-unit grid).
 
     tools/app-art.py        # from the repository's root; needs rsvg-convert
 
-Writes banner.svg/png and icon.svg/png next to each app's app.toml.
+Writes banner.svg/png and icon.svg/png next to each app's manifest.
 """
 import sys
 
@@ -30,17 +30,27 @@ GLYPHS = {
     "disc": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M6.5 12a5.5 5.5 0 0 1 5.5 -5.5",
     # A screen: the TV app.
     "tv": "M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM17 2l-5 5-5-5",
+    # A face: Hello (sandboxed).
+    "smile": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M9 9.5v.01M15 9.5v.01M8 14.5q1.5 2 4 2t4 -2",
+    # A pulse: OCI Hello's animation.
+    "pulse": "M2 12h4l3 -8l6 16l3 -8h4",
+    # A way out: Escape probes.
+    "exit": "M9 21h-4a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h4M16 17l5 -5l-5 -5M21 12h-12",
     # Waves from a point: IPTV, channels from a playlist.
     "broadcast": "M4.9 19.1a10 10 0 0 1 0 -14.2M7.8 16.2a6 6 0 0 1 0 -8.4M16.2 7.8a6 6 0 0 1 0 8.4M19.1 4.9a10 10 0 0 1 0 14.2M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
 }
 
 APPS = [
-    # (folder, colour, glyph)
+    # (folder, colour, glyph[, the pictures made: both])
     ("src/apps/files", "#1E7A50", "folder"),
     ("src/apps/settings", "#3A404A", "gear"),
     ("src/apps/store", "#2B6CB0", "bag"),
     ("src/apps/discs", "#8C3A55", "disc"),
     ("src/apps/iptv", "#2C7484", "broadcast"),
+    # Their banners are their own.
+    ("examples/hello-sandboxed", "#6A4BC4", "smile", ("icon",)),
+    ("examples/oci-hello", "#2D6A4F", "pulse", ("icon",)),
+    ("examples/oci-escape", "#7A2E2E", "exit"),
 ]
 
 
@@ -71,13 +81,15 @@ def svg(w, h, colour, glyph, glyph_px):
 """
 
 
-for folder, colour, glyph in APPS:
+for folder, colour, glyph, *only in APPS:
     d = os.path.join(ROOT, folder)
     # The banner: the glyph as on today's tiles (44 px on a 117 px tile).
     for name, (w, h, g) in {
         "banner": (1280, 720, 720 * 44 / 117),
         "icon": (512, 512, 300),
     }.items():
+        if only and name not in only[0]:
+            continue
         src = os.path.join(d, f"{name}.svg")
         with open(src, "w") as f:
             f.write(svg(w, h, colour, glyph, g))

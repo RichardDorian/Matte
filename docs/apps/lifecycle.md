@@ -1,6 +1,6 @@
 # An app's life
 
-1. **An [intent](intents.md) opens it**: `launch`, from its icon, or
+1. **An [intent](intents.md) opens it**: `launch`, from its tile, or
    another it accepts. The system starts its program. Its
    tile shows until its first frame.
 2. **`Open`** brings the intent: do what it says, the start screen for
@@ -28,8 +28,8 @@ goes on in the system's [music player](api/music.md). The one exception is
 a [channel provider](api/live-tv.md), started without a screen while the
 system waits for its answer.
 
-An app without an [icon](manifest.md#the-icon-the-launch-intent) is no
-different: having no icon doesn't let it run on its own.
+An app without a [tile](manifest.md#the-tile-the-launch-intent) is no
+different: having no tile doesn't let it run on its own.
 
 ## The calls
 

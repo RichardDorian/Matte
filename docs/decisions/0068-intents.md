@@ -1,9 +1,9 @@
-# 0068: Intents open apps, and an icon is one of them
+# 0068: Intents open apps, and a tile is one of them
 
 **Decision.** Apps are opened by *intents*: typed requests, which an app
 accepts by declaring them in its manifest. There are two types:
 
-- **`launch`**: show the start screen. The viewer picked the app's icon,
+- **`launch`**: show the start screen. The viewer picked the app's tile,
   which an app has, on Home and in the Apps tab, only if it accepts
   `launch`. By default it has none.
 - **`uri`**: show what a URI names, the links apps opened before (decision
@@ -13,24 +13,27 @@ What an app declares and how is in [docs/apps](../apps/README.md).
 
 **Why.** Being installed and having something to show from Home are not
 the same. The CD/DVD/Blu-ray app is useless without a disc, and an app that
-only answers others would show a dead icon. As for opening apps, links were
+only answers others would show a dead tile. As for opening apps, links were
 a case of their own; the next reason to open one (share this, search for
 that) would have been another. A type on the request leaves room for it.
 
-## The icon
+## The tile and the pictures
 
 - Without `launch`, an app has no tile (nor while it installs) and no Open in
   the App Store. Settings lists every app, and uninstalls it.
 - What it publishes for Home shows after the rows of the apps on Home.
-- Its name, colour and small icon stay required: notifications and
-  Settings show them. A system app's banner is required with `launch`
-  only.
+- **Every app has an icon**, a square picture: Settings and notifications
+  show it, tile or not. **A banner**, 16:9, is the tile: it is required
+  with `launch` only. The rule is the same for system apps (`app.toml`) and
+  installed ones, whose pictures are layers of the artifact (decision
+  0035). An install without them is refused, and so is an icon that isn't
+  square: cut to fit, it would lose its sides.
 
 ## Intents
 
-- **The icon has no key of its own.** A `launcher` flag beside the intents
+- **The tile has no key of its own.** A `launcher` flag beside the intents
   would say the same thing twice, and could contradict them.
-- **Only the system sends `launch`**, to the app whose icon was picked. It
+- **Only the system sends `launch`**, to the app whose tile was picked. It
   says nothing of which app to open, and an app that could name one would
   open any other. System apps have `OpenApp` for that.
 - **The sender of a `uri` names no app** and gets no result. Without an app for an
@@ -60,9 +63,9 @@ them. A disc of plain files only gets the toast.
 ## Compatibility
 
 - **OCI manifests** go to `schemaVersion` 2. Version 1 is still read, as
-  what it meant: an icon, and `handles` as the patterns of a `uri` intent.
+  what it meant: a tile, no icon, and `handles` as the patterns of a `uri` intent.
   Published apps are signed and can't be changed by the box; without this
-  their icons would go. A box older than this refuses version 2, and says
+  their tiles would go. A box older than this refuses version 2, and says
   so.
 - **`dev.mattetv.lifecycle.v1`** changes in place: `open` carries an
   `intent`, always, instead of a `uri`, and `SendIntent` replaces `OpenUrl`. There
@@ -74,7 +77,7 @@ them. A disc of plain files only gets the toast.
 
 ## Not done
 
-- **Running in the background.** An app without an icon can be installed,
+- **Running in the background.** An app without a tile can be installed,
   but nothing starts it unless an intent does (decision 0022). A backup app
   needs a decision of its own on when it runs and what it may take.
 - **Other types of intent**, and an answer to the sender.

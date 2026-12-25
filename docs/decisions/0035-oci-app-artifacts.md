@@ -12,7 +12,8 @@ what it replaces.
 manifest  application/vnd.oci.image.manifest.v1+json
   config  application/vnd.matte.app.config.v1+json     the app manifest
   layers  application/vnd.matte.app.payload.v1.tar+zstd  exactly one
-          application/vnd.matte.app.banner.v1+png       at most one
+          application/vnd.matte.app.icon.v1+png         exactly one
+          application/vnd.matte.app.banner.v1+png       one with `launch`
 ```
 
 **Several architectures: an OCI index.** An app built for x86_64 and
@@ -50,8 +51,8 @@ JSON Schema in `docs/apps/oci-manifest.schema.json`):
 | `permissions` | | A closed list (below). An unknown one fails the install. |
 | `limits` | required | `memory_mib` (16 to 2048), `pids` (8 to 1024). |
 | `color`, `mono` | | As `app.toml` (decision 0022): Home's tile's colour and two letters. |
-| `intents` | | Version 2 (decision 0068): the intents it accepts, `launch` for an icon. |
-| `handles` | | Version 1 only: the links it opens. Such an app always has an icon. |
+| `intents` | | Version 2 (decision 0068): the intents it accepts, `launch` for a tile. |
+| `handles` | | Version 1 only: the links it opens. Such an app always has a tile. |
 
 Unknown keys are refused at every level (`deny_unknown_fields`), as every
 format of Matte.
@@ -87,6 +88,12 @@ after the signature checks, digest checked, kept next to the manifest
 for every picture. The manifest's `banner` and `icon` keys are gone (no
 app was published with them). `matte-appctl pack --banner <png>` adds it;
 with oras, a second file `banner.png:application/vnd.matte.app.banner.v1+png`.
+
+**Addendum (decision 0068): the icon is a layer too**
+(`application/vnd.matte.app.icon.v1+png`, a square PNG, 1 MiB at most),
+kept as `icon.png` beside the banner. From `schemaVersion` 2 the icon is
+required, and the banner is with a `launch` intent. The layers may come in
+any order.
 
 **Addendum (phase 5): `latest`.** The App Store installs what an app's
 `latest` tag points to, resolved to a digest when it is inspected; that

@@ -42,7 +42,7 @@ for name in oci-hello oci-escape hello-sandboxed; do
     BANNER=""
     [ -f "$EX/banner.png" ] && BANNER="--banner $EX/banner.png"
     $APPCTL pack "$EX/manifest.json" "$STAGE" "$OUT/$name" --tag 1.0.0 \
-        --key "$OUT/key/key.pem" --reference "ghcr.io/richarddorian/$name" $BANNER >/dev/null
+        --key "$OUT/key/key.pem" --reference "ghcr.io/richarddorian/$name" --icon "$EX/icon.png" $BANNER >/dev/null
     {
         echo "[[apps]]"
         echo "id = \"$id\""

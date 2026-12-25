@@ -23,7 +23,7 @@ Read these first; they hold for both kinds of app.
 
 | Page | What it explains |
 |---|---|
-| [The manifest](manifest.md) | What an app declares: who it is, its icon, what it accepts and may use |
+| [The manifest](manifest.md) | What an app declares: who it is, its tile and pictures, what it accepts and may use |
 | [Intents](intents.md) | How apps are opened, and open things in other apps |
 | [An app's life](lifecycle.md) | From opening to stopping, and why nothing runs in the background |
 | [Permissions and the sandbox](permissions.md) | What a sandboxed app reaches, and how it asks for more |
