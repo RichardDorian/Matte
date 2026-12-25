@@ -44,6 +44,11 @@ struct State {
     /// It reached the end of the file, or failed for good.
     done: Option<Result<(), String>>,
     closed: bool,
+    /// Bytes the current connection brought, from when it was opened to
+    /// when the file was read to its end (`fetched`).
+    received: u64,
+    opened: Option<Instant>,
+    finished: Option<Instant>,
 }
 
 impl State {
@@ -84,7 +89,12 @@ impl Stream {
     /// Open and wait for the first bytes, so that a wrong address or an
     /// expired sign-in fails here, with its reason.
     pub fn open(url: &str, headers: Headers, cancel: Cancel) -> Result<Self, String> {
-        Self::start(url, headers, cancel, None)
+        Self::start(url, headers, cancel, None, 0)
+    }
+
+    /// The same, read from `pos` on.
+    pub fn open_at(url: &str, headers: Headers, cancel: Cancel, pos: u64) -> Result<Self, String> {
+        Self::start(url, headers, cancel, None, pos)
     }
 
     /// A live stream: read as it comes, never by range, kept as `keep`
@@ -95,7 +105,7 @@ impl Stream {
         cancel: Cancel,
         keep: Config,
     ) -> Result<Self, String> {
-        Self::start(url, headers, cancel, Some(Arc::new(Buffer::new(keep)?)))
+        Self::start(url, headers, cancel, Some(Arc::new(Buffer::new(keep)?)), 0)
     }
 
     fn start(
@@ -103,6 +113,7 @@ impl Stream {
         headers: Headers,
         cancel: Cancel,
         live: Option<Arc<Buffer>>,
+        pos: u64,
     ) -> Result<Self, String> {
         let inner = Arc::new(Inner {
             url: url.into(),
@@ -116,7 +127,7 @@ impl Stream {
             cv: Condvar::new(),
         });
         let s = Self { inner, cancel };
-        s.connect(&mut s.inner.state.lock().unwrap(), 0);
+        s.connect(&mut s.inner.state.lock().unwrap(), pos);
         s.wait_for_data()?;
         Ok(s)
     }
@@ -124,6 +135,19 @@ impl Stream {
     /// The file's length, if the server says.
     pub fn size(&self) -> Option<u64> {
         self.inner.state.lock().unwrap().len
+    }
+
+    /// How fast the file comes: the bytes read from it since it was opened
+    /// (or sought out of what was buffered), and the time they took, to
+    /// its end or until now.
+    pub fn fetched(&self) -> (u64, Duration) {
+        let st = self.inner.state.lock().unwrap();
+        let took = match (st.opened, st.finished) {
+            (Some(a), Some(b)) => b.duration_since(a),
+            (Some(a), None) => a.elapsed(),
+            _ => Duration::ZERO,
+        };
+        (st.received, took)
     }
 
     /// A live stream's time-shift buffer.
@@ -198,6 +222,9 @@ impl Stream {
         st.pos = pos;
         st.done = None;
         st.generation += 1;
+        st.received = 0;
+        st.opened = Some(Instant::now());
+        st.finished = None;
         let (inner, generation) = (self.inner.clone(), st.generation);
         // Not joined: one left behind by a seek or a close stops by itself
         // at its next byte, or when the connection times out.
@@ -287,6 +314,9 @@ impl Inner {
             if st.generation == generation {
                 if let Some(b) = &self.live {
                     b.finish(done.clone());
+                }
+                if done.is_ok() {
+                    st.finished = Some(Instant::now());
                 }
                 st.done = Some(done);
             }
@@ -381,6 +411,7 @@ impl Inner {
             // A server that sends more than it said is cut there.
             let room = st.len.map_or(n as u64, |l| l.saturating_sub(st.end()));
             st.buf.extend(&chunk[..n.min(room as usize)]);
+            st.received += n.min(room as usize) as u64;
             self.cv.notify_all();
             if n as u64 >= room && st.len.is_some() {
                 return Stop::End;
