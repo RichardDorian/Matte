@@ -19,7 +19,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use matte_app::{Action, App, Event, MusicItem, MusicRequest, PlayRequest, Tone};
+use matte_app::{Action, App, Event, Intent, MusicItem, MusicRequest, PlayRequest, Tone};
 use matte_ipc::{Connection, DevEvent, DevRequest, Volume, VolumeState};
 
 /// List geometry, matching ui/screen.slint: rows are 88px tall with 8px
@@ -137,12 +137,17 @@ fn main() {
         // Drives for screenshots: `volume:LABEL=/dir` (mounted there) or
         // `volume:LABEL=!fstype` (a format Matte doesn't read).
         app.on_script_step(|step| {
-            let Some(spec) = step.strip_prefix("volume:") else {
-                return false;
+            // `disc:LABEL=/dir` (a DVD mounted there) or `disc:LABEL=/dev/x`
+            // (an audio CD).
+            let (spec, disc) = match (step.strip_prefix("volume:"), step.strip_prefix("disc:")) {
+                (Some(spec), _) => (spec, false),
+                (_, Some(spec)) => (spec, true),
+                _ => return false,
             };
             let (label, src) = spec.split_once('=').unwrap_or((spec, ""));
             let state = match src.strip_prefix('!') {
                 Some(_) => VolumeState::Unsupported,
+                None if src.starts_with("/dev/") => VolumeState::AudioCd { device: src.into() },
                 None => VolumeState::Mounted {
                     path: src.into(),
                     read_only: true,
@@ -158,7 +163,8 @@ fn main() {
                     format: src.strip_prefix('!').unwrap_or("FAT32").into(),
                     size_bytes: 16_000_000_000,
                     state,
-                    optical: false,
+                    optical: disc,
+                    disc,
                 });
                 f.volumes_changed(volumes);
             });
@@ -195,8 +201,8 @@ fn follow_devd() {
 impl Files {
     fn event(&mut self, e: Event) {
         match e {
-            Event::Open(None) => {}
-            Event::Open(Some(uri)) => {
+            Event::Open(Intent::Launch) => {}
+            Event::Open(Intent::Uri { uri }) => {
                 self.pending = Some(uri);
                 self.open_pending();
             }
@@ -299,6 +305,12 @@ impl Files {
                 self.restore = None;
                 self.row = 0;
                 self.load();
+            }
+            fs::Kind::Disc => {
+                if let Some(root) = self.volume().and_then(fs::disc_root) {
+                    let uri = matte_app::uri::disc_uri(root);
+                    self.app.open_uri(uri);
+                }
             }
             fs::Kind::Audio => self.play_music(i),
             fs::Kind::Video => {
@@ -472,6 +484,7 @@ impl Files {
             }
             _ => {
                 self.loading = None;
+                self.disc_row();
                 return;
             }
         };
@@ -492,13 +505,24 @@ impl Files {
         let _ = slint::Timer::single_shot(Duration::from_millis(250), || with(|_| {}));
     }
 
+    /// A drive that plays as a disc says so first, above its files (an audio
+    /// CD has none): the app that plays discs has no icon of its own.
+    fn disc_row(&mut self) {
+        if self.path.is_empty() && self.volume().and_then(fs::disc_root).is_some() {
+            self.entries.insert(0, fs::Entry::disc());
+        }
+    }
+
     fn loaded(&mut self, generation: u64, r: Result<Vec<fs::Entry>, String>) {
         if generation != self.generation {
             return; // a newer folder was opened meanwhile
         }
         self.loading = None;
         match r {
-            Ok(entries) => self.entries = entries,
+            Ok(entries) => {
+                self.entries = entries;
+                self.disc_row();
+            }
             Err(e) => {
                 log::warn!("{e}");
                 self.error = Some(e);
@@ -557,7 +581,7 @@ impl Files {
             .iter()
             .map(|v| NavEntry {
                 label: fs::volume_name(v).into(),
-                icon: icons.get_drive(),
+                icon: if v.optical { icons.get_disc() } else { icons.get_drive() },
             })
             .collect();
         update_model(&self.m_drives, drives);
@@ -594,7 +618,8 @@ impl Files {
                 (fs::volume_name(v), fs::volume_info(v), empty)
             }
         };
-        let count = match self.entries.len() {
+        let files = self.entries.iter().filter(|e| e.kind != fs::Kind::Disc);
+        let count = match files.count() {
             0 => String::new(),
             1 => "1 item".into(),
             n => trn!("{n} item" | "{n} items" % n),
@@ -624,6 +649,7 @@ impl Files {
             .take(count)
             .map(|e| {
                 let (icon, kind, value) = match e.kind {
+                    fs::Kind::Disc => (icons.get_disc(), 0, String::new()),
                     fs::Kind::Folder => (icons.get_folder(), 0, String::new()),
                     fs::Kind::Video => (icons.get_film(), 2, fs::fmt_size(e.size)),
                     fs::Kind::Audio => (icons.get_music(), 2, fs::fmt_size(e.size)),

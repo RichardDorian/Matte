@@ -99,7 +99,7 @@ impl Shell {
                     if self.is_pending(&id) {
                         self.pending_pressed(&id);
                     } else {
-                        self.launch(&id, None);
+                        self.launch(&id, Intent::Launch);
                     }
                 }
             }

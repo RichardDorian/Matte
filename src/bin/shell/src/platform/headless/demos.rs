@@ -133,6 +133,7 @@ pub(super) fn install_job(f: &str) -> matte_api::appd::Job {
         color: Some("#2060C0".into()),
         mono: Some("Pl".into()),
         banner: None,
+        launcher: Some(true),
         state: matte_api::apps::State::Downloading,
         downloaded: 0,
         total: 1000,

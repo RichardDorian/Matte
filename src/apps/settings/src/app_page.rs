@@ -397,9 +397,12 @@ impl Settings {
                 rows.info(tr!("From"), src.as_str());
             }
         }
-        if !a.handles.is_empty() {
+        if !a.launcher {
+            rows.info(tr!("Icon on Home"), tr!("Icon" => "None"));
+        }
+        if !a.uris.is_empty() {
             let opens: Vec<String> = a
-                .handles
+                .uris
                 .iter()
                 .map(|h| {
                     if a.default_for.contains(h) {

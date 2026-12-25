@@ -325,7 +325,7 @@ impl AppPlatform {
 /// An event from the shell, for the app.
 fn event(e: AppEvent) {
     let e = match e {
-        AppEvent::Open { uri } => Event::Open(uri),
+        AppEvent::Open { intent } => Event::Open(intent),
         AppEvent::Action { action, repeat } => Event::Action { action, repeat },
         AppEvent::Visible { visible } => Event::Visible(visible),
         AppEvent::Preferences(p) => Event::Preferences(p),

@@ -134,6 +134,10 @@ msgid "The disc can't be ejected now"
 msgstr "Le disque ne peut pas être éjecté pour l'instant"
 
 #: src/apps/discs/src/volumes.rs
+msgid "This disc isn't in the drive any more"
+msgstr "Ce disque n'est plus dans le lecteur"
+
+#: src/apps/discs/src/volumes.rs
 msgid "Copper Coast"
 msgstr "Copper Coast"
 
@@ -151,6 +155,10 @@ msgid "CD/DVD/Blu-ray"
 msgstr "CD/DVD/Blu-ray"
 
 #: src/apps/files/src/fs.rs
+msgid "Play the disc"
+msgstr "Lire le disque"
+
+#: src/apps/files/src/fs.rs
 #: src/lib/settings/src/labels.rs
 msgid "{n} byte"
 msgid_plural "{n} bytes"
@@ -164,10 +172,6 @@ msgstr "Disque de {}"
 #: src/apps/files/src/fs.rs
 msgid "{} · {} · {} free{}"
 msgstr "{} · {} · {} libres{}"
-
-#: src/apps/files/src/fs.rs
-msgid "This is an audio CD: the CD/DVD/Blu-ray app plays it."
-msgstr "C'est un CD audio : l'app CD/DVD/Blu-ray le lit."
 
 #: src/apps/files/src/fs.rs
 msgid "This drive is formatted as {}, which Matte doesn't read. Supported formats: {}."
@@ -546,6 +550,15 @@ msgstr "Elle n'accède à rien en dehors de ses propres dossiers."
 #: src/apps/settings/src/app_page.rs
 msgid "From"
 msgstr "Depuis"
+
+#: src/apps/settings/src/app_page.rs
+msgid "Icon on Home"
+msgstr "Icône sur l'accueil"
+
+#: src/apps/settings/src/app_page.rs
+msgctxt "Icon"
+msgid "None"
+msgstr "Aucune"
 
 #: src/apps/settings/src/app_page.rs
 msgid "{} (chosen in apps.toml)"

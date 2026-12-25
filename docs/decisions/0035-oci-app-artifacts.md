@@ -35,11 +35,11 @@ layer would have to be found by media type and fetched like any other
 blob, for nothing.
 
 **The app manifest** (JSON, `matte-app-manifest`, `src/lib/app-manifest`,
-JSON Schema in `docs/apps/oci-manifest.schema.json`), v1:
+JSON Schema in `docs/apps/oci-manifest.schema.json`):
 
 | Key | | |
 |---|---|---|
-| `schemaVersion` | required | `1`. Another one is refused with why. |
+| `schemaVersion` | required | `2` (decision 0068), or `1`. Another one is refused with why. |
 | `id` | required | As `app.toml`'s: lowercase reverse domain, 3 to 128 bytes. |
 | `version` | required | `MAJOR.MINOR.PATCH`, numbers only: updates compare them. |
 | `name` | required | 1 to 64 characters. |
@@ -49,7 +49,9 @@ JSON Schema in `docs/apps/oci-manifest.schema.json`), v1:
 | `min_api` | required | The lowest version of each API it needs (`ui`, `lifecycle`, `storage`). An API the box doesn't serve at that version fails the install. |
 | `permissions` | | A closed list (below). An unknown one fails the install. |
 | `limits` | required | `memory_mib` (16 to 2048), `pids` (8 to 1024). |
-| `color`, `mono`, `handles` | | As `app.toml` (decision 0022): Home's tile's colour and two letters, and the links it opens. |
+| `color`, `mono` | | As `app.toml` (decision 0022): Home's tile's colour and two letters. |
+| `intents` | | Version 2 (decision 0068): the intents it accepts, `launch` for an icon. |
+| `handles` | | Version 1 only: the links it opens. Such an app always has an icon. |
 
 Unknown keys are refused at every level (`deny_unknown_fields`), as every
 format of Matte.

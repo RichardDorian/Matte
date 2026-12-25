@@ -1,5 +1,8 @@
 # 0023: The viewer arranges Home's apps
 
+Only apps that accept the `launch` intent have a tile (decision 0068); "every app" below
+is every one of those.
+
 **Decision.** Holding OK on an app tile for half a second acts on it. On
 Home the tile is picked up, with no dialog (issue #86): it lifts off the
 row, Left and Right move it along the row, OK places it, Back leaves it
@@ -40,4 +43,5 @@ end any more: the Apps tab is in the top bar.
 
 **Rows and featured titles follow Home.** What an app publishes for Home
 (decision 0022) is shown in the order of Home's row; an app taken off
-Home shows none of it, until it is put back.
+Home shows none of it, until it is put back. Apps without an icon come
+after those on Home (decision 0068).

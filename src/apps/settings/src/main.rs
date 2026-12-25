@@ -38,7 +38,7 @@ mod vpn;
 slint::include_modules!();
 
 use choice::*;
-use matte_app::{App, AppInfo, DisplayInfo, Event, SystemEvent, SystemRequest, TextRequest, Tone};
+use matte_app::{App, AppInfo, DisplayInfo, Event, Intent, SystemEvent, SystemRequest, TextRequest, Tone};
 use matte_display::Mode;
 use matte_ipc::*;
 use matte_policy::DisplayPolicy;

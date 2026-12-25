@@ -171,7 +171,14 @@ impl Shell {
                 });
             }
             SystemRequest::ReloadApps => self.apps_reload(),
-            SystemRequest::OpenApp { id } => self.launch(&id, None),
+            SystemRequest::OpenApp { id } => {
+                // As its icon would, if it accepts launch.
+                if self.apps.registry.launchable().any(|a| a.manifest.id == id) {
+                    self.launch(&id, Intent::Launch);
+                } else {
+                    log::info!("apps: {id} doesn't accept launch; not opened");
+                }
+            }
             SystemRequest::Watch { channel, zap } => {
                 let top = self
                     .apps

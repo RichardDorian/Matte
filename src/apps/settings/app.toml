@@ -7,5 +7,12 @@ color = "#3A404A"
 mono = "Se"
 banner = "banner.png"
 icon = "icon.png"
+
+# Its icon on Home and in the Apps tab.
+[[intents]]
+type = "launch"
+
 # settings:network, settings:display, ... open that category.
-handles = ["settings"]
+[[intents]]
+type = "uri"
+patterns = ["settings"]

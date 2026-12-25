@@ -133,6 +133,10 @@ msgid "The disc can't be ejected now"
 msgstr ""
 
 #: src/apps/discs/src/volumes.rs
+msgid "This disc isn't in the drive any more"
+msgstr ""
+
+#: src/apps/discs/src/volumes.rs
 msgid "Copper Coast"
 msgstr ""
 
@@ -150,6 +154,10 @@ msgid "CD/DVD/Blu-ray"
 msgstr ""
 
 #: src/apps/files/src/fs.rs
+msgid "Play the disc"
+msgstr ""
+
+#: src/apps/files/src/fs.rs
 #: src/lib/settings/src/labels.rs
 msgid "{n} byte"
 msgid_plural "{n} bytes"
@@ -162,10 +170,6 @@ msgstr ""
 
 #: src/apps/files/src/fs.rs
 msgid "{} · {} · {} free{}"
-msgstr ""
-
-#: src/apps/files/src/fs.rs
-msgid "This is an audio CD: the CD/DVD/Blu-ray app plays it."
 msgstr ""
 
 #: src/apps/files/src/fs.rs
@@ -544,6 +548,15 @@ msgstr ""
 
 #: src/apps/settings/src/app_page.rs
 msgid "From"
+msgstr ""
+
+#: src/apps/settings/src/app_page.rs
+msgid "Icon on Home"
+msgstr ""
+
+#: src/apps/settings/src/app_page.rs
+msgctxt "Icon"
+msgid "None"
 msgstr ""
 
 #: src/apps/settings/src/app_page.rs

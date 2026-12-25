@@ -167,7 +167,7 @@ fn create_attach_commit() {
 #[test]
 fn events_wait_for_their_stream_then_translate() {
     let link = Link::new("a.b", Path::new("/nonexistent"));
-    assert!(link.send(&AppEvent::Open { uri: None }));
+    assert!(link.send(&AppEvent::Open { intent: Intent::Launch }));
     assert!(link.send(&AppEvent::Visible { visible: false }));
     assert_eq!(link.streams.lock().unwrap().queued.len(), 2);
     let (a, b) = UnixStream::pair().unwrap();
@@ -177,11 +177,28 @@ fn events_wait_for_their_stream_then_translate() {
     assert_eq!(link.streams.lock().unwrap().queued.len(), 1);
     let mut peer = Connection::new(b);
     let m = peer.recv().unwrap();
-    assert_eq!(m.json["parameters"]["event"]["kind"], "open");
+    assert_eq!(
+        m.json["parameters"]["event"],
+        serde_json::json!({ "kind": "open", "intent": { "kind": "launch" } })
+    );
     assert_eq!(m.json["continues"], true);
     assert!(
         take_stream(&link, &c, true, (0, 0, 1.0)).is_err(),
         "one Events per app"
+    );
+}
+
+#[test]
+fn an_app_opens_with_its_intent() {
+    let link = Link::new("a.b", Path::new("/nonexistent"));
+    assert!(link.send(&AppEvent::Open {
+        intent: Intent::uri("x://y"),
+    }));
+    let (a, b) = UnixStream::pair().unwrap();
+    take_stream(&link, &Connection::new(a), true, (0, 0, 1.0)).unwrap();
+    assert_eq!(
+        Connection::new(b).recv().unwrap().json["parameters"]["event"],
+        serde_json::json!({ "kind": "open", "intent": { "kind": "uri", "uri": "x://y" } })
     );
 }
 
@@ -271,16 +288,18 @@ fn sdk_end_to_end() {
         std::thread::spawn(move || accept_loop(l, api, link, 7, (1920, 1080, 1.0), sink));
     }
     // The shell's first event, before the app listens: queued.
-    link.send(&AppEvent::Open { uri: None });
+    link.send(&AppEvent::Open { intent: Intent::Launch });
     std::env::set_var("MATTE_API_DIR", &dir);
     let app = matte_sdk::App::connect().unwrap();
+    let refused = app.send_intent(&matte_sdk::Intent::Launch);
+    assert!(refused.is_err(), "only the system launches");
     let mut events = Vec::new();
     let next = || app.next_event().unwrap();
     // Both streams start: the open (queued) and the stage size.
     for _ in 0..2 {
         events.push(next());
     }
-    assert!(events.contains(&matte_sdk::Event::Open(None)), "{events:?}");
+    assert!(events.contains(&matte_sdk::Event::Open(matte_sdk::Intent::Launch)), "{events:?}");
     assert!(
         events.contains(&matte_sdk::Event::Resize(1920, 1080)),
         "{events:?}"

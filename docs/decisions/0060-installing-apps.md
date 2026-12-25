@@ -87,6 +87,9 @@ end a notification (kept in Quick settings): "Name is installed", or
 There is no cancel. An install is a few seconds to a minute, and a store
 that wants one can uninstall after.
 
+An app that doesn't accept `launch` (decision 0068) has no tile, before
+or after: only the notification.
+
 ## Uninstalling
 
 - **Settings › Apps**, on a sandboxed app: Uninstall, after a

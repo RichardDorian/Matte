@@ -6,6 +6,9 @@ through `matte-disc` (`src/lib/disc`), a small C layer over libdvdread and
 libbluray. Discs without copy protection play. Menus aren't supported: a
 title is played as it is.
 
+It has no icon (decision 0068): a disc going in opens it from Home, and
+Files opens it on a disc or a copy of one.
+
 ## The drive and the disc
 
 - **Kernel.** Every board has the SCSI CD-ROM driver (`BLK_DEV_SR`), UDF

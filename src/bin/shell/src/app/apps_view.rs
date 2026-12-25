@@ -128,10 +128,20 @@ impl Shell {
         self.live_changed();
     }
 
-    /// The apps on Home, in its order: their rows and featured titles
-    /// follow it (an app taken off Home shows none).
+    /// The apps on Home, in its order, then those without an icon: their
+    /// rows and featured titles follow it (an app taken off Home shows
+    /// none).
     pub(super) fn app_order(&self) -> Vec<String> {
-        self.home_ids.clone()
+        let hidden = &self.store.get().home_hidden;
+        let rest = self
+            .apps
+            .registry
+            .apps
+            .iter()
+            .filter(|a| !a.manifest.launcher)
+            .map(|a| &a.manifest.id)
+            .filter(|id| !hidden.contains(id));
+        self.home_ids.iter().chain(rest).cloned().collect()
     }
 
     /// Some app runs (headless renders then wait in real time).
@@ -182,7 +192,8 @@ impl Shell {
                     source: a.source,
                     dir: m.dir.to_string_lossy().into_owned(),
                     icon: Some(m.icon.to_string_lossy().into_owned()).filter(|i| !i.is_empty()),
-                    handles: m.handles.iter().map(|p| p.to_string()).collect(),
+                    launcher: m.launcher,
+                    uris: m.uris.iter().map(|p| p.to_string()).collect(),
                     default_for: r.defaults_of(&m.id),
                     running: self.apps.running.iter().any(|x| x.id == m.id),
                     channels: self.apps.content.channels(&m.id),
@@ -204,7 +215,8 @@ impl Shell {
                 source: b.source,
                 dir: b.dir.to_string_lossy().into_owned(),
                 icon: None,
-                handles: vec![],
+                launcher: false,
+                uris: vec![],
                 default_for: vec![],
                 running: false,
                 channels: 0,
@@ -238,22 +250,17 @@ impl Shell {
         }
     }
 
-    /// Start app `i` of Home's list (Home, the Apps tab).
+    /// Start app `i` of the Apps tab.
     pub(super) fn launch_index(&mut self, i: usize) {
-        if let Some(id) = self
-            .apps
-            .registry
-            .apps
-            .get(i)
-            .map(|a| a.manifest.id.clone())
-        {
-            self.launch(&id, None);
+        let app = self.apps.registry.launchable().nth(i);
+        if let Some(id) = app.map(|a| a.manifest.id.clone()) {
+            self.launch(&id, Intent::Launch);
         }
     }
 
-    /// Show app `id` with `uri` (`None`: its start screen): the one already
-    /// open, back on top, else a new one.
-    pub(super) fn launch(&mut self, id: &str, uri: Option<String>) {
+    /// Show app `id` with `intent`: the one already open, back on top (as
+    /// it was, for `Launch`), else a new one.
+    pub(super) fn launch(&mut self, id: &str, intent: Intent) {
         if let Some(k) = self
             .apps
             .running
@@ -266,8 +273,8 @@ impl Shell {
             for mut r in self.apps.running.drain(k + 1..) {
                 r.stop(self.apps.stop_timeout);
             }
-            if uri.is_some() {
-                self.apps.running[k].send(&AppEvent::Open { uri });
+            if intent != Intent::Launch {
+                self.apps.running[k].send(&AppEvent::Open { intent });
             }
             self.after_apps_changed();
             return;
@@ -300,7 +307,7 @@ impl Shell {
                         r.send(&AppEvent::System(e));
                     }
                 }
-                r.send(&AppEvent::Open { uri });
+                r.send(&AppEvent::Open { intent });
                 self.apps.running.push(r);
                 self.audio_follow_top();
                 self.stream_follow_top();
@@ -337,24 +344,29 @@ impl Shell {
         }
     }
 
-    /// Open `uri` with the app that handles it; a channel's (`tv://`) in
-    /// the Live tab.
-    pub(super) fn open_uri(&mut self, uri: &str) {
+    /// Every intent but `Launch` goes through here (decision 0068), whoever sends it:
+    /// the app that accepts it opens with it. A channel's URI (`tv://`) is
+    /// the shell's own: the Live tab.
+    pub(super) fn send_intent(&mut self, intent: Intent) {
+        let Intent::Uri { uri } = &intent else {
+            // Only an icon launches: it says which app.
+            return log::warn!("apps: a launch intent without an app; ignored");
+        };
         if let Some(c) = matte_live::parse_uri(uri) {
             return self.open_channel(c);
         }
-        match self
-            .apps
-            .registry
-            .resolve(uri)
-            .map(|a| a.manifest.id.clone())
-        {
-            Some(id) => self.launch(&id, Some(uri.to_string())),
+        let app = self.apps.registry.resolve(&intent);
+        match app.map(|a| a.manifest.id.clone()) {
+            Some(id) => self.launch(&id, intent),
             None => {
                 let scheme = uri.split(':').next().unwrap_or(uri);
                 self.flash(tr!("No app opens {} links", scheme), 1);
             }
         }
+    }
+
+    pub(super) fn open_uri(&mut self, uri: &str) {
+        self.send_intent(Intent::uri(uri));
     }
 
     /// OK on a card of Home's rows.

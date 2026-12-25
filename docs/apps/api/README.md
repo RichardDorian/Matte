@@ -1,11 +1,33 @@
+# API specifications
+
+What each API has, call by call. What the ideas behind them are (the
+manifest, intents, an app's life) is in [the parent folder](../README.md).
+
+- **Sandboxed apps** call the Varlink interfaces below. Their definitions
+  are the `.varlink` files of [`api/`](../../../api), which the system is
+  built from.
+- **System apps** call the `matte-app` crate:
+
+| Page | What it covers |
+|---|---|
+| [Video player](player.md) | `play`, `PlaybackProgress`, `PlaybackEnded`, resuming, servers |
+| [Music player](music.md) | `play_music`, its queue, `MusicEvent` |
+| [Sound](audio.md) | `audio_start`: sound the app makes itself |
+| [Content for Home](content.md) | `publish`: featured titles, Continue watching, rows |
+| [Live TV](live-tv.md) | Channel providers: `publish_lineup`, `publish_guide`, resolving a channel |
+| [Storing data](storage.md) | `local_storage`, `cache_storage` |
+| [Notifications](notifications.md) | `flash`, `notify` |
+| [System API](system.md) | What only system apps may ask |
+| [Protocol](protocol.md) | The messages under the crate |
+
 # System APIs of sandboxed apps (Varlink)
 
 A sandboxed app reaches the system through Varlink interfaces, one Unix
 socket each in `/run/matte/` inside its container ([decision
 0039](../../decisions/0039-varlink-system-apis.md)). A permission it doesn't
 have is a socket that isn't there. The system knows which app is calling
-by the socket; an app never sends its id. The IDL files in
-[`api/`](../../../api) are the reference; `varlinkctl introspect
+by the socket; an app never sends its id. The `.varlink`
+files in [`api/`](../../../api) are the reference; `varlinkctl introspect
 unix:/run/matte/ui.sock dev.mattetv.ui.v1` prints one from inside an app.
 
 Use [`matte-sdk`](../sdk-quickstart.md) rather than the protocol by hand.
@@ -31,12 +53,15 @@ connection into an event stream: make calls on another connection.
 
 ## dev.mattetv.lifecycle.v1
 
+See [An app's
+life](../lifecycle.md) and [Intents](../intents.md).
+
 | Method | |
 |---|---|
 | `Ready()` | The first frame is coming. An update's first launch must call it within 15 s, or it is rolled back. |
-| `Events()` (more) | `open` (with `uri`, or none for the start screen), `suspend`, `resume`, `stop` (save and exit). One stream per app. |
+| `Events()` (more) | `open` (with its `intent`: `{"kind": "launch"}`, the start screen, or a `uri` one), `suspend`, `resume`, `stop` (save and exit). One stream per app. |
 | `RequestQuit()` | Leave, as Back on the first screen. |
-| `OpenUrl(uri)` | Open a link with whichever app handles it. |
+| `SendIntent(intent)` | Have the system open the app that accepts it. `intent` is `{"kind": "uri", "uri": "tmdb://movie/1003596"}`. `InvalidIntent` if it isn't well formed, or is a `launch`, the system's; if no app accepts it, the viewer is told, not the sender. |
 
 ## dev.mattetv.ui.v1
 
@@ -136,5 +161,5 @@ plays.
 ## Not in v1
 
 Live TV providers and the system API of the old protocol
-(`docs/apps/api/protocol.md`) have no Varlink interface: they are for system
+([the protocol](protocol.md)) have no Varlink interface: they are for system
 apps, which don't run sandboxed (decision 0037).

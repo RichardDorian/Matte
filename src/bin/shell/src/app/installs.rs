@@ -84,7 +84,8 @@ impl Shell {
         let mut fresh: Vec<(i64, String)> = Vec::new();
         for j in self.installs.jobs.values() {
             let Some(id) = &j.id else { continue };
-            if j.state.ended()
+            if j.launcher != Some(true)
+                || j.state.ended()
                 || self.apps.registry.get(id).is_some()
                 || !self.installs.fronted.insert(j.job)
             {
@@ -103,8 +104,7 @@ impl Shell {
         let all_ids: Vec<&str> = self
             .apps
             .registry
-            .apps
-            .iter()
+            .launchable()
             .map(|a| a.manifest.id.as_str())
             .chain(ids.iter().map(String::as_str))
             .collect();
@@ -162,11 +162,12 @@ impl Shell {
             .find(|j| j.id.as_deref() == Some(id))
     }
 
-    /// Apps being installed that aren't yet: their ids, oldest first.
+    /// Apps being installed that aren't yet and will have an icon: their
+    /// ids, oldest first.
     pub(super) fn pending_ids(&self) -> Vec<String> {
         let mut v = Vec::new();
         for j in self.installs.jobs.values() {
-            if let Some(id) = &j.id {
+            if let Some(id) = j.id.as_ref().filter(|_| j.launcher == Some(true)) {
                 if self.apps.registry.get(id).is_none() && !v.contains(id) {
                     v.push(id.clone());
                 }

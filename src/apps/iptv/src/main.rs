@@ -150,6 +150,7 @@ fn main() {
                         free_bytes: 0,
                     },
                     optical: false,
+                    disc: false,
                 };
                 with(|s| s.volumes_changed(vec![v]));
                 return true;

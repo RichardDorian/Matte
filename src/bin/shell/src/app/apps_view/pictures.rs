@@ -22,7 +22,8 @@ pub(in crate::app) fn fill_picture(
 }
 
 impl Shell {
-    /// Every app's tile, its picture made for the window's scale.
+    /// Every app's tile (one without an icon shows it as it starts), its
+    /// picture made for the window's scale; the Apps tab's from them.
     pub(super) fn make_tiles(&mut self, ui: &AppWindow) {
         let scale = self.picture_scale();
         self.apps.pictures_scale = scale;
@@ -35,7 +36,7 @@ impl Shell {
                 let m = &a.manifest;
                 let img = match matte_picture::open(&m.banner) {
                     Ok(img) => Some(img.into_rgba8()),
-                    // A sandboxed app without a banner layer.
+                    // An app without a banner.
                     Err(_) if m.banner.as_os_str().is_empty() => None,
                     Err(e) => {
                         log::warn!("apps: {}: {e}", m.banner.display());
@@ -95,7 +96,14 @@ impl Shell {
                 ))
             })
             .collect();
-        ui.set_all_apps(ModelRc::new(VecModel::from(tiles)));
+        let apps = &self.apps.registry.apps;
+        let icons: Vec<AppEntry> = apps
+            .iter()
+            .zip(tiles)
+            .filter(|(a, _)| a.manifest.launcher)
+            .map(|(_, t)| t)
+            .collect();
+        ui.set_all_apps(ModelRc::new(VecModel::from(icons)));
     }
 
     /// The window's scale: pictures are made at their size times it, so

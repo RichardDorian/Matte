@@ -17,61 +17,39 @@ over it. The App Store lists the apps of [repositories](repository.md)
 ([decision 0028](../decisions/0028-app-store-repositories.md)), and the
 system installs them ([decision 0060](../decisions/0060-installing-apps.md)).
 
-## Sandboxed apps (OCI, decisions 0035 to 0039)
+## Concepts
 
-| Page | What it covers |
+Read these first; they hold for both kinds of app.
+
+| Page | What it explains |
 |---|---|
-| [Quickstart](sdk-quickstart.md) | `matte-sdk`: a surface, frames, events |
-| [System APIs](api/README.md) | `dev.mattetv.lifecycle.v1`, `ui.v1`, `storage.v1`, `player.v1`, `content.v1`, `notify.v1`, `audio.v1` |
-| [Publishing](oci-publishing.md) | The manifest, the payload, `oras push`, `cosign sign`, the repository's keys |
-| [Manifest schema](oci-manifest.schema.json) | JSON Schema of the app manifest |
-| [The repository](repository.md) | `matte-repo.toml`: the catalog the App Store installs from |
-| [Translating an app](translating.md) | The viewer's language, the name in other languages |
+| [The manifest](manifest.md) | What an app declares: who it is, its icon, what it accepts and may use |
+| [Intents](intents.md) | How apps are opened, and open things in other apps |
+| [An app's life](lifecycle.md) | From opening to stopping, and why nothing runs in the background |
+| [Permissions and the sandbox](permissions.md) | What a sandboxed app reaches, and how it asks for more |
 
-[examples/hello-sandboxed](../../examples/hello-sandboxed) draws its UI
-with [Slint](https://slint.dev) and the system's design system.
+## Guides
 
-## System apps (matte-app)
+| Page | For | What it covers |
+|---|---|---|
+| [Quickstart](sdk-quickstart.md) | sandboxed | `matte-sdk`: a surface, frames, events |
+| [Publishing](oci-publishing.md) | sandboxed | The payload, `oras push`, `cosign sign`, the repository's keys |
+| [The repository](repository.md) | sandboxed | `matte-repo.toml`: the catalog the App Store installs from |
+| [Building a system app](building.md) | system | The crate, `build.rs`, `main.rs`, adding it to the image |
+| [UI and input](ui-and-input.md) | system | `start`, `run`, events, actions, focus, the design system, text entry |
+| [Testing](testing.md) | system | Headless runs and screenshots |
+| [Translating an app](translating.md) | both | The viewer's language, the name in other languages |
 
-The API is the `matte-app` crate (`src/lib/app`) and the build helper
-`matte-app-build` (`src/lib/app-build`).
+[examples/hello-sandboxed](../../examples/hello-sandboxed) is a sandboxed
+app that draws its UI with [Slint](https://slint.dev) and the system's
+design system.
 
-| Page | What it covers |
-|---|---|
-| [Building a system app](building.md) | The crate, `build.rs`, `main.rs`, adding it to the image |
-| [The manifest](manifest.md) | `app.toml`: id, name, program, tile, URIs |
-| [UI and input](ui-and-input.md) | `start`, `run`, events, actions, focus, the design system, text entry |
-| [Translating an app](translating.md) | `@tr`, `tr!`, the viewer's language, the name in other languages |
-| [Video player](api/player.md) | `play`, `PlaybackProgress`, `PlaybackEnded`, resuming, servers |
-| [Music player](api/music.md) | `play_music`, its queue, `MusicEvent` |
-| [Sound](api/audio.md) | `audio_start`: sound the app makes itself, played while it stays on screen |
-| [Content for Home](api/content.md) | `publish`: featured titles, Continue watching, rows |
-| [Live TV](api/live-tv.md) | Channel providers: `publish_lineup`, `publish_guide`, resolving a channel when it is tuned to |
-| [URIs](uri.md) | Opening links, and the links an app opens |
-| [Storing data](api/storage.md) | `local_storage`, `cache_storage`: what the app keeps, what the system may empty |
-| [Notifications](api/notifications.md) | `flash`, `notify` |
-| [System API](api/system.md) | What only system apps may ask |
-| [Testing](testing.md) | Headless runs and screenshots |
-| [Protocol](api/protocol.md) | The messages under the API |
+## API specifications
 
-## The life of a system app
-
-1. The viewer opens it: its tile on Home or in the Apps tab, or a link it opens
-   (a card on Home, another app).
-2. The shell starts its program with a socket (fd 3) and a surface
-   (fd 4). `matte_app::start()` connects to them.
-3. The app gets `Event::Open(None)` (its start screen) or
-   `Event::Open(Some(uri))`, and draws. Its tile shows until its first
-   frame.
-4. It gets actions while it is on screen; `Visible(false)` while the
-   player or the system keyboard covers it.
-5. Back on its first screen: it calls `app.close()`. Or the viewer presses
-   Home. Either way it gets `Event::Stop`, `run()` returns, and it has a
-   second (`stop_timeout_ms` in `policy/apps.toml`) to exit before it is
-   killed.
-
-Nothing runs in the background. What the app wants Home to show while it
-isn't running, it publishes ([content](api/content.md)); the shell keeps it.
+[api/](api/README.md) has every API call by call: the Varlink interfaces of
+sandboxed apps (defined in [`api/`](../../api)), and the `matte-app` crate
+(`src/lib/app`) of system apps. The manifest's is its
+[JSON Schema](oci-manifest.schema.json).
 
 ## Rules
 

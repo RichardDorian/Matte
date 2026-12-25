@@ -3141,6 +3141,7 @@ dependencies = [
  "matte-cdda",
  "matte-i18n",
  "matte-ipc",
+ "matte-media",
  "matte-policy",
  "matte-settings",
 ]

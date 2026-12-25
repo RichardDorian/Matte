@@ -7,9 +7,9 @@
 # its sandbox (decisions 0037, 0038); it can't take a system app's id.
 dir = "/usr/share/matte/apps"
 
-# Home and the Apps tab show these first, in this order; any other app
+# Of the apps with an icon, Home and the Apps tab show these first, in this order; any other app
 # after them, by name.
-order = ["matte.files", "matte.discs", "matte.iptv", "matte.settings", "matte.store"]
+order = ["matte.files", "matte.iptv", "matte.settings", "matte.store"]
 
 # A stopped app (the viewer left it) has this long to save and exit before
 # it is killed, in ms.
@@ -21,12 +21,13 @@ stop_timeout_ms = 1000
 # offered the GPU, and uses the CPU only if the GPU fails it.
 software_renderer = []
 
-# When several apps open the same links: which one does. The key is a
+# When several apps accept the same intent (decision 0068): which one gets
+# it. For links (URIs), which one opens them. The key is a
 # pattern, `scheme` or `scheme://host` or `scheme://host/path`; the most
 # specific pattern that matches a link decides. Without an entry here, the
 # app whose own pattern is most specific opens it, then a system app before
 # an installed one, then the first by id.
-[uri]
+[intents.uri]
 "file" = "matte.files"
 "settings" = "matte.settings"
 

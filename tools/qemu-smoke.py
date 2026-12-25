@@ -198,7 +198,7 @@ def install_jellyfin(q):
     """Install Jellyfin from the App Store: the official repository lists it,
     its latest release is found, downloaded, checked, unpacked, on Home."""
     at = mark()
-    q.key("home", *["left"] * 8, *["right"] * 4, "ret")  # Files, DVD/Blu-ray, IPTV, Settings, [App Store]
+    q.key("home", *["left"] * 8, *["right"] * 3, "ret")  # Files, IPTV, Settings, [App Store]
     check(wait_for("apps: matte.store drew its first frame", 15, at), "App Store started as its own process and drew")
     check(wait_re(r"store: refreshing ", 10, at), "App Store: refreshing its repositories")
     time.sleep(3)
@@ -229,7 +229,7 @@ def jellyfin(q, address, user, password, search=None):
 
     at = mark()
     # Home's focus is where it was left: to the apps row's start first.
-    q.key("home", *["left"] * 8, *["right"] * 5, "ret")  # the system's five, then [Jellyfin]
+    q.key("home", *["left"] * 8, *["right"] * 4, "ret")  # the system's four, then [Jellyfin]
     check(wait_for("apps: dev.dimmarr.jellyfin drew its first frame", 15, at), "Jellyfin started as its own process and drew")
     time.sleep(0.5)
     q.key("ret")

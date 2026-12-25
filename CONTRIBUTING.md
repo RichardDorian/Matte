@@ -83,7 +83,8 @@ reads it from. Nothing to bump by hand: the committed version stays
   `buildroot/` is pinned and never edited.
 - `policy/`: what the box supports, as data.
 - `api/`: the varlink interfaces of the system APIs.
-- `docs/architecture.md`: the overview. `docs/apps/`: writing apps.
+- `docs/architecture.md`: the overview. `docs/apps/`: writing
+  apps (concepts and guides), and in `docs/apps/api/` the API specifications.
 - `docs/decisions/`: the decision records.
 - `tools/`: configure, flash, test and development scripts.
 - `tests/`, `examples/`: test plans and sample apps.

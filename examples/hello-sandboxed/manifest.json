@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "dev.mattetv.hello-sandboxed",
   "version": "1.0.0",
   "name": "Hello (sandboxed)",
@@ -10,5 +10,5 @@
   "limits": { "memory_mib": 128, "pids": 16 },
   "color": "#6A4BC4",
   "mono": "He",
-  "handles": ["hello"]
+  "intents": [{ "type": "launch" }, { "type": "uri", "patterns": ["hello"] }]
 }

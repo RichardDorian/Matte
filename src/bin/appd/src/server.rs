@@ -256,6 +256,7 @@ impl Appd {
             x.color = m.color.clone();
             x.mono = m.mono.clone();
             x.banner = banner;
+            x.launcher = Some(m.has_launcher());
             x.total = head.payload.size as i64;
         });
         // A few news a second at most.

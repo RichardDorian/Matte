@@ -69,7 +69,7 @@ background.
 - `external/package/matte/matte.mk`: its name in `MATTE_BINS` (the program,
   in `/usr/bin`) and `MATTE_APPS` (the manifest and pictures, in
   `/usr/share/matte/apps/<app>`).
-- `policy/apps.toml`'s `order`: its place on Home.
+- `policy/apps.toml`'s `order`: its place on Home, if it accepts `launch`.
 
 On a PC, `just run-desktop` runs the apps of the source tree
 (`MATTE_APPS_DIR`, in place of `policy/apps.toml`'s `dir`).

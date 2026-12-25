@@ -25,8 +25,8 @@ where to keep its files and what the viewer prefers.
 
 | Event | When |
 |---|---|
-| `Open(None)` | Started from its tile: show the start screen. |
-| `Open(Some(uri))` | Started, or brought back, for a [URI](uri.md) it handles. |
+| `Open(Intent::Launch)` | Started from its icon: show the start screen. |
+| `Open(intent)` | Started, or brought back, for another [intent](intents.md) it accepts. |
 | `Action { action, repeat }` | A key for the app (below). |
 | `Visible(bool)` | `false` while the player or the system keyboard covers it: stop what moves. |
 | `Preferences(p)` | Reduce motion changed: set `Theme.reduce-motion`. |

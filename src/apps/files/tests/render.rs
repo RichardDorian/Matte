@@ -68,3 +68,11 @@ fn no_drives_has_focus() {
     let has_focus = (160..320).any(|y| pixel(&out, 300, y) == [0xFF, 0xFF, 0xFF]);
     assert!(has_focus, "expected focused Back to Home item in left pane");
 }
+
+#[test]
+fn a_disc_plays_from_its_first_row() {
+    // The drive in the left pane is the disc: down goes to it, right into
+    // its rows. The first one plays it (an audio CD has only that one).
+    let p = render("disc", "disc:FILM=/dev/sr0 down right");
+    assert_eq!(pixel(&p, 1200, 16 + 54 + 34 + 150 + 40), [0xFF, 0xFF, 0xFF]);
+}

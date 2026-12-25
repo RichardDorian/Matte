@@ -14,12 +14,9 @@ pub struct AppsPolicy {
     /// app after them, by name.
     #[serde(default)]
     pub order: Vec<String>,
-    /// The app that opens URIs matching a pattern (`scheme` or
-    /// `scheme://host[/path]`) when several apps handle them. Without an
-    /// entry, the most specific handler wins, then a system app, then the
-    /// first by id.
+    /// Which app an intent goes to when several accept it (decision 0068).
     #[serde(default)]
-    pub uri: std::collections::BTreeMap<String, String>,
+    pub intents: IntentsPolicy,
     /// How long a stopped app has to exit before it is killed, in ms.
     pub stop_timeout_ms: u64,
     /// Apps that draw with the CPU even when the shell draws with the GPU
@@ -29,6 +26,17 @@ pub struct AppsPolicy {
     /// When the system empties the apps' caches (decision 0031).
     #[serde(default)]
     pub cache: CachePolicy,
+}
+
+/// The app chosen for an intent several apps accept, by type of intent.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IntentsPolicy {
+    /// The app that opens URIs matching a pattern (`scheme` or
+    /// `scheme://host[/path]`). Without an entry, the app with the most
+    /// specific pattern wins, then a system app, then the first by id.
+    #[serde(default)]
+    pub uri: std::collections::BTreeMap<String, String>,
 }
 
 /// When the system empties the apps' caches (`CacheStorage`, decision
@@ -82,6 +90,7 @@ impl AppsPolicy {
             ));
         }
         if let Some(p) = self
+            .intents
             .uri
             .keys()
             .find(|p| p.is_empty() || p.contains(char::is_whitespace))

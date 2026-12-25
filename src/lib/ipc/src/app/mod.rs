@@ -26,7 +26,7 @@ pub use system::*;
 
 /// Bumped when a change would break apps built against an older one. The
 /// shell refuses an app that speaks another version.
-pub const APP_PROTOCOL: u32 = 1;
+pub const APP_PROTOCOL: u32 = 2;
 
 /// The file descriptor the shell gives an app for its socket.
 pub const APP_SOCKET_FD: i32 = 3;
@@ -232,7 +232,10 @@ mod tests {
                 error: None,
             }),
             AppEvent::Open {
-                uri: Some("settings:network".into()),
+                intent: Intent::uri("settings:network"),
+            },
+            AppEvent::Open {
+                intent: Intent::Launch,
             },
             AppEvent::Resize {
                 width: 3840,

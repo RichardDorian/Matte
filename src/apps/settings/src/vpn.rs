@@ -542,6 +542,7 @@ mod tests {
             size_bytes: 0,
             state,
             optical: false,
+            disc: false,
         };
         let mounted = v(VolumeState::Mounted {
             path: d.to_string_lossy().into_owned(),

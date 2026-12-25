@@ -7,7 +7,7 @@ mod platform;
 slint::include_modules!();
 
 use slint::{ComponentHandle, ModelRc, VecModel};
-use matte_sdk::{content, player, Event, Tone};
+use matte_sdk::{content, player, Event, Intent, Tone};
 
 const TITLES: [(&str, &str); 3] = [
     ("Big Buck Bunny", "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4"),
@@ -87,8 +87,9 @@ fn main() {
     platform::on_event(move |event| {
         let ui = weak.unwrap();
         match event {
-            // Started from its tile (None) or from Home's row.
-            Event::Open(Some(uri)) => {
+            // From Home's row. (From its icon it is Intent::Launch: the
+            // start screen, shown already.)
+            Event::Open(Intent::Uri(uri)) => {
                 if let Some(i) = uri
                     .strip_prefix("hello://item/")
                     .and_then(|n| n.parse::<usize>().ok())

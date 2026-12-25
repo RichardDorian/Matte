@@ -448,8 +448,10 @@ impl Script {
                 s.sync();
             });
             advance(400);
+        } else if let Some(spec) = step.strip_prefix("disc:") {
+            self.plug(spec, true);
         } else if let Some(spec) = step.strip_prefix("volume:") {
-            self.plug(spec);
+            self.plug(spec, false);
         } else if let Some(action) = crate::keys::script_action(step) {
             with_shell(|s| s.action(action));
             advance(400);
@@ -459,8 +461,8 @@ impl Script {
         }
     }
 
-    /// `volume:LABEL=/dir`: a drive plugged in.
-    fn plug(&mut self, spec: &str) {
+    /// `volume:LABEL=/dir`: a drive plugged in; `disc:LABEL=/dir`: a disc.
+    fn plug(&mut self, spec: &str, disc: bool) {
         // volume:LABEL=/dir (a mounted FAT32 drive) or volume:LABEL=!fstype
         // (an unsupported format). Underscores in LABEL become spaces.
         let (label, src) = spec.split_once('=').unwrap_or((spec, ""));
@@ -479,7 +481,8 @@ impl Script {
             format: src.strip_prefix('!').unwrap_or("FAT32").into(),
             size_bytes: 16_000_000_000,
             state,
-            optical: false,
+            optical: disc,
+            disc,
         });
         let v = self.volumes.clone();
         with_shell(|s| {

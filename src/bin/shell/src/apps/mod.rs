@@ -12,6 +12,7 @@ pub mod stream_pipes;
 use std::path::{Path, PathBuf};
 use matte_app::manifest::{self, Manifest};
 use matte_app::uri::{Pattern, Uri};
+use matte_ipc::app::Intent;
 use matte_ipc::app::AppSource;
 use matte_policy::AppsPolicy;
 
@@ -51,7 +52,7 @@ pub struct Broken {
 pub struct Registry {
     pub apps: Vec<Entry>,
     pub broken: Vec<Broken>,
-    /// apps.toml's choices of handler: (pattern, app id).
+    /// apps.toml's choices for URIs: (pattern, app id).
     defaults: Vec<(Pattern, String)>,
 }
 
@@ -70,7 +71,7 @@ impl Registry {
     }
 
     /// The system's apps in `system` and appd's in `sandboxed`, ordered
-    /// and with the handlers chosen by `policy`.
+    /// and with the apps `policy` chooses for intents.
     pub fn scan(system: &Path, sandboxed: &Path, policy: &AppsPolicy) -> Self {
         let mut r = Registry::default();
         r.add_system(system);
@@ -90,7 +91,7 @@ impl Registry {
                     .cmp(&b.manifest.name.to_lowercase())
             })
         });
-        for (pattern, id) in &policy.uri {
+        for (pattern, id) in &policy.intents.uri {
             match Pattern::parse(pattern) {
                 Ok(p) => r.defaults.push((p, id.clone())),
                 Err(e) => log::warn!("apps.toml: {e}"),
@@ -203,9 +204,8 @@ impl Registry {
                 .mono
                 .clone()
                 .unwrap_or_else(|| m.name.chars().take(2).collect());
-            let handles = m
-                .handles
-                .iter()
+            let uris = m
+                .uri_patterns()
                 .filter_map(|h| Pattern::parse(h).ok())
                 .collect();
             self.apps.push(Entry {
@@ -222,7 +222,8 @@ impl Registry {
                         .filter(|p| p.is_file())
                         .unwrap_or_default(),
                     icon: PathBuf::new(),
-                    handles,
+                    launcher: m.has_launcher(),
+                    uris,
                     provides: Vec::new(),
                     dir: app_dir,
                 },
@@ -238,15 +239,29 @@ impl Registry {
         self.apps.iter().find(|a| a.manifest.id == id)
     }
 
+    /// The apps with an icon (decision 0068), in the Apps tab's order.
+    pub fn launchable(&self) -> impl Iterator<Item = &Entry> {
+        self.apps.iter().filter(|a| a.manifest.launcher)
+    }
+
+    /// The app that gets `intent`, if one accepts it. `Launch` names no
+    /// app: the shell sends it to the one whose icon was picked.
+    pub fn resolve(&self, intent: &Intent) -> Option<&Entry> {
+        match intent {
+            Intent::Launch => None,
+            Intent::Uri { uri } => self.resolve_uri(uri),
+        }
+    }
+
     /// The app that opens `uri`: the one apps.toml names for the most
-    /// specific pattern matching it (if that app handles it), else the
-    /// handler with the most specific pattern, a system app before a
+    /// specific pattern matching it (if that app accepts it), else the
+    /// one with the most specific pattern, a system app before a
     /// sandboxed one, then the first by id.
-    pub fn resolve(&self, uri: &str) -> Option<&Entry> {
+    fn resolve_uri(&self, uri: &str) -> Option<&Entry> {
         let u = Uri::parse(uri)?;
-        let handles = |a: &Entry| {
+        let accepts = |a: &Entry| {
             a.manifest
-                .handles
+                .uris
                 .iter()
                 .filter(|p| p.matches(&u))
                 .map(Pattern::specificity)
@@ -258,7 +273,7 @@ impl Registry {
             .filter(|(p, _)| p.matches(&u))
             .max_by_key(|(p, _)| p.specificity())
             .and_then(|(p, id)| match self.get(id) {
-                Some(a) if handles(a).is_some() => Some(a),
+                Some(a) if accepts(a).is_some() => Some(a),
                 _ => {
                     log::warn!("apps.toml: {id} is to open {p} links but doesn't (not installed, or not in its manifest)");
                     None
@@ -267,7 +282,7 @@ impl Registry {
         chosen.or_else(|| {
             self.apps
                 .iter()
-                .filter_map(|a| Some((handles(a)?, a)))
+                .filter_map(|a| Some((accepts(a)?, a)))
                 .max_by(|(sa, a), (sb, b)| {
                     sa.cmp(sb)
                         .then_with(|| a.system().cmp(&b.system()))
@@ -349,7 +364,7 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(
             d.join("app.toml"),
-            format!("id = \"{id}\"\nname = \"{folder}\"\nversion = \"1\"\nexec = \"x\"\ncolor = \"#000000\"\nbanner = \"banner.png\"\nicon = \"icon.png\"\nhandles = [{handles}]\n"),
+            format!("id = \"{id}\"\nname = \"{folder}\"\nversion = \"1\"\nexec = \"x\"\ncolor = \"#000000\"\nbanner = \"banner.png\"\nicon = \"icon.png\"\n[[intents]]\ntype = \"launch\"\n[[intents]]\ntype = \"uri\"\npatterns = [{handles}]\n"),
         )
         .unwrap();
     }
@@ -413,6 +428,34 @@ mod tests {
     }
 
     #[test]
+    fn only_a_launch_intent_gives_an_icon() {
+        let root = std::env::temp_dir().join(format!("matte-launcher-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (sys, data) = (root.join("sys"), root.join("data"));
+        app(&sys, "files", "matte.files", "\"file\"");
+        app(&sys, "discs", "matte.discs", "\"disc\"");
+        let discs = sys.join("discs/app.toml");
+        let text = std::fs::read_to_string(&discs).unwrap();
+        std::fs::write(&discs, text.replace("[[intents]]\ntype = \"launch\"\n", "")).unwrap();
+        // Schema 1: an icon always. Schema 2: only if it accepts launch.
+        sandboxed(&data, "org.example.old", "old", "\"old\"");
+        sandboxed(&data, "org.example.backup", "backup", "");
+        let path = data.join("org.example.backup/current/manifest.json");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let text = text
+            .replace("\"schemaVersion\":1", "\"schemaVersion\":2")
+            .replace(",\"handles\":[]", "");
+        std::fs::write(&path, text).unwrap();
+        let r = Registry::scan(&sys, &data, &policy(""));
+        assert_eq!((r.apps.len(), r.broken.len()), (4, 0));
+        let icons: Vec<&str> = r.launchable().map(|a| a.manifest.id.as_str()).collect();
+        assert_eq!(icons, ["matte.files", "org.example.old"]);
+        let disc = r.resolve(&Intent::uri("disc:///run/media/sr0"));
+        assert_eq!(disc.unwrap().manifest.id, "matte.discs", "an intent opens it");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn scans_orders_and_resolves() {
         let root = std::env::temp_dir().join(format!("matte-apps-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
@@ -444,7 +487,7 @@ mod tests {
         assert!(r.get("org.example.movies").unwrap().sandboxed());
         assert!(r.get("org.example.old").is_none(), "only appd's apps");
 
-        let who = |u: &str| r.resolve(u).map(|a| a.manifest.id.clone());
+        let who = |u: &str| r.resolve(&Intent::uri(u)).map(|a| a.manifest.id.clone());
         assert_eq!(
             who("tmdb://movie/1003596").as_deref(),
             Some("org.example.movies")
@@ -463,9 +506,9 @@ mod tests {
         assert_eq!(who("not a uri"), None);
 
         // apps.toml decides, for the apps that handle the URI.
-        let p = policy("[uri]\n\"file\" = \"org.example.movies\"\n\"tmdb://show\" = \"org.example.movies\"\n\"tmdb\" = \"org.example.shows\"");
+        let p = policy("[intents.uri]\n\"file\" = \"org.example.movies\"\n\"tmdb://show\" = \"org.example.movies\"\n\"tmdb\" = \"org.example.shows\"");
         let r = Registry::scan(&sys, &data, &p);
-        let who = |u: &str| r.resolve(u).map(|a| a.manifest.id.clone());
+        let who = |u: &str| r.resolve(&Intent::uri(u)).map(|a| a.manifest.id.clone());
         assert_eq!(who("file:///x").as_deref(), Some("org.example.movies"));
         assert_eq!(
             who("tmdb://show/1").as_deref(),

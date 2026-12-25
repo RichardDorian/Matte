@@ -48,7 +48,7 @@ pub use matte_i18n as i18n;
 pub use matte_i18n::{tr, trn};
 pub use matte_ipc::app::{
     AppInfo, AppSource, AudioEvent, Channel, ChannelKind, ChannelRef, ChannelSource, Chapter,
-    ContentItem, DisplayInfo, FeaturedDetails, InputDeviceInfo, LiveChannel, LiveStream,
+    ContentItem, DisplayInfo, FeaturedDetails, InputDeviceInfo, Intent, LiveChannel, LiveStream,
     MusicEvent, MusicItem, MusicRequest, PlayAbout, PlayAudio, PlayRequest, PlaySubtitle,
     PlaybackProgress, PlaybackResult, PowerAction, Preferences, Programme, Rect, SkipRange,
     SubtitleChoice, SystemEvent, SystemRequest, TextLayout, Tone, TrickplayImage, WireMode,
@@ -59,9 +59,9 @@ pub use matte_storage::{CacheStorage, LocalStorage};
 /// What happens to the app.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
-    /// Show this URI, or the start screen (`None`). The first event an app
-    /// gets; again whenever the viewer opens a URI it handles.
-    Open(Option<String>),
+    /// Do what the intent says. The first event an app gets; again whenever
+    /// an intent its manifest accepts comes (docs/apps/intents.md).
+    Open(Intent),
     /// A remote action: arrows, OK, Back, the media keys. The system keeps
     /// Home, Menu, volume and power. `repeat`: the key is held.
     Action { action: Action, repeat: bool },
@@ -320,9 +320,15 @@ impl App {
         self.send(AppRequest::Close);
     }
 
-    /// Open a URI with the app that handles it (docs/apps/uri.md).
+    /// Send an intent: the system opens the app that accepts it
+    /// (docs/apps/intents.md).
+    pub fn send_intent(&self, intent: Intent) {
+        self.send(AppRequest::SendIntent { intent });
+    }
+
+    /// Send a `uri` intent: open `uri` with the app that accepts it.
     pub fn open_uri(&self, uri: impl Into<String>) {
-        self.send(AppRequest::OpenUri { uri: uri.into() });
+        self.send_intent(Intent::uri(uri));
     }
 
     /// Play with the system player (docs/apps/api/player.md). The player takes

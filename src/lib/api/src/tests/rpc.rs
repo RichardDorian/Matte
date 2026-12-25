@@ -2,25 +2,32 @@
 
 use super::*;
 
+fn intent(uri: &str) -> lifecycle::Intent {
+    lifecycle::Intent {
+        kind: lifecycle::IntentKind::Uri,
+        uri: Some(uri.into()),
+    }
+}
+
 #[test]
 fn calls_replies_and_errors() {
     let (mut client, mut server) = pair();
     let t = std::thread::spawn(move || {
         let r = recv_request(&mut server).unwrap();
-        assert_eq!(r.method, "dev.mattetv.lifecycle.v1.OpenUrl");
-        let p: lifecycle::OpenUrl = r.params().unwrap();
-        assert_eq!(p.uri, "x://y");
+        assert_eq!(r.method, "dev.mattetv.lifecycle.v1.SendIntent");
+        let p: lifecycle::SendIntent = r.params().unwrap();
+        assert_eq!(p.intent, intent("x://y"));
         reply_error(
             &mut server,
             &Fault::new(
-                lifecycle::ERROR_NO_HANDLER,
-                serde_json::json!({"uri": p.uri}),
+                lifecycle::ERROR_INVALID_INTENT,
+                serde_json::json!({"reason": "no"}),
             ),
         )
         .unwrap();
         let r = recv_request(&mut server).unwrap();
-        let e = r.params::<lifecycle::OpenUrl>().unwrap_err();
-        assert_eq!(e.parameters["parameter"], "uri");
+        let e = r.params::<lifecycle::SendIntent>().unwrap_err();
+        assert_eq!(e.parameters["parameter"], "intent");
         reply_error(&mut server, &e).unwrap();
         let r = recv_request(&mut server).unwrap();
         assert!(r.more);
@@ -30,7 +37,7 @@ fn calls_replies_and_errors() {
                 &lifecycle::EventReply {
                     event: lifecycle::Event {
                         kind: lifecycle::EventKind::Resume,
-                        uri: None,
+                        intent: None,
                     },
                 },
                 n < 2,
@@ -41,20 +48,20 @@ fn calls_replies_and_errors() {
     });
     let e = call::<_, Empty>(
         &mut client,
-        lifecycle::OPEN_URL,
-        &lifecycle::OpenUrl {
-            uri: "x://y".into(),
+        lifecycle::SEND_INTENT,
+        &lifecycle::SendIntent {
+            intent: intent("x://y"),
         },
         &[],
     )
     .unwrap_err();
     match e {
-        CallError::Remote(f) => assert_eq!(f.error, lifecycle::ERROR_NO_HANDLER),
+        CallError::Remote(f) => assert_eq!(f.error, lifecycle::ERROR_INVALID_INTENT),
         e => panic!("{e}"),
     }
     assert!(call::<_, Empty>(
         &mut client,
-        lifecycle::OPEN_URL,
+        lifecycle::SEND_INTENT,
         &serde_json::json!({}),
         &[]
     )
@@ -111,8 +118,8 @@ fn varlinkctl_interop() {
                 {
                     continue;
                 }
-                if r.method == lifecycle::OPEN_URL {
-                    let p: lifecycle::OpenUrl = match r.params() {
+                if r.method == lifecycle::SEND_INTENT {
+                    let p: lifecycle::SendIntent = match r.params() {
                         Ok(p) => p,
                         Err(f) => {
                             reply_error(&mut c, &f).unwrap();
@@ -122,8 +129,8 @@ fn varlinkctl_interop() {
                     reply_error(
                         &mut c,
                         &Fault::new(
-                            lifecycle::ERROR_NO_HANDLER,
-                            serde_json::json!({ "uri": p.uri }),
+                            lifecycle::ERROR_INVALID_INTENT,
+                            serde_json::json!({ "reason": p.intent.uri }),
                         ),
                     )
                     .unwrap();
@@ -156,12 +163,17 @@ fn varlinkctl_interop() {
     );
     assert!(String::from_utf8_lossy(&out.stdout).contains("method RequestQuit"));
     let out = std::process::Command::new("varlinkctl")
-        .args(["call", &addr, lifecycle::OPEN_URL, r#"{"uri":"x://y"}"#])
+        .args([
+            "call",
+            &addr,
+            lifecycle::SEND_INTENT,
+            r#"{"intent":{"kind":"uri","uri":"x://y"}}"#,
+        ])
         .output()
         .unwrap();
     assert!(!out.status.success());
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("NoHandler"),
+        String::from_utf8_lossy(&out.stderr).contains("InvalidIntent"),
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );

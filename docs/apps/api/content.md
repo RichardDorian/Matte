@@ -36,10 +36,11 @@ changes nothing.
 | `Other` | Last, under its `title`. |
 
 Within a kind, rows follow the apps' order on Home; an app the viewer took
-off Home shows none (decision 0023). Down from the apps
-scrolls the rows up; OK on a card opens its `uri` with the app that
-handles it ([URIs](../uri.md)): usually the app itself, which gets
-`Event::Open(Some(uri))`.
+off Home shows none (decision 0023), and those of apps without an icon
+come after. Down from the apps
+scrolls the rows up; OK on a card sends its `uri` as an intent to the
+app that accepts it ([Intents](../intents.md)): usually the app itself, which gets
+`Event::Open(Intent::Uri { uri })`.
 
 ## Items
 

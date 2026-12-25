@@ -9,3 +9,7 @@ mono = "IP"
 banner = "banner.png"
 icon = "icon.png"
 provides = ["live-tv"]
+
+# Its icon on Home and in the Apps tab.
+[[intents]]
+type = "launch"

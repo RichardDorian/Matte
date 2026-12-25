@@ -16,10 +16,11 @@ The shell starts the program with:
 
 ## Start
 
-1. App: `{"type":"hello","protocol":1}`.
-2. Shell: `{"type":"welcome","protocol":1,"app_id":...,"width":1920,"height":1080,"scale":1.0,"surface_bytes":...,"data_dir":...,"cache_dir":...,"preferences":{...}}`.
+1. App: `{"type":"hello","protocol":2}`.
+2. Shell: `{"type":"welcome","protocol":2,"app_id":...,"width":1920,"height":1080,"scale":1.0,"surface_bytes":...,"data_dir":...,"cache_dir":...,"preferences":{...}}`.
    Another protocol version: the shell answers, then closes.
-3. Shell: `{"type":"open","uri":null}` and whatever else is due.
+3. Shell: `{"type":"open","intent":{"type":"launch"}}` (from its icon) or
+   `{"type":"open","intent":{"type":"uri","uri":"settings:network"}}`, and whatever else is due.
 
 ## Frames
 
@@ -58,7 +59,7 @@ never offered the GPU (an OpenGL context costs each app memory).
 
 ## The rest
 
-Requests: `close`, `open-uri`, `play`, `publish`, `unpublish`, `notify`,
+Requests: `close`, `send-intent`, `play`, `publish`, `unpublish`, `notify`,
 `text-input`, `system` (a `SystemRequest`, tagged `call`), and for
 channel providers `publish-lineup`, `publish-guide`, `channel-resolved`,
 `lineup-refreshed`. Events: `action`, `visible`, `preferences`,
@@ -66,7 +67,9 @@ channel providers `publish-lineup`, `publish-guide`, `channel-resolved`,
 `SystemEvent`, tagged `news`), `stop`, and for channel providers
 `resolve-channel` and `refresh-lineup` ([Live TV](live-tv.md)).
 
-Fields added since protocol 1 came out are optional, so an app built
+Protocol 2 opens apps with intents ([decision
+0068](../../decisions/0068-intents.md)). Other fields added
+since protocol 1 came out are optional, so an app built
 before them still speaks it: `play`'s `headers` (pairs of strings, left
 out when there are none; never logged by the shell) and `text-input`'s
 `layout` (`"text"`, the default, or `"address"`). An event the app doesn't

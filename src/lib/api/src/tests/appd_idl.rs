@@ -95,6 +95,7 @@ fn appd_matches_its_idl() {
         version: Some("1.0.0".into()),
         color: Some("#000000".into()),
         mono: Some("m".into()),
+        launcher: Some(true),
         banner: Some("b".into()),
         state: crate::apps::State::Downloading,
         downloaded: 1,

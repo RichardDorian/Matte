@@ -48,9 +48,10 @@ fn render_with(name: &str, script: &str, renderer: &str) -> PathBuf {
     out
 }
 
-/// CD/DVD/Blu-ray's colour (app.toml), second on Home after Files: its
-/// banner is that, a little lighter at the top left.
-const DISCS: [u8; 3] = [0x8C, 0x3A, 0x55];
+/// IPTV's colour (app.toml), second on Home after Files (CD/DVD/Blu-ray has
+/// no icon, decision 0068): its banner is that, a little lighter at the top
+/// left.
+const IPTV: [u8; 3] = [0x2C, 0x74, 0x84];
 
 /// Within a few shades of `want`.
 fn near(got: [u8; 3], want: [u8; 3]) -> bool {
@@ -82,7 +83,7 @@ fn home_has_ground_and_focus_ring_on_first_app() {
     // focused tile's shadow).
     assert_ne!(pixel(&p, 330, 839), FOCUS);
     assert!(
-        near(pixel(&p, 440, 813), DISCS),
+        near(pixel(&p, 440, 813), IPTV),
         "CD/DVD/Blu-ray's banner: {:?}",
         pixel(&p, 440, 813)
     );
@@ -240,8 +241,8 @@ fn holding_ok_on_a_tile_takes_it_off_home() {
     let saved = std::fs::read_to_string(dir.join("data-home-remove/settings.toml")).unwrap();
     assert!(saved.contains("home_hidden = [\"matte.files\"]"), "{saved}");
     assert!(
-        near(pixel(&p, 150, 813), DISCS),
-        "CD/DVD/Blu-ray is first on Home now: {:?}",
+        near(pixel(&p, 150, 813), IPTV),
+        "IPTV is first on Home now: {:?}",
         pixel(&p, 150, 813)
     );
 }
@@ -254,7 +255,7 @@ fn a_tile_moved_along_home_stays_there() {
     let saved = std::fs::read_to_string(dir.join("data-home-move/settings.toml")).unwrap();
     assert!(
         saved.contains(
-            "home_order = [\n    \"matte.discs\",\n    \"matte.files\",\n    \"matte.iptv\",\n    \"matte.settings\",\n    \"matte.store\",\n]"
+            "home_order = [\n    \"matte.iptv\",\n    \"matte.files\",\n    \"matte.settings\",\n    \"matte.store\",\n]"
         ),
         "{saved}"
     );

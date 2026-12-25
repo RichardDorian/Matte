@@ -79,7 +79,18 @@ impl Store {
     }
 
     /// What a page's buttons do, in order.
+    /// An app without an icon isn't opened from here either.
     pub(super) fn actions(&self) -> Vec<Do> {
+        let mut actions = self.page_actions();
+        if let Screen::App(_, id) | Screen::Unlisted(id) = &self.screen {
+            if self.installed(id).is_some_and(|i| !i.launcher) {
+                actions.retain(|a| !matches!(a, Do::Open));
+            }
+        }
+        actions
+    }
+
+    fn page_actions(&self) -> Vec<Do> {
         if self.installed.is_none() || self.job.is_some() {
             return vec![];
         }

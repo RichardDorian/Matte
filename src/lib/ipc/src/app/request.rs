@@ -43,8 +43,9 @@ pub enum AppRequest {
     /// The viewer is done with the app (Back on its first screen): the
     /// shell shows what was on screen before and stops the app.
     Close,
-    /// Open a URI with the app that handles it (this one included).
-    OpenUri { uri: String },
+    /// Have the system find the app that accepts the intent (this one
+    /// included) and open it. Not `Launch`, the system's.
+    SendIntent { intent: Intent },
     /// Play a video or a song with the system player. The shell takes the
     /// screen; `PlaybackEnded` says when and where it stopped.
     Play(PlayRequest),

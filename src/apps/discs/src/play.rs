@@ -3,13 +3,20 @@
 
 use crate::volumes::eject;
 use crate::{Content, Discs, Entry, RowAction, RESUME_MARGIN_MS};
-use matte_app::{Action, Chapter, Event, MusicRequest, PlayRequest, Tone};
+use matte_app::{Action, Chapter, Event, Intent, MusicRequest, PlayRequest, Tone};
 use matte_disc::{Disc, Location, Title};
 
 impl Discs {
     pub(super) fn event(&mut self, e: Event) {
         match e {
-            Event::Action { action, .. } => self.action(action),
+            Event::Open(Intent::Uri { uri }) => {
+                self.wanted = matte_app::uri::disc_path(&uri);
+                self.show_wanted();
+            }
+            Event::Action { action, .. } => {
+                self.wanted = None;
+                self.action(action)
+            }
             Event::Preferences(p) => {
                 if let Some(ui) = self.ui.upgrade() {
                     ui.set_reduce_motion(p.reduce_motion);
@@ -32,7 +39,7 @@ impl Discs {
                 }
                 // A failure was already shown by the system player.
             }
-            Event::Open(_)
+            Event::Open(Intent::Launch)
             | Event::Visible(_)
             | Event::PlaybackProgress(_)
             | Event::TextEntered { .. }

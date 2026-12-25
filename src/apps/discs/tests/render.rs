@@ -50,3 +50,16 @@ fn an_audio_cd_plays_from_the_track_chosen() {
     let p = render("cd", "cd-demo right");
     assert_eq!(pixel(&p, PLAY_ROW.0, PLAY_ROW.1), [0xFF, 0xFF, 0xFF]);
 }
+
+#[test]
+fn an_intent_opens_the_disc_it_names() {
+    // The disc comes after the intent, as from devd at the app's start: a
+    // data disc here, whose only row is Eject, focused without a key.
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("discs-render/data-disc");
+    std::fs::create_dir_all(&dir).unwrap();
+    let d = dir.display();
+    let p = render("intent", &format!("open:disc://{d} volume:PHOTOS={d}"));
+    assert_eq!(pixel(&p, PLAY_ROW.0, PLAY_ROW.1), [0xFF, 0xFF, 0xFF]);
+    let p = render("no-intent", &format!("volume:PHOTOS={d}"));
+    assert_ne!(pixel(&p, PLAY_ROW.0, PLAY_ROW.1), [0xFF, 0xFF, 0xFF]);
+}

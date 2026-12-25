@@ -89,6 +89,7 @@ fn new_job(job: i64, installer: &str, reference: &str) -> Job {
         color: None,
         mono: None,
         banner: None,
+        launcher: None,
         state: State::Queued,
         downloaded: 0,
         total: 0,

@@ -8,10 +8,10 @@ use super::*;
 pub enum AppEvent {
     /// First message, answering `Hello`.
     Welcome(Welcome),
-    /// Show `uri` (`None`: the app's start screen). Sent after `Welcome`,
-    /// and again whenever the viewer opens a URI the app handles while it
-    /// runs.
-    Open { uri: Option<String> },
+    /// Do what `intent` says. Sent after `Welcome`, and again whenever an
+    /// intent the app accepts comes while it runs (but `Launch`: an app
+    /// already open comes back as it was).
+    Open { intent: Intent },
     /// A remote action for the app. Home, Menu, volume and power are the
     /// system's and never reach it. `repeat`: the key is held.
     Action { action: Action, repeat: bool },
@@ -53,6 +53,24 @@ pub enum AppEvent {
     Audio(AudioEvent),
     /// The music the app asked for (decision 0061).
     Music(MusicEvent),
+}
+
+/// Something to do, sent to the system, which chooses the app that does it
+/// among those whose manifest accepts it (decision 0068, docs/apps/intents.md).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub enum Intent {
+    /// Show the start screen: the viewer picked the app's icon. Only the
+    /// system sends it; an app that accepts it has an icon.
+    Launch,
+    /// Show what the URI names.
+    Uri { uri: String },
+}
+
+impl Intent {
+    pub fn uri(uri: impl Into<String>) -> Self {
+        Intent::Uri { uri: uri.into() }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

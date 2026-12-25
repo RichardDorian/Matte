@@ -13,4 +13,5 @@ matte-cdda.workspace = true
 libc.workspace = true
 log.workspace = true
 matte-ipc.workspace = true
+matte-media.workspace = true
 matte-policy.workspace = true

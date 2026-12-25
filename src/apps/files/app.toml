@@ -7,5 +7,12 @@ color = "#1E7A50"
 mono = "Fi"
 banner = "banner.png"
 icon = "icon.png"
+
+# Its icon on Home and in the Apps tab.
+[[intents]]
+type = "launch"
+
 # Videos and songs on drives: Home's Continue watching opens them here.
-handles = ["file"]
+[[intents]]
+type = "uri"
+patterns = ["file"]

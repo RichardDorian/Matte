@@ -13,10 +13,14 @@ impl Settings {
             }
         }
         match e {
-            Event::Open(uri) if uri.as_deref() == Some(setup::URI) => {
+            Event::Open(Intent::Uri { uri }) if uri == setup::URI => {
                 self.setup_go(setup::Step::Language)
             }
-            Event::Open(uri) => {
+            Event::Open(intent) => {
+                let uri = match intent {
+                    Intent::Launch => None,
+                    Intent::Uri { uri } => Some(uri),
+                };
                 self.setup = None;
                 self.nav.setup = false;
                 let (category, page) = uri.as_deref().map_or((CAT_PICTURE, None), place_of);

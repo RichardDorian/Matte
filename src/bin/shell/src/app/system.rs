@@ -372,6 +372,23 @@ impl Shell {
         }
     }
 
+    /// Whether a disc going in opens (decision 0068): Home is in front with
+    /// nothing open or playing over it, and an app takes it. Otherwise the
+    /// viewer is only told.
+    fn free_for_disc(&self, intent: &Intent) -> bool {
+        let n = &self.nav;
+        n.screen == Screen::Home
+            && n.tab == Tab::Home
+            && n.dialog.is_none()
+            && !n.quick_open
+            && !n.home_moving
+            && !self.asleep
+            && !self.apps_running()
+            && !self.music_on()
+            && self.player.state.is_none()
+            && self.apps.registry.resolve(intent).is_some()
+    }
+
     /// devd's drives: say which came and went (not those already there at
     /// boot).
     pub(super) fn volumes_changed(&mut self, volumes: Vec<Volume>) {
@@ -412,7 +429,10 @@ impl Shell {
                 .partition(|v| v.state != VolumeState::Unsupported);
             // A disc is inserted, a drive connected.
             let (discs, ok): (Vec<&Volume>, Vec<&Volume>) = ok.into_iter().partition(|v| v.optical);
-            if !discs.is_empty() {
+            let disc = discs.iter().find_map(|v| disc_intent(v));
+            if let Some(intent) = disc.filter(|i| self.free_for_disc(i)) {
+                self.send_intent(intent);
+            } else if !discs.is_empty() {
                 self.flash(
                     tr!("{} inserted", names(discs.iter().map(|v| name(v)).collect())),
                     0,
@@ -443,4 +463,14 @@ impl Shell {
         }
         self.volumes = Some(volumes);
     }
+}
+
+/// What opens the disc in `v`, if it plays as one.
+fn disc_intent(v: &Volume) -> Option<Intent> {
+    let root = match &v.state {
+        VolumeState::Mounted { path, .. } if v.disc => path,
+        VolumeState::AudioCd { device } => device,
+        _ => return None,
+    };
+    Some(Intent::uri(matte_app::uri::disc_uri(std::path::Path::new(root))))
 }

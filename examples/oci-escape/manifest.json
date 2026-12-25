@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "dev.mattetv.escape",
   "version": "1.0.0",
   "name": "Escape probes",
@@ -8,5 +8,6 @@
   "min_api": { "ui": 1 },
   "permissions": [],
   "limits": { "memory_mib": 32, "pids": 8 },
-  "color": "#7A2E2E"
+  "color": "#7A2E2E",
+  "intents": [{ "type": "launch" }]
 }

@@ -33,7 +33,7 @@ impl AppPlatform {
             }
         };
         if !steps.first().is_some_and(|s| s.starts_with("open:")) {
-            deliver(Event::Open(None));
+            deliver(Event::Open(Intent::Launch));
         }
         settle(0);
         for step in steps {
@@ -59,7 +59,7 @@ impl AppPlatform {
                 continue;
             }
             if let Some(uri) = step.strip_prefix("open:") {
-                deliver(Event::Open(Some(uri.to_string())));
+                deliver(Event::Open(Intent::uri(uri)));
             } else if let Some(file) = step.strip_prefix("event:") {
                 let parsed = std::fs::read_to_string(file)
                     .map_err(|e| e.to_string())

@@ -44,7 +44,7 @@ impl Shell {
             AppRequest::Hello { .. } | AppRequest::Frame { .. } | AppRequest::GpuFrame { .. } => {}
             AppRequest::Close if top => self.close_top(),
             AppRequest::Close => log::info!("apps: {id} asked to close while not on top; ignored"),
-            AppRequest::OpenUri { uri } => self.open_uri(&uri),
+            AppRequest::SendIntent { intent } => self.send_intent(intent),
             AppRequest::Play(p) if top => self.app_play(generation, p),
             AppRequest::Play(_) => {
                 log::info!("apps: {id} asked to play while not on screen; ignored")

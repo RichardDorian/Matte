@@ -27,15 +27,15 @@ Apps are installed from the App Store (Catalogue); the base image stays minimal.
 
 Elsewhere:
 
-- `api/*.varlink`: interface definitions.
 - `policy/`: what the box supports.
 - `external/`: Buildroot external tree. Boards live in `external/board/`, their defconfigs (and `dev` fragments) in `external/configs/`.
+- `api/*.varlink`: interface definitions, compiled into `matte-api`.
 - `examples/`: sample apps (sandboxed OCI).
 - `matte-repo.toml`: the official app repository the App Store reads.
 - `assets/` (fonts, sounds, splash, demo media) and `brand/` (logos).
 - `tools/`: dev scripts, every one with `--help`.
 - `tests/`: app and hardware tests.
-- `docs/architecture.md`: the overview. `docs/apps/`: the app platform, for app developers: concepts and guides. `docs/apps/api/`: the API specifications.
+- `docs/architecture.md`: the overview. `docs/apps/`: the app platform, for app developers: concepts and guides (the manifest, intents, an app's life). `docs/apps/api/`: the API specifications.
 - `docs/decisions/NNNN-*.md`: ADRs. List titles with `grep -m1 '^#' docs/decisions/*.md`, then read only the one you need.
 - Historical docs (`docs/restructure.md`, `docs/legacy-app-system.md`): read them only when asked.
 
@@ -61,7 +61,7 @@ tools/agent-run.sh cargo clippy -p matte-<crate>   # the same summary for any ot
 
 `just run-desktop` and `just run-qemu` are interactive: leave them to the user.
 
-Before a PR: `just test`, plus `just smoke` if boot or services changed. A change to a documented behaviour updates its decision record too.
+Before a PR: `just test`, plus `just smoke` if boot or services changed. A change to a documented behaviour updates its decision record too. A change to what apps see (the manifest, intents, an API, an SDK) updates `docs/apps/` in the same commit: the concept page and the specification in `docs/apps/api/` (and the interface in `api/`).
 
 ## Git
 

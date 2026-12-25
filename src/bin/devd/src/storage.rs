@@ -325,6 +325,7 @@ impl Storage {
                             device: dev.to_string_lossy().into_owned(),
                         },
                         optical,
+                        disc: true,
                     },
                 );
                 self.cds.insert(name.to_string(), toc);
@@ -377,6 +378,13 @@ impl Storage {
                 },
             },
         };
+        // What it is, once here: Home, Files and the disc app all ask.
+        let disc = match &state {
+            VolumeState::Mounted { path, .. } => {
+                matte_media::disc::detect(Path::new(path)).is_some()
+            }
+            _ => false,
+        };
         log::info!("storage: {name}: {format} {:?} -> {state:?}", probe.label);
         self.volumes.insert(
             name.to_string(),
@@ -388,6 +396,7 @@ impl Storage {
                 size_bytes: Sysfs.size_bytes(name),
                 state,
                 optical,
+                disc,
             },
         );
         true

@@ -454,7 +454,7 @@ impl Shell {
             (Zone::Chips, Action::Down) if !t.list.is_empty() => t.zone = Zone::Guide,
             (Zone::Chips, Action::Ok) if t.channels.is_empty() => {
                 if t.providers.iter().any(|(id, _)| id == IPTV) {
-                    self.launch(IPTV, None);
+                    self.launch(IPTV, Intent::Launch);
                 }
             }
             (Zone::OnNow, Action::Left | Action::Right) => {

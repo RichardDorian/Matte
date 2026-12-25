@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "dev.mattetv.ocihello",
   "version": "1.0.0",
   "name": "OCI Hello",
@@ -10,5 +10,6 @@
   "permissions": ["storage.shared.media:ro"],
   "limits": { "memory_mib": 96, "pids": 16 },
   "color": "#2D6A4F",
-  "mono": "Oh"
+  "mono": "Oh",
+  "intents": [{ "type": "launch" }]
 }

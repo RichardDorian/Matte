@@ -1,16 +1,27 @@
-# The life of a sandboxed app (decision 0039): served by the shell on
-# /run/matte/lifecycle.sock inside the app's container.
+# The life of a sandboxed app (decisions 0039 and 0068): served by the
+# shell on /run/matte/lifecycle.sock inside the app's container.
 #
 # The app calls Ready once it can draw, and keeps one Events call open
-# (with "more") to learn when it is suspended, resumed or asked to stop.
+# (with "more") to learn when it is opened, suspended, resumed or asked to
+# stop.
 interface dev.mattetv.lifecycle.v1
 
+# Something to do. launch: show the start screen, the viewer picked the
+# app's icon (only the system sends it). uri: show what the URI names; only
+# this one has a uri.
+type Intent (
+  kind: (launch, uri),
+  uri: ?string
+)
+
 type Event (
+  # open: do what the intent says, one the app accepts; only open has an
+  # intent.
   # suspend: the app is about to be frozen (it has 500 ms);
   # resume: it was thawed; stop: it must save and exit (it has
-  # stop_timeout_ms); open: the viewer opened a link it handles.
+  # stop_timeout_ms).
   kind: (suspend, resume, stop, open),
-  uri: ?string
+  intent: ?Intent
 )
 
 # The app is ready: its first frame is coming. An update's first launch
@@ -23,10 +34,10 @@ method Events() -> (event: Event)
 # Leave: same as Back on the app's first screen.
 method RequestQuit() -> ()
 
-# Open a link with whichever app handles it (the system decides, as for
-# Home's cards). The app never learns which app that is.
-method OpenUrl(uri: string) -> ()
+# Send an intent (not launch) to the system, which opens the app that accepts it (this
+# one included). The sender never learns which app that is; if there is
+# none, the viewer is told.
+method SendIntent(intent: Intent) -> ()
 
-error NoHandler (uri: string)
 error AlreadyListening ()
-error InvalidUri (uri: string)
+error InvalidIntent (reason: string)

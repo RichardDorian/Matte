@@ -1,4 +1,4 @@
-//! URIs, and the patterns apps declare to open them (docs/apps/uri.md).
+//! URIs, and the patterns apps declare to open them (docs/apps/intents.md).
 //!
 //! A pattern is `scheme`, `scheme://host` or `scheme://host/path`. It
 //! matches a URI with that scheme (any case), that host (any case) and a
@@ -139,7 +139,17 @@ impl std::fmt::Display for Pattern {
 /// `file:///run/media/A/x y.mkv` from a path, with what a URI can't hold
 /// escaped.
 pub fn file_uri(path: &std::path::Path) -> String {
-    let mut s = String::from("file://");
+    path_uri("file", path)
+}
+
+/// `disc:///run/media/sr0`: a disc by where it is mounted, or an audio CD
+/// by its drive (`disc:///dev/sr0`). What plays discs accepts it.
+pub fn disc_uri(root: &std::path::Path) -> String {
+    path_uri("disc", root)
+}
+
+fn path_uri(scheme: &str, path: &std::path::Path) -> String {
+    let mut s = format!("{scheme}://");
     for b in path.as_os_str().as_encoded_bytes() {
         match *b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => {
@@ -154,7 +164,16 @@ pub fn file_uri(path: &std::path::Path) -> String {
 /// The path in a `file://` URI, unescaped. `None` for other URIs and for
 /// `file://` URIs naming another host.
 pub fn file_path(uri: &str) -> Option<std::path::PathBuf> {
-    let rest = uri.strip_prefix("file://")?;
+    uri_path("file", uri)
+}
+
+/// The path a `disc://` URI names ([`disc_uri`]).
+pub fn disc_path(uri: &str) -> Option<std::path::PathBuf> {
+    uri_path("disc", uri)
+}
+
+fn uri_path(scheme: &str, uri: &str) -> Option<std::path::PathBuf> {
+    let rest = uri.strip_prefix(scheme)?.strip_prefix("://")?;
     let path = rest.strip_prefix("localhost").unwrap_or(rest);
     if !path.starts_with('/') {
         return None;
@@ -245,6 +264,10 @@ mod tests {
             std::path::Path::new("/x")
         );
         assert!(file_path("file://nas/x").is_none());
+        let d = disc_uri(std::path::Path::new("/run/media/sr0"));
+        assert_eq!(d, "disc:///run/media/sr0");
+        assert_eq!(disc_path(&d).unwrap(), std::path::Path::new("/run/media/sr0"));
+        assert!(file_path(&d).is_none() && disc_path(&u).is_none());
         assert!(file_path("https://x/y").is_none());
         assert_eq!(
             file_path("file:///a%2").unwrap(),

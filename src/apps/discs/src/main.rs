@@ -6,7 +6,8 @@
 //! root) on a USB drive. What is on a disc is read with `matte_disc`
 //! (libbluray, libdvdread). No menus: Play plays the main title (the
 //! film), the other titles are listed below it, and the player's Chapters
-//! button has the disc's chapters. Where the viewer stopped in a title is
+//! button has the disc's chapters. It has no icon on Home: a `disc:` URI opens
+//! it on a disc (decision 0068), from Files or when one goes in. Where the viewer stopped in a title is
 //! kept, per disc, and Play resumes there.
 //!
 //! An audio CD isn't mounted: its tracks are read from the drive (`cd`), and
@@ -81,6 +82,9 @@ struct Discs {
     in_list: bool,
     row: usize,
     actions: Vec<RowAction>,
+    /// The disc an intent asked for (its `Entry::root`), until it is listed
+    /// and read, or the viewer moves.
+    wanted: Option<PathBuf>,
     /// What is playing: its URI and where its position is kept.
     playing: Option<(String, String)>,
     m_discs: Rc<VecModel<NavEntry>>,
@@ -129,6 +133,7 @@ fn main() {
         in_list: false,
         row: 0,
         actions: Vec::new(),
+        wanted: None,
         playing: None,
         m_discs,
         m_rows,
@@ -167,6 +172,7 @@ fn main() {
                         free_bytes: 0,
                     },
                     optical: true,
+                    disc: true,
                 });
                 d.volumes_changed(volumes);
             });

@@ -26,7 +26,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 use matte_api::rpc::{self, Fault, Request};
 use matte_api::{appd, audio, content, idl, lifecycle, music, notify, player, ui, Connection, Empty};
-use matte_ipc::app::{AppEvent, AppRequest, AudioRequest, MusicEvent, Rect};
+use matte_ipc::app::{AppEvent, AppRequest, AudioRequest, Intent, MusicEvent, Rect};
 mod media;
 mod surface;
 #[cfg(test)]
@@ -163,17 +163,32 @@ impl Link {
         Self::deliver(&mut s, e)
     }
 
+    fn send_lifecycle(
+        s: &mut Streams,
+        kind: lifecycle::EventKind,
+        intent: Option<&Intent>,
+    ) -> bool {
+        let intent = intent.map(|i| match i {
+            Intent::Launch => lifecycle::Intent {
+                kind: lifecycle::IntentKind::Launch,
+                uri: None,
+            },
+            Intent::Uri { uri } => lifecycle::Intent {
+                kind: lifecycle::IntentKind::Uri,
+                uri: Some(uri.clone()),
+            },
+        });
+        let event = lifecycle::Event { kind, intent };
+        send_on(&mut s.lifecycle, &lifecycle::EventReply { event })
+    }
+
     fn deliver(s: &mut Streams, e: &AppEvent) -> bool {
-        let lc = |kind, uri: Option<String>| lifecycle::EventReply {
-            event: lifecycle::Event { kind, uri },
-        };
         let ui_event = |ev: ui::Event| ui::EventReply { event: ev };
         match e {
-            AppEvent::Open { uri } => send_on(
-                &mut s.lifecycle,
-                &lc(lifecycle::EventKind::Open, uri.clone()),
-            ),
-            AppEvent::Stop => send_on(&mut s.lifecycle, &lc(lifecycle::EventKind::Stop, None)),
+            AppEvent::Open { intent } => {
+                Self::send_lifecycle(s, lifecycle::EventKind::Open, Some(intent))
+            }
+            AppEvent::Stop => Self::send_lifecycle(s, lifecycle::EventKind::Stop, None),
             AppEvent::Action { action, .. } => {
                 let mut ev = ui::Event::new(ui::EventKind::Action);
                 ev.action = serde_json::to_value(action)
@@ -507,18 +522,30 @@ fn serve_lifecycle(s: UnixStream, link: &Link, generation: u64, sink: &Sink) {
                 });
                 rpc::reply(&mut c, &Empty {}, false, &[]).map_err(|_| Fault::permission_denied())
             }
-            lifecycle::OPEN_URL => match req.params::<lifecycle::OpenUrl>() {
-                Ok(p) if p.uri.len() <= 4096 && !p.uri.contains(char::is_control) => {
+            lifecycle::SEND_INTENT => match req.params::<lifecycle::SendIntent>().map(|p| p.intent) {
+                Ok(lifecycle::Intent {
+                    kind: lifecycle::IntentKind::Uri,
+                    uri: Some(uri),
+                }) if valid_uri(&uri) => {
                     sink(Update::App {
                         generation,
-                        req: Box::new(AppRequest::OpenUri { uri: p.uri }),
+                        req: Box::new(AppRequest::SendIntent {
+                            intent: Intent::uri(uri),
+                        }),
                     });
                     rpc::reply(&mut c, &Empty {}, false, &[])
                         .map_err(|_| Fault::permission_denied())
                 }
-                Ok(p) => Err(Fault::new(
-                    lifecycle::ERROR_INVALID_URI,
-                    serde_json::json!({ "uri": p.uri.chars().take(64).collect::<String>() }),
+                Ok(lifecycle::Intent {
+                    kind: lifecycle::IntentKind::Launch,
+                    ..
+                }) => Err(Fault::new(
+                    lifecycle::ERROR_INVALID_INTENT,
+                    serde_json::json!({ "reason": "only the system sends launch" }),
+                )),
+                Ok(_) => Err(Fault::new(
+                    lifecycle::ERROR_INVALID_INTENT,
+                    serde_json::json!({ "reason": "a uri intent needs a valid uri" }),
                 )),
                 Err(f) => Err(f),
             },
@@ -530,4 +557,8 @@ fn serve_lifecycle(s: UnixStream, link: &Link, generation: u64, sink: &Sink) {
             }
         }
     }
+}
+
+fn valid_uri(uri: &str) -> bool {
+    uri.len() <= 4096 && !uri.contains(char::is_control)
 }

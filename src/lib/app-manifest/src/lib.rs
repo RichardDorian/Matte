@@ -24,8 +24,11 @@ pub const MAX_BANNER_BYTES: u64 = 1024 * 1024;
 /// The largest manifest accepted.
 pub const MAX_BYTES: usize = 64 * 1024;
 
-/// The schema version this crate reads.
-pub const SCHEMA_VERSION: u32 = 1;
+/// The newest schema version this crate reads, and the one to write. 2
+/// (decision 0068): `intents` replaces `handles`, and an app has an icon
+/// only if it accepts the `launch` intent. Version 1 is still read: every app has
+/// an icon, and `handles` are the patterns of a `uri` intent.
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// The APIs a box serves, and the highest version of each.
 pub const SERVED_APIS: &[(&str, u32)] = &[
@@ -59,11 +62,29 @@ pub struct Manifest {
     pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mono: Option<String>,
+    /// The intents it accepts (version 2; ask [`Manifest::has_launcher`]
+    /// and [`Manifest::uri_patterns`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub intents: Vec<IntentFilter>,
+    /// The URIs it opens, in version 1.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub handles: Vec<String>,
     /// Its name in other languages: `{"fr": {"name": "Fichiers"}}`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub translations: BTreeMap<String, Translation>,
+}
+
+/// A type of intent an app accepts, and which of them. An unknown type
+/// fails to parse.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum IntentFilter {
+    /// Show the start screen: it has an icon. (`{}`: serde refuses unknown
+    /// keys in a struct variant only.)
+    Launch {},
+    /// Show what a URI names: `scheme`, `scheme://host` or
+    /// `scheme://host/path` patterns.
+    Uri { patterns: Vec<String> },
 }
 
 /// An app's text in one language.
@@ -196,6 +217,21 @@ impl Manifest {
         names
     }
 
+    /// It accepts the `launch` intent: it has an icon on Home and in the
+    /// Apps tab.
+    pub fn has_launcher(&self) -> bool {
+        self.schema_version == 1 || self.intents.contains(&IntentFilter::Launch {})
+    }
+
+    /// The patterns of the URIs it opens.
+    pub fn uri_patterns(&self) -> impl Iterator<Item = &str> {
+        let intents = self.intents.iter().flat_map(|i| match i {
+            IntentFilter::Launch {} => &[][..],
+            IntentFilter::Uri { patterns } => patterns,
+        });
+        self.handles.iter().chain(intents).map(String::as_str)
+    }
+
     pub fn has(&self, p: Permission) -> bool {
         self.permissions.contains(&p)
     }
@@ -270,7 +306,7 @@ impl fmt::Display for Error {
             Error::Json(e) => write!(f, "the manifest can't be read: {e}"),
             Error::SchemaVersion(v) => write!(
                 f,
-                "the manifest is schema version {v}; this system reads {SCHEMA_VERSION}"
+                "the manifest is schema version {v}; this system reads up to {SCHEMA_VERSION}"
             ),
             Error::Invalid(e) => write!(f, "the manifest is wrong: {e}"),
         }
@@ -296,7 +332,7 @@ pub fn parse(bytes: &[u8]) -> Result<Manifest, Error> {
         schema_version: u32,
     }
     let head: Head = serde_json::from_slice(bytes).map_err(|e| Error::Json(e.to_string()))?;
-    if head.schema_version != SCHEMA_VERSION {
+    if !(1..=SCHEMA_VERSION).contains(&head.schema_version) {
         return Err(Error::SchemaVersion(head.schema_version));
     }
     let m: Manifest = serde_json::from_slice(bytes).map_err(|e| Error::Json(e.to_string()))?;
@@ -464,8 +500,27 @@ fn validate(m: &Manifest) -> Result<(), Error> {
             return Err(invalid("`mono` must be two letters"));
         }
     }
-    if m.handles.len() > 32 || m.handles.iter().any(|h| h.is_empty() || h.len() > 256) {
-        return Err(invalid("`handles` has too many or bad patterns"));
+    if m.schema_version == 1 && !m.intents.is_empty() {
+        return Err(invalid("`intents` needs `schemaVersion` 2"));
+    }
+    if m.schema_version >= 2 && !m.handles.is_empty() {
+        return Err(invalid(
+            "`handles` is `schemaVersion` 1's: declare a `uri` intent in `intents`",
+        ));
+    }
+    let twice = |(i, a): (usize, &IntentFilter)| {
+        let same = |b| std::mem::discriminant(a) == std::mem::discriminant(b);
+        m.intents[..i].iter().any(same)
+    };
+    if m.intents.iter().enumerate().any(twice) {
+        return Err(invalid("`intents` lists a type twice"));
+    }
+    let empty = |i: &IntentFilter| matches!(i, IntentFilter::Uri { patterns } if patterns.is_empty());
+    if m.intents.iter().any(empty) {
+        return Err(invalid("`intents`: a `uri` intent needs `patterns`"));
+    }
+    if m.uri_patterns().count() > 32 || m.uri_patterns().any(|h| h.is_empty() || h.len() > 256) {
+        return Err(invalid("too many or bad URI patterns"));
     }
     Ok(())
 }

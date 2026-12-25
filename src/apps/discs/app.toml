@@ -8,3 +8,9 @@ color = "#8C3A55"
 mono = "Di"
 banner = "banner.png"
 icon = "icon.png"
+
+# No launch intent, so no icon: Files and a disc going in open it with a
+# disc:///run/media/sr0 URI (decision 0068).
+[[intents]]
+type = "uri"
+patterns = ["disc"]

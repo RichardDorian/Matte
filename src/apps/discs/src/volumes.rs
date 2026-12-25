@@ -167,6 +167,30 @@ impl Discs {
             }
         }
         self.clamp();
+        self.show_wanted();
+    }
+
+    /// Focus the disc an intent asked for: its first row, once it is read.
+    pub(super) fn show_wanted(&mut self) {
+        let Some(root) = self.wanted.clone() else {
+            return;
+        };
+        let Some(i) = self.entries.iter().position(|e| e.root == root) else {
+            // Not known to be gone before devd's first list.
+            if self.volumes_known {
+                self.wanted = None;
+                self.app
+                    .flash(tr!("This disc isn't in the drive any more"), Tone::Info);
+            }
+            return;
+        };
+        self.disc = i;
+        self.row = 0;
+        if !matches!(self.entries[i].content, Content::Reading) {
+            self.wanted = None;
+            self.in_list = true;
+            self.clamp();
+        }
     }
 
     /// What is on volume `id` (mounted at `root`) has been read.
@@ -188,6 +212,7 @@ impl Discs {
             self.entries[i].content = content;
         }
         self.clamp();
+        self.show_wanted();
     }
 
     /// What was found online of the CD in volume `id`, if it is still the
@@ -217,6 +242,7 @@ impl Discs {
                     device: "/dev/sr0".into(),
                 },
                 optical: true,
+                disc: true,
             },
             root: "/dev/sr0".into(),
             content: Content::Music(cd::Cd::demo()),
@@ -249,6 +275,7 @@ impl Discs {
                     free_bytes: 0,
                 },
                 optical: true,
+                disc: true,
             },
             root: "/run/media/sr0".into(),
             content: Content::Video(Disc {

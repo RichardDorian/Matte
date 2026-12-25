@@ -53,7 +53,7 @@ pub fn step(s: &mut Settings, step: &str) -> bool {
 /// and one whose manifest is wrong.
 fn apps_demo(s: &mut Settings) {
     use matte_app::{AppInfo, AppSource};
-    let app = |id: &str, name: &str, source, dir: &str, handles: &[&str]| AppInfo {
+    let app = |id: &str, name: &str, source, dir: &str, uris: &[&str]| AppInfo {
         id: id.into(),
         name: name.into(),
         version: "0.1.0".into(),
@@ -63,7 +63,8 @@ fn apps_demo(s: &mut Settings) {
         icon: dir
             .strip_prefix("/usr/share/matte/apps/")
             .map(|a| format!("{}/../{a}/icon.png", env!("CARGO_MANIFEST_DIR"))),
-        handles: handles.iter().map(|h| h.to_string()).collect(),
+        launcher: true,
+        uris: uris.iter().map(|u| u.to_string()).collect(),
         default_for: vec![],
         running: false,
         channels: 0,

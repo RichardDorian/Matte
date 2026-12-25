@@ -10,6 +10,8 @@ use matte_ipc::{Volume, VolumeState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
+    /// The drive itself, played as a disc: not a file.
+    Disc,
     Folder,
     Video,
     Audio,
@@ -23,6 +25,27 @@ pub struct Entry {
     pub name: String,
     pub kind: Kind,
     pub size: u64,
+}
+
+impl Entry {
+    /// The row that plays a drive as a disc.
+    pub fn disc() -> Entry {
+        Entry {
+            name: tr!("Play the disc"),
+            kind: Kind::Disc,
+            size: 0,
+        }
+    }
+}
+
+/// Where a drive's disc is, if it plays as one: its folder, or an audio
+/// CD's drive.
+pub fn disc_root(v: &Volume) -> Option<&Path> {
+    match &v.state {
+        VolumeState::Mounted { path, .. } if v.disc => Some(Path::new(path)),
+        VolumeState::AudioCd { device } => Some(Path::new(device)),
+        _ => None,
+    }
 }
 
 /// Never listed: hidden files and the bookkeeping folders operating systems
@@ -182,8 +205,7 @@ pub fn volume_info(v: &Volume) -> String {
 /// Why a volume can't be browsed, or `None` if it can.
 pub fn unavailable_reason(v: &Volume, supported: &str) -> Option<String> {
     match &v.state {
-        VolumeState::Mounted { .. } => None,
-        VolumeState::AudioCd { .. } => Some(tr!("This is an audio CD: the CD/DVD/Blu-ray app plays it.")),
+        VolumeState::Mounted { .. } | VolumeState::AudioCd { .. } => None,
         VolumeState::Unsupported => {
             Some(tr!("This drive is formatted as {}, which Matte doesn't read. Supported formats: {}.", v.format, supported))
         }

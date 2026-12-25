@@ -29,8 +29,7 @@ impl Shell {
         let all: Vec<&str> = self
             .apps
             .registry
-            .apps
-            .iter()
+            .launchable()
             .map(|a| a.manifest.id.as_str())
             .chain(pending.iter().map(String::as_str))
             .collect();
@@ -73,8 +72,8 @@ impl Shell {
             Screen::Home if n.home_zone != HomeZone::Top && n.tab == Tab::Apps => self
                 .apps
                 .registry
-                .apps
-                .get(n.all_apps)
+                .launchable()
+                .nth(n.all_apps)
                 .map(|a| (a.manifest.id.clone(), false)),
             _ => None,
         }

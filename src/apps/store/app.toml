@@ -9,3 +9,7 @@ color = "#2B6CB0"
 mono = "St"
 banner = "banner.png"
 icon = "icon.png"
+
+# Its icon on Home and in the Apps tab.
+[[intents]]
+type = "launch"

@@ -13,7 +13,7 @@ every launch.
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "org.example.player",
   "version": "1.4.2",
   "name": "Example Player",
@@ -23,11 +23,15 @@ every launch.
   "permissions": ["network"],
   "limits": { "memory_mib": 256, "pids": 64 },
   "color": "#6A4BC4",
-  "mono": "Ex"
+  "mono": "Ex",
+  "intents": [{ "type": "launch" }]
 }
 ```
 
-Unknown keys and unknown permissions are refused. Permissions in v1:
+[The manifest](manifest.md) explains every key. The `launch` intent gives the app
+its icon: without it the app installs, but Home doesn't show it.
+
+Unknown keys and unknown permissions are refused. [Permissions](permissions.md):
 `network`, `storage.shared.media:ro`, `storage.shared.media:rw`,
 `apps.install` (an app store: [`dev.mattetv.apps.v1`](api/README.md#devmattetvappsv1)), `gpu`
 (OpenGL ES and VA-API on the box's GPU: [decision
@@ -59,7 +63,7 @@ oras push ghcr.io/example/player:1.4.2 \
   banner.png:application/vnd.matte.app.banner.v1+png
 ```
 
-`banner.png` is optional: Home's tile, a 16:9 PNG (1 MiB at most; 640x360
+`banner.png` is optional: the tile of an app that accepts `launch`, a 16:9 PNG (1 MiB at most; 640x360
 is plenty). Without it the tile is the manifest's `color` and `mono`.
 
 ## 4. Sign with cosign

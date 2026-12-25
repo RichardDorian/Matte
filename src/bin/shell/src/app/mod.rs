@@ -23,7 +23,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use matte_display::Mode;
-use matte_ipc::app::AppEvent;
+use matte_ipc::app::{AppEvent, Intent};
 use matte_ipc::*;
 use matte_settings::{KeyboardLayout, PowerButton, Store};
 
@@ -367,7 +367,7 @@ impl Shell {
 
     fn counts(&self) -> Counts {
         let cache = self.cache.as_ref();
-        let apps = self.apps.registry.apps.len();
+        let apps = self.apps.registry.launchable().count();
         Counts {
             home_apps: self.home_ids.len(),
             all_apps: apps,

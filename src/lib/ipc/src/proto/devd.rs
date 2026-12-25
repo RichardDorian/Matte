@@ -122,6 +122,10 @@ pub struct Volume {
     /// A disc in an optical drive (CD, DVD, Blu-ray): it can be ejected.
     #[serde(default)]
     pub optical: bool,
+    /// It plays as a disc: an audio CD, a DVD-Video or a Blu-ray, or a copy
+    /// of one on a drive.
+    #[serde(default)]
+    pub disc: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

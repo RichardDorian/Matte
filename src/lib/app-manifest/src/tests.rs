@@ -69,14 +69,14 @@ fn unknown_permission_is_refused() {
 
 #[test]
 fn another_schema_version_says_so() {
-    let b = with("schemaVersion", 2.into());
-    assert_eq!(parse(&b), Err(Error::SchemaVersion(2)));
+    let b = with("schemaVersion", 3.into());
+    assert_eq!(parse(&b), Err(Error::SchemaVersion(3)));
     // Even with keys this version doesn't know.
     let mut v: serde_json::Value = serde_json::from_slice(&b).unwrap();
     v["future"] = true.into();
     assert_eq!(
         parse(&serde_json::to_vec(&v).unwrap()),
-        Err(Error::SchemaVersion(2))
+        Err(Error::SchemaVersion(3))
     );
 }
 
@@ -210,7 +210,7 @@ fn json_schema_lists_every_served_api() {
         .unwrap();
     assert_eq!(apis.len(), SERVED_APIS.len());
     for (name, version) in SERVED_APIS {
-        assert_eq!(apis[*name]["const"], *version, "{name}");
+        assert_eq!(apis[*name]["maximum"], *version, "{name}");
     }
 }
 
@@ -223,7 +223,7 @@ fn json_schema_is_valid_json_and_names_every_key() {
     let props = schema["properties"].as_object().unwrap();
     let m = parse(PLAN_EXAMPLE.as_bytes()).unwrap();
     let mut full = serde_json::to_value(&m).unwrap();
-    for k in ["color", "mono", "handles", "translations"] {
+    for k in ["color", "mono", "intents", "handles", "translations"] {
         full[k] = serde_json::Value::Null;
     }
     for k in full.as_object().unwrap().keys() {
@@ -269,5 +269,66 @@ fn names_come_in_other_languages() {
         serde_json::json!({ "fr": { "name": "x", "summary": "y" } }),
     ] {
         assert!(parse(&with("translations", bad)).is_err());
+    }
+}
+
+/// The example in schema version 2, with `extra`'s keys.
+fn v2(extra: serde_json::Value) -> Vec<u8> {
+    let mut v: serde_json::Value = serde_json::from_str(PLAN_EXAMPLE).unwrap();
+    v["schemaVersion"] = 2.into();
+    for (k, x) in extra.as_object().unwrap() {
+        v[k] = x.clone();
+    }
+    serde_json::to_vec(&v).unwrap()
+}
+
+#[test]
+fn version_1_has_an_icon_and_its_handles_are_uri_patterns() {
+    let m = parse(&with("handles", serde_json::json!(["tmdb"]))).unwrap();
+    assert!(m.has_launcher());
+    assert_eq!(m.uri_patterns().collect::<Vec<_>>(), ["tmdb"]);
+    let uri = serde_json::json!([{ "type": "uri", "patterns": ["tmdb"] }]);
+    assert!(err(&with("intents", uri)).contains("schemaVersion"));
+}
+
+#[test]
+fn version_2_declares_its_icon_and_intents() {
+    let m = parse(&v2(serde_json::json!({}))).unwrap();
+    assert!(!m.has_launcher(), "no icon unless it accepts launch");
+    assert_eq!(m.uri_patterns().count(), 0);
+    let m = parse(&v2(serde_json::json!({
+        "min_api": { "ui": 1, "lifecycle": 1 },
+        "intents": [
+            { "type": "launch" },
+            { "type": "uri", "patterns": ["tmdb", "https://example.com/watch"] },
+        ],
+    })))
+    .unwrap();
+    assert!(m.has_launcher());
+    assert_eq!(
+        m.uri_patterns().collect::<Vec<_>>(),
+        ["tmdb", "https://example.com/watch"]
+    );
+    assert_eq!(parse(m.to_json().as_bytes()).unwrap(), m, "round trip");
+}
+
+#[test]
+fn bad_intents_are_refused() {
+    for bad in [
+        serde_json::json!({ "handles": ["tmdb"] }),
+        serde_json::json!({ "launcher": true }),
+        serde_json::json!({ "intents": [{ "type": "launch" }, { "type": "launch" }] }),
+        serde_json::json!({ "intents": [{ "type": "launch", "patterns": ["a"] }] }),
+        serde_json::json!({ "intents": [{ "type": "share" }] }),
+        serde_json::json!({ "intents": [{ "type": "uri" }] }),
+        serde_json::json!({ "intents": [{ "type": "uri", "patterns": [] }] }),
+        serde_json::json!({ "intents": [{ "type": "uri", "patterns": [""] }] }),
+        serde_json::json!({ "intents": [{ "type": "uri", "patterns": ["a"], "x": 1 }] }),
+        serde_json::json!({ "intents": [
+            { "type": "uri", "patterns": ["a"] }, { "type": "uri", "patterns": ["b"] }
+        ] }),
+        serde_json::json!({ "schemaVersion": 3 }),
+    ] {
+        assert!(parse(&v2(bad.clone())).is_err(), "{bad}");
     }
 }

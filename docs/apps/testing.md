@@ -15,7 +15,7 @@ Time is simulated: animations settle the same way on every run. The steps:
 | `up`, `ok`, `back`, ... | An action (`Action`'s names: `play-pause`, `fast-forward`, ...). |
 | `wait:<ms>` | Let time pass. |
 | `shot:<file.png>` | Write the screen (1920x1080) once animations end. |
-| `open:<uri>` | `Event::Open(Some(uri))` (as the first step: instead of `Open(None)`). |
+| `open:<uri>` | `Event::Open` with a `uri` intent (as the first step: instead of the `launch` one). |
 | `event:<file.json>` | Any event, as the shell would send it (`matte_ipc::app::AppEvent` in JSON), e.g. `{"type":"system","news":"display","display":null}`. |
 
 What the app asks (play, publish, notify...) is written to the log
@@ -25,7 +25,7 @@ what would otherwise go to a thread, so pictures don't depend on timing.
 An app can add steps of its own for made-up data with
 `app.on_script_step(|step| ...)`: Settings has `tv`, `net-demo`,
 `audio-demo`, `bt-demo`, `input-demo`, `wifi-demo`, `apps-demo`; Files has
-`volume:LABEL=/dir`; the App Store has `index:<file>`,
+`volume:LABEL=/dir` and `disc:LABEL=/dir`; the App Store has `index:<file>`,
 `installed:<id>@<version>`, `release:<id>@<version>`, `busy:<id>@<percent>`
 and `typed:<text>` (run headless, it never uses the network); Jellyfin, in its own
 repository, has `server-demo`, `code-demo`, `library-demo`, `search-demo`

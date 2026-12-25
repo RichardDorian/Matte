@@ -7,7 +7,10 @@
   "additionalProperties": false,
   "required": ["schemaVersion", "id", "version", "name", "entrypoint", "arch", "min_api", "limits"],
   "properties": {
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": {
+      "description": "2. Version 1 is still read: every app has an icon, and `handles` are its URI patterns (decision 0068).",
+      "enum": [1, 2]
+    },
     "id": {
       "type": "string",
       "minLength": 3,
@@ -34,14 +37,14 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "ui": { "const": 1 },
-        "lifecycle": { "const": 1 },
-        "storage": { "const": 1 },
-        "player": { "const": 1 },
-        "content": { "const": 1 },
-        "notify": { "const": 1 },
-        "music": { "const": 1 },
-        "audio": { "const": 1 }
+        "ui": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "lifecycle": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "storage": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "player": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "content": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "notify": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "music": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "audio": { "type": "integer", "minimum": 1, "maximum": 1 }
       }
     },
     "permissions": {
@@ -62,7 +65,37 @@
     },
     "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
     "mono": { "type": "string", "minLength": 2, "maxLength": 2 },
+    "intents": {
+      "description": "Version 2: the intents the app accepts, one entry per type. `launch`: it has an icon on Home and in the Apps tab.",
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type"],
+            "properties": { "type": { "const": "launch" } }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "patterns"],
+            "properties": {
+              "type": { "const": "uri" },
+              "patterns": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+              }
+            }
+          }
+        ]
+      }
+    },
     "handles": {
+      "description": "Version 1 only: the patterns of the URIs it opens.",
       "type": "array",
       "maxItems": 32,
       "items": { "type": "string", "minLength": 1, "maxLength": 256 }

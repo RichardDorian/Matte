@@ -10,7 +10,13 @@
 //! color = "#1E7A50"
 //! banner = "banner.png"
 //! icon = "icon.png"
-//! handles = ["file"]
+//!
+//! [[intents]]
+//! type = "launch"
+//!
+//! [[intents]]
+//! type = "uri"
+//! patterns = ["file"]
 //! ```
 
 use crate::uri::Pattern;
@@ -37,12 +43,21 @@ struct Raw {
     #[serde(default)]
     banner: Option<String>,
     #[serde(default)]
-    handles: Vec<String>,
+    intents: Vec<RawIntent>,
     #[serde(default)]
     provides: Vec<String>,
     /// `[translations.fr] name = "Fichiers"`.
     #[serde(default)]
     translations: BTreeMap<String, RawTranslation>,
+}
+
+/// `[[intents]] type = "uri" patterns = ["file"]`. (`Launch {}`: serde
+/// refuses unknown keys in a struct variant only.)
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(tag = "type", rename_all = "kebab-case", deny_unknown_fields)]
+enum RawIntent {
+    Launch {},
+    Uri { patterns: Vec<String> },
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -87,14 +102,18 @@ pub struct Manifest {
     /// Two letters on the tile, on its colour, when its banner can't be
     /// shown ("Fi").
     pub mono: String,
-    /// Its banner: a 16:9 picture filling its tile (Home, All apps, the App
-    /// Store), next to the manifest.
+    /// It accepts the `launch` intent: it has an icon on Home and in the
+    /// Apps tab. Else only its other intents open it (decision 0068).
+    pub launcher: bool,
+    /// Its banner: a 16:9 picture filling its tile (Home, the Apps tab, the
+    /// App Store) and shown while it starts, next to the manifest. Empty if
+    /// it has none.
     pub banner: PathBuf,
     /// Its icon: a square picture, next to the manifest. Beside its toasts
     /// and notifications, and in Settings > System > Apps.
     pub icon: PathBuf,
-    /// The URIs it opens.
-    pub handles: Vec<Pattern>,
+    /// The URIs its `uri` intent accepts.
+    pub uris: Vec<Pattern>,
     /// What it offers the system: `provides = ["live-tv"]`.
     pub provides: Vec<Provides>,
     /// The folder the manifest is in.
@@ -144,9 +163,34 @@ pub fn parse(dir: &Path, text: &str) -> Result<Manifest, String> {
             Ok(dir.join(f))
         }
     };
+    let mut launcher = false;
+    let mut uris = Vec::new();
+    for intent in &raw.intents {
+        let twice = match intent {
+            RawIntent::Launch {} => std::mem::replace(&mut launcher, true),
+            RawIntent::Uri { patterns } => {
+                if patterns.is_empty() {
+                    return Err("intents: a `uri` intent needs patterns".into());
+                }
+                let twice = !uris.is_empty();
+                for p in patterns {
+                    uris.push(Pattern::parse(p)?);
+                }
+                twice
+            }
+        };
+        if twice {
+            return Err("intents: a type is listed twice".into());
+        }
+    }
     let banner = match raw.banner {
         Some(f) => file("banner", &f)?,
-        None => return Err("banner: required, a 16:9 picture in the app's folder".into()),
+        None if launcher => {
+            return Err(
+                "banner: required with a `launch` intent, a 16:9 picture in the app's folder".into(),
+            )
+        }
+        None => PathBuf::new(),
     };
     let icon = match raw.icon {
         // Not one of the design system's icons ("folder").
@@ -158,11 +202,6 @@ pub fn parse(dir: &Path, text: &str) -> Result<Manifest, String> {
         Some(i) => file("icon", &i)?,
         None => return Err("icon: required, a square picture in the app's folder".into()),
     };
-    let handles = raw
-        .handles
-        .iter()
-        .map(|h| Pattern::parse(h))
-        .collect::<Result<Vec<_>, _>>()?;
     let provides = raw
         .provides
         .iter()
@@ -194,7 +233,8 @@ pub fn parse(dir: &Path, text: &str) -> Result<Manifest, String> {
         mono,
         banner,
         icon,
-        handles,
+        launcher,
+        uris,
         provides,
         dir: dir.to_path_buf(),
     };
@@ -230,7 +270,11 @@ color = "#1E7A50"
 mono = "Fi"
 banner = "banner.png"
 icon = "icon.png"
-handles = ["file"]
+[[intents]]
+type = "launch"
+[[intents]]
+type = "uri"
+patterns = ["file"]
 "##;
 
     #[test]
@@ -251,10 +295,42 @@ handles = ["file"]
         assert_eq!(m.id, "matte.files");
         assert_eq!(m.exec, Path::new("matte-files"), "looked up in PATH");
         assert_eq!(m.color, 0x1E7A50);
-        assert_eq!(m.handles, vec![Pattern::parse("file").unwrap()]);
+        assert!(m.launcher);
+        assert_eq!(m.uris, vec![Pattern::parse("file").unwrap()]);
         let dir = Path::new("/usr/share/matte/apps/files");
         assert_eq!(m.banner, dir.join("banner.png"));
         assert_eq!(m.icon, dir.join("icon.png"));
+    }
+
+    #[test]
+    fn an_app_without_a_launch_intent() {
+        let dir = Path::new("/a");
+        let text = FILES.replace("[[intents]]\ntype = \"launch\"\n", "");
+        assert!(!parse(dir, &text).unwrap().launcher, "no icon unless asked");
+        let m = parse(dir, &text.replace("banner = \"banner.png\"\n", "")).unwrap();
+        assert!(m.banner.as_os_str().is_empty(), "nor a banner");
+    }
+
+    #[test]
+    fn bad_intents_are_refused() {
+        let dir = Path::new("/a");
+        for (from, to) in [
+            ("\"uri\"", "\"share\""),
+            ("[\"file\"]", "[]"),
+            ("patterns = [\"file\"]\n", ""),
+            ("patterns = [\"file\"]\n", "patterns = [\"file\"]\nx = 1\n"),
+        ] {
+            assert!(parse(dir, &FILES.replace(from, to)).is_err(), "{to}");
+        }
+        let twice = format!("{FILES}[[intents]]\ntype = \"uri\"\npatterns = [\"x\"]\n");
+        assert!(parse(dir, &twice).is_err());
+        let twice = format!("{FILES}[[intents]]\ntype = \"launch\"\n");
+        assert!(parse(dir, &twice).is_err());
+        let extra = FILES.replace("\"launch\"\n", "\"launch\"\npatterns = [\"x\"]\n");
+        assert!(parse(dir, &extra).is_err(), "launch has nothing else");
+        for old in ["handles = [\"file\"]", "launcher = true"] {
+            assert!(parse(dir, &format!("{old}\n{FILES}")).is_err(), "{old} is gone");
+        }
     }
 
     #[test]
@@ -299,7 +375,7 @@ handles = ["file"]
             "pattern"
         );
         assert!(
-            parse(dir, &format!("{FILES}\nunknown = 1")).is_err(),
+            parse(dir, &format!("unknown = 1\n{FILES}")).is_err(),
             "unknown key"
         );
         let m = parse(dir, &FILES.replace("mono = \"Fi\"\n", "")).unwrap();
@@ -310,9 +386,9 @@ handles = ["file"]
     fn a_channel_provider() {
         let dir = Path::new("/a");
         assert!(!parse(dir, FILES).unwrap().live_tv());
-        let m = parse(dir, &format!("{FILES}provides = [\"live-tv\"]\n")).unwrap();
+        let m = parse(dir, &format!("provides = [\"live-tv\"]\n{FILES}")).unwrap();
         assert!(m.live_tv());
-        let e = parse(dir, &format!("{FILES}provides = [\"radio\"]\n")).unwrap_err();
+        let e = parse(dir, &format!("provides = [\"radio\"]\n{FILES}")).unwrap_err();
         assert!(e.contains("radio"), "{e}");
     }
 }

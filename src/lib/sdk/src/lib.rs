@@ -36,11 +36,22 @@ use matte_api::{lifecycle, storage, ui, Connection, Empty};
 pub use matte_api::storage::{Entry, Kind};
 pub use matte_api::ui::{Rect, RequestText, TextLayout};
 
+/// Something to do, which the system gives to an app that accepts it (its
+/// manifest's `intents`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Intent {
+    /// Show the start screen: the viewer picked the app's icon. Only the
+    /// system sends it.
+    Launch,
+    /// Show what the URI names.
+    Uri(String),
+}
+
 /// What happens to the app.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
-    /// Show this link (or the start screen).
-    Open(Option<String>),
+    /// Do what the intent says.
+    Open(Intent),
     /// About to be frozen; then thawed.
     Suspend,
     Resume,
@@ -173,7 +184,13 @@ impl App {
         rpc::send_call(&mut lc_events, lifecycle::EVENTS, &Empty {}, true, &[])?;
         pump(lc_events, tx.clone(), |r: lifecycle::EventReply| {
             Some(match r.event.kind {
-                lifecycle::EventKind::Open => Event::Open(r.event.uri),
+                lifecycle::EventKind::Open => {
+                    let i = r.event.intent?;
+                    Event::Open(match i.kind {
+                        lifecycle::IntentKind::Launch => Intent::Launch,
+                        lifecycle::IntentKind::Uri => Intent::Uri(i.uri?),
+                    })
+                }
                 lifecycle::EventKind::Suspend => Event::Suspend,
                 lifecycle::EventKind::Resume => Event::Resume,
                 lifecycle::EventKind::Stop => Event::Stop,
@@ -250,8 +267,20 @@ impl App {
         self.lc(lifecycle::REQUEST_QUIT, &Empty {})
     }
 
-    pub fn open_url(&self, uri: &str) -> Result<(), Error> {
-        self.lc(lifecycle::OPEN_URL, &lifecycle::OpenUrl { uri: uri.into() })
+    /// Send an intent: the system opens the app that accepts it. `Launch`
+    /// is refused: it names no app.
+    pub fn send_intent(&self, intent: &Intent) -> Result<(), Error> {
+        let (kind, uri) = match intent {
+            Intent::Launch => (lifecycle::IntentKind::Launch, None),
+            Intent::Uri(uri) => (lifecycle::IntentKind::Uri, Some(uri.clone())),
+        };
+        let intent = lifecycle::Intent { kind, uri };
+        self.lc(lifecycle::SEND_INTENT, &lifecycle::SendIntent { intent })
+    }
+
+    /// Send a `uri` intent: open `uri` with the app that accepts it.
+    pub fn open_uri(&self, uri: &str) -> Result<(), Error> {
+        self.send_intent(&Intent::Uri(uri.into()))
     }
 
     pub fn request_text(&self, title: &str, max_length: u32, secret: bool) -> Result<(), Error> {

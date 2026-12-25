@@ -209,6 +209,10 @@ pub struct Job {
     pub mono: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub banner: Option<String>,
+    /// It has an icon on Home (decision 0068). `None`: its manifest isn't
+    /// known yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launcher: Option<bool>,
     pub state: crate::apps::State,
     pub downloaded: i64,
     pub total: i64,

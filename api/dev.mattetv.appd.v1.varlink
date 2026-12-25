@@ -57,8 +57,8 @@ method Exits() -> (id: string, code: ?int, signal: ?int, oom: bool)
 method Changes() -> (id: string)
 
 # An install of any caller (decision 0060), for Home: the app's tile shows
-# its progress. color, mono and banner (a PNG file appd wrote) come with
-# the manifest.
+# its progress, if it has an icon there (launcher). color, mono, banner (a PNG
+# file appd wrote) and launcher come with the manifest.
 type Job (
   job: int,
   installer: string,
@@ -69,6 +69,7 @@ type Job (
   color: ?string,
   mono: ?string,
   banner: ?string,
+  launcher: ?bool,
   state: (queued, downloading, installing, done, failed),
   downloaded: int,
   total: int,
