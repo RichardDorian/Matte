@@ -114,6 +114,7 @@ method Events() -> (
 # starts on the video's timeline. It opens paused: StreamPlay starts it.
 # The app's frame shows the video wherever it is transparent. Events says
 # where it is, with url "stream". One per app; the app on screen only.
+# A fatal video decode error stops both tracks and ends the stream with an error.
 method OpenStream(video_fd: ?int, audio_fd: ?int, audio_offset_ms: int) -> ()
 # Rectangle in ten-thousandths of the stage. Only for the caller's own
 # stream. Requests dropped frame counts with subsequent progress reports.
