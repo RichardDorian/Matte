@@ -58,6 +58,10 @@ The app can use `StreamBounds` to position its own stream under the UI.
 Coordinates are ten-thousandths of the stage so UI resolution can change
 independently of video resolution. The shell checks that the rectangle
 fits the stage and applies it to the video layer. The default is full screen.
+IVF doesn't say a video's frame rate, so `OpenStream` takes it as an option
+(`frame_rate`), and the display then follows it (decision 0004), never to
+HDR: the app's UI is drawn over it. A system older than the option refuses
+the call; the SDK's `open_stream_at` opens the stream without it there.
 Only streams that request bounds receive the optional `dropped_frames`
 count on progress events. This keeps the event format unchanged for older
 clients that reject unknown fields.
