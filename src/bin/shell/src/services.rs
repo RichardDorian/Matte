@@ -144,6 +144,13 @@ impl Services {
         Self { player_tx }
     }
 
+    /// The same, and what the player is told.
+    #[cfg(test)]
+    pub fn recorded() -> (Self, Receiver<PlayerCommand>) {
+        let (player_tx, rx) = mpsc::channel();
+        (Self { player_tx }, rx)
+    }
+
     pub fn player(&self, cmd: PlayerCommand) {
         let _ = self.player_tx.send(cmd);
     }
