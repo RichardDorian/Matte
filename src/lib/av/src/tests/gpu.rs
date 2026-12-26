@@ -258,3 +258,24 @@ fn gpu_frames_are_exported_for_display_planes() {
     assert!(seen.iter().all(|&i| i < surfaces.len()) && surfaces.len() <= 64);
     m.plane_release();
 }
+
+/// Opening a render node alone does not make a software decoder use it.
+#[test]
+#[ignore = "requires a render node and changes the process-wide device"]
+fn software_only_decoders_are_reported_before_the_first_frame() {
+    let Some(path) = clip(
+        "software.mkv",
+        &["testsrc2=size=128x72:duration=0.2"],
+        &["-c:v", "ffv1"],
+    ) else {
+        return;
+    };
+    let previous = hw_device();
+    set_hw_device(Some("/dev/dri/renderD128"));
+    let opened = Media::open(path.to_str().unwrap(), true);
+    set_hw_device(previous.as_deref());
+    let mut m = opened.unwrap();
+    assert!(!m.info().hw);
+    assert!(matches!(m.next_frame().unwrap(), Frame::Video(_)));
+    assert!(!m.info().hw);
+}
