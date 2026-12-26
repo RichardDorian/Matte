@@ -331,6 +331,11 @@ impl Shell {
     /// The player and the keyboard close (an app comes over them, or the
     /// app under them goes): playback stops and tells its app where; the
     /// app that asked for text gets none.
+    ///
+    /// A stream an app feeds is no overlay: it is under its app's screen,
+    /// and goes on until its app leaves the top (`stream_follow_top`,
+    /// `audio_follow_top`, which tell it). `player.state` says nothing of
+    /// it: it may be what the last stream left there.
     fn leave_overlays(&mut self) {
         if self.nav.screen == Screen::Keyboard {
             self.nav.close_keyboard();
@@ -339,7 +344,10 @@ impl Shell {
         if self.music_on() {
             // It goes on behind what comes.
             self.nav.leave_player();
-        } else if self.player.state.is_some() {
+        } else if self.player.state.is_some()
+            && self.app_stream.is_none()
+            && self.app_audio.is_none()
+        {
             self.stop_playback();
         }
     }
@@ -551,3 +559,6 @@ impl Shell {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

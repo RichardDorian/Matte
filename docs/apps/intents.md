@@ -70,6 +70,11 @@ it starts, and a system app draws nothing before that
 first `Open` (half a second at most): its first frame is already the page
 asked for, never the start screen.
 
+What an app on screen plays itself ([video](api/player.md) or
+[sound](api/audio.md) it feeds the player) goes on when an intent comes:
+if the page asked for doesn't play it, the app stops it. It ends when the
+intent opens another app.
+
 Any app can send an intent, with any URI: check it as you would check what
 a web page gives you.
 

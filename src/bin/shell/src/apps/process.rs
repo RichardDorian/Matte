@@ -352,6 +352,24 @@ impl Running {
         })
     }
 
+    /// Run `generation` of app `id`, without a process: nobody hears what
+    /// it is sent.
+    #[cfg(test)]
+    pub fn without_process(id: &str, generation: u64) -> Self {
+        Self {
+            id: id.into(),
+            generation,
+            pid: 0,
+            writer: None,
+            sandbox: None,
+            exited: Arc::new(AtomicBool::new(true)),
+            frame: None,
+            gpu_buffer: None,
+            stopping: false,
+            system_events: false,
+        }
+    }
+
     /// Send the app an event. An app that doesn't take it in time is
     /// killed.
     pub fn send(&self, e: &AppEvent) {

@@ -37,6 +37,21 @@ pub(super) struct AppStream {
 }
 
 impl AppStream {
+    /// One that plays, of the app of run `generation`.
+    #[cfg(test)]
+    pub(super) fn playing(generation: u64) -> Self {
+        Self {
+            generation,
+            title: 1,
+            paths: vec![],
+            playing: true,
+            opened: true,
+            video: true,
+            bounds: None,
+            position_ms: 0,
+        }
+    }
+
     /// It plays, without a picture.
     pub(super) fn sound_only(&self) -> bool {
         self.playing && !self.video
@@ -318,16 +333,7 @@ mod tests {
     fn only_advancing_app_video_defers_the_screen_saver() {
         let start = Instant::now();
         let mut last = start;
-        let mut s = AppStream {
-            generation: 1,
-            title: 1,
-            paths: vec![],
-            playing: true,
-            opened: true,
-            video: true,
-            bounds: None,
-            position_ms: 0,
-        };
+        let mut s = AppStream::playing(1);
         let timeout = Duration::from_secs(600);
         for sec in (10..=2400).step_by(10) {
             let now = start + Duration::from_secs(sec);
