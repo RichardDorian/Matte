@@ -285,7 +285,7 @@ fn sdk_end_to_end() {
     for api in ["ui", "lifecycle"] {
         let l = UnixListener::bind(dir.join(format!("{api}.sock"))).unwrap();
         let (link, sink) = (link.clone(), sink.clone());
-        std::thread::spawn(move || accept_loop(l, api, link, 7, (1920, 1080, 1.0), sink));
+        std::thread::spawn(move || accept_loop(&l, api, link, 7, (1920, 1080, 1.0), sink));
     }
     // The shell's first event, before the app listens: queued.
     link.send(&AppEvent::Open { intent: Intent::Launch });
@@ -339,6 +339,75 @@ fn sdk_end_to_end() {
     .unwrap();
 }
 
+/// A launched app that exits leaves nothing behind in the shell: the
+/// threads waiting on its sockets end, without another connection to wake
+/// them (four threads and their sockets were once kept per launch).
+#[test]
+fn an_exited_app_leaves_no_threads() {
+    let dir = std::env::temp_dir().join(format!("matte-shell-exit-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let appd = UnixListener::bind(dir.join("appd.sock")).unwrap();
+    let apis = ["lifecycle", "ui", "player", "notify"];
+    // appd: the exits' connection first, then the launch, whose sockets
+    // the app connects to.
+    let run = dir.clone();
+    let server = std::thread::spawn(move || {
+        let mut exits = Connection::new(appd.accept().unwrap().0);
+        assert_eq!(rpc::recv_request(&mut exits).unwrap().method, appd::EXITS);
+        let mut c = Connection::new(appd.accept().unwrap().0);
+        assert_eq!(rpc::recv_request(&mut c).unwrap().method, appd::LAUNCH);
+        let listeners = apis.map(|a| UnixListener::bind(run.join(a)).unwrap());
+        let reply = appd::LaunchReply {
+            pid: 1,
+            apis: apis.map(String::from).to_vec(),
+        };
+        let fds = listeners.each_ref().map(|l| l.as_fd());
+        rpc::reply(&mut c, &reply, false, &fds).unwrap();
+        exits
+    });
+    let (tx, rx) = std::sync::mpsc::channel();
+    let tx = Mutex::new(tx);
+    let sink: Sink = Arc::new(move |u: Update| {
+        if let Update::AppExited { ok, .. } = u {
+            let _ = tx.lock().unwrap().send(ok);
+        }
+    });
+    let id = "com.example.gone";
+    let (_, link) = spawn(
+        id,
+        7,
+        (1920, 1080, 1.0),
+        None,
+        sink,
+        &dir.join("appd.sock"),
+    )
+    .unwrap();
+    let mut exits = server.join().unwrap();
+    let app = apis.map(|a| UnixStream::connect(dir.join(a)).unwrap());
+    // It exits: its connections close, and appd says so.
+    drop(app);
+    let exit = appd::ExitReply {
+        id: id.into(),
+        code: Some(0),
+        signal: None,
+        oom: false,
+    };
+    rpc::reply(&mut exits, &exit, true, &[]).unwrap();
+    assert!(rx.recv_timeout(Duration::from_secs(5)).unwrap());
+    // Every thread of the app holds its link: only this one is left.
+    let end = std::time::Instant::now() + Duration::from_secs(5);
+    while Arc::strong_count(&link) > 1 && std::time::Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(Arc::strong_count(&link), 1, "threads still wait for the app");
+    assert!(
+        UnixStream::connect(dir.join("ui")).is_err(),
+        "its sockets are closed"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// player and notify over real sockets: a URL the player mustn't open,
 /// toasts past the rate, playback news on the player's stream.
 #[test]
@@ -357,7 +426,7 @@ fn media_apis_end_to_end() {
     for api in ["player", "notify", "music"] {
         let l = UnixListener::bind(dir.join(format!("{api}.sock"))).unwrap();
         let (link, sink) = (link.clone(), sink.clone());
-        std::thread::spawn(move || accept_loop(l, api, link, 7, (1920, 1080, 1.0), sink));
+        std::thread::spawn(move || accept_loop(&l, api, link, 7, (1920, 1080, 1.0), sink));
     }
     let mut p = Connection::connect(&dir.join("player.sock")).unwrap();
     let e = rpc::call::<_, Empty>(
@@ -493,7 +562,7 @@ fn audio_end_to_end() {
     });
     let l = UnixListener::bind(dir.join("audio.sock")).unwrap();
     let (l2, s2) = (link.clone(), sink.clone());
-    std::thread::spawn(move || accept_loop(l, "audio", l2, 7, (1920, 1080, 1.0), s2));
+    std::thread::spawn(move || accept_loop(&l, "audio", l2, 7, (1920, 1080, 1.0), s2));
     let start = audio::Start {
         rate: 48_000,
         channels: 2,

@@ -346,12 +346,14 @@ pub fn spawn(
     let reply: rpc::Reply<appd::LaunchReply> =
         rpc::call(&mut c, appd::LAUNCH, &appd::Id { id: id.into() }, &[]).map_err(io)?;
     let link = Arc::new(Link::new(id, appd_socket).with_render_node(render_node));
+    let mut listeners = Vec::new();
     for (api, fd) in reply.parameters.apis.iter().zip(reply.fds) {
-        let listener = UnixListener::from(fd);
+        let listener = Arc::new(UnixListener::from(fd));
+        listeners.push(listener.clone());
         let (link, sink, api) = (link.clone(), sink.clone(), api.clone());
         std::thread::Builder::new()
             .name(format!("{api} {id}"))
-            .spawn(move || accept_loop(listener, &api, link, generation, size, sink))?;
+            .spawn(move || accept_loop(&listener, &api, link, generation, size, sink))?;
     }
     let (l, s, wid) = (link.clone(), sink.clone(), id.to_string());
     std::thread::Builder::new()
@@ -359,7 +361,7 @@ pub fn spawn(
         .spawn(move || loop {
             match rpc::recv_reply::<appd::ExitReply>(&mut exits) {
                 Ok(r) if r.parameters.id == wid => {
-                    l.exited.store(true, Ordering::Release);
+                    app_gone(&l, &listeners);
                     let e = r.parameters;
                     let ok = e.code == Some(0);
                     let how = if e.oom {
@@ -382,7 +384,7 @@ pub fn spawn(
                 Ok(_) => {}
                 Err(e) => {
                     log::warn!("apps: {wid}: lost appd's exits ({e})");
-                    l.exited.store(true, Ordering::Release);
+                    app_gone(&l, &listeners);
                     s(Update::AppExited {
                         generation,
                         ok: false,
@@ -395,8 +397,19 @@ pub fn spawn(
     Ok((reply.parameters.pid as i32, link))
 }
 
+/// The app's process ended: nothing connects to its sockets any more (a
+/// new launch gets new ones), so their [`accept_loop`]s end. A listening
+/// socket shut down wakes the thread waiting in `accept`, which would
+/// otherwise hold it, and the thread, for as long as the shell runs.
+fn app_gone(link: &Link, listeners: &[Arc<UnixListener>]) {
+    link.exited.store(true, Ordering::Release);
+    for l in listeners {
+        unsafe { libc::shutdown(l.as_raw_fd(), libc::SHUT_RDWR) };
+    }
+}
+
 fn accept_loop(
-    l: UnixListener,
+    l: &UnixListener,
     api: &str,
     link: Arc<Link>,
     generation: u64,
