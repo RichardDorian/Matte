@@ -9,4 +9,9 @@ license.workspace = true
 [dependencies]
 log.workspace = true
 zbus.workspace = true
+futures-core.workspace = true
+serde.workspace = true
 matte-watch.workspace = true
+
+[dev-dependencies]
+zbus = { workspace = true, features = ["object-manager"] }

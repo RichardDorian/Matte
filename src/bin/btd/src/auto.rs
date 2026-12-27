@@ -95,7 +95,7 @@ pub(super) fn auto_connect(
                 &path,
                 "org.bluez.Device1",
                 "Trusted",
-                Value::from(auto),
+                Variant::from(auto),
             ) {
                 Ok(()) => log::info!(
                     "bt: {name}: auto connect {}",

@@ -14,11 +14,10 @@
 
 use std::collections::HashMap;
 use matte_alsa::{FormatCaps, SinkCaps};
-use matte_dbus::{get_prop, prop, Objects};
+use matte_dbus::{get_prop, prop, Connection, Objects};
 use matte_policy::BluetoothPolicy;
 use matte_settings::Settings;
-use zbus::blocking::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 /// One connected Bluetooth audio device.
 #[derive(Debug, Clone, PartialEq)]
@@ -69,7 +68,7 @@ fn codecs_of(bus: &Connection, path: &str) -> Vec<String> {
         )
         .and_then(|r| {
             r.body()
-                .deserialize::<HashMap<String, HashMap<String, OwnedValue>>>()
+                .deserialize::<HashMap<String, HashMap<String, OwnedVariant>>>()
         }) {
         Ok(m) => m.into_keys().collect(),
         Err(e) => {
@@ -204,7 +203,7 @@ pub fn apply_codecs(
             continue;
         }
         asked.insert(o.path.clone(), want.clone());
-        let props: HashMap<String, OwnedValue> = HashMap::new();
+        let props: HashMap<String, OwnedVariant> = HashMap::new();
         match bus.call_method(
             Some("org.bluealsa"),
             o.path.as_str(),

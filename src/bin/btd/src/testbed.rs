@@ -32,7 +32,7 @@ pub(super) fn testbed_peer(hci: &str) -> ! {
     let path = format!("/org/bluez/{hci}");
     // D-Bus object paths: letters, digits and underscores only.
     let agent = "/matte/btd/testbed_agent";
-    let system = SystemBus::new(move |b| b.object_server().at(agent, TestbedAgent).map(|_| ()));
+    let system = SystemBus::new(move |b| b.serve(agent, TestbedAgent));
     let mut ready = false;
     loop {
         let bus = system.wait();
@@ -60,11 +60,11 @@ pub(super) fn testbed_peer(hci: &str) -> ! {
                 &(a,),
             );
             let i = "org.bluez.Adapter1";
-            let r = set_prop(&bus, &path, i, "Alias", Value::from("Matte Test Speaker"))
-                .and_then(|_| set_prop(&bus, &path, i, "Powered", Value::from(true)))
-                .and_then(|_| set_prop(&bus, &path, i, "DiscoverableTimeout", Value::from(0u32)))
-                .and_then(|_| set_prop(&bus, &path, i, "Discoverable", Value::from(true)))
-                .and_then(|_| set_prop(&bus, &path, i, "Pairable", Value::from(true)));
+            let r = set_prop(&bus, &path, i, "Alias", Variant::from("Matte Test Speaker"))
+                .and_then(|_| set_prop(&bus, &path, i, "Powered", Variant::from(true)))
+                .and_then(|_| set_prop(&bus, &path, i, "DiscoverableTimeout", Variant::from(0u32)))
+                .and_then(|_| set_prop(&bus, &path, i, "Discoverable", Variant::from(true)))
+                .and_then(|_| set_prop(&bus, &path, i, "Pairable", Variant::from(true)));
             match r {
                 Ok(()) if !ready => {
                     log::info!("testbed: {hci} is \"Matte Test Speaker\", discoverable");

@@ -9,9 +9,8 @@
 use crate::{udp_on, wg, Ctl};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::time::Duration;
-use matte_dbus::{managed_objects, prop};
-use zbus::blocking::Connection;
-use zbus::zvariant::Value;
+use matte_dbus::{managed_objects, prop, Connection};
+use zbus::Variant;
 
 pub const SSID: &str = "Matte-Test";
 pub const PASSPHRASE: &str = "mattetest1234";
@@ -76,7 +75,7 @@ pub fn run(iface: &str) -> ! {
         dev.as_str(),
         Some("org.freedesktop.DBus.Properties"),
         "Set",
-        &("net.connman.iwd.Device", "Mode", Value::from("ap")),
+        &("net.connman.iwd.Device", "Mode", Variant::from("ap")),
     );
     if let Err(e) = set_mode {
         log::error!("testbed: {iface}: cannot switch to access point mode: {e}");

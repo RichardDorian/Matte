@@ -5,24 +5,25 @@
 //! error, so a D-Bus restart (init restarts it like any service) is
 //! survived: whatever a service exported on the old connection (its
 //! agents) is exported again by its `on_connect` callback. Object
-//! properties come as `OwnedValue`s; `prop` converts them.
+//! properties come as `OwnedVariant`s; `prop` converts them.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
-use zbus::blocking::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
+pub mod blocking;
 mod follow;
+pub use blocking::Connection;
 pub use follow::Follower;
 pub use zbus;
 
 /// One interface's properties.
-pub type Props = HashMap<String, OwnedValue>;
+pub type Props = HashMap<String, OwnedVariant>;
 /// What `GetManagedObjects` returns: object path → interface → properties.
 pub type Objects = HashMap<OwnedObjectPath, HashMap<String, Props>>;
 
 /// A property converted to `T`, if present and of that type.
-pub fn prop<T: TryFrom<OwnedValue>>(props: &Props, key: &str) -> Option<T> {
+pub fn prop<T: TryFrom<OwnedVariant>>(props: &Props, key: &str) -> Option<T> {
     props
         .get(key)
         .and_then(|v| T::try_from(v.try_clone().ok()?).ok())
@@ -47,14 +48,25 @@ pub fn managed_objects(bus: &Connection, service: &str, path: &str) -> zbus::Res
 }
 
 /// One property of one object, through `org.freedesktop.DBus.Properties.Get`.
-pub fn get_prop<T: TryFrom<OwnedValue>>(
+pub fn get_prop<T: TryFrom<OwnedVariant>>(
     bus: &Connection,
     service: &str,
     path: &str,
     iface: &str,
     name: &str,
 ) -> Option<T> {
-    let v: OwnedValue = bus
+    zbus::block_on(get_prop_async(bus.inner(), service, path, iface, name))
+}
+
+/// [`get_prop`] for a method of a served object (see [`blocking`]).
+pub async fn get_prop_async<T: TryFrom<OwnedVariant>>(
+    bus: &zbus::Connection,
+    service: &str,
+    path: &str,
+    iface: &str,
+    name: &str,
+) -> Option<T> {
+    let v: OwnedVariant = bus
         .call_method(
             Some(service),
             path,
@@ -62,6 +74,7 @@ pub fn get_prop<T: TryFrom<OwnedValue>>(
             "Get",
             &(iface, name),
         )
+        .await
         .ok()?
         .body()
         .deserialize()
