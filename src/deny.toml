@@ -4,6 +4,13 @@
 
 [advisories]
 yanked = "deny"
+ignore = [
+    # zbus 5: only through Slint's winit backend (i-slint-backend-winit),
+    # the shell and apps in a window on a developer's PC. The system is
+    # built without it (--no-default-features), and our services use a zbus
+    # with the fix. Remove once Slint has moved to zbus 6.9.
+    "RUSTSEC-2026-0724",
+]
 
 [bans]
 multiple-versions = "allow"

@@ -118,7 +118,8 @@ qrcode = { version = "0.14", default-features = false }
 drm = "0.15"
 # drm's own raw ioctls: framebuffers of formats drm-fourcc doesn't name (P030).
 drm-ffi = "0.9"
-zbus = "5"
+zbus = { version = "6.9", default-features = false, features = ["default-rt", "service"] }
+futures-core = { version = "0.3", default-features = false }
 sha2 = "0.10"
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pem", "std"] }
 flate2 = "1"

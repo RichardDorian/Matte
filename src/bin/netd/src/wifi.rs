@@ -27,10 +27,9 @@
 use crate::{links, Shared};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
-use matte_dbus::{bus_owner, prop, Follower, Objects, Props, SystemBus};
+use matte_dbus::{bus_owner, prop, Connection, Follower, Objects, Props, SystemBus};
 use matte_ipc::*;
-use zbus::blocking::Connection;
-use zbus::zvariant::{ObjectPath, OwnedObjectPath};
+use zbus::{ObjectPath, OwnedObjectPath};
 
 const IWD: &str = "net.connman.iwd";
 const AGENT_PATH: &str = "/matte/netd/agent";
@@ -262,14 +261,12 @@ pub fn run(shared: Shared) {
     let pending: Pending = Arc::default();
     let agent_pending = pending.clone();
     let bus = SystemBus::new(move |b| {
-        b.object_server()
-            .at(
-                AGENT_PATH,
-                Agent {
-                    pending: agent_pending.clone(),
-                },
-            )
-            .map(|_| ())
+        b.serve(
+            AGENT_PATH,
+            Agent {
+                pending: agent_pending.clone(),
+            },
+        )
     });
     let ctl = CTL.get_or_init(|| Ctl {
         bus,
@@ -300,7 +297,7 @@ pub fn run(shared: Shared) {
                             &(
                                 "net.connman.iwd.Device",
                                 "Powered",
-                                zbus::zvariant::Value::from(want),
+                                zbus::Variant::from(want),
                             ),
                         );
                         match set {

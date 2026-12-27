@@ -45,11 +45,11 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use matte_dbus::{
-    bus_owner, get_prop, managed_objects, prop, prop_strings, Follower, Objects, Props, SystemBus,
+    bus_owner, get_prop_async, managed_objects, prop, prop_strings, Follower, Objects, Props, SystemBus,
 };
 use matte_ipc::*;
-use zbus::blocking::Connection as Bus;
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, Value};
+use matte_dbus::Connection as Bus;
+use zbus::{ObjectPath, OwnedObjectPath, Variant};
 
 const BLUEZ: &str = "org.bluez";
 const AGENT_PATH: &str = "/matte/btd/agent";
@@ -135,12 +135,12 @@ fn objects(bus: &Bus) -> zbus::Result<Objects> {
     managed_objects(bus, BLUEZ, "/")
 }
 
-fn device_prop<T: TryFrom<zbus::zvariant::OwnedValue>>(
-    bus: &Bus,
+async fn device_prop<T: TryFrom<zbus::OwnedVariant>>(
+    bus: &zbus::Connection,
     device: &OwnedObjectPath,
     name: &str,
 ) -> Option<T> {
-    get_prop(bus, BLUEZ, device.as_str(), "org.bluez.Device1", name)
+    get_prop_async(bus, BLUEZ, device.as_str(), "org.bluez.Device1", name).await
 }
 
 /// What a device is, from BlueZ's icon name (from its class of device or
@@ -278,7 +278,7 @@ fn run(shared: Shared) {
     let system = BUS.get_or_init(|| {
         SystemBus::new(move |b| {
             if managing() {
-                b.object_server().at(
+                b.serve(
                     AGENT_PATH,
                     Agent {
                         shared: agent_shared.clone(),
@@ -442,7 +442,7 @@ fn follow_adapter(
                     p,
                     "org.bluez.Adapter1",
                     "Powered",
-                    Value::from(want),
+                    Variant::from(want),
                 ) {
                     Ok(()) => log::info!("bt: adapter {onoff}"),
                     Err(e) => log::warn!("bt: can't turn the adapter {onoff}: {e}"),

@@ -31,8 +31,12 @@ impl Agent {
         }
     }
 
-    pub(super) fn show(&self, device: &OwnedObjectPath, code: String) {
-        let Some(bus) = bus() else { return };
+    pub(super) async fn show(
+        &self,
+        bus: &zbus::Connection,
+        device: &OwnedObjectPath,
+        code: String,
+    ) {
         let props: Props = bus
             .call_method(
                 Some(BLUEZ),
@@ -41,6 +45,7 @@ impl Agent {
                 "GetAll",
                 &("org.bluez.Device1",),
             )
+            .await
             .and_then(|r| r.body().deserialize())
             .unwrap_or_default();
         let address: String = prop(&props, "Address").unwrap_or_default();
@@ -55,33 +60,38 @@ impl Agent {
     }
 }
 
+/// Methods that ask BlueZ something are `async`: zbus answers on the thread
+/// a blocking call would wait for.
 #[zbus::interface(name = "org.bluez.Agent1")]
 impl Agent {
     pub(super) fn release(&self) {}
 
     /// Legacy pairing: keyboards get a random PIN to type; everything else
     /// (old controllers and headsets) the usual "0000".
-    pub(super) fn request_pin_code(&self, device: OwnedObjectPath) -> Result<String, AgentError> {
+    pub(super) async fn request_pin_code(
+        &self,
+        #[zbus(connection)] bus: &zbus::Connection,
+        device: OwnedObjectPath,
+    ) -> Result<String, AgentError> {
         self.asked(&device)?;
-        let icon: String = bus()
-            .and_then(|b| device_prop(&b, &device, "Icon"))
-            .unwrap_or_default();
+        let icon: String = device_prop(bus, &device, "Icon").await.unwrap_or_default();
         if icon == "input-keyboard" {
             let pin = format!("{:06}", random() % 1_000_000);
-            self.show(&device, pin.clone());
+            self.show(bus, &device, pin.clone()).await;
             Ok(pin)
         } else {
             Ok("0000".into())
         }
     }
 
-    pub(super) fn display_pin_code(
+    pub(super) async fn display_pin_code(
         &self,
+        #[zbus(connection)] bus: &zbus::Connection,
         device: OwnedObjectPath,
         pincode: String,
     ) -> Result<(), AgentError> {
         self.asked(&device)?;
-        self.show(&device, pincode);
+        self.show(bus, &device, pincode).await;
         Ok(())
     }
 
@@ -93,9 +103,15 @@ impl Agent {
         ))
     }
 
-    pub(super) fn display_passkey(&self, device: OwnedObjectPath, passkey: u32, entered: u16) {
+    pub(super) async fn display_passkey(
+        &self,
+        #[zbus(connection)] bus: &zbus::Connection,
+        device: OwnedObjectPath,
+        passkey: u32,
+        entered: u16,
+    ) {
         if self.asked(&device).is_ok() && entered == 0 {
-            self.show(&device, format!("{passkey:06}"));
+            self.show(bus, &device, format!("{passkey:06}")).await;
         }
     }
 
@@ -116,13 +132,14 @@ impl Agent {
     /// A profile connection from a device that isn't trusted: a paired
     /// device with Auto connect off (the others are trusted), allowed only
     /// while the user is connecting it; or a pairing in progress.
-    pub(super) fn authorize_service(
+    pub(super) async fn authorize_service(
         &self,
+        #[zbus(connection)] bus: &zbus::Connection,
         device: OwnedObjectPath,
         _uuid: String,
     ) -> Result<(), AgentError> {
-        let address: String = bus()
-            .and_then(|b| device_prop(&b, &device, "Address"))
+        let address: String = device_prop(bus, &device, "Address")
+            .await
             .unwrap_or_default();
         if self.shared.lock().unwrap().manual.contains(&address) {
             Ok(())

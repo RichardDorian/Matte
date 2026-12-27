@@ -1,0 +1,5 @@
+# cargo audit (.github/workflows/apps.yml): the same exceptions as
+# deny.toml, which says why.
+
+[advisories]
+ignore = ["RUSTSEC-2026-0724"]

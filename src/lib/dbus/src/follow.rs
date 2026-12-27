@@ -24,13 +24,11 @@
 //! call: zbus stops reading the connection while a subscription's queue is
 //! full, which would block every call on it.
 
-use crate::{managed_objects, name_owner, Objects, Props, SystemBus};
+use crate::{managed_objects, name_owner, Connection, Objects, Props, SystemBus};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use zbus::blocking::{Connection, MessageIterator};
 use zbus::message::Type;
-use zbus::zvariant::OwnedObjectPath;
-use zbus::MatchRule;
+use zbus::{MatchRule, OwnedObjectPath};
 
 /// Queued signals per subscription before zbus pushes back: a scan can
 /// bring many at once.
@@ -112,17 +110,17 @@ fn follow(
 ) -> zbus::Result<()> {
     let signals = MatchRule::builder()
         .msg_type(Type::Signal)
-        .sender(service)?
-        .build();
-    let signals = MessageIterator::for_match_rule(signals, conn, Some(QUEUE))?;
+        .sender(service)
+        .build()?;
+    let signals = conn.messages(signals, QUEUE)?;
     let owners = MatchRule::builder()
         .msg_type(Type::Signal)
-        .sender("org.freedesktop.DBus")?
-        .interface("org.freedesktop.DBus")?
-        .member("NameOwnerChanged")?
-        .arg(0, service)?
-        .build();
-    let owners = MessageIterator::for_match_rule(owners, conn, Some(64))?;
+        .sender("org.freedesktop.DBus")
+        .interface("org.freedesktop.DBus")
+        .member("NameOwnerChanged")
+        .arg(0, service)
+        .build()?;
+    let owners = conn.messages(owners, 64)?;
 
     // Owner changes on their own thread; it ends with the connection.
     {

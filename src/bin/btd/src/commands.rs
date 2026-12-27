@@ -53,7 +53,7 @@ pub(super) fn set_prop(
     path: &str,
     iface: &str,
     name: &str,
-    value: Value<'_>,
+    value: Variant<'_>,
 ) -> zbus::Result<()> {
     bus.call_method(
         Some(BLUEZ),
