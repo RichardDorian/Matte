@@ -155,6 +155,21 @@ Done:
   waited for: apps are told when theirs is on screen. Measured on a Pi 5,
   1080p H.264 at 60 fps: 368 frames shown and 230 dropped in 10 s before,
   592 and 6 after.
+- **On a 2160p screen, a Raspberry Pi draws the UI at 1080p** (`ui_size`,
+  `KmsDisplay::enlarges_ui`), the size it is designed at, and the display
+  enlarges it: the plane reads the 1920×1080 buffer and covers the
+  3840×2160 screen. The Pi's GPU can't draw four times the pixels at 60 Hz;
+  its display controller scales a plane for nothing. The screen's mode
+  stays 2160p. It goes for the UI alone on the primary plane, and in SDR
+  for the UI plane over video on its own plane, which stays at its full
+  resolution (the subtitles are drawn with the UI, at 1080p). Video the
+  GPU composes is drawn at the screen's size, and so is the UI over it. In
+  HDR over video the final pass enlarges it (below). A legacy page flip
+  keeps a plane's source size, so going back to a buffer of the screen's
+  size is a mode set (without a modeset) or an atomic commit. If the
+  display refuses the smaller buffer, the UI is drawn at the screen's size
+  for the session. Other GPUs draw 2160p as before. Measured on a Pi 5 at
+  2160p 60 Hz, moving around Home: 64 ms a frame before, 21 ms after.
 - **Apps on the GPU**: `matte-app` draws with FemtoVG on the render node
   into GBM buffers, sent as DMA-BUFs (`gpu-frame`, `release`; the shell
   takes them with `pidfd_getfd`) and shown by the shell as textures, no

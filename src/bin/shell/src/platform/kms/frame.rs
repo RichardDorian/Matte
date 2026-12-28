@@ -255,8 +255,11 @@ impl Kms {
                     *scanned_out = true;
                     return drew;
                 }
-                // A failed post pass needs a full-size surface for CPU readback.
+                // The CPU's readback needs a full-size surface.
                 if g.window().size() != PhysicalSize::new(width, self.size.get().1) {
+                    if signal == 0 {
+                        self.display.borrow_mut().give_up_enlarging();
+                    }
                     g.window().request_redraw();
                     return false;
                 }
@@ -304,11 +307,17 @@ impl Kms {
         }
         let readback = disp.hdr().is_some() || g.no_scanout().is_some();
         if !readback {
+            let enlarged = disp.enlarges_ui();
             match g.render_and_present(&mut disp) {
                 Ok(()) => {
                     *scanned_out = true;
                     self.log_frame(t);
                     return true;
+                }
+                // Drawn again, at the screen's size.
+                Err(_) if enlarged && !disp.enlarges_ui() => {
+                    g.window().request_redraw();
+                    return false;
                 }
                 Err(e) => {
                     // Shown through our own buffers from now on.
@@ -437,6 +446,7 @@ impl Kms {
         let mut video = self.video.borrow_mut();
         let v = video.as_mut()?;
         let mut disp = self.display.borrow_mut();
+        let enlarged = disp.enlarges_ui();
         let (outcome, up) =
             v.present_planes_gpu(&mut disp, ui, fence.as_ref().map(std::os::fd::AsFd::as_fd));
         if let Some(b) = ui {
@@ -449,6 +459,12 @@ impl Kms {
         g.give_back(&mut disp);
         match outcome {
             PlaneOutcome::Shown => self.log_frame(t),
+            // The UI was too much for it, enlarged: drawn at the screen's
+            // size next, the video on its plane still.
+            PlaneOutcome::Refused(_) if enlarged && !disp.enlarges_ui() => {
+                v.retry_planes();
+                g.window().request_redraw();
+            }
             PlaneOutcome::Refused(why) => {
                 // The GPU draws it (next frame); the player goes on.
                 log::info!("video: the display refused the video plane ({why})");

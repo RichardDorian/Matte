@@ -302,6 +302,13 @@ impl VideoLayer {
         self.pidfd.is_some() && !self.refused && !self.gl
     }
 
+    /// The display refused the UI's buffer, not the video's: its plane is
+    /// tried again.
+    pub fn retry_planes(&mut self) {
+        self.refused = false;
+        self.fresh = true;
+    }
+
     /// The GPU composes these frames (and the UI over them) from now on.
     pub fn use_gl(&mut self) {
         if !self.gl {

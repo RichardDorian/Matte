@@ -15,16 +15,27 @@ impl KmsDisplay {
         self.card.set_crtc(self.crtc, None, (0, 0), &[], None)
     }
 
-    /// Light the screen again with the last presented frame.
+    /// Light the screen again with the last presented frame (black if the
+    /// display enlarged it: the caller draws again).
     pub fn unblank(&mut self) -> io::Result<()> {
-        let front = self.front_fb();
-        self.card.set_crtc(
-            self.crtc,
-            Some(front),
-            (0, 0),
-            &[self.connector],
-            Some(self.current),
-        )
+        self.show_front(self.current)
+    }
+
+    /// The frame on screen, in `mode`, of the same resolution. One the
+    /// display enlarged can't be shown by a mode set: black instead, until
+    /// the caller draws again.
+    fn show_front(&mut self, mode: drm::control::Mode) -> io::Result<()> {
+        if !self.enlarged {
+            return self.set_crtc_whole(self.front_fb(), mode);
+        }
+        let back = self.back;
+        self.maps[back].pixels().fill(0);
+        self.set_crtc_whole(self.fbs[back], mode)?;
+        self.gpu_off_screen();
+        if self.present == Present::Flip {
+            self.back ^= 1;
+        }
+        Ok(())
     }
 
     /// Turn variable refresh rate on or off (CRTC property `VRR_ENABLED`).
@@ -77,9 +88,7 @@ impl KmsDisplay {
             log::info!("display: now {}", mode.label());
             return Ok(());
         }
-        let front = self.front_fb();
-        self.card
-            .set_crtc(self.crtc, Some(front), (0, 0), &[self.connector], Some(m))?;
+        self.show_front(m)?;
         self.current = m;
         self.info.mode = mode;
         log::info!("display: now {}", mode.label());

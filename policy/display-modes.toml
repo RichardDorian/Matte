@@ -37,7 +37,8 @@ renderer = "gpu"
 # user may instead pick any resolution and refresh rate the TV offers
 # (Settings > Resolution / Refresh rate), above 60 Hz too: that choice is
 # theirs, not this file's. Interlaced modes are never offered. The UI is
-# drawn at 1920x1080 and scaled to fit (x2 for 2160p).
+# drawn at 1920x1080 and scaled to fit (x2 for 2160p; on a Raspberry Pi the
+# display does that, not the GPU: docs/decisions/0044-rendering.md).
 ui = [
   { width = 3840, height = 2160, refresh = 60.0 },
   { width = 3840, height = 2160, refresh = 59.94 },

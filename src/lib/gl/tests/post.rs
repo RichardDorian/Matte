@@ -106,6 +106,41 @@ fn the_final_pass_keeps_the_ui_and_converts_it_into_the_hdr_signal() {
     c.target_done(scaled.key, false);
     assert_eq!(corner, [128, 128, 128, 128]);
 
+    // Subtitles of a screen twice as large as what is drawn onto: the same
+    // place on it (the last quarter of the rows), not the same pixels.
+    c.begin_target((W, H), matte_gl::ARGB8888, Vec::new, [0.0; 4])
+        .unwrap();
+    let stride = large.0 as usize * 4;
+    let white = vec![0xffu8; stride * large.1 as usize];
+    c.set_target_size(Some((W, H)));
+    let subtitles = matte_gl::compose::Subtitles {
+        pixels: &white,
+        stride,
+        rows: (large.1 * 3 / 4, large.1),
+        new: true,
+    };
+    c.draw(large, None, Some(subtitles)).unwrap();
+    c.set_target_size(None);
+    let mut column = [0u8; H as usize * 4];
+    unsafe {
+        read_from_target(&gl);
+        gl.read_pixels(
+            W as i32 - 1,
+            0,
+            1,
+            H as i32,
+            glow::RGBA,
+            glow::UNSIGNED_BYTE,
+            glow::PixelPackData::Slice(Some(&mut column)),
+        );
+    }
+    let b = c.end_target().unwrap();
+    c.target_done(b.key, false);
+    let row = |y: u32| &column[y as usize * 4..][..4];
+    assert_eq!(row(H * 3 / 4 - 2), [0; 4], "above the subtitles");
+    assert_eq!(row(H * 3 / 4 + 1), [255; 4], "their first rows");
+    assert_eq!(row(H - 1), [255; 4], "the last row");
+
     // The screen in HDR (PQ, 10-bit): the UI converted over black.
     if let Err(e) = c.begin_target((W, H), matte_gl::ARGB2101010, Vec::new, [0.0, 0.0, 0.0, 1.0]) {
         return eprintln!("skipped: {e}");

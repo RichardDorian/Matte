@@ -255,17 +255,26 @@ impl Kms {
         }
         let window = self.ui.window();
         if let Ui::Gpu(g) = &self.ui {
-            let scaled = self.display.borrow().hdr().is_some()
-                && self.display.borrow().info.driver == "vc4"
-                && self.display.borrow().info.video_planes
-                && self.video.borrow().as_ref().is_some_and(VideoLayer::planes)
-                && g.can_post();
-            let target = overlay_size(size, scaled);
+            let target = {
+                let d = self.display.borrow();
+                let video = self.video.borrow();
+                let on_planes =
+                    d.info.video_planes && video.as_ref().is_some_and(VideoLayer::planes);
+                let small = if d.hdr().is_some() {
+                    // The final pass enlarges it, into the HDR signal.
+                    d.info.driver == "vc4" && on_planes && g.can_post()
+                } else {
+                    // The display does; not video the GPU draws with it.
+                    d.enlarges_ui() && g.no_scanout().is_none() && (video.is_none() || on_planes)
+                };
+                ui_size(size, small)
+            };
             if resized || window.size() != PhysicalSize::new(target.0, target.1) {
                 let resize = g.resize(&mut self.display.borrow_mut(), target);
                 if let Err(e) = resize {
                     log::error!("gpu: no surface at {}x{}: {e}", target.0, target.1);
                     if target != size {
+                        self.display.borrow_mut().give_up_enlarging();
                         g.refuse_post(e);
                         if let Err(e) = g.resize(&mut self.display.borrow_mut(), size) {
                             log::error!("gpu: restoring the native surface failed: {e}");
@@ -359,10 +368,11 @@ impl Kms {
     }
 }
 
-// Keep the Pi's HDR overlay at the UI design resolution. The final
-// pass expands it over the native video and subtitle planes.
-fn overlay_size(size: (u32, u32), vc4_hdr: bool) -> (u32, u32) {
-    if vc4_hdr && size == (3840, 2160) {
+/// The size the GPU draws the UI at on a screen of `size`: on a 2160p one,
+/// if something else enlarges it (`small`), the 1080p it is designed at. A
+/// Raspberry Pi's GPU can't draw four times the pixels at 60 Hz.
+fn ui_size(size: (u32, u32), small: bool) -> (u32, u32) {
+    if small && size == (3840, 2160) {
         (1920, 1080)
     } else {
         size
@@ -370,11 +380,11 @@ fn overlay_size(size: (u32, u32), vc4_hdr: bool) -> (u32, u32) {
 }
 
 #[test]
-fn only_the_pi_uhd_hdr_overlay_is_scaled() {
-    assert_eq!(overlay_size((3840, 2160), true), (1920, 1080));
-    assert_eq!(overlay_size((3840, 2160), false), (3840, 2160));
-    assert_eq!(overlay_size((1920, 1080), true), (1920, 1080));
-    assert_eq!(overlay_size((1280, 720), true), (1280, 720));
+fn only_a_2160p_ui_is_drawn_smaller() {
+    assert_eq!(ui_size((3840, 2160), true), (1920, 1080));
+    assert_eq!(ui_size((3840, 2160), false), (3840, 2160));
+    assert_eq!(ui_size((1920, 1080), true), (1920, 1080));
+    assert_eq!(ui_size((1280, 720), true), (1280, 720));
 }
 
 /// The UI is designed for 1920x1080: other sizes draw the same layout
