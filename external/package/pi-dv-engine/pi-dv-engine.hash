@@ -1,0 +1,7 @@
+# From the project's own LibreELEC package (package.mk)
+sha256  5e256d79db91a16a7ba5705f76cef00841face6b8a0bc7ea412c81c61cd02306  pi-dv-engine-0.5.0.tar.xz
+# Locally computed
+sha256  edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6  LICENSE
+sha256  edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6  engine/planner/LICENSES/GPL-2.0.txt
+sha256  e9d76c149b1176de4aa0202cfb6a4a266a0c4cb71959f429d670c3a857f95e52  engine/planner/LICENSES/MIT-dovi-tool-cmv40.txt
+sha256  caccf5c54e2ce8f99d9f87f4251ce7bdc3122d68dd12fe8fa79592091bc3a6d6  engine/planner/LICENSES/MIT-dovi-tool.txt
