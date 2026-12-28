@@ -149,3 +149,110 @@ impl Shell {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::platform::headless::fake_tv::FakeTv;
+    use matte_display::kms::Hdr10PlusState;
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+    use slint::platform::{Platform, WindowAdapter};
+
+    struct Offscreen;
+
+    impl Platform for Offscreen {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+        }
+    }
+
+    /// A TV with HDR10+, whose driver can send it.
+    struct PlusTv {
+        tv: FakeTv,
+        state: std::cell::Cell<Hdr10PlusState>,
+    }
+
+    impl Host for PlusTv {
+        fn display(&self) -> Option<DisplayState> {
+            let mut d = self.tv.display()?;
+            d.hdr_dynamic_metadata = true;
+            Some(d)
+        }
+        fn set_blank(&self, _: bool) {}
+        fn switch_mode(&self, _: Option<matte_display::Mode>) -> Result<(), String> {
+            Ok(())
+        }
+        fn set_ui_mode(&self, _: matte_display::Mode) -> Result<(), String> {
+            Ok(())
+        }
+        fn set_vrr(&self, _: bool) -> Result<(), String> {
+            Ok(())
+        }
+        fn set_hdr(
+            &self,
+            _: Option<(matte_display::hdr::Eotf, matte_display::hdr::Mastering)>,
+        ) -> Result<(), String> {
+            Ok(())
+        }
+        fn hdr10_plus(&self) -> Hdr10PlusState {
+            self.state.get()
+        }
+    }
+
+    /// The signal the player is told for an HDR10+ film, and the panel's
+    /// Signal line for each state of the metadata.
+    fn hdr10_plus_film() -> (DynamicRange, [String; 3]) {
+        let _ = slint::platform::set_platform(Box::new(Offscreen));
+        let ui = AppWindow::new().unwrap();
+        let (services, player) = Services::recorded();
+        let store = Store::open_at(std::env::temp_dir().join("matte-shell-no-settings.toml"));
+        let tv = Rc::new(PlusTv {
+            tv: FakeTv::new("tv"),
+            state: Default::default(),
+        });
+        let mut s = Shell::new(&ui, services, tv.clone(), store);
+        let info = serde_json::json!({
+            "uri": "film", "title": "Film", "duration_ms": 1000, "width": 3840, "height": 2160,
+            "frame_rate_num": 24000, "frame_rate_den": 1001, "dynamic_range": "hdr10-plus",
+            "audio_tracks": [], "subtitle_tracks": [],
+        });
+        let info: MediaInfo = serde_json::from_value(info).unwrap();
+        let plan = DisplayPlan {
+            hdr: Some(HdrPlan {
+                signal: DynamicRange::Hdr10Plus,
+                name: "HDR10+".into(),
+                mastering: Default::default(),
+            }),
+            ..Default::default()
+        };
+        s.apply_display_plan(plan, &info);
+        let told = player.try_iter().filter_map(|c| match c {
+            PlayerCommand::Output { signal, .. } => Some(signal),
+            _ => None,
+        });
+        let signal = told.last().expect("an output");
+        let states = [Hdr10PlusState::None, Hdr10PlusState::Sent, Hdr10PlusState::Refused];
+        let lines = states.map(|state| {
+            tv.state.set(state);
+            let mut line = String::new();
+            s.info_display(&s.display(), false, &mut |_, name, value, _| {
+                if name == "Signal" {
+                    line = value;
+                }
+            });
+            line
+        });
+        (signal, lines)
+    }
+
+    /// The panel says HDR10+ only once metadata went out.
+    #[test]
+    fn the_panel_says_hdr10_plus_once_it_is_sent() {
+        let (signal, [none, sent, refused]) = hdr10_plus_film();
+        assert_eq!(signal, DynamicRange::Hdr10Plus);
+        assert!(sent.starts_with("HDR10+ ·"), "{sent}");
+        for line in [none, refused] {
+            assert!(line.starts_with("HDR10 ·") && line.contains("not sent"), "{line}");
+        }
+    }
+}

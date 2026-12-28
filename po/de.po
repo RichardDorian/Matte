@@ -5393,6 +5393,23 @@ msgid "TV HDR"
 msgstr "HDR des Fernsehers"
 
 #: src/bin/shell/src/app/player/info.rs
+msgid "HDR10+ · 10-bit BT.2020 RGB, mapped by the TV scene by scene"
+msgstr "HDR10+ · 10-Bit BT.2020 RGB, vom Fernseher Szene für Szene angepasst"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "it isn't valid, or the GPU driver refused it"
+msgstr "sie sind ungültig oder der Grafiktreiber hat sie abgelehnt"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "the video has had none yet"
+msgstr "das Video hatte bisher keine"
+
+#: src/bin/shell/src/app/player/info.rs
+#: src/lib/playback/src/display.rs
+msgid "HDR10 · 10-bit BT.2020 RGB · HDR10+ dynamic metadata not sent: {}"
+msgstr "HDR10 · 10-Bit BT.2020 RGB · dynamische HDR10+-Metadaten nicht gesendet: {}"
+
+#: src/bin/shell/src/app/player/info.rs
 #: src/ui/player.slint
 msgid "AUDIO"
 msgstr "AUDIO"
@@ -5653,10 +5670,6 @@ msgstr "der Grafiktreiber kann an diesem Ausgang keine dynamischen HDR10+-Metada
 #: src/lib/playback/src/display.rs
 msgid "the TV doesn't declare HDR10+"
 msgstr "der Fernseher meldet kein HDR10+"
-
-#: src/lib/playback/src/display.rs
-msgid "HDR10 · 10-bit BT.2020 RGB · HDR10+ dynamic metadata not sent: {}"
-msgstr "HDR10 · 10-Bit BT.2020 RGB · dynamische HDR10+-Metadaten nicht gesendet: {}"
 
 #: src/lib/playback/src/engine/decode.rs
 msgid "Can't switch tracks: {}"

@@ -8,7 +8,8 @@
 //! otherwise the UI path only needs the primary plane.
 
 use crate::edid::{self, Edid};
-use crate::hdr::{self, Eotf, SdrInHdr};
+use crate::hdr::{Eotf, SdrInHdr};
+use crate::hdr10plus;
 use crate::modes::{self, Mode};
 use drm::control::{
     connector, crtc, dumbbuffer::DumbBuffer, framebuffer, Device as ControlDevice,
@@ -26,6 +27,7 @@ mod output;
 mod planes;
 mod present;
 mod video;
+pub use dynamic::Hdr10PlusState;
 pub use planes::{Dmabuf, Placement, VideoFb};
 pub use buffers::copy_rects;
 use buffers::{scanout_buffer, Mapping, UiBuffers};
@@ -120,7 +122,8 @@ pub struct DisplayInfo {
     /// The driver can send HDR metadata to the TV (`HDR_OUTPUT_METADATA`).
     pub hdr_metadata: bool,
     /// The driver can send HDR10+ dynamic metadata to the TV with each
-    /// frame (`HDR_DYNAMIC_METADATA`), so it can switch to HDR10+.
+    /// frame ([`hdr10plus::PROPERTY`], of our Raspberry Pi 5 kernel), so
+    /// it can switch to HDR10+.
     pub hdr_dynamic_metadata: bool,
     /// Video can go on a display plane under a UI plane (atomic API, a
     /// plane that takes YCbCr, one taking ARGB8888 above it).
@@ -260,7 +263,7 @@ impl KmsDisplay {
         });
         let hdr_metadata = prop_value(&card, conn.handle(), "HDR_OUTPUT_METADATA").is_some();
         let hdr_dynamic_metadata =
-            prop_value(&card, conn.handle(), hdr::DYNAMIC_METADATA_PROPERTY).is_some();
+            prop_value(&card, conn.handle(), hdr10plus::PROPERTY).is_some();
         let usable_modes: Vec<drm::control::Mode> =
             conn.modes().iter().filter(|m| usable(m)).copied().collect();
         let offered: Vec<Mode> = usable_modes.iter().map(to_mode).collect();

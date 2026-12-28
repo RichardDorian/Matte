@@ -224,6 +224,10 @@ impl Host for KmsHost {
         }
     }
 
+    fn hdr10_plus(&self) -> matte_display::kms::Hdr10PlusState {
+        self.display.borrow().hdr10_plus()
+    }
+
     fn video_totals(&self) -> Option<crate::platform::video::FrameTotals> {
         self.video.borrow().as_ref().map(|v| v.totals)
     }

@@ -2,19 +2,31 @@
 //! with it and only when it changes.
 
 use super::{find_prop, KmsDisplay};
-use crate::hdr;
+use crate::hdr10plus::{self, Infoframe};
 use drm::control::{property, Device as ControlDevice};
 use std::io;
 
-/// What the frame on screen should carry (`want`, its ST 2094-40 T.35
-/// payload), what the TV was last sent, and the blobs for each (the pending
-/// one is made for the next commit and becomes the sent one when it lands).
+/// Whether the TV gets HDR10+ metadata, for the information panel.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Hdr10PlusState {
+    /// No frame had any since the signal was switched to.
+    #[default]
+    None,
+    Sent,
+    /// The driver refused the last frame's, or it wasn't valid.
+    Refused,
+}
+
+/// The infoframe the frame on screen should come with (`want`), the one the
+/// TV was last sent, and the blobs for each (the pending one is made for the
+/// next commit and becomes the sent one when it lands).
 #[derive(Default)]
 pub(super) struct Dynamic {
-    want: Option<Vec<u8>>,
-    sent: Option<Vec<u8>>,
+    want: Option<Infoframe>,
+    sent: Option<Infoframe>,
     blob: Option<u64>,
     pending: Option<u64>,
+    state: Hdr10PlusState,
 }
 
 impl KmsDisplay {
@@ -23,23 +35,25 @@ impl KmsDisplay {
     /// TV with that frame: in the same atomic commit where the frame is
     /// shown by one, just before the flip on the others. Metadata the TV
     /// already has is not sent again (it changes by scene, not by
-    /// frame), and a payload that isn't an ST 2094-40 T.35 payload is
-    /// ignored. Without a driver that offers `HDR_DYNAMIC_METADATA` this
-    /// does nothing: HDR10+ plays as HDR10 (the playback says so before
-    /// it starts).
+    /// frame), and a payload no infoframe can be made of is ignored: the
+    /// TV keeps what it has. Without a driver that can send it
+    /// ([`hdr10plus::PROPERTY`]) this does nothing: HDR10+ plays as HDR10
+    /// (the playback says so before it starts).
     pub fn set_hdr10_plus(&mut self, payload: Option<&[u8]>) {
         if !self.info.hdr_dynamic_metadata {
             return;
         }
         let want = match payload {
-            Some(p) if hdr::hdr10_plus_payload_ok(p) => Some(p.to_vec()),
-            Some(p) => {
-                log::warn!(
-                    "display: ignoring {} bytes that aren't HDR10+ dynamic metadata",
-                    p.len()
-                );
-                return;
-            }
+            Some(p) => match hdr10plus::infoframe(p) {
+                Some(i) => Some(i),
+                None => {
+                    // Once the TV has some, it goes on with that.
+                    if self.dynamic.state == Hdr10PlusState::None {
+                        self.not_sent(&format!("{} bytes that aren't valid", p.len()));
+                    }
+                    return;
+                }
+            },
             None => None,
         };
         if want != self.dynamic.want {
@@ -48,6 +62,19 @@ impl KmsDisplay {
             self.dynamic.pending = None;
             self.dynamic.want = want;
         }
+    }
+
+    /// Whether the TV gets it.
+    pub fn hdr10_plus(&self) -> Hdr10PlusState {
+        self.dynamic.state
+    }
+
+    /// Said once, not frame after frame.
+    fn not_sent(&mut self, why: &str) {
+        if self.dynamic.state != Hdr10PlusState::Refused {
+            log::warn!("display: HDR10+ dynamic metadata not sent: {why}");
+        }
+        self.dynamic.state = Hdr10PlusState::Refused;
     }
 
     fn drop_blob(&self, blob: Option<u64>) {
@@ -63,12 +90,12 @@ impl KmsDisplay {
         if !self.info.hdr_dynamic_metadata || self.dynamic.want == self.dynamic.sent {
             return None;
         }
-        let prop = find_prop(&self.card, self.connector, hdr::DYNAMIC_METADATA_PROPERTY)?;
+        let prop = find_prop(&self.card, self.connector, hdr10plus::PROPERTY)?;
         let Some(want) = &self.dynamic.want else {
             return Some((prop, 0));
         };
         if self.dynamic.pending.is_none() {
-            match self.card.create_property_blob(want.as_slice()) {
+            match self.card.create_property_blob(want) {
                 Ok(property::Value::Blob(id)) => self.dynamic.pending = Some(id),
                 Ok(_) => unreachable!("create_property_blob makes blobs"),
                 Err(e) => {
@@ -82,7 +109,11 @@ impl KmsDisplay {
 
     /// The commit carrying it landed: it is what the TV has.
     pub(super) fn hdr10_plus_committed(&mut self) {
-        self.dynamic.sent = self.dynamic.want.clone();
+        if self.dynamic.want.is_some() && self.dynamic.state != Hdr10PlusState::Sent {
+            log::info!("display: HDR10+ dynamic metadata goes to the TV");
+            self.dynamic.state = Hdr10PlusState::Sent;
+        }
+        self.dynamic.sent = self.dynamic.want;
         let old = std::mem::replace(&mut self.dynamic.blob, self.dynamic.pending.take());
         self.drop_blob(old);
     }
@@ -91,10 +122,10 @@ impl KmsDisplay {
     /// payload is given up (the next different one is tried again), so the
     /// picture never wedges on its metadata.
     pub(super) fn hdr10_plus_refused(&mut self, e: &io::Error) {
-        log::warn!("display: the driver refused HDR10+ dynamic metadata: {e}; the frame goes without it");
+        self.not_sent(&format!("the driver refused it: {e}"));
         self.drop_blob(self.dynamic.pending);
         self.dynamic.pending = None;
-        self.dynamic.sent = self.dynamic.want.clone();
+        self.dynamic.sent = self.dynamic.want;
     }
 
     /// Send it now, before a frame no atomic commit shows: a legacy
@@ -115,7 +146,7 @@ impl KmsDisplay {
         if !self.info.hdr_dynamic_metadata {
             return Ok(());
         }
-        let r = self.set_conn_prop(hdr::DYNAMIC_METADATA_PROPERTY, 0);
+        let r = self.set_conn_prop(hdr10plus::PROPERTY, 0);
         self.forget_hdr10_plus();
         r
     }

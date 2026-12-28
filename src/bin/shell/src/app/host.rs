@@ -77,6 +77,11 @@ pub trait Host {
     fn video(&self, _path: Option<&str>) {}
     /// Position an app-fed video under its UI.
     fn stream_bounds(&self, _rect: [u32; 4]) {}
+    /// Whether the TV gets the video's HDR10+ metadata.
+    fn hdr10_plus(&self) -> matte_display::kms::Hdr10PlusState {
+        Default::default()
+    }
+
     /// How the video's frames reached the screen so far.
     fn video_totals(&self) -> Option<crate::platform::video::FrameTotals> {
         None

@@ -4,6 +4,7 @@
 use super::buffers::{scanout_buffer, Buffers};
 use super::{enum_value, find_prop, to_mode, KmsDisplay, Present};
 use crate::hdr::{self, Eotf, Mastering, SdrInHdr};
+use crate::hdr10plus;
 use crate::modes::Mode;
 use drm::control::Device as ControlDevice;
 use std::io;
@@ -248,7 +249,7 @@ impl KmsDisplay {
         req.add_raw_property(self.connector.into(), metadata, hdr_blob);
         // No HDR10+ metadata from an earlier title may ride along.
         if self.info.hdr_dynamic_metadata {
-            if let Some(p) = find_prop(&self.card, self.connector, hdr::DYNAMIC_METADATA_PROPERTY) {
+            if let Some(p) = find_prop(&self.card, self.connector, hdr10plus::PROPERTY) {
                 req.add_raw_property(self.connector.into(), p, 0);
             }
         }

@@ -183,7 +183,7 @@ impl Shell {
 
     /// The display: the output and its mode, rate matching, VRR, the
     /// signal and what HDR the TV takes. Nothing for music.
-    fn info_display(
+    pub(super) fn info_display(
         &self,
         disp: &Option<Rc<DisplayState>>,
         music: bool,
@@ -214,6 +214,8 @@ impl Shell {
             line(tr_noop!("DISPLAY"), "VRR", vrr, false);
             let signal = if p.signal_note.is_empty() {
                 "SDR · 8-bit RGB".to_string()
+            } else if p.signal == DynamicRange::Hdr10Plus {
+                self.hdr10_plus_note()
             } else {
                 p.signal_note.clone()
             };
@@ -235,6 +237,20 @@ impl Shell {
         } else {
             line(tr_noop!("DISPLAY"), tr_noop!("Output"), tr!("None"), false);
         }
+    }
+
+    /// The signal of a film sent as HDR10+: that, once its metadata goes
+    /// out; without, what the TV gets is HDR10.
+    fn hdr10_plus_note(&self) -> String {
+        use matte_display::kms::Hdr10PlusState;
+        let why = match self.host.hdr10_plus() {
+            Hdr10PlusState::Sent => {
+                return tr!("HDR10+ · 10-bit BT.2020 RGB, mapped by the TV scene by scene")
+            }
+            Hdr10PlusState::Refused => tr!("it isn't valid, or the GPU driver refused it"),
+            Hdr10PlusState::None => tr!("the video has had none yet"),
+        };
+        tr!("HDR10 · 10-bit BT.2020 RGB · HDR10+ dynamic metadata not sent: {}", why)
     }
 
     /// The sound: the track, the device, decoding or passthrough, and the
