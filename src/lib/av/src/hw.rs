@@ -1,7 +1,7 @@
 //! Which decoders the player may use: the V4L2 memory-to-memory codecs,
 //! the VA-API render node, and the policy for decoding video on the CPU.
 
-use std::ffi::{c_int, CString};
+use std::ffi::{c_char, c_int, CString};
 
 use crate::ffi::*;
 
@@ -163,4 +163,14 @@ pub fn set_plane_device(card: Option<&str>, formats: &[u32]) {
 /// The KMS card and plane formats set with [`set_plane_device`].
 pub fn plane_device() -> (Option<String>, Vec<u32>) {
     PLANE_DEVICE.lock().unwrap().clone()
+}
+
+/// Whether this box can draw standard Dolby Vision (`Media::set_dolby`,
+/// decision 0070): the engine is in the image and has a GPU; else why not.
+pub fn dolby_available() -> Result<(), String> {
+    let mut why = [0 as c_char; 160];
+    match unsafe { tav_dolby_available(why.as_mut_ptr(), why.len() as c_int) } {
+        0 => Err(cstr(&why)),
+        _ => Ok(()),
+    }
 }

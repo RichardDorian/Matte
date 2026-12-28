@@ -49,6 +49,9 @@ pub(crate) struct RawInfo {
     pub(crate) max_fall: c_int,
     pub(crate) decode_errors: i64,
     pub(crate) audio_bits: c_int,
+    pub(crate) dolby_profile: c_int,
+    pub(crate) dolby_compatibility: c_int,
+    pub(crate) dolby_fel: c_int,
 }
 
 #[repr(C)]
@@ -139,6 +142,8 @@ extern "C" {
         -> c_int;
     pub(crate) fn tav_plane_release(t: *mut tav);
     pub(crate) fn tav_set_shell_tone_map(t: *mut tav, on: c_int);
+    pub(crate) fn tav_set_dolby(t: *mut tav, on: c_int);
+    pub(crate) fn tav_dolby_available(why: *mut c_char, len: c_int) -> c_int;
     pub(crate) fn tav_subtitle_sig(t: *mut tav) -> i64;
     pub(crate) fn tav_subtitle_draw(
         t: *mut tav,
