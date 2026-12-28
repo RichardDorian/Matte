@@ -54,6 +54,8 @@ pub(super) struct PlayerView {
     pub(super) tracks: (Option<usize>, Option<usize>),
     /// The signal frames are made for (sent to the player with the size).
     pub(super) signal: DynamicRange,
+    /// The TV gets Dolby Vision, this way (decision 0070).
+    pub(super) dolby: Option<DolbyOutput>,
     /// The display refused this title's frames on a plane: why.
     pub(super) plane_refused: String,
     /// The app that asked for it (its run) and the URL: told where
@@ -289,13 +291,16 @@ impl Shell {
             // 0044): in HDR the CPU converts the UI into the signal. HDR
             // video for the SDR screen goes to it only if it tone-maps
             // (not with OpenGL ES 2: the CPU does, decision 0053).
-            let gpu = d.gpu_compose && self.player.signal == DynamicRange::Sdr;
+            // Standard Dolby Vision frames go on the plane or nowhere.
+            let dolby = self.player.dolby == Some(DolbyOutput::Standard);
+            let gpu = d.gpu_compose && self.player.signal == DynamicRange::Sdr && !dolby;
             self.services.player(PlayerCommand::Output {
                 width: d.mode.width,
                 height: d.mode.height,
                 signal: self.player.signal,
                 planes: d.video_planes || gpu,
                 gpu_compose: gpu && d.gpu_tone_map,
+                dolby_standard: dolby,
             });
         }
     }
@@ -314,6 +319,17 @@ impl Shell {
             hdr_pq: d.hdr_pq,
             hdr_hlg: d.hdr_hlg,
             hdr_unavailable: self.hdr_unavailable(),
+            dolby: d.dolby_vision.then(|| {
+                let tv = d.edid.as_ref().and_then(|e| e.hdr.dolby_vision);
+                let tv = tv.unwrap_or_default();
+                [
+                    (tv.standard, DolbyOutput::Standard),
+                    (tv.low_latency, DolbyOutput::LowLatency),
+                ]
+                .into_iter()
+                .filter_map(|(takes, way)| takes.then_some(way))
+                .collect()
+            }),
             render_node: d
                 .render_node
                 .as_ref()

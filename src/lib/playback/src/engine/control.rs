@@ -353,8 +353,9 @@ fn command_loop(
                 signal,
                 planes,
                 gpu_compose,
+                dolby_standard,
             } => {
-                let out = (width, height, signal, planes, gpu_compose);
+                let out = (width, height, signal, planes, gpu_compose, dolby_standard);
                 *inner.out_size.lock().unwrap() = Some(out);
                 if let Some(s) = inner.session.lock().unwrap().as_ref() {
                     *s.sh.out_size.lock().unwrap() = Some(out);
@@ -626,7 +627,16 @@ fn open(
                     None
                 }
             };
-            let settings = crate::display::Settings::from(matte_settings::Reader::new().get());
+            let mut settings = crate::display::Settings::from(matte_settings::Reader::new().get());
+            if info.dolby_vision.is_some() && s.sh.hw_video {
+                settings.dolby_engine = match matte_av::dolby_available() {
+                    Ok(()) => true,
+                    Err(e) => {
+                        log::info!("Dolby Vision: no standard output: {e}");
+                        false
+                    }
+                };
+            }
             let plan = crate::display::plan(
                 &info,
                 inner.caps.lock().unwrap().as_ref(),

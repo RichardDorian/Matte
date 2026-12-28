@@ -423,7 +423,7 @@ fn play_clip(name: &str, args: &[&str]) -> Option<(Session, Showing)> {
 }
 
 /// A 320x240 SDR screen, no planes, the CPU composing.
-const OUT: OutSize = (320, 240, DynamicRange::Sdr, false, false);
+const OUT: OutSize = (320, 240, DynamicRange::Sdr, false, false, false);
 
 /// As [`play_clip`], for the screen `out`.
 fn play_clip_on(name: &str, args: &[&str], out: OutSize) -> Option<(Session, Showing)> {
@@ -538,7 +538,7 @@ fn hdr_for_a_gpu_composing_shell_is_left_in_ycbcr() {
         "-preset",
         "ultrafast",
     ];
-    let out = (320, 240, DynamicRange::Sdr, false, true);
+    let out = (320, 240, DynamicRange::Sdr, false, true, false);
     let Some((s, showing)) = play_clip_on("hdr10.mkv", &args, out) else {
         return;
     };

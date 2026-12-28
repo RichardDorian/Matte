@@ -622,6 +622,12 @@ impl Pipeline {
         }
     }
 
+    pub(super) fn set_dolby(&mut self, on: bool) {
+        if let Some(m) = self.v() {
+            m.set_dolby(on);
+        }
+    }
+
     pub(super) fn set_shell_tone_map(&mut self, on: bool) {
         if let Some(m) = self.v() {
             m.set_shell_tone_map(on);

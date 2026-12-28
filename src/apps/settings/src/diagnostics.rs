@@ -299,8 +299,12 @@ fn hdr_line(out: &mut Vec<Line>, e: &Edid, d: &DisplayState) {
     if h.hdr10_plus {
         formats.push("HDR10+".into());
     }
-    if h.dolby_vision {
-        formats.push("Dolby Vision".into());
+    if let Some(dv) = h.dolby_vision {
+        formats.push(match (dv.standard, dv.low_latency) {
+            (true, true) => tr!("Dolby Vision (standard, low latency)"),
+            (false, _) => tr!("Dolby Vision (low latency)"),
+            _ => tr!("Dolby Vision (standard)"),
+        });
     }
     if h.hlg {
         formats.push("HLG".into());
@@ -791,6 +795,7 @@ mod tests {
             driver: "virtio_gpu".into(),
             max_bpc: None,
             hdr_metadata: false,
+            dolby_vision: false,
         };
         // The Display page, its Signal and its Resolutions.
         let lines: Vec<Line> = display_lines(Some(&d))

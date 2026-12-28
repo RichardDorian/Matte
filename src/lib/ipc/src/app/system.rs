@@ -118,6 +118,9 @@ pub struct DisplayInfo {
     pub driver: String,
     pub max_bpc: Option<(u64, u64)>,
     pub hdr_metadata: bool,
+    /// The driver can signal Dolby Vision (decision 0070).
+    #[serde(default)]
+    pub dolby_vision: bool,
     pub video_planes: bool,
     /// What draws the UI (decision 0044): "GPU · <its OpenGL>", or "CPU"
     /// and why the GPU doesn't.

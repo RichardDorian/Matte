@@ -8,7 +8,7 @@
 //! otherwise the UI path only needs the primary plane.
 
 use crate::edid::{self, Edid};
-use crate::hdr::{Eotf, SdrInHdr};
+use crate::hdr::{DolbySignal, Eotf, SdrInHdr};
 use crate::modes::{self, Mode};
 use drm::control::{
     connector, crtc, dumbbuffer::DumbBuffer, framebuffer, Device as ControlDevice,
@@ -118,6 +118,10 @@ pub struct DisplayInfo {
     pub max_bpc: Option<(u64, u64)>,
     /// The driver can send HDR metadata to the TV (`HDR_OUTPUT_METADATA`).
     pub hdr_metadata: bool,
+    /// The driver can signal Dolby Vision, low latency included: the
+    /// connector's `Dolby Vision` property, of our Raspberry Pi 5 kernel
+    /// (decision 0070).
+    pub dolby_vision: bool,
     /// Video can go on a display plane under a UI plane (atomic API, a
     /// plane that takes YCbCr, one taking ARGB8888 above it).
     pub video_planes: bool,
@@ -170,6 +174,9 @@ pub struct KmsDisplay {
     /// The HDR signal the TV gets, if any (see [`Self::set_hdr`]): the
     /// buffers are then 10-bit BT.2020 and the UI is converted into them.
     hdr: Option<SdrInHdr>,
+    /// The TV gets Dolby Vision. The standard kind has no `hdr`: its
+    /// buffers are 8-bit RGB.
+    dolby: Option<DolbySignal>,
     /// `max bpc` and the `HDR_OUTPUT_METADATA` blob while in HDR.
     sdr_bpc: Option<u64>,
     hdr_blob: Option<u64>,
@@ -244,6 +251,7 @@ impl KmsDisplay {
         let conn = pick_connector(&card, &res, policy)?;
         let conn_name = format!("{}-{}", conn.interface().as_str(), conn.interface_id());
 
+        leave_old_signal(&card, conn.handle());
         let edid = read_edid(&card, conn.handle());
         let vrr_capable = prop_value(&card, conn.handle(), "vrr_capable").is_some_and(|v| v != 0);
         let max_bpc = prop_value(&card, conn.handle(), "max bpc").map(|v| {
@@ -253,6 +261,13 @@ impl KmsDisplay {
             )
         });
         let hdr_metadata = prop_value(&card, conn.handle(), "HDR_OUTPUT_METADATA").is_some();
+        let dolby_vision = enum_value(
+            &card,
+            conn.handle(),
+            "Dolby Vision",
+            DolbySignal::LowLatency.name(),
+        )
+        .is_some();
         let usable_modes: Vec<drm::control::Mode> =
             conn.modes().iter().filter(|m| usable(m)).copied().collect();
         let offered: Vec<Mode> = usable_modes.iter().map(to_mode).collect();
@@ -339,10 +354,12 @@ impl KmsDisplay {
                 plane_formats: planes.as_ref().map_or_else(Vec::new, |p| p.formats.clone()),
                 max_bpc,
                 hdr_metadata,
+                dolby_vision,
                 video_planes: planes.is_some(),
             },
             vrr_on: false,
             hdr: None,
+            dolby: None,
             sdr_bpc: None,
             hdr_blob: None,
             planes,
@@ -543,6 +560,34 @@ fn prop_value<T: drm::control::ResourceHandle>(card: &Card, obj: T, name: &str) 
                 .is_ok_and(|i| i.name().to_bytes() == name.as_bytes())
         })
         .map(|(_, v)| *v)
+}
+
+/// Put `connector` back to SDR if a shell that ended during a video left it
+/// in HDR or Dolby Vision: the kernel keeps a connector's properties, and
+/// the UI would go out as that signal. Dolby Vision goes first, as the
+/// kernel refuses changes to the others that don't fit it.
+fn leave_old_signal(card: &Card, connector: connector::Handle) {
+    let on = |name: &str| prop_value(card, connector, name).is_some_and(|v| v != 0);
+    if !on("Dolby Vision") && !on("HDR_OUTPUT_METADATA") {
+        return;
+    }
+    log::info!("display: the last video's HDR signal was still on: back to SDR");
+    let choose = |name, value| (name, enum_value(card, connector, name, value));
+    for (name, value) in [
+        choose("Dolby Vision", "Off"),
+        ("HDR_OUTPUT_METADATA", Some(0)),
+        choose("color format", "AUTO"),
+        choose("Broadcast RGB", "Automatic"),
+        choose("Colorspace", "Default"),
+        ("max bpc", Some(8)),
+    ] {
+        let (Some(prop), Some(value)) = (find_prop(card, connector, name), value) else {
+            continue;
+        };
+        if let Err(e) = card.set_property(connector, prop, value) {
+            log::warn!("display: can't reset {name}: {e}");
+        }
+    }
 }
 
 /// The raw value of `value` in the enum property `name`.

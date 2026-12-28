@@ -59,6 +59,7 @@ impl Host for KmsHost {
                 && matches!(&self.ui, Ui::Gpu(g) if g.can_tone_map() && g.no_scanout().is_none()),
             max_bpc: d.info.max_bpc,
             hdr_metadata: d.info.hdr_metadata,
+            dolby_vision: d.info.dolby_vision,
             video_planes: d.info.video_planes && !self.planes_refused.get(),
         })
     }
@@ -105,7 +106,7 @@ impl Host for KmsHost {
 
     fn set_hdr(
         &self,
-        signal: Option<(matte_display::hdr::Eotf, matte_display::hdr::Mastering)>,
+        signal: Option<matte_display::hdr::Signal>,
     ) -> Result<(), String> {
         let r = self
             .display
@@ -125,7 +126,7 @@ impl Host for KmsHost {
     fn switch_output(
         &self,
         mode: Option<Mode>,
-        hdr: Option<(matte_display::hdr::Eotf, matte_display::hdr::Mastering)>,
+        hdr: Option<matte_display::hdr::Signal>,
     ) -> (Result<(), String>, Result<(), String>) {
         let (m, h) = self.display.borrow_mut().switch_output(mode, hdr);
         self.trim_post();

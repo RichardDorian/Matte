@@ -6,6 +6,8 @@ mod options;
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum ChoiceKind {
     Hdr,
+    /// How Dolby Vision goes to the TV (decision 0070).
+    DolbyVision,
     ToneMapping,
     FrameRate,
     /// Whether the CPU decodes video the hardware can't (decision 0063).
@@ -46,6 +48,7 @@ pub(super) enum ChoiceKind {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum ChoiceValue {
     Hdr(HdrMode),
+    DolbyVision(DolbyVisionMode),
     ToneMapping(ToneMapping),
     SoftwareDecoding(SoftwareDecoding),
     UpdateChannel(matte_api::update::Channel),
@@ -373,6 +376,7 @@ impl Settings {
         let device = self.sub_page_device();
         match *kind {
             ChoiceKind::Hdr => Some(ChoiceValue::Hdr(self.effective_hdr())),
+            ChoiceKind::DolbyVision => Some(ChoiceValue::DolbyVision(s.dolby_vision)),
             ChoiceKind::ToneMapping => Some(ChoiceValue::ToneMapping(s.tone_mapping)),
             ChoiceKind::SoftwareDecoding => {
                 Some(ChoiceValue::SoftwareDecoding(s.software_decoding))
@@ -514,6 +518,7 @@ impl Settings {
         }
         let res = match o.value {
             ChoiceValue::Hdr(v) => self.store.update(move |s| s.hdr = v),
+            ChoiceValue::DolbyVision(v) => self.store.update(move |s| s.dolby_vision = v),
             ChoiceValue::ToneMapping(v) => self.store.update(move |s| s.tone_mapping = v),
             ChoiceValue::SoftwareDecoding(v) => self.store.update(move |s| s.software_decoding = v),
             ChoiceValue::UpdateChannel(c) => {

@@ -104,8 +104,9 @@ struct AudioQueue {
 /// HDR one takes HDR frames as they are, 10-bit), and whether the shell can
 /// show GPU frames on a display plane as they are.
 /// The shell's screen: size, signal, whether it shows GPU frames as they
-/// are, whether it tone-maps HDR ones for an SDR screen (decision 0044).
-type OutSize = (u32, u32, DynamicRange, bool, bool);
+/// are, whether it tone-maps HDR ones for an SDR screen (decision 0044),
+/// whether the TV gets standard Dolby Vision (decision 0070).
+type OutSize = (u32, u32, DynamicRange, bool, bool, bool);
 
 /// Plane frames ahead of the screen. Each keeps a decoder surface in use,
 /// and the decoder has room for 10 such (`extra_hw_frames` in tav.c): two
@@ -199,6 +200,8 @@ struct Shared {
     /// volume, 1.0 when the receiver or TV has the volume.
     gain: AtomicU32,
     has_video: bool,
+    /// The hardware decodes the video.
+    hw_video: bool,
     /// A live stream (decision 0034): it starts at its first picture.
     live: bool,
     /// A live channel that can be paused: what it sends is kept there, and

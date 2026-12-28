@@ -31,6 +31,45 @@ pub struct Mastering {
     pub max_fall: u32,
 }
 
+/// How Dolby Vision is signalled to the TV (decision 0070): a value of the
+/// connector's `Dolby Vision` property.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DolbySignal {
+    /// Standard, with the HDMI vendor infoframe: TVs whose block is of
+    /// version 0 or 1.
+    StandardHdmi,
+    /// Standard, with Dolby's vendor infoframe: version 2.
+    StandardDolby,
+    /// Low latency: PQ BT.2020 as HDR10's, with Dolby's vendor infoframe.
+    LowLatency,
+}
+
+impl DolbySignal {
+    /// The property's value.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::StandardHdmi => "Standard (HDMI VSIF)",
+            Self::StandardDolby => "Standard (Dolby VSIF)",
+            Self::LowLatency => "Low latency (Dolby VSIF)",
+        }
+    }
+
+    /// The frames are the Dolby Vision signal packed in 8-bit RGB: nothing
+    /// may be blended into them, scaled or converted.
+    pub fn is_standard(self) -> bool {
+        self != Self::LowLatency
+    }
+}
+
+/// The signal the TV is switched to for HDR video.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Signal {
+    pub eotf: Eotf,
+    pub mastering: Mastering,
+    /// As Dolby Vision, not HDR10 or HLG.
+    pub dolby: Option<DolbySignal>,
+}
+
 /// SDR white in an HDR signal (ITU-R BT.2408), in nits.
 pub const SDR_WHITE_NITS: f64 = 203.0;
 

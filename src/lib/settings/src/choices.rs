@@ -61,6 +61,33 @@ impl HdrMode {
     }
 }
 
+/// How Dolby Vision video goes to the TV (decision 0070), with HDR on Auto.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DolbyVisionMode {
+    /// The way the TV's EDID says it takes, standard first.
+    Auto,
+    /// As HDR10 or HLG, its base layer.
+    Off,
+    /// Standard (TV-led), whatever the EDID says.
+    Standard,
+    /// Low latency (player-led), whatever the EDID says.
+    LowLatency,
+}
+
+impl DolbyVisionMode {
+    pub const ALL: [Self; 4] = [Self::Auto, Self::Off, Self::Standard, Self::LowLatency];
+
+    pub fn label(self) -> String {
+        match self {
+            Self::Auto => tr!("Auto"),
+            Self::Off => tr!("Off"),
+            Self::Standard => tr!("Standard"),
+            Self::LowLatency => tr!("Low latency"),
+        }
+    }
+}
+
 /// How HDR video is brought into SDR when the TV isn't in HDR: the curve
 /// that maps its brightness (up to its mastering peak) onto the TV's range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

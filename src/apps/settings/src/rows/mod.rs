@@ -285,6 +285,19 @@ pub(super) fn tone_mapping_description(t: ToneMapping) -> String {
     }
 }
 
+pub(super) fn dolby_vision_description(m: DolbyVisionMode) -> String {
+    match m {
+        DolbyVisionMode::Auto => tr!("As your TV says it takes it."),
+        DolbyVisionMode::Off => tr!("Dolby Vision video plays as HDR10 or HLG."),
+        DolbyVisionMode::Standard => {
+            tr!("Always standard, even if your TV doesn't list it. Menus over the video look wrong.")
+        }
+        DolbyVisionMode::LowLatency => {
+            tr!("Always low latency, even if your TV doesn't list it. Without the film's dynamic metadata.")
+        }
+    }
+}
+
 /// A PCM setting as it applies to a device: the saved value if the device
 /// takes it, else Auto (0).
 pub(super) fn pcm_effective(saved: u32, choices: &[u32]) -> u32 {

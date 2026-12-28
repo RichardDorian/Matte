@@ -30,6 +30,7 @@ impl Settings {
     ) -> Choices {
         match kind {
             ChoiceKind::Hdr => self.hdr_choices(),
+            ChoiceKind::DolbyVision => self.dolby_vision_choices(),
             ChoiceKind::ToneMapping => self.tone_mapping_choices(),
             ChoiceKind::SoftwareDecoding => self.software_decoding_choices(),
             ChoiceKind::UpdateChannel => self.update_channel_choices(),
@@ -84,6 +85,25 @@ impl Settings {
                     ChoiceValue::Hdr(HdrMode::Off),
                 ),
             ],
+        )
+    }
+
+    /// How Dolby Vision video goes to the TV.
+    fn dolby_vision_choices(&self) -> Choices {
+        (
+            String::from("Dolby Vision"),
+            tr!("Experimental. How Dolby Vision video goes to the TV."),
+            DolbyVisionMode::ALL
+                .into_iter()
+                .map(|m| {
+                    opt(
+                        m.label(),
+                        dolby_vision_description(m),
+                        None,
+                        ChoiceValue::DolbyVision(m),
+                    )
+                })
+                .collect(),
         )
     }
 

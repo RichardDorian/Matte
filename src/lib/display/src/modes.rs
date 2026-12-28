@@ -52,7 +52,7 @@ impl Mode {
         }
     }
 
-    fn same_rate(&self, hz: f64) -> bool {
+    pub fn same_rate(&self, hz: f64) -> bool {
         (self.refresh - hz).abs() < 0.005
     }
 }

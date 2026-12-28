@@ -17,6 +17,18 @@ impl Settings {
         }
         .into();
 
+        // Only where the box can signal it (the Raspberry Pi 5), or it was
+        // set there.
+        let can = disp.as_ref().is_some_and(|d| d.dolby_vision);
+        if hdr == HdrMode::Auto && (can || s.dolby_vision != DolbyVisionMode::Auto) {
+            rows.push(
+                RowId::Choice(ChoiceKind::DolbyVision),
+                "Dolby Vision",
+                s.dolby_vision.label(),
+            )
+            .description = dolby_vision_description(s.dolby_vision).into();
+        }
+
         let tone = s.tone_mapping;
         let r = rows.push(
             RowId::Choice(ChoiceKind::ToneMapping),

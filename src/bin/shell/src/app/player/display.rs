@@ -10,7 +10,6 @@ impl Shell {
     /// signal change together, so the TV resyncs once; frames are made for
     /// the signal it gets.
     pub(in crate::app) fn apply_display_plan(&mut self, plan: DisplayPlan, info: &MediaInfo) {
-        use matte_display::hdr::{Eotf, Mastering};
         self.player.linger_secs = Some(plan.linger_secs);
         self.player.display_note = plan.rate_note;
         self.player.signal_note = plan.signal_note;
@@ -18,35 +17,28 @@ impl Shell {
             if let Some(v) = plan.vrr {
                 self.start_vrr(info, v);
             }
-            let hdr = plan.hdr.map(|h| {
-                let eotf = if h.signal == DynamicRange::Hlg {
-                    Eotf::Hlg
-                } else {
-                    Eotf::Pq
-                };
-                let m = h.mastering;
-                let mastering = Mastering {
-                    primaries: m.primaries,
-                    white: m.white,
-                    max_nits: m.max_nits,
-                    min_nits: m.min_nits,
-                    max_cll: m.max_cll,
-                    max_fall: m.max_fall,
-                };
-                (eotf, mastering, h.name)
-            });
             let mode = plan
                 .mode
                 .map(|m| matte_display::Mode::new(m.width, m.height, m.refresh));
+            let mut hdr = plan.hdr;
+            let signal = |s: &Self, h: &Option<HdrPlan>| h.as_ref().map(|h| s.hdr_signal(h));
+            let (m, mut h) = self.host.switch_output(mode, signal(self, &hdr));
+            // Dolby Vision refused: its base layer, if it is HDR.
+            if let (Err(e), Some(p)) = (&h, hdr.as_mut().filter(|p| p.dolby.is_some())) {
+                log::warn!("display: can't switch the TV to Dolby Vision: {e}");
+                if p.signal != DynamicRange::Sdr {
+                    p.dolby = None;
+                    p.name = if p.signal == DynamicRange::Hlg { "HLG" } else { "HDR10" }.into();
+                    h = self.host.switch_output(None, signal(self, &hdr)).1;
+                }
+            }
+            // After the switch: asking for the signal reads the display too.
             self.display_changed();
-            let (m, h) = self
-                .host
-                .switch_output(mode, hdr.as_ref().map(|(e, m, _)| (*e, *m)));
             if let Some(mode) = mode {
                 self.mode_switched(info, mode, m);
             }
-            self.player.signal =
-                self.hdr_switched(info, hdr.as_ref().map(|(_, _, name)| name.as_str()), h);
+            self.player.dolby = hdr.as_ref().filter(|_| h.is_ok()).and_then(|p| p.dolby);
+            self.player.signal = self.hdr_switched(info, hdr.as_ref(), h);
             self.send_output();
         }
     }
@@ -60,6 +52,7 @@ impl Shell {
                 log::warn!("display: can't go back to SDR: {e}");
             }
             self.hdr_on = false;
+            self.player.dolby = None;
         }
         if self.vrr_on {
             // No blackout to avoid: back to the fixed refresh rate at once.
@@ -72,6 +65,37 @@ impl Shell {
             // Stay in the playback mode for a moment: the next episode may start.
             let linger = self.player.linger_secs.unwrap_or(8);
             self.revert_mode_at = Some(Instant::now() + Duration::from_secs(linger as u64));
+        }
+    }
+
+    /// What the display is told for `h`.
+    fn hdr_signal(&self, h: &HdrPlan) -> matte_display::hdr::Signal {
+        use matte_display::hdr::{DolbySignal, Eotf, Mastering, Signal};
+        let m = h.mastering;
+        // Which infoframe says standard Dolby Vision goes by the version of
+        // the TV's block; a TV without one (forced) gets Dolby's.
+        let edid = self.display().and_then(|d| d.edid.as_ref()?.hdr.dolby_vision);
+        Signal {
+            eotf: if h.signal == DynamicRange::Hlg {
+                Eotf::Hlg
+            } else {
+                Eotf::Pq
+            },
+            mastering: Mastering {
+                primaries: m.primaries,
+                white: m.white,
+                max_nits: m.max_nits,
+                min_nits: m.min_nits,
+                max_cll: m.max_cll,
+                max_fall: m.max_fall,
+            },
+            dolby: h.dolby.map(|d| match d {
+                DolbyOutput::LowLatency => DolbySignal::LowLatency,
+                DolbyOutput::Standard if edid.is_some_and(|e| e.version < 2) => {
+                    DolbySignal::StandardHdmi
+                }
+                DolbyOutput::Standard => DolbySignal::StandardDolby,
+            }),
         }
     }
 
@@ -97,21 +121,30 @@ impl Shell {
         }
     }
 
-    /// How switching to the HDR signal `name` went (None: none was asked
+    /// How switching to the HDR signal of `plan` went (None: none was asked
     /// for): the signal frames are made for.
     fn hdr_switched(
         &mut self,
         info: &MediaInfo,
-        name: Option<&str>,
+        plan: Option<&HdrPlan>,
         r: Result<(), String>,
     ) -> DynamicRange {
-        let Some(name) = name else {
+        let Some(plan) = plan else {
             return DynamicRange::Sdr;
         };
+        let name = plan.name.as_str();
         match r {
             Ok(()) => {
                 self.hdr_on = true;
-                self.player.signal_note = tr!("{} · 10-bit BT.2020 RGB, as the video is", name);
+                self.player.signal_note = match plan.dolby {
+                    None => tr!("{} · 10-bit BT.2020 RGB, as the video is", name),
+                    Some(DolbyOutput::Standard) => {
+                        tr!("Dolby Vision · standard, mapped by the TV")
+                    }
+                    Some(DolbyOutput::LowLatency) => {
+                        tr!("Dolby Vision · low latency, the HDR10 layer without its dynamic metadata")
+                    }
+                };
                 info.dynamic_range
             }
             Err(e) => {
@@ -142,6 +175,61 @@ impl Shell {
                 log::warn!("display: mode switch failed: {e}");
                 self.player.display_note = tr!("Switch to {} failed{}", mode.rate_label(), matte_settings::why(&e));
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::platform::headless::fake_tv::FakeTv;
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+    use slint::platform::{Platform, WindowAdapter};
+
+    struct Offscreen;
+
+    impl Platform for Offscreen {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+        }
+    }
+
+    /// A 4K film from a 1080p UI, with a new signal in the same switch: its
+    /// frames are for the new mode, not for a quarter of the screen.
+    #[test]
+    fn frames_are_for_the_mode_switched_to() {
+        for dolby in [None, Some(DolbyOutput::LowLatency)] {
+            let _ = slint::platform::set_platform(Box::new(Offscreen));
+            let ui = AppWindow::new().unwrap();
+            let (services, player) = Services::recorded();
+            let store = Store::open_at(std::env::temp_dir().join("matte-shell-no-settings.toml"));
+            let mut s = Shell::new(&ui, services, Rc::new(FakeTv::new("tv")), store);
+            assert_eq!(s.display().unwrap().mode.size(), (1920, 1080));
+            let info = serde_json::json!({
+                "uri": "film", "title": "Film", "duration_ms": 1000, "width": 3840, "height": 2160,
+                "frame_rate_num": 24000, "frame_rate_den": 1001, "dynamic_range": "hdr10",
+                "audio_tracks": [], "subtitle_tracks": [],
+            });
+            let info: MediaInfo = serde_json::from_value(info).unwrap();
+            let plan = DisplayPlan {
+                mode: Some(matte_ipc::app::WireMode { width: 3840, height: 2160, refresh: 23.976 }),
+                hdr: Some(HdrPlan {
+                    signal: DynamicRange::Hdr10,
+                    name: "HDR".into(),
+                    mastering: Default::default(),
+                    dolby,
+                }),
+                ..Default::default()
+            };
+            s.apply_display_plan(plan, &info);
+            let sizes: Vec<_> = player
+                .try_iter()
+                .filter_map(|c| match c {
+                    PlayerCommand::Output { width, height, .. } => Some((width, height)),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(sizes, [(3840, 2160)]);
         }
     }
 }

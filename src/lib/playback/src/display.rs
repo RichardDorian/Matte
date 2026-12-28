@@ -9,9 +9,11 @@
 use matte_display::modes::{choose_playback_output, PlaybackOutput};
 use matte_display::Mode;
 use matte_ipc::app::WireMode;
-use matte_ipc::{DisplayCaps, DisplayPlan, DynamicRange, HdrPlan, MediaInfo, VrrPlan};
+use matte_ipc::{
+    DisplayCaps, DisplayPlan, DolbyOutput, DynamicRange, HdrPlan, MediaInfo, VrrPlan,
+};
 use matte_policy::DisplayPolicy;
-use matte_settings::{FrameRateMatching, HdrMode, ToneMapping};
+use matte_settings::{DolbyVisionMode, FrameRateMatching, HdrMode, ToneMapping};
 
 /// How long to stay in the playback mode after a video when the policy
 /// can't say.
@@ -24,6 +26,10 @@ pub struct Settings {
     pub prefer_refresh_multiples: bool,
     pub hdr: HdrMode,
     pub tone_mapping: ToneMapping,
+    pub dolby_vision: DolbyVisionMode,
+    /// Not a setting: this box can draw this title's standard Dolby Vision
+    /// frames (the hardware decodes it, and the engine is there).
+    pub dolby_engine: bool,
 }
 
 impl From<&matte_settings::Settings> for Settings {
@@ -33,6 +39,8 @@ impl From<&matte_settings::Settings> for Settings {
             prefer_refresh_multiples: s.prefer_refresh_multiples,
             hdr: s.hdr,
             tone_mapping: s.tone_mapping,
+            dolby_vision: s.dolby_vision,
+            dolby_engine: false,
         }
     }
 }
@@ -66,7 +74,9 @@ pub fn plan(
         return plan;
     }
     rate(&mut plan, info, caps, policy, settings);
-    hdr(&mut plan, info, caps, settings);
+    if !dolby(&mut plan, info, caps, settings) {
+        hdr(&mut plan, info, caps, settings);
+    }
     plan
 }
 
@@ -129,6 +139,82 @@ fn rate(
     }
 }
 
+/// Dolby Vision video as Dolby Vision (decision 0070), if HDR is Auto and
+/// the TV and this box can; false: as any other video.
+fn dolby(
+    plan: &mut DisplayPlan,
+    info: &MediaInfo,
+    caps: Option<&DisplayCaps>,
+    s: Settings,
+) -> bool {
+    let (Some(dv), Some(caps)) = (info.dolby_vision, caps) else {
+        return false;
+    };
+    let Some(takes) = &caps.dolby else {
+        return false;
+    };
+    let ways: &[DolbyOutput] = match (s.hdr, s.dolby_vision) {
+        (HdrMode::Off, _) | (_, DolbyVisionMode::Off) => return false,
+        (_, DolbyVisionMode::Auto) => takes,
+        (_, DolbyVisionMode::Standard) => &[DolbyOutput::Standard],
+        (_, DolbyVisionMode::LowLatency) => &[DolbyOutput::LowLatency],
+    };
+    let profile = dv.profile;
+    for &way in ways {
+        let no = match way {
+            DolbyOutput::Standard if !s.dolby_engine => Some("this box can't draw its frames"),
+            DolbyOutput::Standard if dv.fel => {
+                Some("its enhancement layer (FEL) isn't decoded")
+            }
+            DolbyOutput::Standard => {
+                // The frames carry the signal: they are never scaled.
+                match dolby_mode(info, caps, plan.mode) {
+                    Some(m) if plan.mode.unwrap_or(caps.current) != m => {
+                        plan.mode = Some(m);
+                        plan.vrr = None;
+                        None
+                    }
+                    Some(_) => None,
+                    None => Some("the TV has no mode of the video's size"),
+                }
+            }
+            // The base layer as it is: PQ only.
+            DolbyOutput::LowLatency if info.dynamic_range != DynamicRange::Hdr10 => {
+                Some("its base layer isn't HDR10")
+            }
+            DolbyOutput::LowLatency => None,
+        };
+        if let Some(no) = no {
+            log::info!("playback: Dolby Vision profile {profile} not sent as {way:?}: {no}");
+            continue;
+        }
+        log::info!("playback: Dolby Vision profile {profile} sent as {way:?}");
+        plan.hdr = Some(HdrPlan {
+            signal: info.dynamic_range,
+            name: "Dolby Vision".into(),
+            mastering: info.mastering.unwrap_or_default(),
+            dolby: Some(way),
+        });
+        return true;
+    }
+    false
+}
+
+/// The mode for frames of the video's own size: the one it plays in anyway
+/// if it is as wide and high enough (a film cut to its picture gets its
+/// bars back), else the lowest such one at the same rate.
+fn dolby_mode(info: &MediaInfo, caps: &DisplayCaps, planned: Option<WireMode>) -> Option<WireMode> {
+    let now = planned.unwrap_or(caps.current);
+    let fits = |m: &WireMode| m.width == info.width && m.height >= info.height;
+    if fits(&now) {
+        return Some(now);
+    }
+    let modes = caps.offered.iter().copied().filter(fits);
+    modes
+        .filter(|m| mode(*m).same_rate(now.refresh))
+        .min_by_key(|m| m.height)
+}
+
 /// HDR10 or HLG as the video is, if HDR is Auto and the TV and the GPU can
 /// take it; else SDR and the video is tone-mapped.
 fn hdr(plan: &mut DisplayPlan, info: &MediaInfo, caps: Option<&DisplayCaps>, s: Settings) {
@@ -159,6 +245,7 @@ fn hdr(plan: &mut DisplayPlan, info: &MediaInfo, caps: Option<&DisplayCaps>, s: 
         signal,
         name: name.into(),
         mastering: info.mastering.unwrap_or_default(),
+        dolby: None,
     });
 }
 
@@ -198,6 +285,7 @@ mod tests {
             hdr_pq: true,
             hdr_hlg: false,
             hdr_unavailable: None,
+            dolby: None,
             render_node: None,
             card_node: None,
             plane_formats: Vec::new(),
@@ -210,6 +298,8 @@ mod tests {
             prefer_refresh_multiples: false,
             hdr: HdrMode::Auto,
             tone_mapping: ToneMapping::Natural,
+            dolby_vision: DolbyVisionMode::Auto,
+            dolby_engine: true,
         }
     }
 
@@ -224,6 +314,7 @@ mod tests {
             frame_rate_den: fps.1,
             dynamic_range: range,
             mastering: None,
+            dolby_vision: None,
             audio_tracks: vec![],
             subtitle_tracks: vec![],
             decoder: String::new(),
@@ -349,6 +440,98 @@ mod tests {
             (DynamicRange::Hdr10, "HDR10", 1000.0)
         );
         assert_eq!(p.signal_note, "");
+    }
+
+    /// A 1080p Dolby Vision film of `profile` on a TV taking it as `takes`.
+    fn dolby_plan(
+        (profile, compatibility, fel): (u8, u8, bool),
+        range: DynamicRange,
+        takes: &[DolbyOutput],
+        s: Settings,
+    ) -> Option<(Option<DolbyOutput>, String)> {
+        let mut i = info((24000, 1001), range);
+        i.dolby_vision = Some(matte_ipc::DolbyVision {
+            profile,
+            compatibility,
+            fel,
+        });
+        let mut c = caps();
+        c.dolby = Some(takes.to_vec());
+        let p = plan(&i, Some(&c), Some(&policy()), s);
+        // The rate is matched whatever the signal.
+        assert_eq!(p.mode, Some(wm(1920, 1080, 23.976)));
+        p.hdr.map(|h| (h.dolby, h.name))
+    }
+
+    #[test]
+    fn dolby_vision_goes_as_the_tv_takes_it() {
+        use DolbyOutput::*;
+        let dv = |way| Some((Some(way), "Dolby Vision".to_string()));
+        let hdr10 = Some((None, "HDR10".to_string()));
+        let p81 = (8, 1, false);
+        let pq = DynamicRange::Hdr10;
+        let s = settings();
+        assert_eq!(dolby_plan(p81, pq, &[Standard, LowLatency], s), dv(Standard));
+        assert_eq!(dolby_plan(p81, pq, &[LowLatency], s), dv(LowLatency));
+        assert_eq!(dolby_plan(p81, pq, &[], s), hdr10);
+        // Without the engine, or with a layer that isn't decoded, the
+        // standard kind can't be drawn.
+        let no_engine = Settings {
+            dolby_engine: false,
+            ..s
+        };
+        assert_eq!(dolby_plan(p81, pq, &[Standard], no_engine), hdr10);
+        assert_eq!(
+            dolby_plan(p81, pq, &[Standard, LowLatency], no_engine),
+            dv(LowLatency)
+        );
+        assert_eq!(dolby_plan((7, 6, true), pq, &[Standard], s), hdr10);
+        assert_eq!(dolby_plan((7, 6, false), pq, &[Standard], s), dv(Standard));
+        // Profile 5 has no HDR10 in it: the engine only.
+        let sdr = DynamicRange::Sdr;
+        assert_eq!(dolby_plan((5, 0, false), sdr, &[Standard], s), dv(Standard));
+        assert_eq!(dolby_plan((5, 0, false), sdr, &[LowLatency], s), None);
+    }
+
+    #[test]
+    fn dolby_vision_can_be_forced_or_off() {
+        use DolbyOutput::*;
+        let set = |dolby_vision| Settings {
+            dolby_vision,
+            ..settings()
+        };
+        let way = |takes: &[DolbyOutput], m| {
+            dolby_plan((8, 1, false), DynamicRange::Hdr10, takes, set(m)).unwrap().0
+        };
+        assert_eq!(way(&[LowLatency], DolbyVisionMode::Standard), Some(Standard));
+        assert_eq!(way(&[], DolbyVisionMode::LowLatency), Some(LowLatency));
+        assert_eq!(way(&[Standard, LowLatency], DolbyVisionMode::Off), None);
+    }
+
+    #[test]
+    fn dolby_vision_frames_get_a_mode_of_their_size() {
+        // A 4K TV in 1080p menus, matching off: a film cut to its picture.
+        let mut c = caps();
+        c.offered.push(wm(3840, 2160, 60.0));
+        c.dolby = Some(vec![DolbyOutput::Standard]);
+        let mut i = info((24, 1), DynamicRange::Hdr10);
+        (i.width, i.height) = (3840, 1600);
+        i.dolby_vision = Some(matte_ipc::DolbyVision {
+            profile: 8,
+            compatibility: 1,
+            fel: false,
+        });
+        let s = Settings {
+            match_frame_rate: FrameRateMatching::Off,
+            ..settings()
+        };
+        let p = plan(&i, Some(&c), Some(&policy()), s);
+        assert_eq!(p.mode, Some(wm(3840, 2160, 60.0)));
+        assert_eq!(p.hdr.unwrap().dolby, Some(DolbyOutput::Standard));
+        // No such mode: HDR10, scaled.
+        i.width = 2560;
+        let p = plan(&i, Some(&c), Some(&policy()), s);
+        assert_eq!((p.mode, p.hdr.unwrap().dolby), (None, None));
     }
 
     #[test]
