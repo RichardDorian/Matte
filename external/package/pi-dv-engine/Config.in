@@ -1,0 +1,18 @@
+config BR2_PACKAGE_PI_DV_ENGINE
+	bool "pi-dv-engine"
+	depends on BR2_aarch64
+	depends on BR2_PACKAGE_MESA3D_VULKAN_DRIVER_BROADCOM
+	depends on BR2_PACKAGE_FFMPEG
+	select BR2_PACKAGE_VULKAN_HEADERS
+	select BR2_PACKAGE_VULKAN_LOADER
+	help
+	  Dolby Vision on the Raspberry Pi 5's GPU: reconstructs Profile
+	  5, 7 and 8 video and packs it, with its metadata, into the frame
+	  a TV takes as standard (TV-led) Dolby Vision. matte-player loads
+	  it when the TV asks for that kind (decision 0070).
+
+	  https://github.com/dangerouslaser/libreelec-rpi-dv
+
+comment "pi-dv-engine needs FFmpeg and Mesa's Broadcom Vulkan driver"
+	depends on BR2_aarch64
+	depends on !BR2_PACKAGE_FFMPEG || !BR2_PACKAGE_MESA3D_VULKAN_DRIVER_BROADCOM
