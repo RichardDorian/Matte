@@ -19,6 +19,9 @@ pub enum DynamicRange {
     #[default]
     Sdr,
     Hdr10,
+    /// HDR10 (PQ) with HDR10+ dynamic metadata (SMPTE ST 2094-40).
+    #[serde(rename = "hdr10-plus")]
+    Hdr10Plus,
     Hlg,
 }
 

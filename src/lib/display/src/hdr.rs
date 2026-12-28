@@ -34,6 +34,32 @@ pub struct Mastering {
 /// SDR white in an HDR signal (ITU-R BT.2408), in nits.
 pub const SDR_WHITE_NITS: f64 = 203.0;
 
+/// The connector property a driver offers when it can send HDR10+
+/// dynamic metadata to the TV with each frame: a blob holding the
+/// frame's ST 2094-40 T.35 payload (see [`hdr10_plus_payload_ok`]), 0
+/// for none. The driver turns it into the infoframe the TV takes (the
+/// HDR10+ VSIF, or CTA-861's Dynamic HDR Extended InfoFrame); the
+/// static `HDR_OUTPUT_METADATA` still carries the PQ signal itself.
+/// Stock i915 and amdgpu offer no such property yet, so HDR10+ plays as
+/// HDR10 there (decision 0013).
+pub const DYNAMIC_METADATA_PROPERTY: &str = "HDR_DYNAMIC_METADATA";
+
+/// The T.35 header of an ST 2094-40 payload: country code 0xB5,
+/// terminal provider 0x003C, oriented code 0x0001, application 4.
+pub const HDR10_PLUS_T35_HEADER: [u8; 6] = [0xb5, 0x00, 0x3c, 0x00, 0x01, 0x04];
+
+/// The most an ST 2094-40 T.35 payload can be (48 header bits and at
+/// most 7249 bits of metadata, rounded up).
+pub const HDR10_PLUS_MAX: usize = 920;
+
+/// Whether `payload` is an HDR10+ frame's dynamic metadata as this
+/// crate sends it: its ST 2094-40 T.35 payload, header first.
+pub fn hdr10_plus_payload_ok(payload: &[u8]) -> bool {
+    payload.len() > HDR10_PLUS_T35_HEADER.len()
+        && payload.len() <= HDR10_PLUS_MAX
+        && payload.starts_with(&HDR10_PLUS_T35_HEADER)
+}
+
 /// The `HDR_OUTPUT_METADATA` blob: `struct hdr_output_metadata` (uapi
 /// drm_mode.h), a static metadata type 1 infoframe (CTA-861-G).
 pub fn output_metadata(eotf: Eotf, m: &Mastering) -> [u8; 32] {
@@ -208,6 +234,24 @@ mod tests {
             (1000, 50, 1200, 400)
         );
         assert_eq!(output_metadata(Eotf::Hlg, &Mastering::default())[4], 3);
+    }
+
+    #[test]
+    fn hdr10_plus_payloads_are_t35_with_the_2094_40_header() {
+        let mut p = HDR10_PLUS_T35_HEADER.to_vec();
+        p.extend_from_slice(&[0x01, 0x02, 0x03]);
+        assert!(hdr10_plus_payload_ok(&p));
+        assert!(
+            !hdr10_plus_payload_ok(&HDR10_PLUS_T35_HEADER),
+            "header only"
+        );
+        assert!(!hdr10_plus_payload_ok(&[]));
+        let mut wrong = p.clone();
+        wrong[5] = 0x05; // another application
+        assert!(!hdr10_plus_payload_ok(&wrong));
+        let mut big = p;
+        big.resize(HDR10_PLUS_MAX + 1, 0);
+        assert!(!hdr10_plus_payload_ok(&big));
     }
 
     #[test]

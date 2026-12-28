@@ -33,7 +33,7 @@ impl Shell {
                     max_cll: m.max_cll,
                     max_fall: m.max_fall,
                 };
-                (eotf, mastering, h.name)
+                (eotf, mastering, h.signal, h.name)
             });
             let mode = plan
                 .mode
@@ -41,12 +41,12 @@ impl Shell {
             self.display_changed();
             let (m, h) = self
                 .host
-                .switch_output(mode, hdr.as_ref().map(|(e, m, _)| (*e, *m)));
+                .switch_output(mode, hdr.as_ref().map(|(e, m, ..)| (*e, *m)));
             if let Some(mode) = mode {
                 self.mode_switched(info, mode, m);
             }
-            self.player.signal =
-                self.hdr_switched(info, hdr.as_ref().map(|(_, _, name)| name.as_str()), h);
+            let signal = hdr.as_ref().map(|(_, _, s, name)| (*s, name.as_str()));
+            self.player.signal = self.hdr_switched(signal, h);
             self.send_output();
         }
     }
@@ -97,22 +97,26 @@ impl Shell {
         }
     }
 
-    /// How switching to the HDR signal `name` went (None: none was asked
-    /// for): the signal frames are made for.
+    /// How switching to the planned HDR signal and its name went (None: none
+    /// was asked for): the signal frames are made for, which is the plan's,
+    /// not always the video's (HDR10+ video can get an HDR10 signal).
     fn hdr_switched(
         &mut self,
-        info: &MediaInfo,
-        name: Option<&str>,
+        planned: Option<(DynamicRange, &str)>,
         r: Result<(), String>,
     ) -> DynamicRange {
-        let Some(name) = name else {
+        let Some((signal, name)) = planned else {
             return DynamicRange::Sdr;
         };
         match r {
             Ok(()) => {
                 self.hdr_on = true;
-                self.player.signal_note = tr!("{} · 10-bit BT.2020 RGB, as the video is", name);
-                info.dynamic_range
+                // The plan's own note (HDR10+ shown as HDR10, and why) already
+                // says what the TV gets.
+                if self.player.signal_note.is_empty() {
+                    self.player.signal_note = tr!("{} · 10-bit BT.2020 RGB, as the video is", name);
+                }
+                signal
             }
             Err(e) => {
                 log::warn!("display: can't switch the TV to {name}: {e}");

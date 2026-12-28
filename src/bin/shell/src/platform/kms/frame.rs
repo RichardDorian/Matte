@@ -162,12 +162,11 @@ impl Kms {
                 });
             }
         } else if new || ui {
-            // Straight into the scanout buffer, one pass.
-            if let Err(e) = self
-                .display
-                .borrow_mut()
-                .present_frame(|px, stride| v.compose(px, stride))
-            {
+            // Straight into the scanout buffer, one pass. The frame's
+            // HDR10+ metadata goes just before its flip.
+            let mut disp = self.display.borrow_mut();
+            v.sync_hdr10_plus(&mut disp);
+            if let Err(e) = disp.present_frame(|px, stride| v.compose(px, stride)) {
                 log::error!("present failed: {e}");
             }
         }
@@ -203,10 +202,11 @@ impl Kms {
                 if !(new || wanted || fresh || resized) {
                     return false;
                 }
-                // The underlay borrows the layer while Slint draws.
-                drop(video);
                 let t = Instant::now();
                 let mut disp = self.display.borrow_mut();
+                v.sync_hdr10_plus(&mut disp);
+                // The underlay borrows the layer while Slint draws.
+                drop(video);
                 let shown = if signal != 0 {
                     g.present_post(&mut disp, Post::Screen { signal }, Under::Video)
                 } else {

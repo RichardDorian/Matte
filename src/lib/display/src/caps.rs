@@ -13,8 +13,13 @@ pub struct Caps<'a> {
     pub ui_mode: Mode,
     pub hdr_pq: bool,
     pub hdr_hlg: bool,
+    /// The TV declares HDR10+.
+    pub hdr10_plus: bool,
     /// The driver can send HDR metadata to the TV.
     pub hdr_metadata: bool,
+    /// The driver can send HDR10+ dynamic metadata to the TV with each
+    /// frame, so it can switch to HDR10+ (not just HDR10).
+    pub hdr_dynamic_metadata: bool,
     pub driver: &'a str,
     /// The connector's `max bpc` value and the most the driver allows.
     pub max_bpc: Option<(u64, u64)>,
@@ -36,6 +41,25 @@ pub fn hdr_unavailable(d: &Caps) -> Option<String> {
     }
     if d.max_bpc.is_none_or(|(_, max)| max < 10) {
         return Some("Your TV accepts HDR, but this output can't send 10 bits per colour.".into());
+    }
+    None
+}
+
+/// Why HDR10+ video can't switch this TV to HDR10+ (it plays as HDR10
+/// instead), if it can't. HDR itself being unavailable is
+/// [`hdr_unavailable`]'s to say.
+pub fn hdr10_plus_unavailable(d: &Caps) -> Option<String> {
+    if hdr_unavailable(d).is_some() {
+        return None;
+    }
+    if !d.hdr10_plus {
+        return Some("Your TV doesn't declare HDR10+, so HDR10+ video plays as HDR10.".into());
+    }
+    if !d.hdr_dynamic_metadata {
+        return Some(format!(
+            "Your TV accepts HDR10+, but the GPU driver ({}) can't send HDR10+ dynamic metadata on this output, so HDR10+ video plays as HDR10.",
+            d.driver
+        ));
     }
     None
 }
@@ -98,5 +122,46 @@ pub fn effective_hdr(d: Option<&Caps>, h: HdrMode) -> HdrMode {
     match (h, d) {
         (HdrMode::Auto, Some(d)) if hdr_unavailable(d).is_some() => HdrMode::Off,
         (h, _) => h,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn caps() -> Caps<'static> {
+        Caps {
+            offered: &[],
+            ui_mode: Mode::new(1920, 1080, 60.0),
+            hdr_pq: true,
+            hdr_hlg: false,
+            hdr10_plus: true,
+            hdr_metadata: true,
+            hdr_dynamic_metadata: true,
+            driver: "i915",
+            max_bpc: Some((8, 12)),
+            tv_vrr: None,
+            vrr_capable: false,
+        }
+    }
+
+    #[test]
+    fn hdr10_plus_needs_the_tv_and_the_driver() {
+        assert_eq!(hdr10_plus_unavailable(&caps()), None);
+        let mut c = caps();
+        c.hdr_dynamic_metadata = false;
+        assert!(hdr10_plus_unavailable(&c)
+            .unwrap()
+            .contains("can't send HDR10+ dynamic metadata"));
+        let mut c = caps();
+        c.hdr10_plus = false;
+        assert!(hdr10_plus_unavailable(&c)
+            .unwrap()
+            .contains("doesn't declare HDR10+"));
+        // HDR unavailable at all: that reason stands, not an HDR10+ one.
+        let mut c = caps();
+        c.hdr_metadata = false;
+        assert_eq!(hdr10_plus_unavailable(&c), None);
+        assert!(hdr_unavailable(&c).is_some());
     }
 }

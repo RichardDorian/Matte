@@ -123,6 +123,14 @@ impl Ring {
         }
     }
 
+    /// Slot `i`'s HDR10+ dynamic metadata (while the slot is the
+    /// shell's), if the frame carries any.
+    pub fn hdr10_plus(&self, i: usize) -> Option<Vec<u8>> {
+        let s = self.slot(i);
+        let n = (s.hdr10_len as usize).min(HDR10_PLUS_MAX);
+        (n > 0).then(|| s.hdr10[..n].to_vec())
+    }
+
     /// The screen now shows slot `keep` (the flip happened): every other
     /// shown frame is free again.
     pub fn release_shown_except(&self, keep: usize) {

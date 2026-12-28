@@ -218,11 +218,18 @@ impl Shell {
                 p.signal_note.clone()
             };
             line(tr_noop!("DISPLAY"), tr_noop!("Signal"), signal, false);
-            let tv_hdr = match (d.hdr_pq, d.hdr_hlg) {
-                (true, true) => "HDR10 · HLG".into(),
-                (true, false) => "HDR10".into(),
-                (false, true) => "HLG".into(),
-                _ => tr!("None"),
+            let tv_hdr: Vec<&str> = [
+                (d.hdr_pq, "HDR10"),
+                (d.hdr10_plus, "HDR10+"),
+                (d.hdr_hlg, "HLG"),
+            ]
+            .into_iter()
+            .filter_map(|(takes, name)| takes.then_some(name))
+            .collect();
+            let tv_hdr = if tv_hdr.is_empty() {
+                tr!("None")
+            } else {
+                tv_hdr.join(" · ")
             };
             line(tr_noop!("DISPLAY"), tr_noop!("TV HDR"), tv_hdr, false);
         } else {

@@ -13,6 +13,7 @@ pub(crate) struct RawInfo {
     pub(crate) fps_num: c_int,
     pub(crate) fps_den: c_int,
     pub(crate) transfer: c_int,
+    pub(crate) hdr10_plus: c_int,
     pub(crate) hw: c_int,
     pub(crate) audio_channels: c_int,
     pub(crate) audio_rate: c_int,
@@ -170,6 +171,7 @@ extern "C" {
     pub(crate) fn tav_set_video_output(t: *mut tav, w: c_int, h: c_int) -> c_int;
     pub(crate) fn tav_set_tone_mapping(t: *mut tav, profile: c_int);
     pub(crate) fn tav_set_hdr_output(t: *mut tav, transfer: c_int);
+    pub(crate) fn tav_hdr10_plus(t: *mut tav, buf: *mut u8, cap: c_int) -> c_int;
     pub(crate) fn tav_set_passthrough(
         t: *mut tav,
         mode: *const c_char,

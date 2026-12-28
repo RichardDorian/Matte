@@ -41,8 +41,12 @@ mod shell;
 #[cfg(test)]
 mod tests;
 
-const MAGIC: u32 = 0x7476_6635; // "tvf5"
+const MAGIC: u32 = 0x7476_6636; // "tvf6"
 pub const MAX_SLOTS: usize = 16;
+/// The most an HDR10+ frame's dynamic metadata (its ST 2094-40 T.35
+/// payload) can be: 48 header bits and at most 7249 bits of metadata,
+/// rounded up.
+pub const HDR10_PLUS_MAX: usize = 920;
 /// Surfaces a plane ring can list (the decoder's pool).
 pub const MAX_SURFACES: usize = 64;
 
@@ -145,6 +149,11 @@ struct Slot {
     hdr: [u32; 3],
     /// Pixel rings: 1 if the slot's pixels are Y'CbCr ([`YuvPixels`]).
     yuv: u32,
+    /// The frame's HDR10+ dynamic metadata (its ST 2094-40 T.35
+    /// payload, `hdr10_len` bytes; 0: none), written while WRITING and
+    /// read once READY, like the plane frame above.
+    hdr10_len: u32,
+    hdr10: [u8; HDR10_PLUS_MAX],
 }
 
 #[repr(C)]

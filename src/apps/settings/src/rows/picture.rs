@@ -12,7 +12,17 @@ impl Settings {
         let hdr = self.effective_hdr();
         let r = rows.push(RowId::Choice(ChoiceKind::Hdr), "HDR", hdr.label());
         r.description = match hdr {
-            HdrMode::Auto => tr!("HDR only while HDR video plays. Menus stay SDR."),
+            HdrMode::Auto => {
+                let mut text = tr!("HDR only while HDR video plays. Menus stay SDR.");
+                if let Some(why) = disp
+                    .as_ref()
+                    .and_then(|d| matte_display::caps::hdr10_plus_unavailable(&d.caps()))
+                {
+                    text.push(' ');
+                    text.push_str(&why);
+                }
+                text
+            }
             HdrMode::Off => tr!("Never switch the TV to HDR; HDR video is tone-mapped."),
         }
         .into();
@@ -45,11 +55,18 @@ impl Settings {
         }
         .into();
         if let Some(d) = &disp {
-            let hdr = match (d.hdr_pq, d.hdr_hlg) {
-                (true, true) => "HDR10, HLG".into(),
-                (true, false) => "HDR10".into(),
-                (false, true) => "HLG".into(),
-                _ => tr!("SDR only"),
+            let hdr: Vec<&str> = [
+                (d.hdr_pq, "HDR10"),
+                (d.hdr10_plus, "HDR10+"),
+                (d.hdr_hlg, "HLG"),
+            ]
+            .into_iter()
+            .filter_map(|(takes, name)| takes.then_some(name))
+            .collect();
+            let hdr = if hdr.is_empty() {
+                tr!("SDR only")
+            } else {
+                hdr.join(", ")
             };
             let vrr = match (d.tv_vrr, d.vrr_capable) {
                 (Some((lo, hi)), true) => tr!(" · VRR {}–{} Hz", format!("{:.0}", lo), format!("{:.0}", hi)),

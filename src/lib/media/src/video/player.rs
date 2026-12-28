@@ -76,6 +76,27 @@ impl Ring {
         }
     }
 
+    /// The HDR10+ dynamic metadata of the frame being filled in slot
+    /// `i` (while the player holds it, WRITING): its ST 2094-40 T.35
+    /// payload, or None for a frame without. A payload over
+    /// [`HDR10_PLUS_MAX`] can't be carried and is dropped.
+    pub fn set_hdr10_plus(&self, i: usize, payload: Option<&[u8]>) {
+        let s = self.slot(i) as *const Slot as *mut Slot;
+        unsafe {
+            match payload.filter(|p| p.len() <= HDR10_PLUS_MAX) {
+                Some(p) => {
+                    std::ptr::copy_nonoverlapping(
+                        p.as_ptr(),
+                        std::ptr::addr_of_mut!((*s).hdr10).cast::<u8>(),
+                        p.len(),
+                    );
+                    (*s).hdr10_len = p.len() as u32;
+                }
+                None => (*s).hdr10_len = 0,
+            }
+        }
+    }
+
     /// Hand a slot filled with pixels (BGRX) to the shell, due at `pts_ns`.
     pub fn publish(&self, i: usize, pts_ns: i64, generation: u64) {
         let (w, h) = self.size();

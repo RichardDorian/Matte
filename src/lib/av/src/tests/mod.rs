@@ -1447,3 +1447,104 @@ fn a_time_base_is_not_a_frame_rate() {
     let (n, d) = m.info().fps;
     assert_eq!((n, d), (0, 1), "one frame says no rate");
 }
+
+#[test]
+fn detects_hdr10_plus_and_reads_its_dynamic_metadata() {
+    // An HDR10+ clip: x265 with a dynamic-metadata JSON (an x265
+    // built without HDR10_PLUS writes plain HDR10 instead, and the
+    // test then skips, like one without an ffmpeg CLI).
+    // MATTE_HDR10PLUS_SAMPLE names a ready-made clip instead.
+    let path = match std::env::var_os("MATTE_HDR10PLUS_SAMPLE") {
+        Some(p) => std::path::PathBuf::from(p),
+        None => {
+            let dir = std::env::temp_dir().join(format!("matte-av-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let json = dir.join("dhdr10.json");
+            std::fs::write(
+                &json,
+                r#"{"JSONInfo":{"HDR10plusProfile":"B"},"SceneInfo":[{"BezierCurveData":{"Anchors":[0.125,0.25,0.375,0.5,0.625,0.75,0.875,0.95,1.0],"KneePointX":0.25,"KneePointY":0.5},"LuminanceParameters":{"AverageRGB":100,"LuminanceDistributions":{"DistributionMaxRGB":[10,50,100,200,400,800,1600,3200,5000],"DistributionRGBPercentages":[1,5,10,25,50,75,90,95,99]},"MaxScl":[5000,5000,5000]},"NumberOfPixels":57600,"SceneFrameIndex":0,"SceneId":0,"SequenceFrameIndex":0}],"SceneInfoSummary":{"SceneFirstFrameIndex":[0],"SceneFrameNumbers":[5]},"TitleInfo":{"AlternateVersions":[]},"Version":"1.0"}"#,
+            )
+            .unwrap();
+            let params = format!(
+                "hdr10=1:hdr10-opt=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,50):max-cll=1000,400:dhdr10-info={}",
+                json.display()
+            );
+            let Some(p) = clip(
+                "hdr10plus.mkv",
+                &["color=c=0x949494:size=320x180:rate=25:duration=0.2"],
+                &[
+                    "-vf",
+                    "format=yuv420p10le,setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc",
+                    "-c:v",
+                    "libx265",
+                    "-x265-params",
+                    &params,
+                ],
+            ) else {
+                return;
+            };
+            p
+        }
+    };
+    // Did the clip really get HDR10+ metadata? ffprobe says (an x265
+    // without HDR10_PLUS makes HDR10 only, and there is nothing to
+    // detect).
+    let probed = std::process::Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_frames",
+            "-read_intervals",
+            "%+#1",
+            "-of",
+            "json",
+        ])
+        .arg(&path)
+        .output();
+    let has_metadata = probed.is_ok_and(|o| {
+        String::from_utf8_lossy(&o.stdout).contains("HDR Dynamic Metadata SMPTE2094-40")
+    });
+    if !has_metadata {
+        eprintln!("no HDR10+ in the generated clip (x265 without HDR10_PLUS?): skipped");
+        return;
+    }
+    let mut m = Media::open(path.to_str().unwrap(), false).unwrap();
+    let i = m.info();
+    assert_eq!(i.transfer, Transfer::Pq);
+    assert!(i.hdr10_plus, "HDR10+ detected at open");
+    // Every frame carries its dynamic metadata, as the T.35 payload
+    // (country code, provider, oriented code, application 4).
+    let mut frames = 0;
+    loop {
+        match m.next_frame().unwrap() {
+            Frame::Video(_) => {
+                let p = m.hdr10_plus().expect("a frame's dynamic metadata");
+                assert_eq!(&p[..6], &[0xb5, 0x00, 0x3c, 0x00, 0x01, 0x04]);
+                assert!(p.len() > 20 && p.len() <= 920, "{} bytes", p.len());
+                frames += 1;
+            }
+            Frame::End => break,
+            _ => {}
+        }
+    }
+    assert!(frames >= 3, "{frames} frames");
+    // Plain HDR10 has none.
+    let Some(pq) = clip(
+        "pq-only.mkv",
+        &["color=c=0x949494:size=320x180:rate=25:duration=0.2"],
+        &[
+            "-vf",
+            "format=yuv420p10le,setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc",
+            "-c:v",
+            "ffv1",
+        ],
+    ) else {
+        return;
+    };
+    let mut m = Media::open(pq.to_str().unwrap(), false).unwrap();
+    assert!(!m.info().hdr10_plus);
+    while m.next_frame().unwrap() != Frame::Video(Some(0)) {}
+    assert_eq!(m.hdr10_plus(), None);
+}

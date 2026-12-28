@@ -153,6 +153,8 @@ impl KmsDisplay {
             if clips.is_empty() {
                 return Ok(());
             }
+            // The frame's HDR10+ metadata goes just before it.
+            self.apply_hdr10_plus();
             // A blocking commit: returns once the frame is on screen.
             return self.card.dirty_framebuffer(self.fbs[self.back], &clips);
         }
@@ -172,6 +174,8 @@ impl KmsDisplay {
     /// skipped: the flip before it still hasn't happened.
     fn flip_to(&mut self, fb: framebuffer::Handle) -> io::Result<bool> {
         self.settle_flip();
+        // The frame's HDR10+ metadata goes just before its flip.
+        self.apply_hdr10_plus();
         match self
             .card
             .page_flip(self.crtc, fb, PageFlipFlags::EVENT, None)

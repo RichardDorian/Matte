@@ -313,6 +313,8 @@ impl Shell {
             gpu_vrr: d.vrr_capable,
             hdr_pq: d.hdr_pq,
             hdr_hlg: d.hdr_hlg,
+            hdr10_plus: d.hdr10_plus,
+            hdr_dynamic_metadata: d.hdr_dynamic_metadata,
             hdr_unavailable: self.hdr_unavailable(),
             render_node: d
                 .render_node

@@ -42,6 +42,7 @@ impl Host for KmsHost {
             native: d.info.native,
             hdr_pq: edid.is_some_and(|e| e.hdr.pq),
             hdr_hlg: edid.is_some_and(|e| e.hdr.hlg),
+            hdr10_plus: edid.is_some_and(|e| e.hdr.hdr10_plus),
             // HDMI VRRmax 0 means "up to the mode's refresh".
             tv_vrr: edid
                 .and_then(|e| e.vrr)
@@ -59,6 +60,7 @@ impl Host for KmsHost {
                 && matches!(&self.ui, Ui::Gpu(g) if g.can_tone_map() && g.no_scanout().is_none()),
             max_bpc: d.info.max_bpc,
             hdr_metadata: d.info.hdr_metadata,
+            hdr_dynamic_metadata: d.info.hdr_dynamic_metadata,
             video_planes: d.info.video_planes && !self.planes_refused.get(),
         })
     }
