@@ -198,6 +198,12 @@ impl Compositor {
         gl.uniform_1_i32(p.loc[12].as_ref(), (d.encoding == 2) as i32);
     }
 
+    /// The size of what [`Self::draw`] draws onto when it isn't the
+    /// screen's (None: it is): places stay in the screen's pixels.
+    pub fn set_target_size(&mut self, size: Option<(u32, u32)>) {
+        self.target_size = size;
+    }
+
     /// Draw `frame` (if any) onto a `screen`-sized target (what was there
     /// stays where it doesn't cover), then `subtitles` over it.
     pub fn draw(
@@ -225,7 +231,8 @@ impl Compositor {
         for t in self.dead.drain(..) {
             gl.delete_texture(t);
         }
-        gl.viewport(0, 0, screen.0 as i32, screen.1 as i32);
+        let target = self.target_size.unwrap_or(screen);
+        gl.viewport(0, 0, target.0 as i32, target.1 as i32);
         gl.disable(glow::SCISSOR_TEST);
         gl.disable(glow::STENCIL_TEST);
         gl.disable(glow::BLEND);

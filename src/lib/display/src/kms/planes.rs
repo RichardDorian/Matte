@@ -259,29 +259,32 @@ pub(super) fn find(card: &Card, crtc: crtc::Handle) -> Option<Planes> {
 
 /// The primary plane, driven by atomic commits to show a buffer the GPU
 /// drew with the fence its drawing ends with (explicit sync, decision
-/// 0044): its framebuffer and fence properties.
+/// 0044).
 pub(super) struct Primary {
     plane: plane::Handle,
-    fb_id: property::Handle,
+    props: PlaneProps,
     in_fence: property::Handle,
 }
 
 impl Primary {
-    /// A commit putting `fb` on the plane once `fence` signals; the rest of
-    /// the plane (size, place, CRTC) as it is.
-    pub(super) fn flip(&self, fb: framebuffer::Handle, fence: BorrowedFd<'_>) -> AtomicModeReq {
-        use std::os::fd::AsRawFd;
+    /// A commit putting `fb`, of `size`, on the plane once `fence` signals
+    /// (None: the buffer's implicit fences), over the whole `screen`: the
+    /// display enlarges a smaller one. The CRTC stays as it is.
+    pub(super) fn flip(
+        &self,
+        crtc: crtc::Handle,
+        fb: framebuffer::Handle,
+        size: (u32, u32),
+        screen: (u32, u32),
+        fence: Option<BorrowedFd<'_>>,
+    ) -> AtomicModeReq {
         let mut req = AtomicModeReq::new();
-        req.add_property(
-            self.plane,
-            self.fb_id,
-            property::Value::Framebuffer(Some(fb)),
-        );
-        req.add_raw_property(
-            self.plane.into(),
-            self.in_fence,
-            fence.as_raw_fd() as i64 as u64,
-        );
+        let on = full_screen(fb, crtc, size, screen);
+        set_plane(&mut req, self.plane, &self.props, Some(on));
+        if let Some(f) = fence {
+            use std::os::fd::AsRawFd;
+            req.add_raw_property(self.plane.into(), self.in_fence, f.as_raw_fd() as i64 as u64);
+        }
         req
     }
 }
@@ -306,10 +309,11 @@ pub(super) fn primary(card: &Card, crtc: crtc::Handle) -> Option<Primary> {
             v.is_some() && v == enum_value(card, h, "type", "Primary")
         })
         .find_map(|h| {
+            let props = PlaneProps::read(card, h)?;
             Some(Primary {
                 plane: h,
-                fb_id: find_prop(card, h, "FB_ID")?,
-                in_fence: find_prop(card, h, "IN_FENCE_FD")?,
+                in_fence: props.in_fence?,
+                props,
             })
         })
 }
@@ -424,6 +428,16 @@ type PlaneSetup = (
     (i32, i32, u32, u32),
 );
 
+/// All of `fb`, of `size`, over the whole `screen`.
+fn full_screen(
+    fb: framebuffer::Handle,
+    crtc: crtc::Handle,
+    size: (u32, u32),
+    screen: (u32, u32),
+) -> PlaneSetup {
+    (fb, crtc, [0, 0, size.0, size.1], (0, 0, screen.0, screen.1))
+}
+
 fn set_plane(req: &mut AtomicModeReq, p: plane::Handle, pp: &PlaneProps, on: Option<PlaneSetup>) {
     use property::Value;
     match on {
@@ -460,16 +474,17 @@ impl Planes {
         self.up.in_fence.is_some()
     }
 
-    /// A commit showing `video` with the UI framebuffer `ui` (full screen,
-    /// `size`) over it, or no UI; the display waits for `ui_fence` (the
-    /// GPU drawing it) first, if given. The primary plane, if neither, is
+    /// A commit showing `video` with the UI framebuffer `ui` (and its size)
+    /// over it on the whole screen (`size`), enlarged if it is smaller, or
+    /// no UI; the display waits for `ui_fence` (the GPU drawing it) first,
+    /// if given. The primary plane, if neither, is
     /// off.
     pub(super) fn request(
         &self,
         crtc: crtc::Handle,
         size: (u32, u32),
         video: &Placement,
-        ui: Option<framebuffer::Handle>,
+        ui: Option<(framebuffer::Handle, (u32, u32))>,
         ui_fence: Option<BorrowedFd<'_>>,
     ) -> AtomicModeReq {
         let mut req = AtomicModeReq::new();
@@ -496,12 +511,11 @@ impl Planes {
             req.add_raw_property(self.video.into(), vh, v);
             req.add_raw_property(self.ui.into(), uh, u);
         }
-        let full = [0, 0, size.0, size.1];
         set_plane(
             &mut req,
             self.ui,
             &self.up,
-            ui.map(|fb| (fb, crtc, full, (0, 0, size.0, size.1))),
+            ui.map(|(fb, ui_size)| full_screen(fb, crtc, ui_size, size)),
         );
         if let (Some(_), Some(f), Some(h)) = (ui, ui_fence, self.up.in_fence) {
             use std::os::fd::AsRawFd;
@@ -519,12 +533,11 @@ impl Planes {
         fb: framebuffer::Handle,
     ) -> AtomicModeReq {
         let mut req = AtomicModeReq::new();
-        let full = [0, 0, size.0, size.1];
         set_plane(
             &mut req,
             self.primary,
             &self.pp,
-            Some((fb, crtc, full, (0, 0, size.0, size.1))),
+            Some(full_screen(fb, crtc, size, size)),
         );
         for (p, pp) in [(self.video, &self.vp), (self.ui, &self.up)] {
             if p != self.primary {
@@ -540,6 +553,17 @@ mod tests {
     use super::*;
 
     const XRGB8888: u32 = u32::from_le_bytes(*b"XR24");
+
+    #[test]
+    fn a_smaller_ui_covers_the_whole_screen() {
+        let fb = drm::control::from_u32::<framebuffer::Handle>(7).unwrap();
+        let crtc = drm::control::from_u32::<crtc::Handle>(3).unwrap();
+        // All of the 1080p buffer is read, all of the 2160p screen covered.
+        assert_eq!(
+            full_screen(fb, crtc, (1920, 1080), (3840, 2160)),
+            (fb, crtc, [0, 0, 1920, 1080], (0, 0, 3840, 2160))
+        );
+    }
 
     fn plane(primary: bool, formats: &[u32], zpos: Option<(u64, bool)>) -> PlaneDesc {
         PlaneDesc {

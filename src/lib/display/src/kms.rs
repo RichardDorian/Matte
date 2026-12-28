@@ -92,6 +92,10 @@ pub enum Present {
 /// else flips.
 const COPYING_DRIVERS: &[&str] = &["virtio_gpu"];
 
+/// Drivers whose planes scale any buffer, at no cost to a GPU that is slow
+/// to draw 2160p: the Raspberry Pis' (see [`KmsDisplay::enlarges_ui`]).
+const ENLARGING_DRIVERS: &[&str] = &["vc4"];
+
 /// What the shell shows in Settings about the display.
 #[derive(Debug, Clone)]
 pub struct DisplayInfo {
@@ -187,6 +191,12 @@ pub struct KmsDisplay {
     /// (else one of `ui_bufs`).
     ui_on: bool,
     ui_gpu_front: Option<u64>,
+    ui_gpu_size: (u32, u32),
+    /// The display may be given a UI smaller than the screen, to enlarge
+    /// (see [`Self::enlarges_ui`]).
+    can_enlarge: bool,
+    /// The primary plane shows a smaller buffer of the GPU's, enlarged.
+    enlarged: bool,
     /// Video framebuffers let go of: destroyed after the next flip (taking
     /// one away while the screen shows it would turn its plane off).
     retired: Vec<VideoFb>,
@@ -295,6 +305,8 @@ impl KmsDisplay {
             None
         };
 
+        let can_enlarge = primary.is_some() && ENLARGING_DRIVERS.contains(&driver.as_str());
+
         let mode = to_mode(&drm_mode);
         log::info!(
             "display: {conn_name} {} ({}), {} modes offered{}, driver {driver}, render node {}, present {present:?}",
@@ -352,6 +364,9 @@ impl KmsDisplay {
             ui_front: 0,
             ui_on: false,
             ui_gpu_front: None,
+            ui_gpu_size: (0, 0),
+            can_enlarge,
+            enlarged: false,
             retired: Vec::new(),
             gpu_fbs: Vec::new(),
             gpu_front: None,
@@ -366,6 +381,25 @@ impl KmsDisplay {
 
     pub fn size(&self) -> (u32, u32) {
         (self.info.mode.width, self.info.mode.height)
+    }
+
+    /// Whether the GPU should draw the UI smaller than the screen, for the
+    /// display to enlarge ([`Self::present_gpu`], [`UiPlane::Gpu`]): on a
+    /// Raspberry Pi, until the display refuses such a buffer.
+    pub fn enlarges_ui(&self) -> bool {
+        self.can_enlarge
+    }
+
+    /// The display refused a smaller UI: from now on it is given none.
+    fn refuse_enlarging(&mut self, e: &io::Error) {
+        log::warn!("display: it can't enlarge the UI ({e}): the GPU draws all of the screen");
+        self.can_enlarge = false;
+    }
+
+    /// The caller can't make a smaller UI: [`Self::enlarges_ui`] is false
+    /// from now on.
+    pub fn give_up_enlarging(&mut self) {
+        self.can_enlarge = false;
     }
 
     /// Pixels per row of the back buffer (pitch / 4).

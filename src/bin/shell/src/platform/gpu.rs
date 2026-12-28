@@ -87,8 +87,9 @@ pub struct GpuWindow {
     subtitles_underlay: RefCell<Option<Underlay>>,
     /// The frame being drawn has video under it.
     compose_now: Cell<bool>,
-    /// The frame being drawn goes straight on the SDR UI plane (subtitles under UI).
-    subtitles_now: Cell<bool>,
+    /// The frame being drawn goes straight on the SDR UI plane (subtitles
+    /// under the UI) of a screen of this size, the surface's or larger.
+    subtitles_now: Cell<Option<(u32, u32)>>,
     /// The window surface's layout can go straight on the SDR UI plane.
     direct_ui_ok: Cell<bool>,
     // HDR overlay still being converted. Its target stays busy until
@@ -207,7 +208,7 @@ impl GpuWindow {
             underlay: RefCell::new(None),
             subtitles_underlay: RefCell::new(None),
             compose_now: Cell::new(false),
-            subtitles_now: Cell::new(false),
+            subtitles_now: Cell::new(None),
             direct_ui_ok: Cell::new(true),
             pending_ui: RefCell::new(None),
             gl,
@@ -267,15 +268,17 @@ impl GpuWindow {
         let Some(size) = self.gl.borrow().surface_size() else {
             return;
         };
-        let underlay = if self.compose_now.get() {
-            self.underlay.borrow()
-        } else if self.subtitles_now.get() {
-            self.subtitles_underlay.borrow()
+        let (underlay, screen) = if self.compose_now.get() {
+            (self.underlay.borrow(), size)
+        } else if let Some(screen) = self.subtitles_now.get() {
+            (self.subtitles_underlay.borrow(), screen)
         } else {
             return;
         };
         if let (Some(c), Some(f)) = (self.compositor.borrow_mut().as_mut(), underlay.as_ref()) {
-            f(c, size);
+            c.set_target_size(Some(size));
+            f(c, screen);
+            c.set_target_size(None);
         }
     }
 
@@ -402,9 +405,9 @@ impl GpuWindow {
     ) -> Result<Option<(GpuBuffer, Option<OwnedFd>)>, String> {
         self.readback.set(false);
         self.hold.set(false);
-        self.subtitles_now.set(true);
+        self.subtitles_now.set(Some(display.size()));
         let r = self.renderer.render().map_err(|e| e.to_string());
-        self.subtitles_now.set(false);
+        self.subtitles_now.set(None);
         r?;
         let fence = self.gl.borrow().fence();
         let b = self.gl.borrow().lock_front()?;

@@ -239,6 +239,9 @@ pub struct Compositor {
     /// The final pass under way: the target and buffer drawn into, and the
     /// framebuffer bound before.
     bound: Option<(usize, usize, Option<glow::Framebuffer>)>,
+    /// The size of what is drawn onto, when not the screen's
+    /// ([`Self::set_target_size`]).
+    target_size: Option<(u32, u32)>,
     /// Into a window's frame (1) or a buffer's (-1, rows top-down).
     y_dir: f32,
     /// OpenGL ES 3, or 2 only.
@@ -335,6 +338,7 @@ impl Compositor {
             retired: Vec::new(),
             gone: Vec::new(),
             bound: None,
+            target_size: None,
             y_dir: 1.0,
             es,
             row_length,

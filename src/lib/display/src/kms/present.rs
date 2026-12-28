@@ -172,6 +172,13 @@ impl KmsDisplay {
     /// skipped: the flip before it still hasn't happened.
     fn flip_to(&mut self, fb: framebuffer::Handle) -> io::Result<bool> {
         self.settle_flip();
+        if self.enlarged {
+            // A page flip keeps the plane as it is: it would show only a
+            // part of `fb`, enlarged.
+            self.set_crtc_whole(fb, self.current)?;
+            self.last_flip = None;
+            return Ok(true);
+        }
         match self
             .card
             .page_flip(self.crtc, fb, PageFlipFlags::EVENT, None)
@@ -192,9 +199,22 @@ impl KmsDisplay {
         Ok(true)
     }
 
+    /// Show `fb`, of the screen's size, in `mode`, as it is.
+    pub(super) fn set_crtc_whole(
+        &mut self,
+        fb: framebuffer::Handle,
+        mode: drm::control::Mode,
+    ) -> io::Result<()> {
+        self.card
+            .set_crtc(self.crtc, Some(fb), (0, 0), &[self.connector], Some(mode))?;
+        self.enlarged = false;
+        Ok(())
+    }
+
     /// The GPU's buffer left the screen (our own buffers, or video, took
     /// its place): it goes back to the caller, our buffers are stale.
     pub(super) fn gpu_off_screen(&mut self) {
+        self.enlarged = false;
         if let Some(k) = self.gpu_front.take() {
             self.released.push(k);
             self.dumb_stale = true;
@@ -267,16 +287,34 @@ impl KmsDisplay {
     /// takes fences on the primary plane (an atomic commit); else the CPU
     /// waits for it before the flip. Without one, the kernel's implicit
     /// fences on the buffer do.
+    ///
+    /// A buffer smaller than the screen is enlarged by the display, where
+    /// [`Self::enlarges_ui`]; an error, if it can't, leaves the screen as
+    /// it was, and that false from then on.
     pub fn present_gpu(&mut self, b: &GpuBuffer, fence: Option<BorrowedFd<'_>>) -> io::Result<()> {
         self.land()?;
         let fb = self.gpu_fb(b, false)?;
-        let atomic = match (fence, &self.primary) {
-            (Some(f), Some(p)) if !self.in_planes => Some(p.flip(fb, f)),
+        let size = (b.width, b.height);
+        let smaller = size != self.size();
+        let atomic = match &self.primary {
+            Some(p) if !self.in_planes && (fence.is_some() || smaller) => {
+                Some(p.flip(self.crtc, fb, size, self.size(), fence))
+            }
             _ => None,
         };
         let flipped = match atomic {
             Some(req) => match self.atomic_flip(req) {
-                Ok(()) => Ok(true),
+                Ok(()) => {
+                    self.enlarged = smaller;
+                    Ok(true)
+                }
+                // Still busy with the frame before: this one is skipped.
+                Err(e) if smaller && e.raw_os_error() == Some(libc::EBUSY) => Ok(false),
+                Err(e) if smaller => {
+                    self.refuse_enlarging(&e);
+                    self.released.push(b.key);
+                    return Err(e);
+                }
                 Err(e) => {
                     // A driver that refuses it: the CPU waits, then the
                     // plain flip, from now on.
@@ -286,6 +324,12 @@ impl KmsDisplay {
                     self.flip_to(fb)
                 }
             },
+            None if smaller => {
+                let e = io::Error::other("no atomic commit for a smaller buffer");
+                self.refuse_enlarging(&e);
+                self.released.push(b.key);
+                return Err(e);
+            }
             None => {
                 if let Some(f) = fence {
                     wait_fence(f);
@@ -323,11 +367,19 @@ impl KmsDisplay {
         };
         self.land()?;
         let fb = self.gpu_fb(b, false)?;
-        let req = self.primary.as_ref().expect("checked above").flip(fb, f);
+        let size = (b.width, b.height);
+        let req = self.primary.as_ref().expect("checked above").flip(
+            self.crtc,
+            fb,
+            size,
+            self.size(),
+            Some(f),
+        );
         if self.atomic_commit(req).is_err() {
             // Tried again there, and what else to do if it fails again.
             return self.present_gpu(b, fence);
         }
+        self.enlarged = size != self.size();
         self.ahead = Some(self.gpu_front.replace(b.key));
         self.dumb_stale = true;
         self.prev_damage.clear();

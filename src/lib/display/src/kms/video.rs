@@ -68,11 +68,14 @@ impl KmsDisplay {
         };
         let ui_fb = match (ui, &self.ui_bufs) {
             (UiPlane::Off, _) => None,
-            (UiPlane::Gpu(b), _) => gpu(b.key),
+            (UiPlane::Gpu(b), _) => gpu(b.key).map(|fb| (fb, (b.width, b.height))),
             (UiPlane::Same, _) if !self.ui_on => None,
-            (UiPlane::Same, _) if self.ui_gpu_front.is_some() => self.ui_gpu_front.and_then(gpu),
-            (UiPlane::Same, Some(b)) => Some(b.1[self.ui_front]),
-            (UiPlane::New, Some(b)) => Some(b.1[self.ui_front ^ 1]),
+            (UiPlane::Same, _) if self.ui_gpu_front.is_some() => self
+                .ui_gpu_front
+                .and_then(gpu)
+                .map(|fb| (fb, self.ui_gpu_size)),
+            (UiPlane::Same, Some(b)) => Some((b.1[self.ui_front], self.size())),
+            (UiPlane::New, Some(b)) => Some((b.1[self.ui_front ^ 1], self.size())),
             (_, None) => None,
         };
         Some(planes.request(self.crtc, self.size(), video, ui_fb, ui_fence))
@@ -111,7 +114,12 @@ impl KmsDisplay {
         let req = self
             .plane_request(video, ui, ui_fence.filter(|_| fence_in_commit))
             .ok_or_else(|| io::Error::other("no video planes"))?;
-        self.atomic_flip(req)?;
+        if let Err(e) = self.atomic_flip(req) {
+            if matches!(ui, UiPlane::Gpu(b) if (b.width, b.height) != self.size()) {
+                self.refuse_enlarging(&e);
+            }
+            return Err(e);
+        }
         self.in_planes = true;
         self.gpu_off_screen();
         match ui {
@@ -126,6 +134,7 @@ impl KmsDisplay {
             }
             UiPlane::Gpu(b) => {
                 self.ui_on = true;
+                self.ui_gpu_size = (b.width, b.height);
                 if let Some(old) = self.ui_gpu_front.replace(b.key) {
                     self.released.push(old);
                 }
