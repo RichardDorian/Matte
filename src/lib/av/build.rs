@@ -4,6 +4,9 @@
 fn main() {
     println!("cargo:rerun-if-changed=csrc/tav.c");
     println!("cargo:rerun-if-changed=csrc/tav.h");
+    println!("cargo:rerun-if-changed=csrc/dolby.c");
+    println!("cargo:rerun-if-changed=csrc/dolby.h");
+    println!("cargo:rerun-if-changed=csrc/pi_engine.h");
     println!("cargo:rerun-if-changed=csrc/tonemap.c");
     println!("cargo:rerun-if-changed=csrc/tonemap.h");
     println!("cargo:rerun-if-changed=csrc/va_probe.c");
@@ -61,6 +64,7 @@ fn main() {
     let mut build = cc::Build::new();
     build
         .file("csrc/tav.c")
+        .file("csrc/dolby.c")
         .file("csrc/tonemap.c")
         .include("csrc")
         .includes(&includes)

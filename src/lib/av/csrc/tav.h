@@ -64,6 +64,11 @@ struct tav_info {
     int max_cll, max_fall;
     int64_t decode_errors; /* corrupt packets or frames skipped */
     int audio_bits; /* a sample as the file has it: 16, 24; 0 for lossy codecs */
+    /* Dolby Vision: its profile (0: none, or not said by the container),
+     * what its base layer is to other TVs (1 and 6 HDR10, 2 SDR, 4 HLG, 0
+     * nothing), and whether an enhancement layer, which isn't decoded, may
+     * change the picture (FEL; known only with the engine there). */
+    int dolby_profile, dolby_compatibility, dolby_fel;
 };
 
 /* ---- Frames for a display plane (no copy) ------------------------------
@@ -125,6 +130,14 @@ int tav_plane_blocker(tav *t, char *why, int whylen);
  * table (new resolution or format): callers wait for queued plane frames
  * in the ring to drain first so earlier frames keep valid surface entries. */
 int tav_plane_needs_drain(tav *t);
+
+/* Standard Dolby Vision (decision 0070): tav_video_plane's frames are the
+ * RGB frames the TV reads the Dolby Vision signal from, drawn by the GPU,
+ * as large as the screen, their subtitles in them (tav_subtitle_sig says
+ * none). Only frames of the Pi 5's decoder, as wide as the screen. */
+void tav_set_dolby(tav *t, int on);
+/* Whether this box can draw them: 1, else 0 and `why`. */
+int tav_dolby_available(char *why, int whylen);
 
 /* Subtitles of the last video frame as a layer of their own (for frames on
  * a plane, which can't be drawn into): 0 if none shows, else a value that

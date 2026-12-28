@@ -11,6 +11,7 @@
  * shown, A/V sync) is made in Rust.
  */
 #include "tav.h"
+#include "dolby.h"
 #include "tonemap.h"
 
 #include <alsa/asoundlib.h>
@@ -18,6 +19,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/channel_layout.h>
+#include <libavutil/dovi_meta.h>
 #include <libavutil/hwcontext.h>
 #include <libavutil/hwcontext_drm.h>
 #include <unistd.h>
@@ -55,6 +57,7 @@ typedef unsigned int VASurfaceID;
 #define FOURCC_NV12 DRM_FOURCC('N', 'V', '1', '2')
 #define FOURCC_S010 DRM_FOURCC('S', '0', '1', '0')
 #define FOURCC_P010 DRM_FOURCC('P', '0', '1', '0')
+#define FOURCC_XR24 DRM_FOURCC('X', 'R', '2', '4')
 
 /* Decoding errors in a row (one decoder) before a title is given up on:
  * a few seconds of video that won't decode at all. */
@@ -171,7 +174,23 @@ struct tav {
         uint32_t handle;
         uint8_t *map;
         size_t map_size;
+        struct dolby_buffer *dolby; /* what the engine draws into, in it */
     } sw_bufs[TAV_MAX_HELD];
+    /* Standard Dolby Vision (tav_set_dolby): the engine, open for frames of
+     * the size `dolby_key`; and two buffers for subtitles, the last drawn
+     * `dolby_sub` (-1: none), for tav_subtitle_sig's `dolby_sig`, in the
+     * rows `dolby_rows`. */
+    int dolby_on, dolby_key[2], dolby_sub, dolby_rows[2];
+    int64_t dolby_sig;
+    struct dolby *dolby;
+    struct dolby_sub {
+        uint32_t handle;
+        int fd, stride;
+        uint8_t *map;
+        size_t size;
+        struct dolby_layer *layer;
+    } dolby_subs[2];
+    int no_layer; /* the first frame has no enhancement layer that matters */
     /* HDR frames for an SDR screen tone-mapped on the GPU (VA-API video
      * processing) into surfaces of `vpp_frames` (NV12, BT.709), which go
      * on the plane instead of the decoder's. `vpp_state`: 0 not tried yet,
@@ -782,6 +801,12 @@ int tav_next(tav *t, int64_t *pts_us);
 int tav_seek(tav *t, int64_t us);
 static void after_seek(tav *t, int64_t us);
 
+/* The video's Dolby Vision, as its container says; NULL without. */
+static const AVDOVIDecoderConfigurationRecord *dolby_config(const AVCodecParameters *p) {
+    const AVPacketSideData *sd = av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data, AV_PKT_DATA_DOVI_CONF);
+    return sd ? (const void *)sd->data : NULL;
+}
+
 /* HDR video whose container carries no mastering metadata (it is in the
  * HEVC SEI): decode the first frame for it, then go back to the start. */
 static void probe_hdr_metadata(tav *t) {
@@ -792,8 +817,12 @@ static void probe_hdr_metadata(tav *t) {
     if (t->vi < 0)
         return;
     const AVCodecParameters *p = t->fmt->streams[t->vi]->codecpar;
-    if (p->color_trc != AVCOL_TRC_SMPTE2084 ||
-        av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data, AV_PKT_DATA_MASTERING_DISPLAY_METADATA))
+    /* And whether a Blu-ray's Dolby Vision has an enhancement layer that
+     * matters: only its RPUs say. */
+    const AVDOVIDecoderConfigurationRecord *dv = dolby_config(p);
+    if ((p->color_trc != AVCOL_TRC_SMPTE2084 ||
+         av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data, AV_PKT_DATA_MASTERING_DISPLAY_METADATA)) &&
+        !(dv && dv->dv_profile == 7))
         return;
     int64_t pts;
     for (int i = 0; i < 1000; i++) {
@@ -812,6 +841,7 @@ static void probe_hdr_metadata(tav *t) {
             t->first_cll = *(const AVContentLightMetadata *)sd->data;
             t->has_first_cll = 1;
         }
+        t->no_layer = dv && dv->dv_profile == 7 && dolby_needs_layer(t->vlast) == 0;
         break;
     }
     tav_seek(t, 0); /* the start (times are from it) */
@@ -1198,6 +1228,9 @@ static int xioctl(int fd, unsigned long req, void *arg) {
 
 static void sw_pool_clear(tav *t) {
     for (int i = 0; i < TAV_MAX_HELD; i++) {
+        if (t->sw_bufs[i].dolby)
+            dolby_buffer_free(t->dolby, t->sw_bufs[i].dolby);
+        t->sw_bufs[i].dolby = NULL;
         if (t->sw_bufs[i].map)
             munmap(t->sw_bufs[i].map, t->sw_bufs[i].map_size);
         if (t->sw_bufs[i].handle && t->plane_fd >= 0) {
@@ -1222,6 +1255,28 @@ static void gsurf_clear(tav *t) {
     t->ggen++;
 }
 
+/* The engine closed, its frames and subtitles let go of. */
+static void dolby_off(tav *t) {
+    if (!t->dolby)
+        return;
+    gsurf_clear(t);
+    for (int i = 0; i < 2; i++) {
+        struct dolby_sub *s = &t->dolby_subs[i];
+        if (s->layer)
+            dolby_layer_free(t->dolby, s->layer);
+        if (s->map)
+            munmap(s->map, s->size);
+        if (s->handle) {
+            close(s->fd);
+            struct drm_mode_destroy_dumb d = {.handle = s->handle};
+            xioctl(t->plane_fd, DRM_IOCTL_MODE_DESTROY_DUMB, &d);
+        }
+        memset(s, 0, sizeof *s);
+    }
+    dolby_close(t->dolby);
+    t->dolby = NULL;
+}
+
 void tav_plane_release(tav *t) {
     for (int i = 0; i < TAV_MAX_HELD; i++)
         av_frame_free(&t->held[i]);
@@ -1243,6 +1298,7 @@ void tav_close(tav *t) {
         return;
     tav_plane_release(t);
     gsurf_clear(t);
+    dolby_off(t);
     if (t->plane_fd >= 0) {
         close(t->plane_fd);
         t->plane_fd = -1;
@@ -1399,6 +1455,12 @@ void tav_info(tav *t, struct tav_info *i) {
             i->max_fall = (int)cll->MaxFALL;
         }
         i->gpu_frames = t->gpu_frames;
+        const AVDOVIDecoderConfigurationRecord *dv = dolby_config(p);
+        if (dv) {
+            i->dolby_profile = dv->dv_profile;
+            i->dolby_compatibility = dv->dv_bl_signal_compatibility_id;
+            i->dolby_fel = dv->dv_profile == 7 && !t->no_layer;
+        }
     }
     i->decode_errors = t->decode_errors;
     if (t->ai >= 0) {
@@ -2828,6 +2890,21 @@ static int sw_video_plane(tav *t, int hold, tav_plane_frame *pf, char *why, int 
     return 1;
 }
 
+static int64_t subtitle_layout(tav *t);
+static int subtitle_draw(tav *t, uint8_t *dst, int stride, int transfer, int *y0, int *y1);
+
+/* tav_plane_blocker with tav_set_dolby. */
+static int dolby_blocker(tav *t, const AVFrame *f, char *why, int whylen) {
+    why[0] = 0;
+    if (!f || f->format != AV_PIX_FMT_DRM_PRIME)
+        snprintf(why, whylen, "Dolby Vision needs the hardware decoder's frames");
+    else if (!t->plane_card[0] || !has_plane_format(t, FOURCC_XR24))
+        snprintf(why, whylen, "the video plane doesn't take RGB frames");
+    else if ((f->width & ~1) != t->out_w || (f->height & ~1) > t->out_h)
+        snprintf(why, whylen, "Dolby Vision of %dx%d on a screen of %dx%d", f->width, f->height, t->out_w, t->out_h);
+    return why[0] != 0;
+}
+
 int tav_plane_needs_drain(tav *t) {
     const AVFrame *f = t->vlast;
     if (!f || !f->width || !f->height || hw_frame(t, f))
@@ -2842,6 +2919,8 @@ int tav_plane_needs_drain(tav *t) {
 
 int tav_plane_blocker(tav *t, char *why, int whylen) {
     const AVFrame *f = t->vlast;
+    if (t->dolby_on)
+        return dolby_blocker(t, f, why, whylen);
     if (!hw_frame(t, f) || !f->hw_frames_ctx) {
         if (sw_plane_fourcc(t, f)) {
             why[0] = 0;
@@ -2877,6 +2956,140 @@ void tav_plane_release_one(tav *t, int hold) {
         av_frame_free(&t->held[hold]);
 }
 
+/* A linear 32-bit buffer of w x h pixels, and a row more, on the display's
+ * card, as a DMA-BUF: 0, or <0 and `why`. */
+static int dumb32(tav *t, int w, int h, uint32_t *handle, int *fd, int *stride, size_t *size, char *why, int whylen) {
+    if (t->plane_fd < 0 && (t->plane_fd = open(t->plane_card, O_RDWR | O_CLOEXEC)) < 0) {
+        snprintf(why, whylen, "can't open %s: %s", t->plane_card, strerror(errno));
+        return -1;
+    }
+    struct drm_mode_create_dumb c = {.width = (uint32_t)w, .height = (uint32_t)h + 1, .bpp = 32};
+    if (xioctl(t->plane_fd, DRM_IOCTL_MODE_CREATE_DUMB, &c) < 0) {
+        snprintf(why, whylen, "dumb buffer %dx%d failed: %s", w, h, strerror(errno));
+        return -1;
+    }
+    struct drm_prime_handle p = {.handle = c.handle, .flags = DRM_CLOEXEC | DRM_RDWR, .fd = -1};
+    if (xioctl(t->plane_fd, DRM_IOCTL_PRIME_HANDLE_TO_FD, &p) < 0) {
+        snprintf(why, whylen, "can't export dumb buffer: %s", strerror(errno));
+        struct drm_mode_destroy_dumb d = {.handle = c.handle};
+        xioctl(t->plane_fd, DRM_IOCTL_MODE_DESTROY_DUMB, &d);
+        return -1;
+    }
+    *handle = c.handle;
+    *fd = p.fd;
+    *stride = (int)c.pitch;
+    *size = (size_t)c.size;
+    return 0;
+}
+
+/* The buffer of `hold` for the engine to draw into, in the surface table:
+ * its index, or <0 and `why`. */
+static int dolby_target(tav *t, int hold, char *why, int whylen) {
+    if (t->sw_bufs[hold].idx >= 0)
+        return t->sw_bufs[hold].idx;
+    uint32_t handle;
+    int fd, stride;
+    size_t size;
+    if (dumb32(t, t->out_w, t->out_h, &handle, &fd, &stride, &size, why, whylen) < 0)
+        return -1;
+    int idx = t->ngsurf++; /* TAV_MAX_HELD at most: the table is theirs */
+    tav_surface *s = &t->gsurf[idx];
+    *s = (tav_surface){.fd = {fd, -1, -1, -1}, .width = (uint32_t)t->out_w, .height = (uint32_t)t->out_h,
+                       .fourcc = FOURCC_XR24, .planes = 1, .pitch = {(uint32_t)stride}};
+    t->sw_bufs[hold].idx = idx;
+    t->sw_bufs[hold].handle = handle;
+    t->sw_bufs[hold].dolby = dolby_buffer(t->dolby, fd, t->out_w, t->out_h, stride, size);
+    if (!t->sw_bufs[hold].dolby) {
+        gsurf_clear(t);
+        snprintf(why, whylen, "the GPU can't draw into the display's buffers");
+        return -1;
+    }
+    return idx;
+}
+
+/* The last frame's subtitles in a buffer for the engine, drawn when they
+ * change (into the buffer the frame before didn't have): its index in
+ * `dolby_subs`, -1 if there are none (or no buffer for them: said once by
+ * the frames going on without). */
+static int dolby_subtitles(tav *t) {
+    int64_t sig = subtitle_layout(t);
+    if (sig && t->dolby_sub >= 0 && sig == t->dolby_sig)
+        return t->dolby_rows[1] > t->dolby_rows[0] ? t->dolby_sub : -1;
+    if (!sig)
+        return -1;
+    int i = t->dolby_sub == 0;
+    struct dolby_sub *s = &t->dolby_subs[i];
+    if (!s->layer) {
+        char why[96];
+        if (!s->handle && dumb32(t, t->out_w, t->out_h, &s->handle, &s->fd, &s->stride, &s->size, why, sizeof why) < 0)
+            return -1;
+        struct drm_mode_map_dumb m = {.handle = s->handle};
+        if (!s->map && xioctl(t->plane_fd, DRM_IOCTL_MODE_MAP_DUMB, &m) == 0) {
+            void *p = mmap(NULL, s->size, PROT_READ | PROT_WRITE, MAP_SHARED, t->plane_fd, (off_t)m.offset);
+            s->map = p == MAP_FAILED ? NULL : p;
+        }
+        if (!s->map || !(s->layer = dolby_layer(t->dolby, s->fd, t->out_w, t->out_h, s->stride, s->size)))
+            return -1;
+    }
+    struct dma_buf_sync sync = {.flags = DMA_BUF_SYNC_START | DMA_BUF_SYNC_WRITE};
+    xioctl(s->fd, DMA_BUF_IOCTL_SYNC, &sync);
+    memset(s->map, 0, (size_t)s->stride * t->out_h);
+    subtitle_draw(t, s->map, s->stride, 0, &t->dolby_rows[0], &t->dolby_rows[1]);
+    sync.flags = DMA_BUF_SYNC_END | DMA_BUF_SYNC_WRITE;
+    xioctl(s->fd, DMA_BUF_IOCTL_SYNC, &sync);
+    t->dolby_sub = i;
+    t->dolby_sig = sig;
+    return t->dolby_rows[1] > t->dolby_rows[0] ? i : -1;
+}
+
+/* tav_video_plane with tav_set_dolby. */
+static int dolby_video_plane(tav *t, int hold, tav_plane_frame *pf, char *why, int whylen) {
+    const AVFrame *f = t->vlast;
+    int w = f->width & ~1, h = f->height & ~1;
+    if (t->dolby && (t->dolby_key[0] != w || t->dolby_key[1] != h))
+        dolby_off(t);
+    if (!t->dolby) {
+        const AVDOVIDecoderConfigurationRecord *dv = dolby_config(t->fmt->streams[t->vi]->codecpar);
+        if (!(t->dolby = dolby_open(w, h, dv ? dv->dv_profile : 8, why, whylen)))
+            return 0;
+        t->dolby_key[0] = w;
+        t->dolby_key[1] = h;
+        t->dolby_sub = -1;
+    }
+    /* The table held the decoder's surfaces, or frames for another screen. */
+    if (t->gpool || t->sw_fourcc != FOURCC_XR24 || t->sw_w != t->out_w || t->sw_h != t->out_h) {
+        gsurf_clear(t);
+        t->sw_fourcc = FOURCC_XR24;
+        t->sw_w = t->out_w;
+        t->sw_h = t->out_h;
+    }
+    int idx = dolby_target(t, hold, why, whylen);
+    if (idx < 0)
+        return 0;
+    int sub = dolby_subtitles(t);
+    int r = dolby_draw(t->dolby, f, t->sw_bufs[hold].dolby, sub < 0 ? NULL : t->dolby_subs[sub].layer,
+                       sub < 0 ? 0 : t->dolby_rows[0], sub < 0 ? 0 : t->dolby_rows[1], why, whylen);
+    /* A picture without a usable RPU: the one before stays. */
+    if (r < 0)
+        return AVERROR_INVALIDDATA;
+    memset(pf, 0, sizeof *pf);
+    pf->surface = idx;
+    pf->src_w = pf->dst_w = t->out_w;
+    pf->src_h = pf->dst_h = t->out_h;
+    pf->encoding = 2;
+    pf->full_range = 1;
+    t->tone_desc[0] = 0;
+    return 1;
+}
+
+int tav_dolby_available(char *why, int whylen) { return dolby_available(why, whylen); }
+
+void tav_set_dolby(tav *t, int on) {
+    if (!on)
+        dolby_off(t);
+    t->dolby_on = on;
+}
+
 int tav_video_plane(tav *t, int hold, tav_plane_frame *pf, char *why, int whylen) {
     AVFrame *f = t->vlast;
     if (!f->width || !t->out_w)
@@ -2885,6 +3098,8 @@ int tav_video_plane(tav *t, int hold, tav_plane_frame *pf, char *why, int whylen
         return AVERROR(EINVAL);
     if (tav_plane_blocker(t, why, whylen))
         return 0;
+    if (t->dolby_on)
+        return dolby_video_plane(t, hold, pf, why, whylen);
     if (!hw_frame(t, f) || !f->hw_frames_ctx)
         return sw_video_plane(t, hold, pf, why, whylen);
     int transfer = frame_transfer(t, f);
@@ -2955,7 +3170,9 @@ int tav_video_plane(tav *t, int hold, tav_plane_frame *pf, char *why, int whylen
 
 /* ------------------------------------------- subtitles as a layer ---- */
 
-int64_t tav_subtitle_sig(tav *t) {
+int64_t tav_subtitle_sig(tav *t) { return t->dolby_on ? 0 : subtitle_layout(t); }
+
+static int64_t subtitle_layout(tav *t) {
     if (t->si < 0 || t->vpts_us == AV_NOPTS_VALUE || !t->vlast->width || !t->out_w)
         return 0;
     int64_t pts = t->vpts_us;
@@ -2996,14 +3213,19 @@ int64_t tav_subtitle_sig(tav *t) {
 }
 
 int tav_subtitle_draw(tav *t, uint8_t *dst, int stride, int *y0, int *y1) {
-    drawn_y0 = t->out_h;
-    drawn_y1 = 0;
     /* In the HDR signal only while frames go in it as they are; over HDR
      * tone-mapped for an SDR screen (by the GPU's video processing or the
      * shell's shader), SDR as the picture. */
     int transfer = frame_transfer(t, t->vlast);
     if (transfer != t->out_transfer)
         transfer = 0;
+    return subtitle_draw(t, dst, stride, transfer, y0, y1);
+}
+
+/* What subtitle_layout laid out, in the signal `transfer`. */
+static int subtitle_draw(tav *t, uint8_t *dst, int stride, int transfer, int *y0, int *y1) {
+    drawn_y0 = t->out_h;
+    drawn_y1 = 0;
     int drew = 0;
     if (t->sbitmap && t->sdec) {
         int x0, py0, w, h;
