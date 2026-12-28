@@ -199,6 +199,8 @@ mod tests {
             hdr_hlg: false,
             hdr_unavailable: None,
             render_node: None,
+            card_node: None,
+            plane_formats: Vec::new(),
         }
     }
 
