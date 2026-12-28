@@ -22,6 +22,28 @@ pub enum DynamicRange {
     Hlg,
 }
 
+/// A video's Dolby Vision, as its container says (decision 0070).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DolbyVision {
+    pub profile: u8,
+    /// What its base layer is by itself: 1 and 6 HDR10, 2 SDR, 4 HLG, 0
+    /// nothing a TV shows.
+    pub compatibility: u8,
+    /// An enhancement layer, which isn't decoded, may change the picture.
+    #[serde(default)]
+    pub fel: bool,
+}
+
+/// The two ways a TV takes Dolby Vision (decision 0070).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DolbyOutput {
+    /// The video with its metadata, which the TV maps to its panel.
+    Standard,
+    /// PQ video said to be mapped already.
+    LowLatency,
+}
+
 /// HDR mastering metadata (SMPTE ST 2086) and light levels (CTA-861.3).
 /// Zero fields are unknown.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -77,6 +99,8 @@ pub struct MediaInfo {
     /// when it is switched to HDR.
     #[serde(default)]
     pub mastering: Option<HdrMastering>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dolby_vision: Option<DolbyVision>,
     pub audio_tracks: Vec<Track>,
     pub subtitle_tracks: Vec<Track>,
     /// How the video is decoded, e.g. "h264 (GPU)" or "hevc (software)";

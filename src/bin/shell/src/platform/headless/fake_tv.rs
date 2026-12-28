@@ -4,7 +4,7 @@ use crate::app;
 
 /// A simulated TV running the UI at 1080p, for rendering display settings
 /// without a GPU.
-pub(super) struct FakeTv {
+pub(crate) struct FakeTv {
     mode: std::cell::Cell<matte_display::Mode>,
     ui_mode: std::cell::Cell<matte_display::Mode>,
     /// The simulated GPU can drive the TV's VRR range.
@@ -19,7 +19,7 @@ impl FakeTv {
     /// 120 Hz at 1080p and 60 at 2160p, a few PC resolutions, GPU with VRR.
     /// `tv-novrr`: the same TV, GPU without VRR.
     /// `tv-basic`: 1080p SDR, 50 and 60 Hz only, no VRR.
-    pub(super) fn new(kind: &str) -> Self {
+    pub(crate) fn new(kind: &str) -> Self {
         use matte_display::Mode;
         let m = Mode::new(1920, 1080, 60.0);
         let film = [23.976, 24.0, 25.0, 29.97, 30.0, 50.0, 59.94, 60.0];
@@ -90,6 +90,7 @@ impl app::Host for FakeTv {
             ui_size: None,
             max_bpc: Some((8, 12)),
             hdr_metadata: self.hdr,
+            dolby_vision: false,
         })
     }
     fn set_blank(&self, _: bool) {}
@@ -103,12 +104,13 @@ impl app::Host for FakeTv {
     }
     fn set_hdr(
         &self,
-        signal: Option<(matte_display::hdr::Eotf, matte_display::hdr::Mastering)>,
+        signal: Option<matte_display::hdr::Signal>,
     ) -> Result<(), String> {
         match signal {
-            Some((eotf, m)) => log::info!(
-                "display: (simulated) HDR signal {eotf:?}, mastering peak {} nits",
-                m.max_nits
+            Some(s) => log::info!(
+                "display: (simulated) HDR signal {:?}, mastering peak {} nits",
+                s.eotf,
+                s.mastering.max_nits
             ),
             None => log::info!("display: (simulated) SDR signal"),
         }

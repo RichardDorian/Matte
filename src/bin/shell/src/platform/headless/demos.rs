@@ -440,6 +440,7 @@ fn film_info() -> matte_ipc::MediaInfo {
         frame_rate_den: 1001,
         dynamic_range: DynamicRange::Hdr10,
         mastering: None,
+        dolby_vision: None,
         // Two DTS-HD tracks, French forced and full subtitles,
         // and English SDH.
         audio_tracks: vec![

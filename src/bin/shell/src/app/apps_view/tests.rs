@@ -113,6 +113,7 @@ fn planned(s: &mut Shell, follow_rate: bool) {
         frame_rate_den: 1,
         dynamic_range: DynamicRange::Sdr,
         mastering: None,
+        dolby_vision: None,
         audio_tracks: vec![],
         subtitle_tracks: vec![],
         decoder: String::new(),

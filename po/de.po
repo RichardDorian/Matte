@@ -866,6 +866,18 @@ msgid "CTA-861 rev {}"
 msgstr "CTA-861 Rev. {}"
 
 #: src/apps/settings/src/diagnostics.rs
+msgid "Dolby Vision (standard, low latency)"
+msgstr "Dolby Vision (Standard, niedrige Latenz)"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Dolby Vision (low latency)"
+msgstr "Dolby Vision (niedrige Latenz)"
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Dolby Vision (standard)"
+msgstr "Dolby Vision (Standard)"
+
+#: src/apps/settings/src/diagnostics.rs
 msgid "WHAT THE TV TAKES"
 msgstr "WAS DER FERNSEHER ANNIMMT"
 
@@ -1856,6 +1868,10 @@ msgstr "HDR nur während HDR-Videos. Menüs bleiben SDR."
 #: src/apps/settings/src/choice/options.rs
 msgid "Never switches the TV to HDR. HDR video is tone-mapped to SDR."
 msgstr "Schaltet den Fernseher nie auf HDR. HDR-Videos werden auf SDR umgerechnet."
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Experimental. How Dolby Vision video goes to the TV."
+msgstr "Experimentell. Wie Dolby-Vision-Videos an den Fernseher gehen."
 
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/picture.rs
@@ -2959,6 +2975,22 @@ msgstr "Eine filmische Kurve für HDR-Videos: tiefere Schatten, weiche Spitzlich
 #: src/apps/settings/src/rows/mod.rs
 msgid "Exact, highlights clipped."
 msgstr "Exakt, Spitzlichter abgeschnitten."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "As your TV says it takes it."
+msgstr "So, wie Ihr Fernseher es annimmt."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Dolby Vision video plays as HDR10 or HLG."
+msgstr "Dolby-Vision-Videos laufen als HDR10 oder HLG."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Always standard, even if your TV doesn't list it. Menus over the video look wrong."
+msgstr "Immer Standard, auch wenn Ihr Fernseher es nicht angibt. Menüs über dem Video sehen falsch aus."
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Always low latency, even if your TV doesn't list it. Without the film's dynamic metadata."
+msgstr "Immer niedrige Latenz, auch wenn Ihr Fernseher es nicht angibt. Ohne die dynamischen Metadaten des Films."
 
 #: src/apps/settings/src/rows/mod.rs
 msgid "The content's own rate where the device takes it, else 48 kHz."
@@ -5282,6 +5314,14 @@ msgid "{} · 10-bit BT.2020 RGB, as the video is"
 msgstr "{} · 10-Bit BT.2020 RGB, wie das Video"
 
 #: src/bin/shell/src/app/player/display.rs
+msgid "Dolby Vision · standard, mapped by the TV"
+msgstr "Dolby Vision · Standard, vom Fernseher angepasst"
+
+#: src/bin/shell/src/app/player/display.rs
+msgid "Dolby Vision · low latency, the HDR10 layer without its dynamic metadata"
+msgstr "Dolby Vision · niedrige Latenz, die HDR10-Schicht ohne ihre dynamischen Metadaten"
+
+#: src/bin/shell/src/app/player/display.rs
 msgid "SDR · 8-bit RGB · HDR video tone-mapped: switching to {} failed{}"
 msgstr "SDR · 8-Bit RGB · HDR-Video umgerechnet: Wechsel zu {} fehlgeschlagen{}"
 
@@ -5706,6 +5746,14 @@ msgstr "{}: Akku schwach ({} %)"
 #: src/lib/settings/src/batteries.rs
 msgid "{}: battery low"
 msgstr "{}: Akku schwach"
+
+#: src/lib/settings/src/choices.rs
+msgid "Standard"
+msgstr "Standard"
+
+#: src/lib/settings/src/choices.rs
+msgid "Low latency"
+msgstr "Niedrige Latenz"
 
 #: src/lib/settings/src/choices.rs
 msgid "Natural"

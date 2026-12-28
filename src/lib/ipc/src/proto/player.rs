@@ -65,6 +65,11 @@ pub enum PlayerCommand {
         /// copied out) goes in Y'CbCr for it to tone-map.
         #[serde(default)]
         gpu_compose: bool,
+        /// The TV gets standard Dolby Vision (decision 0070): frames are
+        /// the RGB ones that carry its signal, with their subtitles in
+        /// them, on the display plane.
+        #[serde(default)]
+        dolby_standard: bool,
     },
     /// Music: what plays after this title, without a gap if both sound the
     /// same way to the output (`PlayerEvent::Next`); else, or if it can't
@@ -200,6 +205,9 @@ pub struct DisplayCaps {
     /// driver), if it can't.
     #[serde(default)]
     pub hdr_unavailable: Option<String>,
+    /// The ways the TV takes Dolby Vision; None: this box can't signal it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dolby: Option<Vec<DolbyOutput>>,
     /// The render node of the GPU driving the TV (`/dev/dri/renderD129`):
     /// the one to decode on (decision 0044). None: the player's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -251,9 +259,12 @@ pub struct VrrPlan {
 pub struct HdrPlan {
     /// `Hdr10` or `Hlg`: as the video is.
     pub signal: DynamicRange,
-    /// "HDR10", "HLG".
+    /// "HDR10", "HLG", "Dolby Vision".
     pub name: String,
     pub mastering: HdrMastering,
+    /// As Dolby Vision, this way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dolby: Option<DolbyOutput>,
 }
 
 // Encoded and sent, never kept in bulk: the size gap is harmless.

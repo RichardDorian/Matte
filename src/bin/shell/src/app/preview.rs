@@ -182,6 +182,7 @@ impl Shell {
             signal: DynamicRange::Sdr,
             planes: false,
             gpu_compose: false,
+            dolby_standard: false,
         });
         self.services.player(PlayerCommand::Open {
             input: PlayerInput::live(stream.url, stream.headers),

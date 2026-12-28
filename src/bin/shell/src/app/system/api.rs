@@ -22,6 +22,7 @@ impl Shell {
             driver: d.driver.clone(),
             max_bpc: d.max_bpc,
             hdr_metadata: d.hdr_metadata,
+            dolby_vision: d.dolby_vision,
             video_planes: d.video_planes,
             ui_renderer: d.ui_renderer.clone(),
             ui_size: d.ui_size,

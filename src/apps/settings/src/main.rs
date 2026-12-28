@@ -43,7 +43,8 @@ use matte_display::Mode;
 use matte_ipc::*;
 use matte_policy::DisplayPolicy;
 use matte_settings::{
-    FrameRateMatching, HdrMode, KeyboardLayout, MenuSharpness, PowerButton, SoftwareDecoding, Store,
+    DolbyVisionMode, FrameRateMatching, HdrMode, KeyboardLayout, MenuSharpness, PowerButton,
+    SoftwareDecoding, Store,
     SubtitleBackground, SubtitleColour, SubtitleHdrBrightness, SubtitleSize, SurroundMode,
     ToneMapping,
 };
@@ -88,6 +89,8 @@ pub struct DisplayState {
     pub driver: String,
     pub max_bpc: Option<(u64, u64)>,
     pub hdr_metadata: bool,
+    /// The driver can signal Dolby Vision (decision 0070).
+    pub dolby_vision: bool,
     pub video_planes: bool,
     /// What draws the UI: "GPU · ..." or "CPU · why".
     pub ui_renderer: String,
@@ -114,6 +117,7 @@ impl DisplayState {
             driver: d.driver,
             max_bpc: d.max_bpc,
             hdr_metadata: d.hdr_metadata,
+            dolby_vision: d.dolby_vision,
             video_planes: d.video_planes,
             ui_renderer: d.ui_renderer,
             ui_size: d.ui_size,

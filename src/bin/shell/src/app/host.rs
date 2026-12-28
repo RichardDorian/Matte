@@ -31,7 +31,7 @@ pub trait Host {
     /// Switch the TV to an HDR signal for HDR video, or back to SDR.
     fn set_hdr(
         &self,
-        _signal: Option<(matte_display::hdr::Eotf, matte_display::hdr::Mastering)>,
+        _signal: Option<matte_display::hdr::Signal>,
     ) -> Result<(), String> {
         Err("no display owned in this backend".into())
     }
@@ -41,7 +41,7 @@ pub trait Host {
     fn switch_output(
         &self,
         mode: Option<Mode>,
-        hdr: Option<(matte_display::hdr::Eotf, matte_display::hdr::Mastering)>,
+        hdr: Option<matte_display::hdr::Signal>,
     ) -> (Result<(), String>, Result<(), String>) {
         let m = if mode.is_some() {
             self.switch_mode(mode)
@@ -125,6 +125,8 @@ pub struct DisplayState {
     pub max_bpc: Option<(u64, u64)>,
     /// The driver can send HDR metadata to the TV.
     pub hdr_metadata: bool,
+    /// The driver can signal Dolby Vision (decision 0070).
+    pub dolby_vision: bool,
     /// Video decoded on the GPU can go on a display plane as it is
     /// (decision 0017), and hasn't been refused for this title.
     pub video_planes: bool,

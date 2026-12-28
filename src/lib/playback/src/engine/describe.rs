@@ -61,6 +61,11 @@ pub(super) fn describe(media: &Pipeline, uri: &str, live: bool) -> Description {
             max_cll: m.max_cll,
             max_fall: m.max_fall,
         }),
+        dolby_vision: i.dolby.map(|d| matte_ipc::DolbyVision {
+            profile: d.profile,
+            compatibility: d.compatibility,
+            fel: d.fel,
+        }),
         audio_tracks: tracks.iter().filter(|t| t.audio).map(to_track).collect(),
         subtitle_tracks: tracks.iter().filter(|t| !t.audio).map(to_track).collect(),
         decoder,
