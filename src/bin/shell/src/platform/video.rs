@@ -75,6 +75,8 @@ pub struct VideoLayer {
     pub totals: FrameTotals,
     /// The TV's HDR signal: frames are 10-bit in it, the UI is converted.
     hdr: Option<SdrInHdr>,
+    /// That signal.
+    signal: Option<Eotf>,
     /// In HDR: the UI converted into the signal, premultiplied 10-bit
     /// (XRGB2101010; alpha is the overlay's), kept up to date as Slint
     /// redraws, and the colours converted so far (a UI has few).
@@ -249,6 +251,7 @@ impl VideoLayer {
             ui_hdr,
             colours: ColourCache::new(),
             hdr: hdr.map(SdrInHdr::new),
+            signal: hdr,
             pidfd,
             table_gen: u64::MAX,
             imported: Vec::new(),
@@ -273,6 +276,15 @@ impl VideoLayer {
             overlay: std::mem::take(&mut self.overlay),
             ui_hdr: std::mem::take(&mut self.ui_hdr),
         }
+    }
+
+    /// This layer already shows the ring at `path`, on a screen of this size
+    /// and signal: the player's news of a ring can come after it was opened
+    /// for the news of an earlier one (they have the same path).
+    pub fn shows(&self, path: &Path, (w, h): (u32, u32), hdr: Option<Eotf>) -> bool {
+        (self.width, self.height) == (w as usize, h as usize)
+            && self.signal == hdr
+            && self.ring.is_at(path)
     }
 
     /// The display was reset (mode, signal, blanking): the video plane went
@@ -381,6 +393,14 @@ impl VideoLayer {
         let pick_at = clock.at(base + (lead + half).as_nanos() as i64);
         let at_vblank = clock.at(base + lead.as_nanos() as i64);
         let new = match self.ring.pick(pick_at, clock.rate == 0) {
+            // HDR to tone-map is for an SDR screen: the TV went to HDR since,
+            // and the player's ring for that is about to come.
+            Pick::Show { slot, .. }
+                if self.signal.is_some() && self.ring.plane_frame(slot).hdr.is_some() =>
+            {
+                self.ring.release(slot);
+                false
+            }
             Pick::Show { slot, dropped } => {
                 self.shown = Some(slot);
                 // Plane frames the display refused never go up: the older

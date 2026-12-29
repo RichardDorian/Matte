@@ -231,6 +231,11 @@ impl Host for KmsHost {
             let d = self.display.borrow();
             (d.size(), d.hdr())
         };
+        if let (Some(p), Some(v)) = (path, self.video.borrow().as_ref()) {
+            if v.shows(std::path::Path::new(p), size, hdr) {
+                return;
+            }
+        }
         // The old frames' plane and framebuffers go first; its buffers are
         // kept for the next title.
         let old = self.video.borrow_mut().take();

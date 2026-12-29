@@ -261,10 +261,8 @@ fn the_ui_goes_over_the_subtitles() {
     assert_eq!(over(0x8080_8080, 0xFF00_0000), 0xFF80_8080);
 }
 
-#[test]
-fn a_plane_ring_composes_black_under_the_ui() {
-    let ring = Ring::create_planes(4, 2, 2).unwrap();
-    let path = ring.path().to_path_buf();
+/// A plane frame for a 4x2 screen, at 0: `hdr`, for the shell to tone-map.
+fn publish_plane(ring: &Ring, hdr: Option<(u8, u8, u32)>) {
     let i = ring.acquire().unwrap();
     ring.publish_plane(
         i,
@@ -275,11 +273,56 @@ fn a_plane_ring_composes_black_under_the_ui() {
             encoding: Encoding::Bt709,
             full_range: false,
             subtitles: None,
-            hdr: None,
+            hdr,
         },
         0,
         0,
     );
+}
+
+/// The TV went to HDR while the ring was still the one for the SDR screen:
+/// its frames, to tone-map, are left alone (no plane takes them, and the
+/// GPU would be a while) until the player's next ring.
+#[test]
+fn frames_for_the_sdr_screen_do_not_show_in_hdr() {
+    let ring = Ring::create_planes(4, 2, 2).unwrap();
+    let path = ring.path().to_path_buf();
+    let open = |hdr| VideoLayer::open(&path, (4, 2), hdr, &mut None).unwrap();
+    let mut v = open(Some(Eotf::Pq));
+    for _ in 0..3 {
+        // More than the ring holds: the slots go back to the player.
+        publish_plane(&ring, Some((1, 0, 1000)));
+        assert!(!v.tick(Duration::ZERO, Duration::ZERO));
+    }
+    assert_eq!(v.totals, FrameTotals::default());
+    // One made for the HDR screen shows, and the first kind in SDR.
+    publish_plane(&ring, None);
+    assert!(v.tick(Duration::ZERO, Duration::ZERO));
+    publish_plane(&ring, Some((1, 0, 1000)));
+    ring.release_shown();
+    assert!(open(None).tick(Duration::ZERO, Duration::ZERO));
+}
+
+/// News of a ring already opened (for the news of an earlier one, with the
+/// same path) doesn't open it again; a new ring, screen or signal does.
+#[test]
+fn a_ring_on_screen_is_known_again() {
+    let ring = Ring::create(4, 2, 2).unwrap();
+    let path = ring.path().to_path_buf();
+    let v = VideoLayer::open(&path, (4, 2), None, &mut None).unwrap();
+    assert!(v.shows(&path, (4, 2), None));
+    assert!(!v.shows(&path, (4, 2), Some(Eotf::Pq)));
+    assert!(!v.shows(&path, (8, 4), None));
+    let other = Ring::create(4, 2, 2).unwrap();
+    assert!(!v.shows(other.path(), (4, 2), None));
+    assert!(!v.shows(Path::new("/proc/self/fd/none"), (4, 2), None));
+}
+
+#[test]
+fn a_plane_ring_composes_black_under_the_ui() {
+    let ring = Ring::create_planes(4, 2, 2).unwrap();
+    let path = ring.path().to_path_buf();
+    publish_plane(&ring, None);
     let mut v = VideoLayer::open(&path, (4, 2), None, &mut None).unwrap();
     assert!(v.planes() && !v.on_plane());
     assert!(v.tick(Duration::ZERO, Duration::ZERO));

@@ -42,6 +42,13 @@ video (controls, toasts, panels) is SDR: it is converted as it is blended,
 BT.709 to BT.2020 with SDR white at HDR reference white (BT.2408: 203
 nits in PQ, 75% in HLG), as a TV shows SDR in HDR mode.
 
+The player's first ring is for the SDR screen: it decodes ahead before the
+shell has switched the TV. The shell may still open that ring once the TV
+is in HDR. It leaves its frames alone if they are to be tone-mapped, which
+only an SDR screen needs, and waits for the ring that follows. Before, the
+video plane refused such a frame and the GPU took over, which held up the
+start of a film by up to 0.4 s on a Raspberry Pi 5.
+
 **Cost.** On a display plane (decision 0017), nothing: the frame goes up
 as decoded. Converted by the CPU instead (subtitles shown, or no plane), a
 4K HEVC Main 10 frame decoded by the GPU (i915, Tiger Lake, 8 cores)
