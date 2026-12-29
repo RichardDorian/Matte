@@ -214,7 +214,7 @@ pub enum Pick {
 }
 
 pub struct Ring {
-    _file: File,
+    file: File,
     path: PathBuf,
     ptr: *mut u8,
     len: usize,
@@ -295,7 +295,7 @@ impl Ring {
         }
         let path = PathBuf::from(format!("/proc/{}/fd/{fd}", std::process::id()));
         Ok(Self {
-            _file: file,
+            file,
             path,
             ptr,
             len,
@@ -316,7 +316,7 @@ impl Ring {
         }
         let ptr = Self::map(&file, len)?;
         let r = Self {
-            _file: file,
+            file,
             path: path.into(),
             ptr,
             len,
@@ -327,6 +327,16 @@ impl Ring {
             return Err(io::Error::other("not a video ring"));
         }
         Ok(r)
+    }
+
+    /// Whether the ring at `path` is this one. A path alone doesn't tell: a
+    /// new ring often gets the descriptor number of the one before it.
+    pub fn is_at(&self, path: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        match (self.file.metadata(), std::fs::metadata(path)) {
+            (Ok(a), Ok(b)) => (a.dev(), a.ino()) == (b.dev(), b.ino()),
+            _ => false,
+        }
     }
 
     pub fn size(&self) -> (u32, u32) {
