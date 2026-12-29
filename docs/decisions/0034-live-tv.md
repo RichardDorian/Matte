@@ -128,16 +128,68 @@ it open files or other hosts.
   2160 lines among those whose sound is in their segments. A variant whose
   sound is a rendition of its own (`EXT-X-MEDIA` with a URI) is chosen
   only when there is no other, and plays without sound for now.
-- **Live.** Joined three segments from the end, as players do: close to
-  live, with segments to spare. The playlist is reloaded once its target
-  duration has passed (half of it when nothing was new, RFC 8216 6.3.4).
+- **As the network allows.** That variant is read first. Segments that
+  come too slowly for it (the network giving less than 1.2 times its
+  bandwidth on average, or for the last one with less than 6 s left to
+  read) move the reader down at once, to the richest variant it gives
+  1.5 times; never to a variant without pictures (Twitch offers a
+  sound-only one). Four segments in a row
+  that came 1.8 times as fast as the next variant up move it up one step.
+  The new variant's playlist is read from the next segment's sequence
+  number on: the picture changes size there, the decoder following, with
+  no gap. Without it, a 1080p60 channel at 8 Mb/s on a connection that
+  gives a little more stops again and again. In fragmented MP4 (some of
+  Twitch's channels), each variant has an initialisation section of its
+  own, which the stream, one demuxer opened once, can't take in after
+  another: the variant is chosen on the first segment, before anything
+  is read into the stream, and kept. Said in the log.
+- **Live.** Joined three segments and 10 s from the end (from its start
+  if it is shorter): close to live, with segments to spare. Three
+  segments alone, as players often do, are 6 s on Twitch, too little to
+  ride out one slow download. The playlist is reloaded once its last
+  segment's duration has passed since the previous load began (half of it
+  when nothing was new). Not its target duration, nor counted from when
+  the segments were fetched: Twitch announces 6 s for segments of 2 s,
+  and that wait left the reader behind the 6 s it was joined with, the
+  picture stopping every few seconds.
   Segments are read in order, into the time-shift buffer, as they come.
   One that fails is
-  skipped (a live segment can expire between the playlist and the
-  request); segments that expired before they were read are skipped too,
-  and said. It fails after 30 s without a new byte.
-- **A playlist that ends** (`EXT-X-ENDLIST`) is read from its start to its
-  end, 32 MB ahead at most: it plays as a live channel does.
+  asked again, a live one for as long as its own duration (it would
+  still play in time), one of a playlist that ends for 30 s; then, or at
+  once when the server no longer has it (404, 410), it is skipped (a live
+  segment can expire between the playlist and the request). Segments
+  that expired before they were read are skipped too, and said. It fails after 30 s without a new byte.
+- **A recording** (a playlist that ends, `EXT-X-ENDLIST`, or that only
+  grows, `EXT-X-PLAYLIST-TYPE:EVENT`) of MPEG-TS segments in the clear
+  plays as a file, with its length, seeking anywhere and starting where
+  asked (`matte_http::vod`). Its segments' sizes aren't known before they
+  are read, and asking for each of hours of them would take long: each is
+  given a place in the file in proportion to its duration, at three times
+  its stream's bandwidth, and what it doesn't fill reads as MPEG-TS null
+  packets, which the demuxer drops. The file's bytes follow its time:
+  FFmpeg's bisection on timestamps lands near the time at once (a seek
+  into a 4 h Twitch recording plays in half a second). The last segment
+  takes its exact size (HEAD), so that the file ends with pictures. A
+  segment is read by range from where it is asked, the next one opened
+  halfway through it. One the server no longer has at its address is
+  looked for in the playlist read again: Twitch renames the segments of a
+  passage whose sound it cuts (`123.ts` to `123-muted.ts`), and passing
+  over them would jump 10 s. One that grows is read again every three
+  target durations in the background, and when the reading reaches its
+  end; its length grows with it, in the progress the player tells (the
+  demuxer keeps the one it had when opened, which nothing else reads).
+  The variants of a master playlist whose segments line up with the one
+  chosen (the same numbers, durations within 0.1 s: Twitch's; one that
+  can't be read or doesn't is left out alone) are moved between as for a
+  live channel, segment by segment, from how fast the segment playing
+  came (the bytes over the time they took, `stream::Stream::fetched`)
+  when the next one is opened; how much is left to play isn't known
+  there, so the average alone decides. The places are sized for the best
+  variant: any of them fills one. When they don't line up, the best one
+  is read alone. A live channel's playlists, read to tell it isn't a
+  recording, aren't asked for again. Other recordings
+  (fragmented MP4, encrypted, ranges of one file) are read from their
+  start to their end, 32 MB ahead at most, as a live channel.
 - **What is in a segment.** MPEG-TS, or fragmented MP4 after its
   initialisation section (`EXT-X-MAP`, sent again when it changes). Byte
   ranges are asked for. AES-128 segments are decrypted (`aes`, `cbc`),
@@ -145,8 +197,32 @@ it open files or other hosts.
   playlist's or the segment's number. SAMPLE-AES and DRM aren't: the
   channel says so.
 - **Discontinuities** (`EXT-X-DISCONTINUITY`: an ad, a programme spliced
-  in) are passed on as they are; a channel whose timestamps start over
-  there may stall until the next keyframe. Said in the log.
+  in): the times of the segments that follow are moved to go on from
+  where the ones before ended, and stay moved until the next one: PTS,
+  DTS and PCR in MPEG-TS (`matte_http::ts`), each track fragment's decode
+  time in fragmented MP4 (`matte_http::mp4`, in the timescale the
+  initialisation section gives its track). Times that start over
+  otherwise read as pictures late by the time they went back, which the
+  player drops. A change of size or rate there is the decoder's, as when
+  the variant changes. Said in the log.
+- **Twitch's ads** are left out. Twitch sends a channel in fragmented MP4
+  and splices its ads in with an initialisation section of their own
+  (another size, rate and timescale): the stream a channel is read as is
+  one demuxer, opened once, which can't take in a second one. Twitch's
+  playlists have tags of their own (`EXT-X-TWITCH-...`, dateranges of the
+  `twitch-...` classes); its own segments say "live" after their duration
+  (`EXTINF`), its ads something else. The times of the channel aren't
+  moved after one: they are as far on as the ad lasted, which is the time
+  that went by. The picture stands still for as long as the ad lasts,
+  less what was read ahead, and the channel plays on. Twitch mostly
+  splices an ad when a channel is joined from twitch.tv's page, and lets
+  the embedded player join without one.
+- **Fragmented MP4 without an index** (Twitch's segments have none): a
+  source without a size is demuxed ignoring indexes
+  (`AVFMT_FLAG_IGNIDX`), or FFmpeg reads the stream on to its end to
+  index its fragments before it opens, which a live stream never reaches.
+  The length FFmpeg gives it, how long the channel has been on, isn't
+  one: a live stream has none.
 
 ## Pausing live TV
 
@@ -183,8 +259,8 @@ with the channel: zapping, Back and Home let it go.
   follows from its timestamps since the first picture (they run on, on a
   channel); where they jump, from where the demuxer reads.
 - **Live** is as far behind the newest part as a channel plays when
-  tuned: the 2 s pre-roll of an MPEG-TS stream, the three segments an HLS
-  playlist is joined from. A seek within a second of it is a seek to it.
+  tuned: the 2 s pre-roll of an MPEG-TS stream, the three segments and 10 s an
+  HLS playlist is joined from. A seek within a second of it is a seek to it.
 - **Paused longer than what is kept**, the oldest part goes past the
   reader: on Play, it plays from 10 s after the oldest part kept (or a
   quarter of what is kept) and says so.
@@ -322,9 +398,8 @@ comes back to the tabs. Under the bar, as Google TV's Live tab:
 
 ## Not yet
 
-DASH; HLS sound in renditions of their own, and choosing the variant
-from the network's speed; watching on from the preview without opening the
-channel again; keeping a channel from the tune (rewind before any pause);
+DASH; HLS sound in renditions of their own; watching on from the
+preview without opening the channel again; keeping a channel from the tune (rewind before any pause);
 seeking in what is kept of fMP4 HLS; DVB tuners; reminders and recordings; programme
 pictures from XMLTV; parental ratings that lock a channel; numbers typed
 on the remote to tune.

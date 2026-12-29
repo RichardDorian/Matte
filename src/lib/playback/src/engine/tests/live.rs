@@ -280,11 +280,16 @@ fn serve_hls(dir: &std::path::Path) -> String {
     let mut key_line = String::new();
     let mut segs: Vec<(String, String)> = Vec::new(); // (EXTINF line, file)
     let mut inf = String::new();
+    // What comes before a segment and goes with it: a discontinuity, an
+    // initialisation section.
+    let mut before = String::new();
     for l in playlist.lines() {
-        if l.starts_with("#EXT-X-KEY") {
-            key_line = l.to_string();
+        if l.starts_with("#EXT-X-KEY") || l.starts_with("#EXT-X-TWITCH-") {
+            key_line.push_str(&format!("{l}\n"));
+        } else if l.starts_with("#EXT-X-DISCONTINUITY") || l.starts_with("#EXT-X-MAP") {
+            before.push_str(&format!("{l}\n"));
         } else if l.starts_with("#EXTINF") {
-            inf = l.to_string();
+            inf = format!("{}{l}", std::mem::take(&mut before));
         } else if !l.starts_with('#') && !l.is_empty() {
             segs.push((inf.clone(), l.to_string()));
         }
@@ -313,7 +318,7 @@ fn serve_hls(dir: &std::path::Path) -> String {
                 "/live/dir" => b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=300000,RESOLUTION=320x240\nmedia/chunks\n".to_vec(),
                 "/live/media/chunks" => {
                     let mut p = format!(
-                        "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:{first}\n{key_line}\n"
+                        "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:{first}\n{key_line}"
                     );
                     for (inf, f) in &segs[first..out] {
                         p.push_str(&format!("{inf}\n../{f}\n"));
@@ -403,6 +408,486 @@ fn a_live_hls_channel_plays_from_its_segments() {
     assert!((1.5..5.0).contains(&b), "about 3 s behind live: {b}");
     s.seek_live(0);
     assert!(shown_over(&showing, 1500) >= 25, "plays at live");
+    showing.stop(s);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Files of `dir` over HTTP, by range and HEAD as CDNs serve them.
+fn serve_files(dir: &std::path::Path) -> String {
+    serve_files_slowly(dir, None)
+}
+
+/// The same, the files under `slow.0` sent at `slow.1` b/s, counting
+/// the others asked for in `slow.2`.
+fn serve_files_slowly(
+    dir: &std::path::Path,
+    slow: Option<(&'static str, u64, Arc<AtomicU64>)>,
+) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    let dir = dir.to_path_buf();
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let Ok(mut s) = s else { return };
+            let (dir, slow) = (dir.clone(), slow.clone());
+            std::thread::spawn(move || {
+                let (mut method, mut path, mut from) = (String::new(), String::new(), None);
+                for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().enumerate() {
+                    let Ok(line) = line else { return };
+                    if line.is_empty() {
+                        break;
+                    }
+                    if i == 0 {
+                        let mut w = line.split(' ');
+                        method = w.next().unwrap_or("").to_string();
+                        path = w.next().unwrap_or("").to_string();
+                    }
+                    if let Some(r) = line.to_ascii_lowercase().strip_prefix("range: bytes=") {
+                        from = r.split('-').next().and_then(|a| a.parse::<usize>().ok());
+                    }
+                }
+                let Ok(body) = std::fs::read(dir.join(path.trim_start_matches('/'))) else {
+                    let _ = s.write_all(b"HTTP/1.1 404 No\r\nContent-Length: 0\r\n\r\n");
+                    return;
+                };
+                let total = body.len();
+                let (status, part, range) = match from {
+                    Some(a) if a >= total => {
+                        let _ = write!(s, "HTTP/1.1 416 No\r\nContent-Range: bytes */{total}\r\nContent-Length: 0\r\n\r\n");
+                        return;
+                    }
+                    Some(a) => (
+                        "206 Partial",
+                        &body[a..],
+                        format!("Content-Range: bytes {a}-{}/{total}\r\n", total - 1),
+                    ),
+                    None => ("200 OK", &body[..], String::new()),
+                };
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\n{range}Connection: close\r\n\r\n",
+                    part.len()
+                );
+                if method != "HEAD" {
+                    if let Some((prefix, bps, others)) = &slow {
+                        if path.starts_with(prefix) {
+                            let ms = part.len() as u64 * 8 * 1000 / bps;
+                            std::thread::sleep(Duration::from_millis(ms));
+                        } else if path.ends_with(".ts") {
+                            others.fetch_add(1, Ordering::Relaxed);
+                        }
+                    }
+                    let _ = s.write_all(part);
+                }
+            });
+        }
+    });
+    base
+}
+
+#[test]
+fn an_hls_recording_has_its_length_and_seeks() {
+    let dir = std::env::temp_dir().join(format!("matte-player-vod-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let ok = std::process::Command::new("ffmpeg")
+        .current_dir(&dir)
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+        .arg("testsrc2=size=320x240:rate=25:duration=30")
+        // No sound: ALSA's null device takes it as fast as it comes, and
+        // the clock would run to the end.
+        .args(["-c:v", "libx264", "-g", "50", "-pix_fmt", "yuv420p"])
+        .args(["-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod"])
+        .args(["-hls_segment_filename", "s%03d.ts"])
+        .arg("index.m3u8")
+        .status()
+        .is_ok_and(|s| s.success());
+    if !ok {
+        eprintln!("no ffmpeg CLI with libx264: skipped");
+        return;
+    }
+    let url = format!("{}/index.m3u8", serve_files(&dir));
+    let s = Session::open(
+        &matte_ipc::PlayerInput::container(url, vec![]),
+        Arc::new(|| false),
+        Arc::new(|_| {}),
+    )
+    .unwrap();
+    assert!(!s.sh.live, "a recording, not live");
+    assert!(
+        (29_000..=31_000).contains(&s.info.duration_ms),
+        "{} ms",
+        s.info.duration_ms
+    );
+    assert_eq!(s.info.width, 320);
+    let (mut s, showing) = start(s);
+    assert!(shown_over(&showing, 1500) >= 25, "plays");
+    for at in [21_000, 6_000] {
+        s.seek(at);
+        assert!(
+            wait(|| s.position_ms() >= at + 500),
+            "from {at} ms: at {} ms",
+            s.position_ms()
+        );
+        let p = s.position_ms();
+        assert!(p < at + 3000, "{p} ms after a seek to {at}");
+        assert!(shown_over(&showing, 1000) >= 15, "plays from {at} ms");
+    }
+    showing.stop(s);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_hls_recording_comes_down_to_a_smaller_picture_and_plays_on() {
+    let dir = std::env::temp_dir().join(format!("matte-player-vod-abr-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    for (v, size, rate) in [("hi", "640x480", "4M"), ("lo", "160x120", "150k")] {
+        std::fs::create_dir_all(dir.join(v)).unwrap();
+        let ok = std::process::Command::new("ffmpeg")
+            .current_dir(dir.join(v))
+            .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+            .arg(format!("testsrc2=size={size}:rate=25:duration=20"))
+            .args(["-vf", "noise=alls=60:allf=t"])
+            .args(["-c:v", "libx264", "-g", "25", "-pix_fmt", "yuv420p"])
+            // Key frames at the same times in both: segments that line up.
+            .args([
+                "-sc_threshold",
+                "0",
+                "-force_key_frames",
+                "expr:gte(t,n_forced*2)",
+            ])
+            .args([
+                "-b:v", rate, "-minrate", rate, "-maxrate", rate, "-bufsize", rate,
+            ])
+            .args(["-f", "hls", "-hls_time", "2", "-hls_playlist_type", "vod"])
+            .args(["-hls_segment_filename", "s%03d.ts", "index.m3u8"])
+            .status()
+            .is_ok_and(|s| s.success());
+        if !ok {
+            eprintln!("no ffmpeg CLI with libx264: skipped");
+            return;
+        }
+    }
+    std::fs::write(
+        dir.join("master.m3u8"),
+        "#EXTM3U\n\
+         #EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=640x480\nhi/index.m3u8\n\
+         #EXT-X-STREAM-INF:BANDWIDTH=200000,RESOLUTION=160x120\nlo/index.m3u8\n",
+    )
+    .unwrap();
+    let lo_asked = Arc::new(AtomicU64::new(0));
+    // 3 Mb/s: less than 1.2 times the 4 Mb/s variant.
+    let base = serve_files_slowly(&dir, Some(("/hi/", 3_000_000, lo_asked.clone())));
+    let s = Session::open(
+        &matte_ipc::PlayerInput::container(format!("{base}/master.m3u8"), vec![]),
+        Arc::new(|| false),
+        Arc::new(|_| {}),
+    )
+    .unwrap();
+    assert!(!s.sh.live, "a recording");
+    assert_eq!(s.info.width, 640, "the best first");
+    let (s, showing) = start(s);
+    assert!(
+        wait(|| lo_asked.load(Ordering::Relaxed) > 0),
+        "the smaller variant read"
+    );
+    std::thread::sleep(Duration::from_millis(2000));
+    assert!(
+        shown_over(&showing, 2000) >= 30,
+        "plays on after the change"
+    );
+    showing.stop(s);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A live channel in two variants, `hi/` and `lo/` of `dir` (ffmpeg's
+/// segments, a second each, published one a second in a window of five):
+/// `hi`'s segments come at `hi_bps`, as on a network too slow for them.
+/// Counts the `lo` segments asked for.
+fn serve_two_variants(dir: &std::path::Path, hi_bps: u64, lo_asked: Arc<AtomicU64>) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    let segs = |v: &str| -> Vec<(String, String)> {
+        let text = std::fs::read_to_string(dir.join(v).join("all.m3u8")).unwrap();
+        let mut out = Vec::new();
+        let mut inf = String::new();
+        for l in text.lines() {
+            if l.starts_with("#EXTINF") {
+                inf = l.to_string();
+            } else if !l.starts_with('#') && !l.is_empty() {
+                out.push((inf.clone(), l.to_string()));
+            }
+        }
+        out
+    };
+    let (hi, lo) = (segs("hi"), segs("lo"));
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/live/master.m3u8", l.local_addr().unwrap());
+    let t0 = Instant::now();
+    let dir = dir.to_path_buf();
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let Ok(mut s) = s else { return };
+            let (dir, hi, lo, lo_asked) = (dir.clone(), hi.clone(), lo.clone(), lo_asked.clone());
+            std::thread::spawn(move || {
+                let mut path = String::new();
+                for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().enumerate() {
+                    let Ok(line) = line else { return };
+                    if line.is_empty() {
+                        break;
+                    }
+                    if i == 0 {
+                        path = line.split(' ').nth(1).unwrap_or("").to_string();
+                    }
+                }
+                let out = (t0.elapsed().as_secs() as usize + 4).min(hi.len());
+                let first = out.saturating_sub(5);
+                let playlist = |segs: &[(String, String)]| {
+                    let mut p = format!(
+                        "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:{first}\n"
+                    );
+                    for (inf, f) in &segs[first..out] {
+                        p.push_str(&format!("{inf}\n{f}\n"));
+                    }
+                    p.into_bytes()
+                };
+                let body: Vec<u8> = match path.as_str() {
+                    "/live/master.m3u8" => b"#EXTM3U\n\
+                        #EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=640x480\nhi/index.m3u8\n\
+                        #EXT-X-STREAM-INF:BANDWIDTH=200000,RESOLUTION=160x120\nlo/index.m3u8\n"
+                        .to_vec(),
+                    "/live/hi/index.m3u8" => playlist(&hi),
+                    "/live/lo/index.m3u8" => playlist(&lo),
+                    other => {
+                        let rel = other.trim_start_matches("/live/");
+                        if rel.starts_with("lo/") {
+                            lo_asked.fetch_add(1, Ordering::Relaxed);
+                        }
+                        match std::fs::read(dir.join(rel)) {
+                            Ok(b) => {
+                                if rel.starts_with("hi/") {
+                                    let ms = b.len() as u64 * 8 * 1000 / hi_bps;
+                                    std::thread::sleep(Duration::from_millis(ms));
+                                }
+                                b
+                            }
+                            Err(_) => {
+                                let _ =
+                                    s.write_all(b"HTTP/1.1 404 No\r\nContent-Length: 0\r\n\r\n");
+                                return;
+                            }
+                        }
+                    }
+                };
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = s.write_all(&body);
+            });
+        }
+    });
+    url
+}
+
+#[test]
+fn a_live_hls_channel_comes_down_to_a_smaller_picture_and_plays_on() {
+    let dir = std::env::temp_dir().join(format!("matte-player-abr-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    for (v, size, rate) in [("hi", "640x480", "4M"), ("lo", "160x120", "150k")] {
+        std::fs::create_dir_all(dir.join(v)).unwrap();
+        let ok = std::process::Command::new("ffmpeg")
+            .current_dir(dir.join(v))
+            .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+            .arg(format!("testsrc2=size={size}:rate=25:duration=20"))
+            // Noise, so that the picture takes the bit rate asked.
+            .args(["-vf", "noise=alls=60:allf=t"])
+            .args(["-c:v", "libx264", "-g", "25", "-pix_fmt", "yuv420p"])
+            .args([
+                "-b:v", rate, "-minrate", rate, "-maxrate", rate, "-bufsize", rate,
+            ])
+            .args(["-f", "hls", "-hls_time", "1", "-hls_list_size", "0"])
+            .args(["-hls_segment_filename", "s%03d.ts", "all.m3u8"])
+            .status()
+            .is_ok_and(|s| s.success());
+        if !ok {
+            eprintln!("no ffmpeg CLI with libx264: skipped");
+            return;
+        }
+    }
+    let lo_asked = Arc::new(AtomicU64::new(0));
+    // 3 Mb/s: less than 1.2 times the 4 Mb/s variant.
+    let url = serve_two_variants(&dir, 3_000_000, lo_asked.clone());
+    let s = Session::open(
+        &matte_ipc::PlayerInput::live(url, vec![]),
+        Arc::new(|| false),
+        Arc::new(|_| {}),
+    )
+    .unwrap();
+    assert_eq!(s.info.width, 640, "the best first");
+    let (s, showing) = start(s);
+    std::thread::sleep(Duration::from_millis(1000));
+    assert!(
+        lo_asked.load(Ordering::Relaxed) > 0,
+        "the smaller variant read"
+    );
+    // Past the change of size: it plays on.
+    std::thread::sleep(Duration::from_millis(3000));
+    assert!(
+        shown_over(&showing, 2000) >= 30,
+        "plays on after the change"
+    );
+    showing.stop(s);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `args` for ffmpeg in `dir`: false if there is no ffmpeg CLI with
+/// libx264.
+fn ffmpeg(dir: &std::path::Path, args: &[impl AsRef<std::ffi::OsStr>]) -> bool {
+    std::process::Command::new("ffmpeg")
+        .current_dir(dir)
+        .args(["-v", "error", "-y"])
+        .args(args)
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+#[test]
+fn a_live_hls_channel_plays_on_through_an_ad() {
+    let dir = std::env::temp_dir().join(format!("matte-player-ad-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // As Twitch sends them: the channel in fragmented MP4, and an ad of
+    // another size and rate with an initialisation section of its own and
+    // times that start over, spliced in between discontinuities.
+    let fmp4 = |init: &str, segment: &str| {
+        [
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-f",
+            "hls",
+            "-hls_time",
+            "1",
+            "-hls_list_size",
+            "0",
+            "-hls_segment_type",
+            "fmp4",
+            "-hls_fmp4_init_filename",
+            init,
+            "-hls_segment_filename",
+            segment,
+        ]
+        .map(String::from)
+        .to_vec()
+    };
+    let args = |source: &str, gop: &str, init: &str, segment: &str, out: &str| {
+        let mut a = ["-f", "lavfi", "-i", source, "-g", gop]
+            .map(String::from)
+            .to_vec();
+        a.extend(fmp4(init, segment));
+        a.push(out.into());
+        a
+    };
+    let made = ffmpeg(
+        &dir,
+        &args(
+            "testsrc2=size=320x240:rate=25:duration=24",
+            "25",
+            "main.mp4",
+            "m%03d.m4s",
+            "main.m3u8",
+        ),
+    ) && ffmpeg(
+        &dir,
+        &args(
+            "smptebars=size=640x360:rate=30:duration=3",
+            "30",
+            "ad.mp4",
+            "a%03d.m4s",
+            "ad.m3u8",
+        ),
+    );
+    if !made {
+        eprintln!("no ffmpeg CLI with libx264: skipped");
+        return;
+    }
+    // Nor do Twitch's segments index themselves: without a size, FFmpeg
+    // would read the live stream on to its end before opening it.
+    for e in std::fs::read_dir(&dir).unwrap() {
+        let path = e.unwrap().path();
+        if path.extension().is_some_and(|x| x == "m4s") {
+            let b = std::fs::read(&path).unwrap();
+            let (mut at, mut kept) = (0, Vec::new());
+            while at + 8 <= b.len() {
+                let size = u32::from_be_bytes(b[at..at + 4].try_into().unwrap()) as usize;
+                if &b[at + 4..at + 8] != b"sidx" {
+                    kept.extend_from_slice(&b[at..at + size]);
+                }
+                at += size;
+            }
+            std::fs::write(&path, kept).unwrap();
+        }
+    }
+    let segs = |name: &str, title: &str| -> Vec<String> {
+        let text = std::fs::read_to_string(dir.join(name)).unwrap();
+        let mut out = Vec::new();
+        let mut inf = String::new();
+        for l in text.lines() {
+            if let Some(d) = l.strip_prefix("#EXTINF:") {
+                inf = format!("#EXTINF:{},{title}", d.trim_end_matches(','));
+            } else if !l.starts_with('#') && !l.is_empty() {
+                out.push(format!("{inf}\n{l}"));
+            }
+        }
+        out
+    };
+    let (main, ad) = (segs("main.m3u8", "live"), segs("ad.m3u8", "Amazon|1"));
+    let mut all = "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-TWITCH-ELAPSED-SECS:0.000\n#EXT-X-MAP:URI=\"../main.mp4\"\n".to_string();
+    for s in &main[..6] {
+        all.push_str(&format!("{s}\n"));
+    }
+    all.push_str("#EXT-X-DISCONTINUITY\n#EXT-X-MAP:URI=\"../ad.mp4\"\n");
+    for s in &ad {
+        all.push_str(&format!("{s}\n"));
+    }
+    all.push_str("#EXT-X-DISCONTINUITY\n#EXT-X-MAP:URI=\"../main.mp4\"\n");
+    for s in &main[6 + ad.len()..] {
+        all.push_str(&format!("{s}\n"));
+    }
+    std::fs::write(dir.join("all.m3u8"), all).unwrap();
+    let url = serve_hls(&dir);
+    let opening = Instant::now();
+    let s = Session::open(
+        &matte_ipc::PlayerInput::live(url, vec![]),
+        Arc::new(|| false),
+        Arc::new(|_| {}),
+    )
+    .unwrap();
+    let opened = opening.elapsed();
+    assert!(opened < Duration::from_secs(3), "opened in {opened:?}");
+    assert_eq!(s.info.duration_ms, 0, "live: no length");
+    let (s, showing) = start(s);
+    // The ad is left out: the channel stands still at most for as long as
+    // it lasts, then plays on.
+    let mut each = Vec::new();
+    for _ in 0..16 {
+        each.push(shown_over(&showing, 1000));
+    }
+    // A stop of 3 s spans four seconds of the count when it doesn't start
+    // on one.
+    let stopped = each.iter().filter(|n| **n == 0).count();
+    let short = each.iter().filter(|n| **n < 15).count();
+    assert!(
+        stopped <= 3 && short <= 4,
+        "frames shown each second: {each:?}"
+    );
+    assert!(
+        each[10..].iter().all(|n| *n >= 15),
+        "plays on after it: {each:?}"
+    );
     showing.stop(s);
     let _ = std::fs::remove_dir_all(&dir);
 }

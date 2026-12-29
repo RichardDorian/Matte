@@ -81,6 +81,10 @@ fn reads_whole_and_stops_at_the_end() {
     assert_eq!(s.size(), Some(3_000_000));
     assert!(read_n(&mut s, 4_000_000) == d);
     assert_eq!(s.read(&mut [0; 10]).unwrap(), 0);
+    let (bytes, took) = s.fetched();
+    assert_eq!(bytes, 3_000_000, "what came, and how fast");
+    std::thread::sleep(Duration::from_millis(50));
+    assert_eq!(s.fetched().1, took, "until its end, not after");
     // Past the end is the end, not an error.
     s.seek(5_000_000);
     assert_eq!(s.read(&mut [0; 10]).unwrap(), 0);

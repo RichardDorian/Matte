@@ -60,6 +60,11 @@ fn a_media_playlist_with_keys_ranges_and_an_end() {
     assert_eq!(s[1].range, Some((1000, 0)));
     assert_eq!(s[2].range, Some((500, 1000)), "after the last range");
     assert!(s[2].discontinuity && !s[1].discontinuity);
+    assert_eq!((s[1].title.as_str(), s[2].title.as_str()), ("title", ""));
+    assert!(
+        !m.twitch && !s[1].is_twitch_ad(&m),
+        "a title isn't an ad but on Twitch"
+    );
     assert_eq!(s[3].key, None);
     assert_eq!(s[3].uri, "http://h/abs/s103.ts");
     assert!(is_playlist(b"\xEF\xBB\xBF  #EXTM3U\n"));
@@ -165,9 +170,9 @@ fn a_live_channel_is_read_from_near_its_end_decrypted_and_reloaded() {
     let url = serve_live(ranged.clone());
     let headers = vec![("X-Key".to_string(), "k".to_string())];
     let mut s = Stream::open(&url, headers, Arc::new(|| false), Config::default()).unwrap();
-    // 20 segments' worth: the first is three from the end (the
-    // playlist is 6..=10 when joined: it starts at 8, a little later
-    // if the test is slow), then
+    // 20 segments' worth: the playlist (6..=10 when joined) is
+    // shorter than LIVE_AHEAD, so it starts at its first, 6 (a little
+    // later if the test is slow), then
     // they follow in order, the odd ones decrypted, as they are
     // published (about five seconds).
     let mut got = vec![0u8; 20 * 10_000];
@@ -178,7 +183,7 @@ fn a_live_channel_is_read_from_near_its_end_decrypted_and_reloaded() {
     let first = (0u64..40)
         .find(|n| got[..10_000] == segment(*n)[..])
         .expect("a whole segment first");
-    assert!((8..=10).contains(&first), "joined at {first}");
+    assert!((6..=8).contains(&first), "joined at {first}");
     for (k, chunk) in got.chunks(10_000).enumerate() {
         assert!(
             chunk == &segment(first + k as u64)[..],
@@ -197,8 +202,8 @@ fn a_live_channel_paused_keeps_coming_on_its_time_line() {
     let mut s = Stream::open(&url, headers, Arc::new(|| false), Config::default()).unwrap();
     let ts = s.timeshift();
     ts.arm();
-    // Joined three segments of 0.25 s from the end.
-    assert!((ts.lag() - 750.0).abs() < 1.0, "{}", ts.lag());
+    // Joined at the first of its five segments of 0.25 s.
+    assert!((ts.lag() - 1250.0).abs() < 1.0, "{}", ts.lag());
     // Nobody reads for two seconds: the segments still come.
     std::thread::sleep(Duration::from_secs(2));
     let w = ts.window();
@@ -273,4 +278,372 @@ fn a_playlist_that_ends_ends() {
     s.seek(10);
     assert_eq!(s.read(&mut buf[..1]).unwrap(), 1);
     assert_eq!(buf[0], 1);
+}
+
+/// A server answering each request with `answer(path, range, n)`, n
+/// counting the requests for that path: (status, whole body), sent
+/// in part for a Range. Its base address.
+pub(crate) fn serve(
+    answer: impl Fn(&str, Option<(u64, Option<u64>)>, u64) -> (u16, Vec<u8>) + Send + 'static,
+) -> String {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let mut counts: HashMap<String, u64> = HashMap::new();
+        for s in l.incoming() {
+            let Ok(mut s) = s else { return };
+            let (mut path, mut range) = (String::new(), None);
+            for (i, line) in BufReader::new(s.try_clone().unwrap()).lines().enumerate() {
+                let Ok(line) = line else { return };
+                if line.is_empty() {
+                    break;
+                }
+                if i == 0 {
+                    path = line.split(' ').nth(1).unwrap_or("").to_string();
+                }
+                if let Some(r) = line.to_ascii_lowercase().strip_prefix("range: bytes=") {
+                    let (a, b) = r.split_once('-').unwrap_or((r, ""));
+                    range = a.trim().parse().ok().map(|a| (a, b.trim().parse().ok()));
+                }
+            }
+            let n = counts.entry(path.clone()).or_default();
+            *n += 1;
+            let (status, body) = answer(&path, range, *n);
+            let (status, body, extra) = match (status, range) {
+                (200, Some((a, b))) if !path.ends_with(".m3u8") => {
+                    let total = body.len() as u64;
+                    if a >= total {
+                        (
+                            416,
+                            Vec::new(),
+                            format!("Content-Range: bytes */{total}\r\n"),
+                        )
+                    } else {
+                        let end = b.map_or(total - 1, |b| b.min(total - 1));
+                        let part = body[a as usize..=end as usize].to_vec();
+                        (
+                            206,
+                            part,
+                            format!("Content-Range: bytes {a}-{end}/{total}\r\n"),
+                        )
+                    }
+                }
+                (s, _) => (s, body, String::new()),
+            };
+            let _ = write!(
+                s,
+                "HTTP/1.1 {status} X\r\nContent-Length: {}\r\n{extra}Connection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = s.write_all(&body);
+        }
+    });
+    base
+}
+
+#[test]
+fn a_live_playlist_is_joined_three_segments_and_ten_seconds_from_its_end() {
+    let segs = |n: u64, d: f64| -> Vec<Segment> {
+        (0..n)
+            .map(|i| Segment {
+                uri: format!("http://h/{i}.ts"),
+                sequence: 100 + i,
+                duration: d,
+                range: None,
+                key: None,
+                map: None,
+                discontinuity: false,
+                title: String::new(),
+            })
+            .collect()
+    };
+    // Twitch: 2 s segments, fifteen of them; five make 10 s.
+    assert_eq!(live_start(&segs(15, 2.0)), 110);
+    // Long segments: three, whatever their length.
+    assert_eq!(live_start(&segs(10, 6.0)), 107);
+    // Shorter than that: from its start.
+    assert_eq!(live_start(&segs(4, 2.0)), 100);
+    assert_eq!(live_start(&[]), 0);
+}
+
+#[test]
+fn the_ladder_and_the_rate_move_between_variants() {
+    let v = |uri: &str, bandwidth, h, separate_audio| Variant {
+        uri: uri.into(),
+        bandwidth,
+        resolution: Some((h * 16 / 9, h)),
+        codecs: String::new(),
+        separate_audio,
+    };
+    let all = [
+        v("hd", 8_000_000, 1080, false),
+        v("sd", 1_500_000, 480, false),
+        v("8k", 80_000_000, 4320, false),
+        v("apart", 4_000_000, 720, true),
+        v("md", 4_000_000, 720, false),
+        Variant {
+            uri: "audio_only".into(),
+            bandwidth: 200_000,
+            resolution: None,
+            codecs: "mp4a.40.2".into(),
+            separate_audio: false,
+        },
+    ];
+    let l: Vec<String> = ladder(&all).into_iter().map(|v| v.uri).collect();
+    assert_eq!(l, ["sd", "md", "hd"]);
+    let bw = [1_500_000, 4_000_000, 8_000_000];
+    let seg = 2_000_000; // bytes: 16 Mb
+    let mut r = Rate::default();
+    // 16 Mb in 1 s: enough for hd.
+    assert_eq!(r.next(&bw, 2, seg, 1.0, 10.0), 2);
+    // One in 2.5 s (6.4 Mb/s) with plenty left to read: the average
+    // holds.
+    assert_eq!(r.next(&bw, 2, seg, 2.5, 10.0), 2);
+    // The same with little left: down to what it gives 1.5 times.
+    assert_eq!(r.next(&bw, 2, seg, 2.5, 3.0), 1);
+    // Slow on average: down whatever is left.
+    let mut r = Rate::default();
+    assert_eq!(r.next(&bw, 2, seg, 10.0, 30.0), 0);
+    assert_eq!(r.next(&bw, 0, seg, 20.0, 3.0), 0, "nothing below");
+    // Fast again: up one step, after four segments.
+    let mut r = Rate::default();
+    let ups: Vec<usize> = (0..4).map(|_| r.next(&bw, 0, seg, 0.5, 10.0)).collect();
+    assert_eq!(ups, [0, 0, 0, 1]);
+    // A small segment says nothing.
+    assert_eq!(Rate::default().next(&bw, 2, 1000, 10.0, 0.0), 2);
+}
+
+#[test]
+fn a_slow_variant_is_left_for_a_cheaper_one() {
+    const SEG: usize = 200 << 10;
+    let base = serve(|path, _, _| {
+        let playlist = |dir: &str| {
+            let mut p =
+                "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n".to_string();
+            for i in 0..6 {
+                p.push_str(&format!("#EXTINF:1,\n{dir}/{i}.ts\n"));
+            }
+            p + "#EXT-X-ENDLIST\n"
+        };
+        match path {
+            "/master.m3u8" => (
+                200,
+                b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080\nhi.m3u8\n\
+                  #EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=640x360\nlo.m3u8\n"
+                    .to_vec(),
+            ),
+            "/hi.m3u8" => (200, playlist("hi").into_bytes()),
+            "/lo.m3u8" => (200, playlist("lo").into_bytes()),
+            p if p.starts_with("/hi/") => {
+                // 1.6 Mb in 0.4 s: 4 Mb/s, too slow for 8.
+                std::thread::sleep(Duration::from_millis(400));
+                (200, vec![9; SEG])
+            }
+            _ => (200, vec![1; SEG]),
+        }
+    });
+    let url = format!("{base}/master.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = vec![0u8; 64 << 10];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    assert_eq!(all.len(), 6 * SEG, "each segment once, none missed");
+    let firsts: Vec<u8> = all.chunks(SEG).map(|c| c[0]).collect();
+    assert_eq!(firsts[0], 9, "the best first");
+    assert_eq!(firsts[1], 1, "then the cheaper one: {firsts:?}");
+    assert!(
+        all.chunks(SEG).all(|c| c.iter().all(|b| *b == c[0])),
+        "whole segments"
+    );
+}
+
+/// What a fragmented MP4 ladder sends, hi slow from its `slow_from`th
+/// segment on: the first byte of each piece read into the stream
+/// (initialisation sections 7 and 8, segments 9 and 1).
+fn mp4_ladder(slow_from: usize) -> Vec<u8> {
+    const SEG: usize = 200 << 10;
+    let base = serve(move |path, _, _| {
+        let playlist = |dir: &str| {
+            let mut p = format!(
+                "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-MAP:URI=\"{dir}/init.mp4\"\n"
+            );
+            for i in 0..6 {
+                p.push_str(&format!("#EXTINF:1,\n{dir}/{i}.m4s\n"));
+            }
+            p + "#EXT-X-ENDLIST\n"
+        };
+        match path {
+            "/master.m3u8" => (
+                200,
+                b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080\nhi.m3u8\n\
+                  #EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=640x360\nlo.m3u8\n"
+                    .to_vec(),
+            ),
+            "/hi.m3u8" => (200, playlist("hi").into_bytes()),
+            "/lo.m3u8" => (200, playlist("lo").into_bytes()),
+            "/hi/init.mp4" => (200, vec![7; 100]),
+            "/lo/init.mp4" => (200, vec![8; 100]),
+            p if p.starts_with("/hi/") => {
+                let n: usize = p[4..].trim_end_matches(".m4s").parse().unwrap();
+                if n >= slow_from {
+                    std::thread::sleep(Duration::from_millis(400));
+                }
+                (200, vec![9; SEG])
+            }
+            _ => (200, vec![1; SEG]),
+        }
+    });
+    let url = format!("{base}/master.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = vec![0u8; 64 << 10];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    let mut firsts = vec![all[0]];
+    let mut at = 100;
+    while at < all.len() {
+        firsts.push(all[at]);
+        at += SEG;
+    }
+    firsts
+}
+
+#[test]
+fn fragmented_mp4_changes_variant_only_before_it_is_read() {
+    assert_eq!(
+        mp4_ladder(0),
+        [8, 1, 1, 1, 1, 1, 1],
+        "the cheaper one from the start"
+    );
+    assert_eq!(
+        mp4_ladder(2),
+        [7, 9, 9, 9, 9, 9, 9],
+        "then kept: another initialisation can't follow"
+    );
+}
+
+#[test]
+fn twitch_ads_are_left_out_and_the_channel_goes_on() {
+    const SEG: usize = 200 << 10;
+    let asked = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let log = asked.clone();
+    let base = serve(move |path, _, _| {
+        log.lock().unwrap().push(path.to_string());
+        let playlist = |dir: &str| {
+            let mut p = "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n\
+                #EXT-X-TWITCH-ELAPSED-SECS:10.000\n"
+                .to_string();
+            for i in 0..6 {
+                let title = if (1..4).contains(&i) {
+                    "Amazon|1234"
+                } else {
+                    "live"
+                };
+                if i == 1 || i == 4 {
+                    p.push_str("#EXT-X-DISCONTINUITY\n");
+                }
+                p.push_str(&format!("#EXTINF:1,{title}\n{dir}/{i}.ts\n"));
+            }
+            p + "#EXT-X-ENDLIST\n"
+        };
+        match path {
+            "/master.m3u8" => (
+                200,
+                b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080\nhi.m3u8\n\
+                  #EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=640x360\nlo.m3u8\n"
+                    .to_vec(),
+            ),
+            "/hi.m3u8" => (200, playlist("hi").into_bytes()),
+            "/lo.m3u8" => (200, playlist("lo").into_bytes()),
+            p if p.starts_with("/hi/") => (200, vec![9; SEG]),
+            _ => (200, vec![1; SEG]),
+        }
+    });
+    let url = format!("{base}/master.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = vec![0u8; 64 << 10];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    let firsts: Vec<u8> = all.chunks(SEG).map(|c| c[0]).collect();
+    assert_eq!(firsts, [9; 3], "the channel's three, the best all along");
+    let asked = asked.lock().unwrap();
+    assert!(
+        !asked
+            .iter()
+            .any(|p| ["/hi/1.ts", "/hi/2.ts", "/hi/3.ts"].contains(&p.as_str())),
+        "{asked:?}"
+    );
+}
+
+#[test]
+fn an_initialisation_section_that_fails_once_is_asked_again() {
+    let base = serve(|path, _, n| {
+        if path.ends_with(".m3u8") {
+            let p = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MAP:URI=\"init.mp4\"\n\
+                     #EXTINF:2,\na.m4s\n#EXT-X-ENDLIST\n";
+            (200, p.as_bytes().to_vec())
+        } else if path.ends_with("init.mp4") && n == 1 {
+            (503, Vec::new())
+        } else if path.ends_with("init.mp4") {
+            (200, vec![7; 100])
+        } else {
+            (200, vec![1; 1000])
+        }
+    });
+    let url = format!("{base}/vod.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = [0u8; 300];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    assert_eq!(
+        (all.len(), all[0]),
+        (1100, 7),
+        "the section, then the segment"
+    );
+}
+
+#[test]
+fn a_segment_that_fails_once_is_asked_again() {
+    let base = serve(|path, _, n| {
+        if path.ends_with(".m3u8") {
+            let p = "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\na.ts\n#EXTINF:2,\nb.ts\n#EXT-X-ENDLIST\n";
+            (200, p.as_bytes().to_vec())
+        } else if path.ends_with("a.ts") {
+            (200, vec![1; 1000])
+        } else if n == 1 {
+            (503, Vec::new())
+        } else {
+            (200, vec![2; 500])
+        }
+    });
+    let url = format!("{base}/vod.m3u8");
+    let mut s = Stream::open(&url, vec![], Arc::new(|| false), Config::default()).unwrap();
+    let mut all = Vec::new();
+    let mut buf = [0u8; 300];
+    loop {
+        match s.read(&mut buf).unwrap() {
+            0 => break,
+            n => all.extend_from_slice(&buf[..n]),
+        }
+    }
+    assert_eq!(all.len(), 1500, "b.ts is there, not skipped");
 }
