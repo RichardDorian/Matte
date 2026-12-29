@@ -91,6 +91,9 @@ pub struct GpuWindow {
     subtitles_now: Cell<bool>,
     /// The window surface's layout can go straight on the SDR UI plane.
     direct_ui_ok: Cell<bool>,
+    /// The surface is in the GPU's own layout, which the display may not
+    /// take: see [`Self::only_copied`].
+    copied: Cell<bool>,
     // HDR overlay still being converted. Its target stays busy until
     // we present it or leave the video plane.
     pending_ui: RefCell<Option<(GpuBuffer, OwnedFd)>>,
@@ -209,6 +212,7 @@ impl GpuWindow {
             compose_now: Cell::new(false),
             subtitles_now: Cell::new(false),
             direct_ui_ok: Cell::new(true),
+            copied: Cell::new(false),
             pending_ui: RefCell::new(None),
             gl,
             size: Cell::new(PhysicalSize::new(size.0, size.1)),
@@ -326,12 +330,34 @@ impl GpuWindow {
         }
         self.held.borrow_mut().clear();
         self.previous.borrow_mut().clear();
-        let modifiers = display.primary_modifiers(matte_gl::XRGB8888);
+        // Only copied, never shown: in the GPU's own layout. Copying out of
+        // a linear one, the only one a Raspberry Pi's display takes, keeps
+        // the CPU for 12 to 30 ms (0.2 ms out of v3d's own).
+        let copied = self.only_copied(display);
+        self.copied.set(copied);
+        let modifiers = if copied {
+            Vec::new()
+        } else {
+            display.primary_modifiers(matte_gl::XRGB8888)
+        };
         self.gl
             .borrow_mut()
-            .create_surface(size, &modifiers, true)?;
+            .create_surface(size, &modifiers, !copied)?;
         self.needs_redraw.set(true);
         Ok(())
+    }
+
+    /// The window's frames go through the final pass and none is shown as
+    /// it is: the TV is in HDR (on a Raspberry Pi; other displays take the
+    /// GPU's own layout).
+    fn only_copied(&self, display: &KmsDisplay) -> bool {
+        display.info.driver == "vc4" && display.hdr().is_some() && self.can_post()
+    }
+
+    /// Whether the window's surface has the layout its frames need now; if
+    /// not, [`Self::resize`] gives it that one.
+    pub fn layout_fits(&self, display: &KmsDisplay) -> bool {
+        self.copied.get() == self.only_copied(display)
     }
 
     /// Draw the UI and show it as it is.
