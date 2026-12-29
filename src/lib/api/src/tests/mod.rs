@@ -11,6 +11,7 @@ mod player_idl;
 mod content_idl;
 mod notify_idl;
 mod audio_idl;
+mod wakelock_idl;
 mod lifecycle_idl;
 mod ui_idl;
 mod storage_idl;
@@ -70,6 +71,7 @@ fn every_idl_names_its_interface_and_parses() {
         (idl::NOTIFY, notify::INTERFACE),
         (idl::UPDATE, update::INTERFACE),
         (idl::AUDIO, audio::INTERFACE),
+        (idl::WAKELOCK, wakelock::INTERFACE),
     ] {
         let i = idl::parse(text);
         assert_eq!(i.name, name);

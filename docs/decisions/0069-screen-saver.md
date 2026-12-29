@@ -26,6 +26,8 @@ what plays:
 |---|---|---|
 | Video plays, or live TV is paused (0034) | waits | waits |
 | Music, or an app's own sound (0041) | comes | waits |
+| An app on screen holds a `screen` wakelock (0071) | waits | waits |
+| An app on screen holds a `system` wakelock | comes | waits |
 | Paused, or nothing | comes | comes |
 
 Both waits start again when what plays ends, not at the last key: the end
@@ -51,5 +53,4 @@ the box stays idle (0020). With Reduce motion it jumps.
 featured titles and live previews stop, as while asleep. Toasts don't show;
 those kept in the notifications are there afterwards.
 
-**Not done.** Photos or an app's own screen saver, and an app holding the
-screen saver off with something other than playback.
+**Not done.** Photos or an app's own screen saver.

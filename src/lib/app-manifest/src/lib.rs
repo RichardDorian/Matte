@@ -42,6 +42,7 @@ pub const SERVED_APIS: &[(&str, u32)] = &[
     ("notify", 1),
     ("music", 1),
     ("audio", 1),
+    ("wakelock", 1),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -178,6 +179,7 @@ pub enum Api {
     Apps,
     Music,
     Audio,
+    Wakelock,
 }
 
 impl Api {
@@ -192,6 +194,7 @@ impl Api {
             Api::Apps => "apps",
             Api::Music => "music",
             Api::Audio => "audio",
+            Api::Wakelock => "wakelock",
         }
     }
 
@@ -275,8 +278,9 @@ impl Manifest {
 
     /// The API sockets the app gets: `ui` and `lifecycle` always, `storage`
     /// with a shared-storage permission, `player`, `content`, `notify`
-    /// (decision 0040), `music` (0061) and `audio` (0041) when `min_api`
-    /// names them, `apps` with `apps.install` (decision 0060).
+    /// (decision 0040), `music` (0061), `audio` (0041) and `wakelock`
+    /// (0071) when `min_api` names them, `apps` with `apps.install`
+    /// (decision 0060).
     pub fn apis(&self) -> Vec<Api> {
         let mut v = vec![Api::Ui, Api::Lifecycle];
         if self.media_access() != Access::None {
@@ -288,6 +292,7 @@ impl Manifest {
             Api::Notify,
             Api::Music,
             Api::Audio,
+            Api::Wakelock,
         ] {
             if self.min_api.contains_key(a.name()) {
                 v.push(a);

@@ -107,6 +107,29 @@ pub enum AppRequest {
     /// the system player under the app's UI (`dev.mattetv.player.v1`'s
     /// `OpenStream`, sandboxed apps only).
     Stream(StreamRequest),
+    /// Hold off the screen saver and sleep (decision 0071,
+    /// `dev.mattetv.wakelock.v1`, sandboxed apps only).
+    Wakelock(WakelockRequest),
+}
+
+/// One of an app's wakelocks changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WakelockRequest {
+    /// Which one: an app may hold several.
+    pub lock: u64,
+    /// What it holds off now; None: let go.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<Wakelock>,
+}
+
+/// What a wakelock holds off while its app is on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Wakelock {
+    /// The screen saver, and sleep.
+    Screen,
+    /// Sleep only.
+    System,
 }
 
 /// An app-fed stream. Tagged `call`, inside an `AppRequest`.

@@ -20,6 +20,10 @@ An app stays open under what it opens: another app, the player, the
 keyboard. Coming back finds it as it was. Coming back after Home is a new
 start.
 
+While nobody presses a key, the screen saver comes over the app, then the
+box sleeps, unless the app plays a video or holds a
+[wakelock](api/wakelock.md).
+
 ## Nothing runs in the background
 
 An app runs only while it is open, so a TV box's memory is for the video

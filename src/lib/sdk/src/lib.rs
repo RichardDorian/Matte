@@ -18,7 +18,8 @@
 //!
 //! The APIs are Unix sockets in `$MATTE_API_DIR` (`/run/matte`): `ui` and
 //! `lifecycle` always, `storage` with a `storage.shared.*` permission,
-//! `player`, `content`, `notify` and `audio` when `min_api` names them.
+//! `player`, `content`, `notify`, `music`, `audio` and `wakelock` when
+//! `min_api` names them.
 
 mod surface;
 
@@ -35,6 +36,7 @@ use matte_api::{lifecycle, storage, ui, Connection, Empty};
 
 pub use matte_api::storage::{Entry, Kind};
 pub use matte_api::ui::{Rect, RequestText, TextLayout};
+pub use matte_api::wakelock::Kind as WakelockKind;
 
 /// Something to do, which the system gives to an app that accepts it (its
 /// manifest's `intents`).
@@ -540,6 +542,16 @@ impl App {
         }))
     }
 
+    /// Hold off the screen saver and sleep (`min_api` names `wakelock`,
+    /// decision 0071) while the app is on screen, until the [`Wakelock`] is
+    /// dropped.
+    pub fn wakelock(&self, kind: WakelockKind) -> Result<Wakelock, Error> {
+        use matte_api::wakelock::{Acquire, ACQUIRE};
+        let mut c = connect("wakelock")?;
+        rpc::call::<_, Empty>(&mut c, ACQUIRE, &Acquire { kind }, &[])?;
+        Ok(Wakelock { _c: c })
+    }
+
     /// A toast (`min_api` names `notify`).
     pub fn notify(
         &self,
@@ -560,6 +572,14 @@ impl App {
         )
         .map(|_| ())
     }
+}
+
+/// Keeps the box awake while it is kept ([`App::wakelock`]): dropping it
+/// lets go.
+#[must_use = "dropping it lets the box sleep"]
+pub struct Wakelock {
+    /// The system holds the wakelock as long as this is open.
+    _c: Connection,
 }
 
 pub struct Storage {

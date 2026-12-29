@@ -1,4 +1,5 @@
 use super::*;
+use matte_ipc::app::{Wakelock, WakelockRequest};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
 use std::sync::mpsc::Receiver;
@@ -157,4 +158,77 @@ fn the_tv_stays_as_it_is_without_a_rate() {
     assert!(player.try_iter().any(|c| matches!(c, PlayerCommand::Play)));
     s.stream_stop(None, false);
     assert!(s.revert_mode_at.is_none());
+}
+
+fn wakelock(s: &mut Shell, generation: u64, lock: u64, kind: Option<Wakelock>) {
+    s.app_request(
+        generation,
+        AppRequest::Wakelock(WakelockRequest { lock, kind }),
+    );
+    s.idle_follow(Instant::now());
+}
+
+/// The app on screen holds off the screen saver and sleep, and the waits
+/// start again when it lets go.
+#[test]
+fn a_screen_wakelock_keeps_the_box_awake() {
+    let (_ui, mut s, _player) = shell(&["encore"]);
+    wakelock(&mut s, 1, 1, Some(Wakelock::Screen));
+    assert!(!s.idle_for(600));
+    assert!(!s.idle.saver);
+    assert_eq!(s.idle_next(), None);
+    wakelock(&mut s, 1, 1, None);
+    assert!(!s.idle.saver, "the wait starts as it lets go");
+    s.idle_for(11);
+    assert!(s.idle.saver);
+    // Taken again (a song starts from the phone), it brings the app back.
+    wakelock(&mut s, 1, 1, Some(Wakelock::Screen));
+    assert!(!s.idle.saver);
+}
+
+#[test]
+fn a_system_wakelock_only_holds_off_sleep() {
+    let (_ui, mut s, _player) = shell(&["encore"]);
+    wakelock(&mut s, 1, 1, Some(Wakelock::System));
+    assert!(!s.idle_for(600));
+    assert!(s.idle.saver);
+    wakelock(&mut s, 1, 1, None);
+    assert!(s.idle_for(31));
+}
+
+/// The viewer's word wins: the screen saver they ask for comes, then
+/// sleep. A key brings the app back, its wakelock with it.
+#[test]
+fn a_screen_saver_asked_for_comes_over_a_wakelock() {
+    let (_ui, mut s, _player) = shell(&["encore"]);
+    wakelock(&mut s, 1, 1, Some(Wakelock::Screen));
+    s.saver_now();
+    s.idle_follow(Instant::now());
+    assert!(s.idle.saver);
+    assert!(s.saver_takes(Action::Ok));
+    assert!(!s.idle_for(600));
+    assert!(!s.idle.saver);
+    s.saver_now();
+    assert!(s.idle_for(21));
+}
+
+/// Only what is on screen counts: not an app under another, nor under the
+/// player.
+#[test]
+fn a_wakelock_counts_while_its_app_is_on_screen() {
+    let (_ui, mut s, _player) = shell(&["encore", "other"]);
+    wakelock(&mut s, 1, 1, Some(Wakelock::Screen));
+    s.idle_for(11);
+    assert!(s.idle.saver);
+    s.used();
+    // Two of the app on top: one is enough.
+    wakelock(&mut s, 2, 2, Some(Wakelock::Screen));
+    wakelock(&mut s, 2, 3, Some(Wakelock::Screen));
+    wakelock(&mut s, 2, 2, None);
+    s.idle_for(11);
+    assert!(!s.idle.saver);
+    s.nav.open_player();
+    s.idle_follow(Instant::now());
+    s.idle_for(11);
+    assert!(s.idle.saver);
 }

@@ -200,6 +200,17 @@ fn audio_comes_with_min_api() {
 }
 
 #[test]
+fn wakelock_comes_with_min_api() {
+    let m = parse(&with(
+        "min_api",
+        serde_json::json!({ "ui": 1, "lifecycle": 1, "wakelock": 1 }),
+    ))
+    .unwrap();
+    assert!(m.apis().contains(&Api::Wakelock));
+    assert!(Api::Wakelock.shells());
+}
+
+#[test]
 fn json_schema_lists_every_served_api() {
     let schema: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../docs/apps/oci-manifest.schema.json"
