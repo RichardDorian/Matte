@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 mod demos;
-mod fake_tv;
+pub(crate) mod fake_tv;
 
 use demos::demo_player;
 use fake_tv::FakeTv;

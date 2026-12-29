@@ -53,7 +53,9 @@ pub(super) fn make_ring(
             media.set_video_output(w, h);
             media.set_hdr_output(match signal {
                 DynamicRange::Sdr => Transfer::Sdr,
-                DynamicRange::Hdr10 => Transfer::Pq,
+                // HDR10+ is PQ: its frames go as they are, and each
+                // carries its dynamic metadata in the ring.
+                DynamicRange::Hdr10 | DynamicRange::Hdr10Plus => Transfer::Pq,
                 DynamicRange::Hlg => Transfer::Hlg,
             });
             media.set_shell_tone_map(shell_tone_map);
@@ -186,6 +188,12 @@ impl Decoder {
             }
         }
         self.used[slot] = true;
+        // An HDR10+ signal: this frame's dynamic metadata goes with it,
+        // for the shell to send the TV as it shows.
+        let hdr10 = (self.out_size.map(|o| o.2) == Some(DynamicRange::Hdr10Plus))
+            .then(|| self.media.hdr10_plus())
+            .flatten();
+        ring.set_hdr10_plus(slot, hdr10.as_deref());
         if ring.kind() == Kind::Planes {
             self.publish_plane(&ring, slot, pts);
             return;

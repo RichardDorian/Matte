@@ -893,6 +893,14 @@ msgid "The driver can't send HDR metadata on this output."
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
+msgid "HDR10+ video switches the TV to HDR10+: its dynamic metadata goes with each frame."
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "HDR10+ video plays as HDR10: the driver can't send HDR10+ dynamic metadata on this output."
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/sound.rs
 msgid "Bit depth"
@@ -5384,6 +5392,23 @@ msgid "TV HDR"
 msgstr ""
 
 #: src/bin/shell/src/app/player/info.rs
+msgid "HDR10+ · 10-bit BT.2020 RGB, mapped by the TV scene by scene"
+msgstr ""
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "it isn't valid, or the GPU driver refused it"
+msgstr ""
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "the video has had none yet"
+msgstr ""
+
+#: src/bin/shell/src/app/player/info.rs
+#: src/lib/playback/src/display.rs
+msgid "HDR10 · 10-bit BT.2020 RGB · HDR10+ dynamic metadata not sent: {}"
+msgstr ""
+
+#: src/bin/shell/src/app/player/info.rs
 #: src/ui/player.slint
 msgid "AUDIO"
 msgstr ""
@@ -5635,6 +5660,14 @@ msgstr ""
 
 #: src/lib/playback/src/display.rs
 msgid "the TV doesn't accept {}"
+msgstr ""
+
+#: src/lib/playback/src/display.rs
+msgid "the GPU driver can't send HDR10+ dynamic metadata on this output"
+msgstr ""
+
+#: src/lib/playback/src/display.rs
+msgid "the TV doesn't declare HDR10+"
 msgstr ""
 
 #: src/lib/playback/src/engine/decode.rs

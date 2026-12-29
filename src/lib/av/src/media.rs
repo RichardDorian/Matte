@@ -185,6 +185,7 @@ impl Media {
                 2 => Transfer::Hlg,
                 _ => Transfer::Sdr,
             },
+            hdr10_plus: r.hdr10_plus != 0,
             hw: r.hw != 0,
             video_codec: cstr(&r.video_codec),
             audio: (r.audio_channels > 0).then(|| {
@@ -277,6 +278,19 @@ impl Media {
             Transfer::Hlg => 2,
         };
         unsafe { tav_set_hdr_output(self.t, t) };
+    }
+
+    /// The last video frame's HDR10+ dynamic metadata as its ITU-T T.35
+    /// payload (SMPTE ST 2094-40, from the 0xB5 country code on), if it
+    /// has any: what a display sends the TV with that frame.
+    pub fn hdr10_plus(&mut self) -> Option<Vec<u8>> {
+        let mut buf = vec![0u8; 920];
+        let n = unsafe { tav_hdr10_plus(self.t, buf.as_mut_ptr(), buf.len() as c_int) };
+        if n <= 0 {
+            return None;
+        }
+        buf.truncate(n as usize);
+        Some(buf)
     }
 
     /// How HDR frames are brought to SDR, from the next one on.

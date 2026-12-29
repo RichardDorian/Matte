@@ -1408,6 +1408,74 @@ fn hdr_on_a_pipe_keeps_the_first_keyframe() {
     assert!(matches!(m.next_frame().unwrap(), Frame::End));
 }
 
+/// An ST 2094-40 message (its T.35 payload), as the infoframe's test in
+/// `matte-display` packs it: version 1, a target of 400 nits, an average of
+/// 100, nine percentiles, a knee and nine anchors.
+const HDR10_PLUS: [u8; 64] = [
+    0xb5, 0x00, 0x3c, 0x00, 0x01, 0x04, 0x01, 0x40, 0x00, 0x0c, 0x80, 0x17,
+    0x70, 0x0f, 0xa0, 0x09, 0xc4, 0x00, 0xfa, 0x24, 0x08, 0x00, 0x28, 0x28,
+    0x4e, 0x20, 0x50, 0x01, 0x8c, 0xc8, 0x03, 0x21, 0x90, 0x19, 0x02, 0x58,
+    0x3e, 0x82, 0xd0, 0x7d, 0x02, 0xf8, 0xfa, 0x03, 0x1b, 0x0d, 0x40, 0x00,
+    0x4f, 0xfe, 0x00, 0xa4, 0x66, 0x33, 0x53, 0x36, 0x6a, 0x00, 0x99, 0xac,
+    0xdc, 0xcf, 0xff, 0x00,
+];
+
+/// An HDR10+ clip: x265 writes HDR10, and each picture gets the message as
+/// a SEI of its own before it (x265 is rarely built to write HDR10+). None
+/// without an ffmpeg CLI with x265.
+fn hdr10_plus_clip() -> Option<std::path::PathBuf> {
+    let hdr10 = clip(
+        "hdr10.hevc",
+        &["color=c=0x949494:size=320x180:rate=25:duration=0.2"],
+        &[
+            "-vf",
+            "format=yuv420p10le,setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc",
+            "-c:v",
+            "libx265",
+            "-x265-params",
+            "log-level=error:bframes=0:hdr10=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,50):max-cll=1000,400",
+        ],
+    )?;
+    // A prefix SEI NAL unit (type 39): a registered T.35 message (4), its
+    // size, the stop bit; a 3 after two zeros where a start code could be
+    // read.
+    let mut sei = vec![0, 0, 0, 1, 39 << 1, 1];
+    let mut zeros = 0;
+    for b in [4, HDR10_PLUS.len() as u8].into_iter().chain(HDR10_PLUS).chain([0x80]) {
+        if zeros == 2 && b <= 3 {
+            sei.push(3);
+            zeros = 0;
+        }
+        zeros = if b == 0 { zeros + 1 } else { 0 };
+        sei.push(b);
+    }
+    let video = std::fs::read(&hdr10).unwrap();
+    let mut out = Vec::new();
+    let mut rest = 0;
+    for at in 0..video.len().saturating_sub(5) {
+        // The first slice of a picture (types 0 to 31 are slices).
+        let nal = &video[at + 3..];
+        if video[at..at + 3] == [0, 0, 1] && nal[0] >> 1 < 32 && nal[2] & 0x80 != 0 {
+            out.extend(&video[rest..at]);
+            out.extend(&sei);
+            rest = at;
+        }
+    }
+    out.extend(&video[rest..]);
+    let raw = hdr10.with_file_name("hdr10plus.hevc");
+    let path = hdr10.with_file_name("hdr10plus.mkv");
+    std::fs::write(&raw, out).unwrap();
+    let ok = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-fflags", "+genpts", "-r", "25", "-i"])
+        .arg(&raw)
+        .args(["-c", "copy"])
+        .arg(&path)
+        .status()
+        .is_ok_and(|s| s.success());
+    assert!(ok, "the clip in a container");
+    Some(path)
+}
+
 #[test]
 fn a_time_base_is_not_a_frame_rate() {
     // An app's stream (Cobalt's): IVF timed in microseconds, whose header
@@ -1446,4 +1514,71 @@ fn a_time_base_is_not_a_frame_rate() {
     let m = Media::open_source(Box::new(pipe), false).unwrap();
     let (n, d) = m.info().fps;
     assert_eq!((n, d), (0, 1), "one frame says no rate");
+}
+
+#[test]
+fn detects_hdr10_plus_and_reads_its_dynamic_metadata() {
+    // MATTE_HDR10PLUS_SAMPLE names a ready-made clip instead.
+    let sample = std::env::var_os("MATTE_HDR10PLUS_SAMPLE").map(std::path::PathBuf::from);
+    let ours = sample.is_none();
+    let Some(path) = sample.or_else(hdr10_plus_clip) else {
+        return;
+    };
+    // ffprobe agrees that it has some.
+    let probed = std::process::Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_frames",
+            "-read_intervals",
+            "%+#1",
+            "-of",
+            "json",
+        ])
+        .arg(&path)
+        .output();
+    if let Ok(o) = probed {
+        let said = String::from_utf8_lossy(&o.stdout);
+        assert!(said.contains("HDR Dynamic Metadata SMPTE2094-40"), "{said}");
+    }
+    let mut m = Media::open(path.to_str().unwrap(), false).unwrap();
+    let i = m.info();
+    assert_eq!(i.transfer, Transfer::Pq);
+    assert!(i.hdr10_plus, "HDR10+ detected at open");
+    // Every frame carries its dynamic metadata, as the T.35 payload
+    // (country code, provider, oriented code, application 4).
+    let mut frames = 0;
+    loop {
+        match m.next_frame().unwrap() {
+            Frame::Video(_) => {
+                let p = m.hdr10_plus().expect("a frame's dynamic metadata");
+                assert_eq!(&p[..6], &[0xb5, 0x00, 0x3c, 0x00, 0x01, 0x04]);
+                assert!(p.len() > 20 && p.len() <= 920, "{} bytes", p.len());
+                assert!(!ours || p == HDR10_PLUS, "{p:02x?}");
+                frames += 1;
+            }
+            Frame::End => break,
+            _ => {}
+        }
+    }
+    assert!(frames >= 3, "{frames} frames");
+    // Plain HDR10 has none.
+    let Some(pq) = clip(
+        "pq-only.mkv",
+        &["color=c=0x949494:size=320x180:rate=25:duration=0.2"],
+        &[
+            "-vf",
+            "format=yuv420p10le,setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc",
+            "-c:v",
+            "ffv1",
+        ],
+    ) else {
+        return;
+    };
+    let mut m = Media::open(pq.to_str().unwrap(), false).unwrap();
+    assert!(!m.info().hdr10_plus);
+    while m.next_frame().unwrap() != Frame::Video(Some(0)) {}
+    assert_eq!(m.hdr10_plus(), None);
 }

@@ -4,7 +4,7 @@ use crate::app;
 
 /// A simulated TV running the UI at 1080p, for rendering display settings
 /// without a GPU.
-pub(super) struct FakeTv {
+pub(crate) struct FakeTv {
     mode: std::cell::Cell<matte_display::Mode>,
     ui_mode: std::cell::Cell<matte_display::Mode>,
     /// The simulated GPU can drive the TV's VRR range.
@@ -19,7 +19,7 @@ impl FakeTv {
     /// 120 Hz at 1080p and 60 at 2160p, a few PC resolutions, GPU with VRR.
     /// `tv-novrr`: the same TV, GPU without VRR.
     /// `tv-basic`: 1080p SDR, 50 and 60 Hz only, no VRR.
-    pub(super) fn new(kind: &str) -> Self {
+    pub(crate) fn new(kind: &str) -> Self {
         use matte_display::Mode;
         let m = Mode::new(1920, 1080, 60.0);
         let film = [23.976, 24.0, 25.0, 29.97, 30.0, 50.0, 59.94, 60.0];
@@ -67,6 +67,10 @@ impl app::Host for FakeTv {
             native: Some(self.offered[0].size()),
             hdr_pq: self.hdr,
             hdr_hlg: self.hdr,
+            // The simulated TV's EDID declares HDR10+; its simulated
+            // driver (below) can't send dynamic metadata, as stock
+            // i915/amdgpu can't yet.
+            hdr10_plus: self.hdr,
             tv_vrr: self.tv_vrr,
             vrr_capable: self.gpu_vrr,
             video_planes: false,
@@ -89,6 +93,7 @@ impl app::Host for FakeTv {
             ui_renderer: "CPU · a headless run".into(),
             max_bpc: Some((8, 12)),
             hdr_metadata: self.hdr,
+            hdr_dynamic_metadata: false,
         })
     }
     fn set_blank(&self, _: bool) {}

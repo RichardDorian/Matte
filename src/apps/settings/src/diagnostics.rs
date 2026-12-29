@@ -345,6 +345,15 @@ fn hdr_line(out: &mut Vec<Line>, e: &Edid, d: &DisplayState) {
             tr!("The driver can't send HDR metadata on this output.")
         },
     );
+    if h.hdr10_plus && d.hdr_metadata {
+        desc.push(
+            if d.hdr_dynamic_metadata {
+                tr!("HDR10+ video switches the TV to HDR10+: its dynamic metadata goes with each frame.")
+            } else {
+                tr!("HDR10+ video plays as HDR10: the driver can't send HDR10+ dynamic metadata on this output.")
+            },
+        );
+    }
     l.description = desc.join(" ");
     out.push(l);
 }
@@ -783,6 +792,7 @@ mod tests {
             native: Some((1920, 1080)),
             hdr_pq: true,
             hdr_hlg: true,
+            hdr10_plus: true,
             tv_vrr: Some((48.0, 60.0)),
             vrr_capable: false,
             video_planes: false,
@@ -791,6 +801,7 @@ mod tests {
             driver: "virtio_gpu".into(),
             max_bpc: None,
             hdr_metadata: false,
+            hdr_dynamic_metadata: false,
         };
         // The Display page, its Signal and its Resolutions.
         let lines: Vec<Line> = display_lines(Some(&d))

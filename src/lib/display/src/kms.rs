@@ -9,6 +9,7 @@
 
 use crate::edid::{self, Edid};
 use crate::hdr::{Eotf, SdrInHdr};
+use crate::hdr10plus;
 use crate::modes::{self, Mode};
 use drm::control::{
     connector, crtc, dumbbuffer::DumbBuffer, framebuffer, Device as ControlDevice,
@@ -21,10 +22,12 @@ use std::path::Path;
 use matte_policy::DisplayPolicy;
 
 mod buffers;
+mod dynamic;
 mod output;
 mod planes;
 mod present;
 mod video;
+pub use dynamic::Hdr10PlusState;
 pub use planes::{Dmabuf, Placement, VideoFb};
 pub use buffers::copy_rects;
 use buffers::{scanout_buffer, Mapping, UiBuffers};
@@ -118,6 +121,10 @@ pub struct DisplayInfo {
     pub max_bpc: Option<(u64, u64)>,
     /// The driver can send HDR metadata to the TV (`HDR_OUTPUT_METADATA`).
     pub hdr_metadata: bool,
+    /// The driver can send HDR10+ dynamic metadata to the TV with each
+    /// frame ([`hdr10plus::PROPERTY`], of our Raspberry Pi 5 kernel), so
+    /// it can switch to HDR10+.
+    pub hdr_dynamic_metadata: bool,
     /// Video can go on a display plane under a UI plane (atomic API, a
     /// plane that takes YCbCr, one taking ARGB8888 above it).
     pub video_planes: bool,
@@ -173,6 +180,8 @@ pub struct KmsDisplay {
     /// `max bpc` and the `HDR_OUTPUT_METADATA` blob while in HDR.
     sdr_bpc: Option<u64>,
     hdr_blob: Option<u64>,
+    /// HDR10+ dynamic metadata.
+    dynamic: dynamic::Dynamic,
     /// Video and UI planes, if the driver has them (see `planes`).
     planes: Option<planes::Planes>,
     /// The primary plane through atomic commits, for GPU buffers shown
@@ -253,6 +262,8 @@ impl KmsDisplay {
             )
         });
         let hdr_metadata = prop_value(&card, conn.handle(), "HDR_OUTPUT_METADATA").is_some();
+        let hdr_dynamic_metadata =
+            prop_value(&card, conn.handle(), hdr10plus::PROPERTY).is_some();
         let usable_modes: Vec<drm::control::Mode> =
             conn.modes().iter().filter(|m| usable(m)).copied().collect();
         let offered: Vec<Mode> = usable_modes.iter().map(to_mode).collect();
@@ -339,12 +350,14 @@ impl KmsDisplay {
                 plane_formats: planes.as_ref().map_or_else(Vec::new, |p| p.formats.clone()),
                 max_bpc,
                 hdr_metadata,
+                hdr_dynamic_metadata,
                 video_planes: planes.is_some(),
             },
             vrr_on: false,
             hdr: None,
             sdr_bpc: None,
             hdr_blob: None,
+            dynamic: Default::default(),
             planes,
             primary,
             in_planes: false,

@@ -183,7 +183,7 @@ impl Shell {
 
     /// The display: the output and its mode, rate matching, VRR, the
     /// signal and what HDR the TV takes. Nothing for music.
-    fn info_display(
+    pub(super) fn info_display(
         &self,
         disp: &Option<Rc<DisplayState>>,
         music: bool,
@@ -214,20 +214,43 @@ impl Shell {
             line(tr_noop!("DISPLAY"), "VRR", vrr, false);
             let signal = if p.signal_note.is_empty() {
                 "SDR · 8-bit RGB".to_string()
+            } else if p.signal == DynamicRange::Hdr10Plus {
+                self.hdr10_plus_note()
             } else {
                 p.signal_note.clone()
             };
             line(tr_noop!("DISPLAY"), tr_noop!("Signal"), signal, false);
-            let tv_hdr = match (d.hdr_pq, d.hdr_hlg) {
-                (true, true) => "HDR10 · HLG".into(),
-                (true, false) => "HDR10".into(),
-                (false, true) => "HLG".into(),
-                _ => tr!("None"),
+            let tv_hdr: Vec<&str> = [
+                (d.hdr_pq, "HDR10"),
+                (d.hdr10_plus, "HDR10+"),
+                (d.hdr_hlg, "HLG"),
+            ]
+            .into_iter()
+            .filter_map(|(takes, name)| takes.then_some(name))
+            .collect();
+            let tv_hdr = if tv_hdr.is_empty() {
+                tr!("None")
+            } else {
+                tv_hdr.join(" · ")
             };
             line(tr_noop!("DISPLAY"), tr_noop!("TV HDR"), tv_hdr, false);
         } else {
             line(tr_noop!("DISPLAY"), tr_noop!("Output"), tr!("None"), false);
         }
+    }
+
+    /// The signal of a film sent as HDR10+: that, once its metadata goes
+    /// out; without, what the TV gets is HDR10.
+    fn hdr10_plus_note(&self) -> String {
+        use matte_display::kms::Hdr10PlusState;
+        let why = match self.host.hdr10_plus() {
+            Hdr10PlusState::Sent => {
+                return tr!("HDR10+ · 10-bit BT.2020 RGB, mapped by the TV scene by scene")
+            }
+            Hdr10PlusState::Refused => tr!("it isn't valid, or the GPU driver refused it"),
+            Hdr10PlusState::None => tr!("the video has had none yet"),
+        };
+        tr!("HDR10 · 10-bit BT.2020 RGB · HDR10+ dynamic metadata not sent: {}", why)
     }
 
     /// The sound: the track, the device, decoding or passthrough, and the

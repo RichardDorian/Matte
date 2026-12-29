@@ -36,6 +36,7 @@ struct tav_info {
     int width, height;   /* 0 without video */
     int fps_num, fps_den;
     int transfer; /* 0 SDR, 1 PQ (HDR10), 2 HLG */
+    int hdr10_plus; /* PQ video carrying HDR10+ dynamic metadata (ST 2094-40) */
     int hw;       /* video decoded in hardware (VA-API, or the Pis' V4L2 decoders) */
     int audio_channels, audio_rate;
     char video_codec[32], audio_codec[32], audio_lang[16], title[256];
@@ -281,6 +282,13 @@ void tav_set_tone_mapping(tav *t, int profile);
  * 2 HLG: frames in that transfer are sent as they are, XRGB2101010 BT.2020,
  * subtitles converted into it. */
 void tav_set_hdr_output(tav *t, int transfer);
+
+/* The last video frame's HDR10+ dynamic metadata as its ITU-T T.35
+ * payload (SMPTE ST 2094-40, starting with the 0xB5 country code), in
+ * `buf`: its length, 0 if the frame has none, <0 on error. A payload is
+ * at most TAV_HDR10_PLUS_MAX bytes. */
+#define TAV_HDR10_PLUS_MAX 920
+int tav_hdr10_plus(tav *t, uint8_t *buf, int cap);
 
 /* Every tag of the file, then of the audio stream in use (Ogg and Opus keep
  * theirs there), as FFmpeg names them: `cb` is called for each. */

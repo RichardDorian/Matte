@@ -311,3 +311,30 @@ fn has_due_tracks_ready_frames_and_generations() {
     w.flush();
     assert!(!r.has_due(50_000_000));
 }
+
+#[test]
+fn hdr10_plus_metadata_travels_with_its_frame() {
+    let (w, r) = ring();
+    let payload = [0xb5, 0x00, 0x3c, 0x00, 0x01, 0x04, 0x01, 0x02, 0x03];
+    let i = w.acquire().unwrap();
+    w.set_hdr10_plus(i, Some(&payload));
+    w.publish(i, 0, 0);
+    let j = w.acquire().unwrap();
+    w.set_hdr10_plus(j, None);
+    w.publish(j, 40_000_000, 0);
+    let Pick::Show { slot, .. } = r.pick(0, false) else {
+        panic!()
+    };
+    assert_eq!(slot, i);
+    assert_eq!(r.hdr10_plus(slot).as_deref(), Some(&payload[..]));
+    let Pick::Show { slot, .. } = r.pick(40_000_000, false) else {
+        panic!()
+    };
+    assert_eq!(slot, j);
+    assert_eq!(r.hdr10_plus(slot), None);
+    // A payload too big for a slot is dropped, not truncated.
+    let k = w.acquire().unwrap();
+    w.set_hdr10_plus(k, Some(&vec![0u8; HDR10_PLUS_MAX + 1]));
+    w.publish(k, 80_000_000, 0);
+    assert_eq!(r.hdr10_plus(k), None);
+}

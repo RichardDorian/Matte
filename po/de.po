@@ -894,6 +894,14 @@ msgid "The driver can't send HDR metadata on this output."
 msgstr "Der Treiber kann an diesem Ausgang keine HDR-Metadaten senden."
 
 #: src/apps/settings/src/diagnostics.rs
+msgid "HDR10+ video switches the TV to HDR10+: its dynamic metadata goes with each frame."
+msgstr "HDR10+-Video schaltet den Fernseher auf HDR10+: Die dynamischen Metadaten gehen mit jedem Bild mit."
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "HDR10+ video plays as HDR10: the driver can't send HDR10+ dynamic metadata on this output."
+msgstr "HDR10+-Video wird als HDR10 abgespielt: Der Treiber kann an diesem Ausgang keine dynamischen HDR10+-Metadaten senden."
+
+#: src/apps/settings/src/diagnostics.rs
 #: src/apps/settings/src/choice/options.rs
 #: src/apps/settings/src/rows/sound.rs
 msgid "Bit depth"
@@ -5385,6 +5393,23 @@ msgid "TV HDR"
 msgstr "HDR des Fernsehers"
 
 #: src/bin/shell/src/app/player/info.rs
+msgid "HDR10+ · 10-bit BT.2020 RGB, mapped by the TV scene by scene"
+msgstr "HDR10+ · 10-Bit BT.2020 RGB, vom Fernseher Szene für Szene angepasst"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "it isn't valid, or the GPU driver refused it"
+msgstr "sie sind ungültig oder der Grafiktreiber hat sie abgelehnt"
+
+#: src/bin/shell/src/app/player/info.rs
+msgid "the video has had none yet"
+msgstr "das Video hatte bisher keine"
+
+#: src/bin/shell/src/app/player/info.rs
+#: src/lib/playback/src/display.rs
+msgid "HDR10 · 10-bit BT.2020 RGB · HDR10+ dynamic metadata not sent: {}"
+msgstr "HDR10 · 10-Bit BT.2020 RGB · dynamische HDR10+-Metadaten nicht gesendet: {}"
+
+#: src/bin/shell/src/app/player/info.rs
 #: src/ui/player.slint
 msgid "AUDIO"
 msgstr "AUDIO"
@@ -5637,6 +5662,14 @@ msgstr "HDR ist aus"
 #: src/lib/playback/src/display.rs
 msgid "the TV doesn't accept {}"
 msgstr "der Fernseher nimmt {} nicht an"
+
+#: src/lib/playback/src/display.rs
+msgid "the GPU driver can't send HDR10+ dynamic metadata on this output"
+msgstr "der Grafiktreiber kann an diesem Ausgang keine dynamischen HDR10+-Metadaten senden"
+
+#: src/lib/playback/src/display.rs
+msgid "the TV doesn't declare HDR10+"
+msgstr "der Fernseher meldet kein HDR10+"
 
 #: src/lib/playback/src/engine/decode.rs
 msgid "Can't switch tracks: {}"

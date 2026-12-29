@@ -1,0 +1,904 @@
+From b618d0d6142e976e66ccdb68317eaee8c4d57f9c Mon Sep 17 00:00:00 2001
+From: Matte <noreply@invalid>
+Date: Tue, 29 Dec 2026 10:40:11 +0100
+Subject: [PATCH] drm/hdmi: Add the "HDR10_PLUS_INFOFRAME" property
+
+HDR10+ is an HDR10 signal whose dynamic metadata (SMPTE ST 2094-40), new
+with each scene or frame, tells the sink how to map the picture. Over
+HDMI it goes in a vendor-specific infoframe (OUI 90-84-8B), next to the
+static Dynamic Range and Mastering one. User-space has no way to send it.
+
+Add a blob connector property holding that infoframe's payload. The blob
+is the 27 bytes of the infoframe, not the ITU-T T.35 message of the video:
+turning one into the other is parsing the content's bitstream, which comes
+from untrusted files, and rounding it the way the infoframe wants, and
+neither belongs in the kernel. HDR_OUTPUT_METADATA is no different: it
+takes the infoframe's fields, not the video's SEI message. The connector
+check only looks at what makes it an HDR10+ infoframe, and that it goes
+with a PQ signal.
+
+It has the vendor slot of the HDMI state helper, in place of the HDMI
+infoframe. The AVI infoframe then carries the VIC of the HDMI 1.4b 4k
+modes.
+
+A new value isn't a mode change. Until now infoframes were only written
+when the encoder is enabled: add
+drm_atomic_helper_connector_hdmi_update_changed_infoframes(), which writes
+those a commit changes on an output that keeps running, and call it from
+vc4's commit next to the planes, so that the metadata changes with the
+frame. HDR_OUTPUT_METADATA changed alone now reaches the sink too: vc4 used
+to send it with the next modeset only.
+
+In vc4 the vendor infoframe gets a second slot of the packet RAM, and a
+change is one register write that swaps them. Stopping the packet to write
+it again, as the others are, takes up to two frames, in which the sink
+gets none.
+The layout is in no public standard. It is the one Amlogic's HDMI
+transmitter sends (hdmitx_set_hdr10plus_pkt()) and Amlogic's and
+Allwinner's HDMI receivers parse. Tested on a Raspberry Pi 5: a TV's
+receiver reports HDR10+ with it, and HDR10 without.
+
+Matte's own patch.
+---
+ .../gpu/drm/display/drm_hdmi_state_helper.c   | 178 +++++++++++++++++
+ drivers/gpu/drm/drm_atomic.c                  |   1 +
+ drivers/gpu/drm/drm_atomic_state_helper.c     |   3 +
+ drivers/gpu/drm/drm_atomic_uapi.c             |   9 +
+ drivers/gpu/drm/drm_connector.c               |  59 ++++++
+ drivers/gpu/drm/vc4/vc4_drv.h                 |   1 +
+ drivers/gpu/drm/vc4/vc4_hdmi.c                | 181 +++++++++++++++---
+ drivers/gpu/drm/vc4/vc4_kms.c                 |   4 +
+ drivers/video/hdmi.c                          |  85 +++++++-
+ include/drm/display/drm_hdmi_state_helper.h   |   2 +
+ include/drm/drm_connector.h                   |  14 ++
+ include/linux/hdmi.h                          |  25 +++
+ 12 files changed, 529 insertions(+), 33 deletions(-)
+
+diff --git a/drivers/gpu/drm/display/drm_hdmi_state_helper.c b/drivers/gpu/drm/display/drm_hdmi_state_helper.c
+index 24ea3a4..943e40d 100644
+--- a/drivers/gpu/drm/display/drm_hdmi_state_helper.c
++++ b/drivers/gpu/drm/display/drm_hdmi_state_helper.c
+@@ -734,6 +734,62 @@ hdmi_compute_config(const struct drm_connector *connector,
+ 	return ret;
+ }
+ 
++/*
++ * HDR10+ is an HDR10 signal with dynamic metadata in the vendor infoframe,
++ * which then takes the place of the HDMI one of the 3D modes.
++ */
++static int
++hdmi_hdr10_plus_check(const struct drm_connector *connector,
++		      const struct drm_connector_state *conn_state,
++		      const struct drm_display_mode *mode)
++{
++	const struct drm_property_blob *blob = conn_state->hdmi.hdr10_plus;
++	const struct hdr_output_metadata *hdr;
++	struct drm_device *dev = connector->dev;
++	const u8 *pb;
++
++	if (!blob)
++		return 0;
++
++	if (!connector->display_info.is_hdmi) {
++		drm_dbg_kms(dev, "HDR10+ needs an HDMI sink.\n");
++		return -EINVAL;
++	}
++
++	if (!conn_state->hdr_output_metadata) {
++		drm_dbg_kms(dev, "HDR10+ needs HDR output metadata.\n");
++		return -EINVAL;
++	}
++
++	hdr = conn_state->hdr_output_metadata->data;
++	if (hdr->hdmi_metadata_type1.eotf != HDMI_EOTF_SMPTE_ST2084) {
++		drm_dbg_kms(dev, "HDR10+ needs the PQ EOTF.\n");
++		return -EINVAL;
++	}
++
++	if (mode->flags & DRM_MODE_FLAG_3D_MASK) {
++		drm_dbg_kms(dev, "HDR10+ needs a 2D mode.\n");
++		return -EINVAL;
++	}
++
++	/* PB1 to PB3: the OUI. PB4 bit 0 and PB27 bits 5:0 are reserved. */
++	pb = blob->data;
++	if (blob->length != HDMI_HDR10_PLUS_INFOFRAME_SIZE ||
++	    pb[0] != 0x8b || pb[1] != 0x84 || pb[2] != 0x90 ||
++	    pb[3] & 0x01 || pb[26] & 0x3f) {
++		drm_dbg_kms(dev, "Not an HDR10+ infoframe payload.\n");
++		return -EINVAL;
++	}
++
++	/* PB15 bits 7:4: the anchors of the curve, which has room for 9. */
++	if (pb[14] >> 4 > 9) {
++		drm_dbg_kms(dev, "Too many HDR10+ curve anchors.\n");
++		return -EINVAL;
++	}
++
++	return 0;
++}
++
+ static int hdmi_generate_avi_infoframe(const struct drm_connector *connector,
+ 				       struct drm_connector_state *conn_state)
+ {
+@@ -754,6 +810,19 @@ static int hdmi_generate_avi_infoframe(const struct drm_connector *connector,
+ 	if (ret)
+ 		return ret;
+ 
++	/*
++	 * The HDR10+ vendor infoframe replaces the HDMI one, so the AVI
++	 * infoframe carries the VIC of the modes the HDMI one would have
++	 * signalled with an HDMI_VIC.
++	 */
++	if (conn_state->hdmi.hdr10_plus && !frame->video_code) {
++		struct hdmi_vendor_infoframe hdmi;
++
++		if (!drm_hdmi_vendor_infoframe_from_display_mode(&hdmi, connector, mode) &&
++		    hdmi.vic)
++			frame->video_code = drm_match_cea_mode(mode);
++	}
++
+ 	frame->colorspace =
+ 		output_color_format_to_hdmi_colorspace(connector,
+ 						       conn_state->hdmi.output_format);
+@@ -842,6 +911,26 @@ static int hdmi_generate_hdmi_vendor_infoframe(const struct drm_connector *conne
+ 
+ 	infoframe->set = false;
+ 
++	/*
++	 * An HDR10+ sink takes the HDR10+ vendor infoframe whether it
++	 * advertises HDMI 1.4 video formats (has_hdmi_infoframe) or not.
++	 */
++	if (conn_state->hdmi.hdr10_plus) {
++		struct hdmi_hdr10_plus_infoframe *hdr10_plus =
++			&infoframe->data.vendor.hdr10_plus;
++		const u8 *pb = conn_state->hdmi.hdr10_plus->data;
++
++		ret = hdmi_hdr10_plus_infoframe_init(hdr10_plus);
++		if (ret)
++			return ret;
++
++		memcpy(hdr10_plus->data, &pb[3], sizeof(hdr10_plus->data));
++
++		infoframe->set = true;
++
++		return 0;
++	}
++
+ 	if (!info->has_hdmi_infoframe)
+ 		return 0;
+ 
+@@ -920,6 +1009,10 @@ int drm_atomic_helper_connector_hdmi_check(struct drm_connector *connector,
+ 
+ 	new_conn_state->hdmi.is_limited_range = hdmi_is_limited_range(connector, new_conn_state);
+ 
++	ret = hdmi_hdr10_plus_check(connector, new_conn_state, mode);
++	if (ret)
++		return ret;
++
+ 	ret = hdmi_generate_infoframes(connector, new_conn_state);
+ 	if (ret)
+ 		return ret;
+@@ -1120,6 +1213,91 @@ out:
+ }
+ EXPORT_SYMBOL(drm_atomic_helper_connector_hdmi_update_infoframes);
+ 
++static int update_changed_infoframe(struct drm_connector *connector,
++				    const struct drm_connector_infoframe_funcs *funcs,
++				    const char *type,
++				    struct drm_connector_hdmi_infoframe *old_frame,
++				    struct drm_connector_hdmi_infoframe *new_frame)
++{
++	u8 old_buffer[HDMI_INFOFRAME_SIZE(MAX)];
++	u8 new_buffer[HDMI_INFOFRAME_SIZE(MAX)];
++	ssize_t old_len, new_len;
++
++	if (old_frame->set && new_frame->set) {
++		old_len = hdmi_infoframe_pack(&old_frame->data, old_buffer,
++					      sizeof(old_buffer));
++		new_len = hdmi_infoframe_pack(&new_frame->data, new_buffer,
++					      sizeof(new_buffer));
++		if (new_len < 0)
++			return new_len;
++		if (old_len == new_len && !memcmp(old_buffer, new_buffer, new_len))
++			return 0;
++	}
++
++	return write_or_clear_infoframe(connector, funcs, type, old_frame, new_frame);
++}
++
++/**
++ * drm_atomic_helper_connector_hdmi_update_changed_infoframes - Update the Infoframes without a modeset
++ * @connector: A pointer to the HDMI connector
++ * @state: The commit the connector's state is in
++ *
++ * This function is meant for HDMI connector drivers to write the infoframes a
++ * commit changes without a modeset: the vendor-specific one of HDR10+, whose
++ * content follows the frames, the AVI one that goes with it, and the HDR one.
++ * Those that stay the same aren't touched. Drivers call it while the output
++ * runs, close to when the planes are updated, so that the infoframes change
++ * with the frame.
++ *
++ * Returns:
++ * Zero on success, error code on failure.
++ */
++int drm_atomic_helper_connector_hdmi_update_changed_infoframes(struct drm_connector *connector,
++							       struct drm_atomic_commit *state)
++{
++	const struct drm_connector_hdmi_funcs *funcs = connector->hdmi.funcs;
++	struct drm_connector_state *old_conn_state =
++		drm_atomic_get_old_connector_state(state, connector);
++	struct drm_connector_state *new_conn_state =
++		drm_atomic_get_new_connector_state(state, connector);
++	int ret;
++
++	if (!connector->display_info.is_hdmi)
++		return 0;
++
++	if (!funcs) {
++		drm_dbg_kms(connector->dev, "Function not implemented, bailing.\n");
++		return -EINVAL;
++	}
++
++	mutex_lock(&connector->hdmi.infoframes.lock);
++
++	/* The one that follows the frames first: writing may take a while. */
++	ret = update_changed_infoframe(connector,
++				       &funcs->hdmi, "HDMI-VS",
++				       &old_conn_state->hdmi.infoframes.hdmi,
++				       &new_conn_state->hdmi.infoframes.hdmi);
++	if (ret)
++		goto out;
++
++	ret = update_changed_infoframe(connector,
++				       &funcs->avi, "AVI",
++				       &old_conn_state->hdmi.infoframes.avi,
++				       &new_conn_state->hdmi.infoframes.avi);
++	if (ret)
++		goto out;
++
++	ret = update_changed_infoframe(connector,
++				       &funcs->hdr_drm, "HDR DRM",
++				       &old_conn_state->hdmi.infoframes.hdr_drm,
++				       &new_conn_state->hdmi.infoframes.hdr_drm);
++
++out:
++	mutex_unlock(&connector->hdmi.infoframes.lock);
++	return ret;
++}
++EXPORT_SYMBOL(drm_atomic_helper_connector_hdmi_update_changed_infoframes);
++
+ /**
+  * drm_atomic_helper_connector_hdmi_update_audio_infoframe - Update the Audio Infoframe
+  * @connector: A pointer to the HDMI connector
+diff --git a/drivers/gpu/drm/drm_atomic.c b/drivers/gpu/drm/drm_atomic.c
+index 6c13131..93ce9a1 100644
+--- a/drivers/gpu/drm/drm_atomic.c
++++ b/drivers/gpu/drm/drm_atomic.c
+@@ -1438,6 +1438,7 @@ static void drm_atomic_connector_print_state(struct drm_printer *p,
+ 	    connector->connector_type == DRM_MODE_CONNECTOR_HDMIB) {
+ 		drm_printf_indent(p, 1, "broadcast_rgb=%s\n",
+ 				  drm_hdmi_connector_get_broadcast_rgb_name(state->hdmi.broadcast_rgb));
++		drm_printf_indent(p, 1, "hdr10_plus=%c\n", state->hdmi.hdr10_plus ? 'y' : 'n');
+ 		drm_printf_indent(p, 1, "is_limited_range=%c\n", state->hdmi.is_limited_range ? 'y' : 'n');
+ 		drm_printf_indent(p, 1, "output_bpc=%u\n", state->hdmi.output_bpc);
+ 		drm_printf_indent(p, 1, "output_format=%s\n",
+diff --git a/drivers/gpu/drm/drm_atomic_state_helper.c b/drivers/gpu/drm/drm_atomic_state_helper.c
+index 6d095fb..7e9e1d6 100644
+--- a/drivers/gpu/drm/drm_atomic_state_helper.c
++++ b/drivers/gpu/drm/drm_atomic_state_helper.c
+@@ -742,6 +742,8 @@ __drm_atomic_helper_connector_duplicate_state(struct drm_connector *connector,
+ 
+ 	if (state->hdr_output_metadata)
+ 		drm_property_blob_get(state->hdr_output_metadata);
++	if (state->hdmi.hdr10_plus)
++		drm_property_blob_get(state->hdmi.hdr10_plus);
+ 
+ 	/* Don't copy over a writeback job, they are used only once */
+ 	state->writeback_job = NULL;
+@@ -792,6 +794,7 @@ __drm_atomic_helper_connector_destroy_state(struct drm_connector_state *state)
+ 		drm_writeback_cleanup_job(state->writeback_job);
+ 
+ 	drm_property_blob_put(state->hdr_output_metadata);
++	drm_property_blob_put(state->hdmi.hdr10_plus);
+ }
+ EXPORT_SYMBOL(__drm_atomic_helper_connector_destroy_state);
+ 
+diff --git a/drivers/gpu/drm/drm_atomic_uapi.c b/drivers/gpu/drm/drm_atomic_uapi.c
+index 9f96b74..e9379af 100644
+--- a/drivers/gpu/drm/drm_atomic_uapi.c
++++ b/drivers/gpu/drm/drm_atomic_uapi.c
+@@ -975,6 +975,12 @@ static int drm_atomic_connector_set_property(struct drm_connector *connector,
+ 		state->hdmi.broadcast_rgb = val;
+ 	} else if (property == connector->color_format_property) {
+ 		state->color_format = val;
++	} else if (property == connector->hdr10_plus_property) {
++		return drm_property_replace_blob_from_id(dev,
++				&state->hdmi.hdr10_plus,
++				val,
++				-1, HDMI_HDR10_PLUS_INFOFRAME_SIZE, -1,
++				&replaced);
+ 	} else if (property == connector->rotation_property) {
+ 		if (!is_power_of_2(val & DRM_MODE_ROTATE_MASK)) {
+ 			drm_dbg_atomic(connector->dev,
+@@ -1076,6 +1082,9 @@ drm_atomic_connector_get_property(struct drm_connector *connector,
+ 		*val = state->hdmi.broadcast_rgb;
+ 	} else if (property == connector->color_format_property) {
+ 		*val = state->color_format;
++	} else if (property == connector->hdr10_plus_property) {
++		*val = state->hdmi.hdr10_plus ?
++			state->hdmi.hdr10_plus->base.id : 0;
+ 	} else if (property == connector->rotation_property) {
+ 		*val = state->rotation;
+ 	} else if (connector->funcs->atomic_get_property) {
+diff --git a/drivers/gpu/drm/drm_connector.c b/drivers/gpu/drm/drm_connector.c
+index bcc42fa..0559705 100644
+--- a/drivers/gpu/drm/drm_connector.c
++++ b/drivers/gpu/drm/drm_connector.c
+@@ -2055,6 +2055,30 @@ EXPORT_SYMBOL(drm_connector_attach_dp_subconnector_property);
+  *      Drivers can set up this property by calling
+  *      drm_connector_attach_broadcast_rgb_property().
+  *
++ * HDR10_PLUS_INFOFRAME (HDMI specific)
++ *      The HDR10+ vendor-specific infoframe, sent with an HDR10 signal: the
++ *      dynamic metadata (SMPTE ST 2094-40) the sink maps the frames with.
++ *
++ *      A blob of 27 bytes, the infoframe's payload PB1 to PB27: the OUI
++ *      90-84-8B, low byte first, then the metadata in the reduced form the
++ *      infoframe carries. The kernel adds the header and the checksum.
++ *      User-space parses the video's metadata and reduces it: that is the
++ *      content's format, which the kernel doesn't know. 0 (the default)
++ *      sends none.
++ *
++ *      Unlike the other infoframe properties, changing it needs no modeset:
++ *      set in the commit that shows a frame, the infoframe is sent from that
++ *      frame on, until the next one.
++ *
++ *      It takes the place of the HDMI vendor-specific infoframe, whose
++ *      HDMI_VIC the AVI infoframe carries instead as a VIC (the HDMI 1.4b 4k
++ *      modes). A commit is rejected if the blob isn't such a payload, unless
++ *      ``HDR_OUTPUT_METADATA`` is set with the PQ EOTF, in 3D modes, or on
++ *      a DVI sink.
++ *
++ *      Drivers can set up this property by calling
++ *      drm_connector_attach_hdr10_plus_property().
++ *
+  * content type (HDMI specific):
+  *	Indicates content type setting to be used in HDMI infoframes to indicate
+  *	content type for the external device, so that it adjusts its display
+@@ -2999,6 +3023,41 @@ int drm_connector_attach_broadcast_rgb_property(struct drm_connector *connector)
+ }
+ EXPORT_SYMBOL(drm_connector_attach_broadcast_rgb_property);
+ 
++/**
++ * drm_connector_attach_hdr10_plus_property - attach "HDR10_PLUS_INFOFRAME" property
++ * @connector: connector to attach the property on.
++ *
++ * This is used to add support for sending the HDR10+ vendor-specific infoframe
++ * on an HDMI connector. Drivers using it must check the connector state with
++ * drm_atomic_helper_connector_hdmi_check(), write the infoframes with
++ * drm_atomic_helper_connector_hdmi_update_infoframes() when the connector is
++ * enabled and with drm_atomic_helper_connector_hdmi_update_changed_infoframes()
++ * in commits without a modeset.
++ *
++ * Returns:
++ * Zero on success, negative errno on failure.
++ */
++int drm_connector_attach_hdr10_plus_property(struct drm_connector *connector)
++{
++	struct drm_device *dev = connector->dev;
++	struct drm_property *prop;
++
++	prop = connector->hdr10_plus_property;
++	if (!prop) {
++		prop = drm_property_create(dev, DRM_MODE_PROP_BLOB,
++					   "HDR10_PLUS_INFOFRAME", 0);
++		if (!prop)
++			return -ENOMEM;
++
++		connector->hdr10_plus_property = prop;
++	}
++
++	drm_object_attach_property(&connector->base, prop, 0);
++
++	return 0;
++}
++EXPORT_SYMBOL(drm_connector_attach_hdr10_plus_property);
++
+ /**
+  * drm_connector_attach_colorspace_property - attach "Colorspace" property
+  * @connector: connector to attach the property on.
+diff --git a/drivers/gpu/drm/vc4/vc4_drv.h b/drivers/gpu/drm/vc4/vc4_drv.h
+index 0ef4f1a..abf96dd 100644
+--- a/drivers/gpu/drm/vc4/vc4_drv.h
++++ b/drivers/gpu/drm/vc4/vc4_drv.h
+@@ -1083,6 +1083,7 @@ int vc4_gem_madvise_ioctl(struct drm_device *dev, void *data,
+ 
+ /* vc4_hdmi.c */
+ extern struct platform_driver vc4_hdmi_driver;
++void vc4_hdmi_atomic_update_infoframes(struct drm_atomic_commit *state);
+ 
+ /* vc4_vec.c */
+ extern struct platform_driver vc4_vec_driver;
+diff --git a/drivers/gpu/drm/vc4/vc4_hdmi.c b/drivers/gpu/drm/vc4/vc4_hdmi.c
+index 7b2f9ce..cfff258 100644
+--- a/drivers/gpu/drm/vc4/vc4_hdmi.c
++++ b/drivers/gpu/drm/vc4/vc4_hdmi.c
+@@ -600,6 +600,10 @@ static int vc4_hdmi_connector_init(struct drm_device *dev,
+ 	if (ret)
+ 		return ret;
+ 
++	ret = drm_connector_attach_hdr10_plus_property(connector);
++	if (ret)
++		return ret;
++
+ 	drm_connector_attach_encoder(connector, encoder);
+ 
+ 	return 0;
+@@ -656,13 +660,10 @@ static int vc4_hdmi_clear_infoframe(struct drm_connector *connector,
+ 	return ret;
+ }
+ 
+-static int vc4_hdmi_write_infoframe(struct drm_connector *connector,
+-				    enum hdmi_infoframe_type type,
+-				    const u8 *infoframe, size_t len)
++/* Fill a slot of the packet RAM, which must be idle. */
++static void vc4_hdmi_fill_packet(struct vc4_hdmi *vc4_hdmi, u32 packet_id,
++				 const u8 *infoframe, size_t len)
+ {
+-	struct vc4_hdmi *vc4_hdmi = connector_to_vc4_hdmi(connector);
+-	struct drm_device *drm = connector->dev;
+-	u32 packet_id = type - 0x80;
+ 	const struct vc4_hdmi_register *ram_packet_start =
+ 		&vc4_hdmi->variant->registers[HDMI_RAM_PACKET_START];
+ 	u32 packet_reg = ram_packet_start->offset + VC4_HDMI_PACKET_STRIDE * packet_id;
+@@ -671,33 +672,12 @@ static int vc4_hdmi_write_infoframe(struct drm_connector *connector,
+ 	void __iomem *base = __vc4_hdmi_get_field_base(vc4_hdmi,
+ 						       ram_packet_start->reg);
+ 	uint8_t buffer[VC4_HDMI_PACKET_STRIDE] = {};
+-	unsigned long flags;
+ 	ssize_t i;
+-	int ret;
+-	int idx;
+-
+-	if (!drm_dev_enter(drm, &idx))
+-		return 0;
+ 
+-	if (len > VC4_HDMI_PACKET_SIZE) {
+-		ret = -ENOMEM;
+-		goto out;
+-	}
++	lockdep_assert_held(&vc4_hdmi->hw_lock);
+ 
+ 	memcpy(buffer, infoframe, len);
+ 
+-	WARN_ONCE(!(HDMI_READ(HDMI_RAM_PACKET_CONFIG) &
+-		    VC4_HDMI_RAM_PACKET_ENABLE),
+-		  "Packet RAM has to be on to store the packet.");
+-
+-	ret = vc4_hdmi_stop_packet(vc4_hdmi, type, true);
+-	if (ret) {
+-		drm_err(drm, "Failed to wait for infoframe to go idle: %d\n", ret);
+-		goto out;
+-	}
+-
+-	spin_lock_irqsave(&vc4_hdmi->hw_lock, flags);
+-
+ 	for (i = 0; i < len; i += 7) {
+ 		writel(buffer[i + 0] << 0 |
+ 		       buffer[i + 1] << 8 |
+@@ -722,6 +702,40 @@ static int vc4_hdmi_write_infoframe(struct drm_connector *connector,
+ 	 */
+ 	for (; packet_reg < packet_reg_next; packet_reg += 4)
+ 		writel(0, base + packet_reg);
++}
++
++static int vc4_hdmi_write_infoframe(struct drm_connector *connector,
++				    enum hdmi_infoframe_type type,
++				    const u8 *infoframe, size_t len)
++{
++	struct vc4_hdmi *vc4_hdmi = connector_to_vc4_hdmi(connector);
++	struct drm_device *drm = connector->dev;
++	u32 packet_id = type - 0x80;
++	unsigned long flags;
++	int ret;
++	int idx;
++
++	if (!drm_dev_enter(drm, &idx))
++		return 0;
++
++	if (len > VC4_HDMI_PACKET_SIZE) {
++		ret = -ENOMEM;
++		goto out;
++	}
++
++	WARN_ONCE(!(HDMI_READ(HDMI_RAM_PACKET_CONFIG) &
++		    VC4_HDMI_RAM_PACKET_ENABLE),
++		  "Packet RAM has to be on to store the packet.");
++
++	ret = vc4_hdmi_stop_packet(vc4_hdmi, type, true);
++	if (ret) {
++		drm_err(drm, "Failed to wait for infoframe to go idle: %d\n", ret);
++		goto out;
++	}
++
++	spin_lock_irqsave(&vc4_hdmi->hw_lock, flags);
++
++	vc4_hdmi_fill_packet(vc4_hdmi, packet_id, infoframe, len);
+ 
+ 	HDMI_WRITE(HDMI_RAM_PACKET_CONFIG,
+ 		   HDMI_READ(HDMI_RAM_PACKET_CONFIG) | BIT(packet_id));
+@@ -743,9 +757,38 @@ static int vc4_hdmi_clear_avi_infoframe(struct drm_connector *connector)
+ 	return vc4_hdmi_clear_infoframe(connector, HDMI_INFOFRAME_TYPE_AVI);
+ }
+ 
++/*
++ * The vendor infoframe has two slots of the packet RAM. HDR10+ changes it
++ * while the output runs, up to every frame: the new one is written to the
++ * idle slot, then one register write sends it instead of the other. In a
++ * single slot, the packet would have to stop first: the sink would miss it in
++ * a frame at least, and the commit would wait for that.
++ *
++ * The second is a slot no other infoframe uses: a packet's type is in its
++ * header, the slots are alike.
++ */
++#define VC4_HDMI_VENDOR_PACKET		(HDMI_INFOFRAME_TYPE_VENDOR - 0x80)
++#define VC4_HDMI_VENDOR_PACKET_ALT	8
++
+ static int vc4_hdmi_clear_hdmi_infoframe(struct drm_connector *connector)
+ {
+-	return vc4_hdmi_clear_infoframe(connector, HDMI_INFOFRAME_TYPE_VENDOR);
++	struct vc4_hdmi *vc4_hdmi = connector_to_vc4_hdmi(connector);
++	struct drm_device *drm = connector->dev;
++	unsigned long flags;
++	int idx;
++
++	if (!drm_dev_enter(drm, &idx))
++		return 0;
++
++	spin_lock_irqsave(&vc4_hdmi->hw_lock, flags);
++	HDMI_WRITE(HDMI_RAM_PACKET_CONFIG,
++		   HDMI_READ(HDMI_RAM_PACKET_CONFIG) &
++		   ~(BIT(VC4_HDMI_VENDOR_PACKET) | BIT(VC4_HDMI_VENDOR_PACKET_ALT)));
++	spin_unlock_irqrestore(&vc4_hdmi->hw_lock, flags);
++
++	drm_dev_exit(idx);
++
++	return 0;
+ }
+ 
+ static int vc4_hdmi_clear_audio_infoframe(struct drm_connector *connector)
+@@ -773,8 +816,52 @@ static int vc4_hdmi_write_avi_infoframe(struct drm_connector *connector,
+ static int vc4_hdmi_write_hdmi_infoframe(struct drm_connector *connector,
+ 					 const u8 *buffer, size_t len)
+ {
+-	return vc4_hdmi_write_infoframe(connector, HDMI_INFOFRAME_TYPE_VENDOR,
+-					buffer, len);
++	struct vc4_hdmi *vc4_hdmi = connector_to_vc4_hdmi(connector);
++	struct drm_device *drm = connector->dev;
++	u32 packet_id = VC4_HDMI_VENDOR_PACKET;
++	u32 old_id = VC4_HDMI_VENDOR_PACKET_ALT;
++	unsigned long flags;
++	u32 config;
++	int ret = 0;
++	int idx;
++
++	if (!drm_dev_enter(drm, &idx))
++		return 0;
++
++	if (len > VC4_HDMI_PACKET_SIZE) {
++		ret = -ENOMEM;
++		goto out;
++	}
++
++	config = HDMI_READ(HDMI_RAM_PACKET_CONFIG);
++	WARN_ONCE(!(config & VC4_HDMI_RAM_PACKET_ENABLE),
++		  "Packet RAM has to be on to store the packet.");
++
++	if (config & BIT(VC4_HDMI_VENDOR_PACKET))
++		swap(packet_id, old_id);
++
++	if (config & BIT(old_id) &&
++	    !(HDMI_READ(HDMI_RAM_PACKET_STATUS) & BIT(old_id)))
++		drm_dbg_kms(drm, "Vendor infoframe in slot %u not sent yet\n", old_id);
++
++	/* Off since the last change: idle, but for changes within a frame. */
++	ret = wait_for(!(HDMI_READ(HDMI_RAM_PACKET_STATUS) & BIT(packet_id)), 100);
++	if (ret) {
++		drm_err(drm, "Failed to wait for infoframe to go idle: %d\n", ret);
++		goto out;
++	}
++
++	spin_lock_irqsave(&vc4_hdmi->hw_lock, flags);
++	vc4_hdmi_fill_packet(vc4_hdmi, packet_id, buffer, len);
++	config = HDMI_READ(HDMI_RAM_PACKET_CONFIG);
++	config &= ~BIT(old_id);
++	config |= BIT(packet_id);
++	HDMI_WRITE(HDMI_RAM_PACKET_CONFIG, config);
++	spin_unlock_irqrestore(&vc4_hdmi->hw_lock, flags);
++
++out:
++	drm_dev_exit(idx);
++	return ret;
+ }
+ 
+ static int vc4_hdmi_write_audio_infoframe(struct drm_connector *connector,
+@@ -1743,6 +1830,38 @@ vc4_hdmi_connector_clock_valid(const struct drm_connector *connector,
+ 	return MODE_OK;
+ }
+ 
++/*
++ * The infoframes a commit changes on outputs that keep running: those that
++ * are enabled by it get theirs in vc4_hdmi_encoder_post_crtc_enable().
++ */
++void vc4_hdmi_atomic_update_infoframes(struct drm_atomic_commit *state)
++{
++	struct drm_connector_state *conn_state;
++	struct drm_connector *connector;
++	int i;
++
++	for_each_new_connector_in_state(state, connector, conn_state, i) {
++		struct drm_crtc_state *crtc_state;
++		struct vc4_hdmi *vc4_hdmi;
++		int ret;
++
++		if (connector->funcs != &vc4_hdmi_connector_funcs || !conn_state->crtc)
++			continue;
++
++		crtc_state = drm_atomic_get_new_crtc_state(state, conn_state->crtc);
++		if (!crtc_state || !crtc_state->active ||
++		    drm_atomic_crtc_needs_modeset(crtc_state))
++			continue;
++
++		vc4_hdmi = connector_to_vc4_hdmi(connector);
++		mutex_lock(&vc4_hdmi->mutex);
++		ret = drm_atomic_helper_connector_hdmi_update_changed_infoframes(connector, state);
++		mutex_unlock(&vc4_hdmi->mutex);
++		if (ret)
++			drm_err(connector->dev, "Failed to update the infoframes: %d\n", ret);
++	}
++}
++
+ static const struct drm_connector_hdmi_funcs vc4_hdmi_hdmi_connector_funcs = {
+ 	.tmds_char_rate_valid	= vc4_hdmi_connector_clock_valid,
+ 	.avi = {
+diff --git a/drivers/gpu/drm/vc4/vc4_kms.c b/drivers/gpu/drm/vc4/vc4_kms.c
+index 18ebeba..b1de79e 100644
+--- a/drivers/gpu/drm/vc4/vc4_kms.c
++++ b/drivers/gpu/drm/vc4/vc4_kms.c
+@@ -529,6 +529,10 @@ static void vc4_atomic_commit_tail(struct drm_atomic_commit *state)
+ 	drm_atomic_helper_commit_planes(dev, state,
+ 					DRM_PLANE_COMMIT_ACTIVE_ONLY);
+ 
++	/* Next to the planes: HDR10+ metadata goes with its frame. */
++	if (!vc4->firmware_kms)
++		vc4_hdmi_atomic_update_infoframes(state);
++
+ 	drm_atomic_helper_commit_modeset_enables(dev, state);
+ 
+ 	drm_atomic_helper_fake_vblank(state);
+diff --git a/drivers/video/hdmi.c b/drivers/video/hdmi.c
+index 45b42f1..466f5ef 100644
+--- a/drivers/video/hdmi.c
++++ b/drivers/video/hdmi.c
+@@ -684,6 +684,73 @@ ssize_t hdmi_vendor_infoframe_pack(struct hdmi_vendor_infoframe *frame,
+ }
+ EXPORT_SYMBOL(hdmi_vendor_infoframe_pack);
+ 
++/**
++ * hdmi_hdr10_plus_infoframe_init() - initialize an HDR10+ vendor infoframe
++ * @frame: HDR10+ vendor infoframe
++ *
++ * Return: 0 on success or a negative error code on failure.
++ */
++int hdmi_hdr10_plus_infoframe_init(struct hdmi_hdr10_plus_infoframe *frame)
++{
++	memset(frame, 0, sizeof(*frame));
++
++	frame->type = HDMI_INFOFRAME_TYPE_VENDOR;
++	frame->version = 1;
++	frame->length = HDMI_HDR10_PLUS_INFOFRAME_SIZE;
++	frame->oui = HDR10_PLUS_IEEE_OUI;
++
++	return 0;
++}
++EXPORT_SYMBOL(hdmi_hdr10_plus_infoframe_init);
++
++static int
++hdmi_hdr10_plus_infoframe_check_only(const struct hdmi_hdr10_plus_infoframe *frame)
++{
++	if (frame->type != HDMI_INFOFRAME_TYPE_VENDOR ||
++	    frame->version != 1 ||
++	    frame->oui != HDR10_PLUS_IEEE_OUI ||
++	    frame->length != HDMI_HDR10_PLUS_INFOFRAME_SIZE)
++		return -EINVAL;
++
++	return 0;
++}
++
++static ssize_t
++hdmi_hdr10_plus_infoframe_pack_only(const struct hdmi_hdr10_plus_infoframe *frame,
++				    void *buffer, size_t size)
++{
++	u8 *ptr = buffer;
++	size_t length;
++	int ret;
++
++	ret = hdmi_hdr10_plus_infoframe_check_only(frame);
++	if (ret)
++		return ret;
++
++	length = HDMI_INFOFRAME_HEADER_SIZE + frame->length;
++
++	if (size < length)
++		return -ENOSPC;
++
++	memset(buffer, 0, size);
++
++	ptr[0] = frame->type;
++	ptr[1] = frame->version;
++	ptr[2] = frame->length;
++	ptr[3] = 0; /* checksum */
++
++	/* HDR10+ OUI */
++	ptr[4] = 0x8b;
++	ptr[5] = 0x84;
++	ptr[6] = 0x90;
++
++	memcpy(&ptr[7], frame->data, sizeof(frame->data));
++
++	hdmi_infoframe_set_checksum(buffer, length);
++
++	return length;
++}
++
+ static int
+ hdmi_vendor_any_infoframe_check_only(const union hdmi_vendor_any_infoframe *frame)
+ {
+@@ -850,7 +917,10 @@ hdmi_vendor_any_infoframe_check(union hdmi_vendor_any_infoframe *frame)
+ 	if (ret)
+ 		return ret;
+ 
+-	/* we only know about HDMI vendor infoframes */
++	if (frame->any.oui == HDR10_PLUS_IEEE_OUI)
++		return hdmi_hdr10_plus_infoframe_check_only(&frame->hdr10_plus);
++
++	/* otherwise we only know about HDMI vendor infoframes */
+ 	if (frame->any.oui != HDMI_IEEE_OUI)
+ 		return -EINVAL;
+ 
+@@ -870,7 +940,11 @@ hdmi_vendor_any_infoframe_pack_only(const union hdmi_vendor_any_infoframe *frame
+ 	if (ret)
+ 		return ret;
+ 
+-	/* we only know about HDMI vendor infoframes */
++	if (frame->any.oui == HDR10_PLUS_IEEE_OUI)
++		return hdmi_hdr10_plus_infoframe_pack_only(&frame->hdr10_plus,
++							   buffer, size);
++
++	/* otherwise we only know about HDMI vendor infoframes */
+ 	if (frame->any.oui != HDMI_IEEE_OUI)
+ 		return -EINVAL;
+ 
+@@ -1496,6 +1570,13 @@ hdmi_vendor_any_infoframe_log(const char *level,
+ 	hdmi_infoframe_log_header(level, dev,
+ 				  (const struct hdmi_any_infoframe *)frame);
+ 
++	if (frame->any.oui == HDR10_PLUS_IEEE_OUI) {
++		hdmi_log("    HDR10+ vendor infoframe\n");
++		hdmi_log("    data: %*ph\n",
++			 (int)sizeof(frame->hdr10_plus.data),
++			 frame->hdr10_plus.data);
++		return;
++	}
+ 	if (frame->any.oui != HDMI_IEEE_OUI) {
+ 		hdmi_log("    not a HDMI vendor infoframe\n");
+ 		return;
+diff --git a/include/drm/display/drm_hdmi_state_helper.h b/include/drm/display/drm_hdmi_state_helper.h
+index 13375bd..dc865de 100644
+--- a/include/drm/display/drm_hdmi_state_helper.h
++++ b/include/drm/display/drm_hdmi_state_helper.h
+@@ -22,6 +22,8 @@ int drm_atomic_helper_connector_hdmi_update_audio_infoframe(struct drm_connector
+ int drm_atomic_helper_connector_hdmi_clear_audio_infoframe(struct drm_connector *connector);
+ int drm_atomic_helper_connector_hdmi_update_infoframes(struct drm_connector *connector,
+ 						       struct drm_atomic_commit *state);
++int drm_atomic_helper_connector_hdmi_update_changed_infoframes(struct drm_connector *connector,
++							       struct drm_atomic_commit *state);
+ void drm_atomic_helper_connector_hdmi_hotplug(struct drm_connector *connector,
+ 					      enum drm_connector_status status);
+ void drm_atomic_helper_connector_hdmi_force(struct drm_connector *connector);
+diff --git a/include/drm/drm_connector.h b/include/drm/drm_connector.h
+index 382c263..4b0f7c6 100644
+--- a/include/drm/drm_connector.h
++++ b/include/drm/drm_connector.h
+@@ -1082,6 +1082,13 @@ struct drm_connector_hdmi_state {
+ 	 */
+ 	enum drm_hdmi_broadcast_rgb broadcast_rgb;
+ 
++	/**
++	 * @hdr10_plus: Connector property to pass the payload of the HDR10+
++	 * vendor-specific infoframe, HDMI_HDR10_PLUS_INFOFRAME_SIZE bytes from
++	 * its OUI on. NULL: none is sent.
++	 */
++	struct drm_property_blob *hdr10_plus;
++
+ 	/**
+ 	 * @infoframes: HDMI Infoframes matching that state
+ 	 */
+@@ -2326,6 +2333,12 @@ struct drm_connector {
+ 	 */
+ 	struct drm_property *broadcast_rgb_property;
+ 
++	/**
++	 * @hdr10_plus_property: Connector property to set the HDR10+
++	 * vendor-specific infoframe to output with.
++	 */
++	struct drm_property *hdr10_plus_property;
++
+ 	/**
+ 	 * @rotation_property: Optional DRM property controlling rotation of the
+ 	 * output.
+@@ -2684,6 +2697,7 @@ int drm_connector_attach_vrr_capable_property(
+ 		struct drm_connector *connector);
+ void drm_connector_attach_panel_type_property(struct drm_connector *connector);
+ int drm_connector_attach_broadcast_rgb_property(struct drm_connector *connector);
++int drm_connector_attach_hdr10_plus_property(struct drm_connector *connector);
+ int drm_connector_attach_colorspace_property(struct drm_connector *connector);
+ void drm_connector_attach_hdr_output_metadata_property(struct drm_connector *connector);
+ bool drm_connector_atomic_hdr_metadata_equal(struct drm_connector_state *old_state,
+diff --git a/include/linux/hdmi.h b/include/linux/hdmi.h
+index 8dab78e..6761193 100644
+--- a/include/linux/hdmi.h
++++ b/include/linux/hdmi.h
+@@ -58,12 +58,14 @@ enum hdmi_infoframe_type {
+ 
+ #define HDMI_IEEE_OUI 0x000c03
+ #define HDMI_FORUM_IEEE_OUI 0xc45dd8
++#define HDR10_PLUS_IEEE_OUI 0x90848b
+ #define HDMI_INFOFRAME_HEADER_SIZE  4
+ #define HDMI_AVI_INFOFRAME_SIZE    13
+ #define HDMI_SPD_INFOFRAME_SIZE    25
+ #define HDMI_AUDIO_INFOFRAME_SIZE  10
+ #define HDMI_DRM_INFOFRAME_SIZE    26
+ #define HDMI_VENDOR_INFOFRAME_SIZE  4
++#define HDMI_HDR10_PLUS_INFOFRAME_SIZE 27
+ 
+ /*
+  * HDMI 1.3a table 5-14 states that the largest InfoFrame_length is 27,
+@@ -415,6 +417,28 @@ ssize_t hdmi_vendor_infoframe_pack_only(const struct hdmi_vendor_infoframe *fram
+ 					void *buffer, size_t size);
+ int hdmi_vendor_infoframe_check(struct hdmi_vendor_infoframe *frame);
+ 
++/* the bytes after the OUI: PB4 to PB27 */
++#define HDMI_HDR10_PLUS_DATA_SIZE (HDMI_HDR10_PLUS_INFOFRAME_SIZE - 3)
++
++/**
++ * struct hdmi_hdr10_plus_infoframe - HDR10+ vendor-specific infoframe
++ * @type: HDMI_INFOFRAME_TYPE_VENDOR
++ * @version: 1
++ * @length: HDMI_HDR10_PLUS_INFOFRAME_SIZE
++ * @oui: HDR10_PLUS_IEEE_OUI
++ * @data: PB4 to PB27, a scene's SMPTE ST 2094-40 metadata in the reduced form
++ *	the infoframe carries, as user-space packed it
++ */
++struct hdmi_hdr10_plus_infoframe {
++	enum hdmi_infoframe_type type;
++	unsigned char version;
++	unsigned char length;
++	unsigned int oui;
++	u8 data[HDMI_HDR10_PLUS_DATA_SIZE];
++};
++
++int hdmi_hdr10_plus_infoframe_init(struct hdmi_hdr10_plus_infoframe *frame);
++
+ union hdmi_vendor_any_infoframe {
+ 	struct {
+ 		enum hdmi_infoframe_type type;
+@@ -423,6 +447,7 @@ union hdmi_vendor_any_infoframe {
+ 		unsigned int oui;
+ 	} any;
+ 	struct hdmi_vendor_infoframe hdmi;
++	struct hdmi_hdr10_plus_infoframe hdr10_plus;
+ };
+ 
+ /**

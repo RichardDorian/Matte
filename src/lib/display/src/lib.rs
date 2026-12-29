@@ -4,6 +4,7 @@ pub mod caps;
 pub mod edid;
 pub mod gpu;
 pub mod hdr;
+pub mod hdr10plus;
 pub mod kms;
 pub mod modes;
 

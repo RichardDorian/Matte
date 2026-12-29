@@ -4,6 +4,7 @@
 use super::buffers::{scanout_buffer, Buffers};
 use super::{enum_value, find_prop, to_mode, KmsDisplay, Present};
 use crate::hdr::{self, Eotf, Mastering, SdrInHdr};
+use crate::hdr10plus;
 use crate::modes::Mode;
 use drm::control::Device as ControlDevice;
 use std::io;
@@ -138,7 +139,7 @@ impl KmsDisplay {
         Ok(())
     }
 
-    fn set_conn_prop(&self, name: &str, value: u64) -> io::Result<()> {
+    pub(super) fn set_conn_prop(&self, name: &str, value: u64) -> io::Result<()> {
         let prop = find_prop(&self.card, self.connector, name).ok_or_else(|| {
             io::Error::other(format!("the driver has no {name} property on this output"))
         })?;
@@ -246,6 +247,12 @@ impl KmsDisplay {
         req.add_raw_property(self.connector.into(), bpc, 10);
         req.add_raw_property(self.connector.into(), colorspace, bt2020);
         req.add_raw_property(self.connector.into(), metadata, hdr_blob);
+        // No HDR10+ metadata from an earlier title may ride along.
+        if self.info.hdr_dynamic_metadata {
+            if let Some(p) = find_prop(&self.card, self.connector, hdr10plus::PROPERTY) {
+                req.add_raw_property(self.connector.into(), p, 0);
+            }
+        }
         let r = self
             .card
             .atomic_commit(AtomicCommitFlags::ALLOW_MODESET, req);
@@ -275,6 +282,7 @@ impl KmsDisplay {
         if let Some(old) = self.hdr_blob.replace(hdr_blob) {
             let _ = self.card.destroy_property_blob(old);
         }
+        self.forget_hdr10_plus();
         self.hdr = Some(SdrInHdr::new(eotf));
         log::info!(
             "display: now {} with an HDR signal ({eotf:?}, mastering {:.0}/{:.4} nits, MaxCLL {}, MaxFALL {}), in one modeset",
@@ -301,7 +309,8 @@ impl KmsDisplay {
             let bufs = self.new_buffers(self.size(), false)?;
             let colorspace =
                 enum_value(&self.card, self.connector, "Colorspace", "Default").unwrap_or(0);
-            let mut result = self.set_conn_prop("HDR_OUTPUT_METADATA", 0);
+            let mut result = self.clear_hdr10_plus();
+            result = result.and(self.set_conn_prop("HDR_OUTPUT_METADATA", 0));
             result = result.and(self.set_conn_prop("Colorspace", colorspace));
             if let Some(bpc) = self.sdr_bpc.take() {
                 result = result.and(self.set_conn_prop("max bpc", bpc));
@@ -339,6 +348,11 @@ impl KmsDisplay {
             }
         };
         let sdr_bpc = self.sdr_bpc.or(self.info.max_bpc.map(|(v, _)| v));
+        // No HDR10+ metadata from an earlier title may ride along: the new
+        // signal starts without, its first frame sends its own.
+        if let Err(e) = self.clear_hdr10_plus() {
+            log::warn!("display: can't clear HDR10+ dynamic metadata: {e}");
+        }
         let r = self
             .set_conn_prop("max bpc", 10)
             .and_then(|_| self.set_conn_prop("Colorspace", bt2020))

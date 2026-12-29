@@ -144,6 +144,7 @@ impl VideoLayer {
             self.accepted.push(key);
         }
         let ui_plane = ui(self, disp)?;
+        self.sync_hdr10_plus(disp);
         disp.present_planes(&placement, ui_plane, ui_fence)
             .map_err(|e| format!("commit: {e}"))?;
         self.on_plane = true;

@@ -49,6 +49,7 @@ pub(super) fn describe(media: &Pipeline, uri: &str, live: bool) -> Description {
         frame_rate_num: fps_num,
         frame_rate_den: fps_den.max(1),
         dynamic_range: match i.transfer {
+            Transfer::Pq if i.hdr10_plus => DynamicRange::Hdr10Plus,
             Transfer::Pq => DynamicRange::Hdr10,
             Transfer::Hlg => DynamicRange::Hlg,
             Transfer::Sdr => DynamicRange::Sdr,

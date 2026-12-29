@@ -19,6 +19,8 @@ pub struct Info {
     pub video: Option<(u32, u32)>,
     pub fps: (u32, u32),
     pub transfer: Transfer,
+    /// PQ video carrying HDR10+ dynamic metadata (SMPTE ST 2094-40).
+    pub hdr10_plus: bool,
     /// Decoded by the GPU.
     pub hw: bool,
     pub video_codec: String,

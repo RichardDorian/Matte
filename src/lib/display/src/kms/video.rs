@@ -145,7 +145,9 @@ impl KmsDisplay {
     }
 
     /// Commit `req` as a page flip, once the one before is on screen; its
-    /// event is still to be read.
+    /// event is still to be read. The frame's HDR10+ metadata rides in it,
+    /// so the TV gets it with the frame it describes; a driver that refuses
+    /// it gets the frame without.
     pub(super) fn atomic_commit(
         &mut self,
         req: drm::control::atomic::AtomicModeReq,
@@ -154,19 +156,29 @@ impl KmsDisplay {
         self.land()?;
         let period = Duration::from_secs_f64(1.0 / self.info.mode.refresh.max(1.0));
         let deadline = Instant::now() + period.min(FLIP_WAIT);
+        let mut dynamic = self.hdr10_plus_due();
         loop {
             // A late event still belongs to the previous flip. Drain it before
             // submitting another one so wait_flip can't mistake it for ours.
             let result = if self.flip_pending && !self.read_flip(Duration::ZERO)? {
                 Err(io::Error::from_raw_os_error(libc::EBUSY))
             } else {
+                let mut req = req.clone();
+                if let Some((prop, blob)) = dynamic {
+                    req.add_raw_property(self.connector.into(), prop, blob);
+                }
                 self.card.atomic_commit(
                     AtomicCommitFlags::PAGE_FLIP_EVENT | AtomicCommitFlags::NONBLOCK,
-                    req.clone(),
+                    req,
                 )
             };
             match result {
-                Ok(()) => return Ok(()),
+                Ok(()) => {
+                    if dynamic.is_some() {
+                        self.hdr10_plus_committed();
+                    }
+                    return Ok(());
+                }
                 Err(e) if e.raw_os_error() == Some(libc::EBUSY) => {
                     // The driver may still be finishing the previous commit,
                     // even after its flip event. Give it one refresh to finish
@@ -176,6 +188,10 @@ impl KmsDisplay {
                         return Err(e);
                     }
                     std::thread::sleep(left.min(Duration::from_millis(1)));
+                }
+                Err(e) if dynamic.is_some() => {
+                    self.hdr10_plus_refused(&e);
+                    dynamic = None;
                 }
                 Err(e) => return Err(e),
             }
