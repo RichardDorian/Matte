@@ -31,6 +31,8 @@ enum Event {
     Input(InputEvent),
     /// The remotes, keyboards and controllers in use changed.
     Devices(Vec<InputDevice>),
+    /// A TV was plugged into an output, or unplugged.
+    Outputs,
     Invoke(Box<dyn FnOnce() + Send>),
     Quit,
 }
@@ -131,6 +133,9 @@ impl Ui {
 struct Kms {
     ui: Ui,
     display: Rc<RefCell<KmsDisplay>>,
+    policy: DisplayPolicy,
+    /// Outputs changed since the display was last looked at.
+    outputs_changed: Cell<bool>,
     /// The frame, in ordinary (cached) memory: Slint renders here, then the
     /// changed rectangles are copied to the scanout buffer. See
     /// `KmsDisplay::present_shadow` for why.
@@ -189,6 +194,11 @@ impl Platform for Kms {
                 ui_fps.get_or_insert_with(|| UiFps::new(Instant::now()));
             }
 
+            // Not while asleep: it would light the TV.
+            if !self.blanked.get() && self.outputs_changed.take() {
+                self.follow_output();
+            }
+
             // A new resolution (Settings > Resolution): new frame size and scale.
             let resized = self.follow_size();
 
@@ -244,6 +254,37 @@ impl Platform for Kms {
 }
 
 impl Kms {
+    /// The TV's cable was moved to another output of the box: the picture
+    /// goes there.
+    fn follow_output(&self) {
+        let settings = matte_settings::Store::open().get().clone();
+        let moved = self.display.borrow_mut().follow_output(
+            &self.policy,
+            settings.ui_resolution,
+            settings.ui_refresh_hz,
+        );
+        match moved {
+            Ok(false) => return,
+            Ok(true) => {}
+            Err(e) => return log::error!("display: can't move to the other output: {e}"),
+        }
+        self.planes_refused.set(false);
+        self.redraw_all.set(true);
+        if let Some(v) = self.video.borrow_mut().as_mut() {
+            v.display_reset();
+        }
+        if let Ui::Gpu(g) = &self.ui {
+            // The new output's planes may take other buffers.
+            let size = self.ui.window().size();
+            let r = g.resize(&mut self.display.borrow_mut(), (size.width, size.height));
+            if let Err(e) = r {
+                log::error!("gpu: no surface on the other output: {e}");
+            }
+        }
+        self.ui.window().request_redraw();
+        with_shell(|s| s.output_moved());
+    }
+
     /// Follows the display to a new size: a new shadow frame, GPU surface
     /// and scale. Whether the size changed.
     fn follow_size(&self) -> bool {
@@ -352,6 +393,7 @@ impl Kms {
             Event::Devices(list) => {
                 with_shell(|s| s.update(services::Update::InputDevices(list)));
             }
+            Event::Outputs => self.outputs_changed.set(true),
             Event::Invoke(f) => f(),
             Event::Quit => return ControlFlow::Break(()),
         }
@@ -415,6 +457,21 @@ fn choose_renderer(policy: &DisplayPolicy, display: &KmsDisplay) -> (Ui, String)
     }
 }
 
+/// Say when the kernel sees a TV come to an output or leave it.
+fn watch_outputs(tx: &Sender<Event>) {
+    let uevents = match matte_watch::Uevents::open() {
+        Ok(u) => u,
+        Err(e) => {
+            return log::warn!("display: no kernel uevents ({e}): a TV moved to another output isn't followed")
+        }
+    };
+    loop {
+        if uevents.wait(&["drm"]) && tx.send(Event::Outputs).is_err() {
+            return;
+        }
+    }
+}
+
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let policy = DisplayPolicy::load()?;
     let card = matte_display::kms::find_card(&policy)
@@ -451,6 +508,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     slint::platform::set_platform(Box::new(Kms {
         ui: ui.clone(),
         display: display.clone(),
+        policy,
+        outputs_changed: Cell::new(false),
         shadow: RefCell::new(vec![Xrgb(0); (w * h) as usize]),
         size: Cell::new((w, h)),
         blanked: blanked.clone(),
@@ -489,6 +548,11 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
         })?;
+
+    let output_tx = tx.clone();
+    std::thread::Builder::new()
+        .name("outputs".into())
+        .spawn(move || watch_outputs(&output_tx))?;
 
     if let Ui::Gpu(g) = &ui {
         // Video the GPU composes, drawn under the UI in Slint's frame.
