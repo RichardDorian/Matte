@@ -18,6 +18,8 @@ use matte_sandbox::spec;
 pub const READY_TIMEOUT: Duration = Duration::from_secs(15);
 /// After `crun kill TERM`, then KILL.
 pub const STOP_TIMEOUT: Duration = Duration::from_secs(1);
+/// The image's fonts (`matte_app::fonts`), lent to every app.
+const FONTS: &str = "/usr/share/matte/fonts";
 
 pub struct Running {
     pub container: Container,
@@ -108,6 +110,7 @@ impl Runner {
             device_name: settings.get().device_name(),
             language: matte_i18n::resolve(settings.get().language.as_deref()),
             hostname: &settings.get().hostname(),
+            fonts: Some(PathBuf::from(FONTS)).filter(|p| p.is_dir()),
         });
         let container = Container {
             crun: self.crun.clone(),
