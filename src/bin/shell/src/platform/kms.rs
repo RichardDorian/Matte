@@ -261,7 +261,9 @@ impl Kms {
                 && self.video.borrow().as_ref().is_some_and(VideoLayer::planes)
                 && g.can_post();
             let target = overlay_size(size, scaled);
-            if resized || window.size() != PhysicalSize::new(target.0, target.1) {
+            let fits = window.size() == PhysicalSize::new(target.0, target.1)
+                && g.layout_fits(&self.display.borrow());
+            if resized || !fits {
                 let resize = g.resize(&mut self.display.borrow_mut(), target);
                 if let Err(e) = resize {
                     log::error!("gpu: no surface at {}x{}: {e}", target.0, target.1);

@@ -186,7 +186,12 @@ Done:
     it over native-resolution subtitles. Video stays on its own plane.
     While playing HDR on vc4 the shell keeps the previous overlay until
     the new buffer’s fence signals, so a slow colour conversion does not
-    hold the video flip. Paused playback can wait for the UI as usual;
+    hold the video flip. Paused playback can wait for the UI as usual.
+    The copy out of the window must not hold it either: while the TV is in
+    HDR the window is only copied, never shown, so on vc4 its surface has
+    v3d's own layout. Out of the linear one the display takes, each copy
+    kept the shell for 12 to 15 ms, and 30 ms under 2160p60 video (two
+    frames lost each time the controls were drawn); out of v3d's, 0.2 ms;
   - the whole screen while the TV is in HDR (decision 0013): 10-bit, drawn
     as ARGB2101010 (GLES can draw into `RGB10_A2`, not into `RGB10`) and
     shown as XRGB2101010; video in the signal as it is (decoder surfaces,
