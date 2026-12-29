@@ -31,9 +31,11 @@ mod media;
 mod surface;
 #[cfg(test)]
 mod tests;
+mod wakelock;
 
 use media::serve_media;
 use surface::serve_ui;
+use wakelock::serve_wakelock;
 #[cfg(test)]
 use surface::{check_buffer, ui_call, Surface, UiFrame};
 
@@ -432,6 +434,7 @@ fn accept_loop(
                     "player" | "content" | "notify" | "music" | "audio" => {
                         serve_media(s, &api, &link, generation, &sink)
                     }
+                    "wakelock" => serve_wakelock(s, generation, &sink),
                     _ => {}
                 }
             });

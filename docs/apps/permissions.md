@@ -19,7 +19,7 @@ Settings show them; there is no dialog when the app runs.
 
 **`min_api`** is the system APIs it uses, each with the lowest version it
 needs: `ui`, `lifecycle`, `storage`, `player`, `content`, `notify`,
-`music`, `audio`. A box that doesn't serve that version refuses the
+`music`, `audio`, `wakelock`. A box that doesn't serve that version refuses the
 install, rather than let the app fail later.
 
 An API the app didn't ask for is a socket that isn't in its container:

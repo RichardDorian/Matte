@@ -15,6 +15,7 @@ manifest, intents, an app's life) is in [the parent folder](../README.md).
 | [Sound](audio.md) | `audio_start`: sound the app makes itself |
 | [Content for Home](content.md) | `publish`: featured titles, Continue watching, rows |
 | [Live TV](live-tv.md) | Channel providers: `publish_lineup`, `publish_guide`, resolving a channel |
+| [Wakelocks](wakelock.md) | `wakelock`: hold off the screen saver and sleep |
 | [Storing data](storage.md) | `local_storage`, `cache_storage` |
 | [Notifications](notifications.md) | `flash`, `notify` |
 | [System API](system.md) | What only system apps may ask |
@@ -40,6 +41,7 @@ Use [`matte-sdk`](../sdk-quickstart.md) rather than the protocol by hand.
 | `apps.sock` | `dev.mattetv.apps.v1` | `apps.install` (an app store) |
 | `player.sock`, `content.sock`, `notify.sock`, `music.sock` | `dev.mattetv.player.v1`, `dev.mattetv.content.v1`, `dev.mattetv.notify.v1`, `dev.mattetv.music.v1` | `min_api` names it |
 | `audio.sock` | `dev.mattetv.audio.v1` | `min_api` names it |
+| `wakelock.sock` | `dev.mattetv.wakelock.v1` | `min_api` names it |
 
 `gpu` adds no socket: the render node and the box's GPU drivers
 ([decision 0037](../../decisions/0037-app-sandbox.md)), for `GetRenderNode`
@@ -158,6 +160,17 @@ samples. Writes block while the player holds enough, which paces the app;
 a write that fails (`EPIPE`) means the stream is over. The stream ends
 when the app leaves the top (Back, Home, another app) or anything else
 plays.
+
+## dev.mattetv.wakelock.v1
+
+Holds off the screen saver and sleep while the app is on screen, when
+`min_api` names it (`"wakelock": 1`); [decision
+0071](../../decisions/0071-wakelocks.md), [Wakelocks](wakelock.md).
+
+| Method | |
+|---|---|
+| `Acquire(kind)` | Hold a wakelock, in place of the connection's own: `screen` (neither the screen saver nor sleep comes) or `system` (the screen saver comes, sleep doesn't). |
+| `Release()` | Let it go. Closing the connection does too. |
 
 ## Not in v1
 

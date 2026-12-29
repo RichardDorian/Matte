@@ -643,3 +643,48 @@ fn audio_end_to_end() {
     assert!(matches!(e, matte_api::CallError::Remote(_)));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A connection's wakelock reaches the shell once per change, and goes
+/// with the connection.
+#[test]
+fn a_wakelock_goes_with_its_connection() {
+    use matte_api::wakelock::{self, Acquire, Kind};
+    use matte_ipc::app::{Wakelock, WakelockRequest};
+    let (a, b) = UnixStream::pair().unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let tx = Mutex::new(tx);
+    let sink: Sink = Arc::new(move |u: Update| {
+        if let Update::App { req, generation } = u {
+            assert_eq!(generation, 7);
+            if let AppRequest::Wakelock(WakelockRequest { kind, .. }) = *req {
+                let _ = tx.lock().unwrap().send(kind);
+            }
+        }
+    });
+    let server = std::thread::spawn(move || serve_wakelock(b, 7, &sink));
+    let mut c = Connection::new(a);
+    let acquire = |c: &mut Connection, kind| {
+        rpc::call::<_, Empty>(c, wakelock::ACQUIRE, &Acquire { kind }, &[]).unwrap();
+    };
+    acquire(&mut c, Kind::Screen);
+    acquire(&mut c, Kind::Screen);
+    acquire(&mut c, Kind::System);
+    rpc::call::<_, Empty>(&mut c, wakelock::RELEASE, &Empty {}, &[]).unwrap();
+    rpc::call::<_, Empty>(&mut c, wakelock::RELEASE, &Empty {}, &[]).unwrap();
+    acquire(&mut c, Kind::Screen);
+    let bad = serde_json::json!({ "kind": "forever" });
+    assert!(rpc::call::<_, Empty>(&mut c, wakelock::ACQUIRE, &bad, &[]).is_err());
+    // The app dies.
+    drop(c);
+    server.join().unwrap();
+    assert_eq!(
+        rx.iter().collect::<Vec<_>>(),
+        [
+            Some(Wakelock::Screen),
+            Some(Wakelock::System),
+            None,
+            Some(Wakelock::Screen),
+            None
+        ]
+    );
+}

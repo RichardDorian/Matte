@@ -14,6 +14,7 @@ pub const NOTIFY: &str = include_str!("../../../../api/dev.mattetv.notify.v1.var
 pub const APPS: &str = include_str!("../../../../api/dev.mattetv.apps.v1.varlink");
 pub const UPDATE: &str = include_str!("../../../../api/dev.mattetv.update.v1.varlink");
 pub const AUDIO: &str = include_str!("../../../../api/dev.mattetv.audio.v1.varlink");
+pub const WAKELOCK: &str = include_str!("../../../../api/dev.mattetv.wakelock.v1.varlink");
 
 pub const VARLINK_SERVICE: &str = "interface org.varlink.service
 method GetInfo() -> (vendor: string, product: string, version: string, url: string, interfaces: []string)

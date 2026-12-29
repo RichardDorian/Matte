@@ -95,6 +95,7 @@ impl Shell {
             }
             AppRequest::Audio(a) => self.app_audio(generation, top, a),
             AppRequest::Stream(s) => self.app_stream(generation, top, s),
+            AppRequest::Wakelock(w) => self.app_wakelock(generation, w),
         }
     }
 

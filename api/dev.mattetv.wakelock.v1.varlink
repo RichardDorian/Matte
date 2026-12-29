@@ -1,0 +1,23 @@
+# Keeping the box awake for a sandboxed app (decision 0071): while nobody
+# presses a key, the screen saver comes, then the box sleeps (decision
+# 0069). A wakelock holds that off. On /run/matte/wakelock.sock, when the
+# manifest's min_api names "wakelock".
+#
+# A connection holds one wakelock at most, until it calls Release or
+# closes: an app that dies leaves none behind. It counts while the app is
+# on screen; under the player, the keyboard or another app it waits.
+interface dev.mattetv.wakelock.v1
+
+# Hold a wakelock, in place of the connection's own if it had one.
+# screen: neither the screen saver nor sleep comes (something is watched).
+# system: the screen saver comes, sleep doesn't (something goes on that
+# needs no screen).
+#
+# What the viewer asks for comes all the same: Sleep, the sleep timer, the
+# screen saver from Quick settings, the TV turned off. A wakelock doesn't
+# wake a box that sleeps.
+method Acquire(kind: (screen, system)) -> ()
+
+# Let it go; nothing happens without one. The waits for the screen saver
+# and sleep start again from here.
+method Release() -> ()

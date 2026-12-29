@@ -2,6 +2,7 @@
 //! and after a while more, sleep.
 
 use super::*;
+use matte_ipc::app::{Wakelock, WakelockRequest};
 
 /// What keeps the box from being idle without a key pressed.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -110,9 +111,11 @@ impl Shell {
     /// Follow what goes on, and put the screen saver on or take it away.
     /// Called on every sync and tick. Whether it changed.
     pub(super) fn idle_follow(&mut self, now: Instant) -> bool {
+        // Asked for by the viewer, the screen saver comes over a wakelock.
+        let screen = self.idle.asked.is_none() && self.wakelock(Wakelock::Screen);
         let doing = Doing {
-            watching: self.watching(),
-            listening: self.listening(),
+            watching: self.watching() || screen,
+            listening: self.listening() || self.wakelock(Wakelock::System),
         };
         self.idle.follow(now, doing, &mut self.last_input);
         let saver = self.store.get().screen_saver_minutes;
@@ -128,6 +131,36 @@ impl Shell {
         log::info!("screen saver: {}", if on { "on" } else { "off" });
         self.idle.saver = on;
         true
+    }
+
+    /// The app on screen holds a wakelock of this kind (decision 0071).
+    /// Covered by the player, the keyboard or another app, it doesn't
+    /// count: what covers it does.
+    fn wakelock(&self, kind: Wakelock) -> bool {
+        self.nav.screen == Screen::App
+            && self
+                .apps
+                .running
+                .last()
+                .is_some_and(|r| !r.stopping && r.wakelocks.iter().any(|(_, k)| *k == kind))
+    }
+
+    /// An app took a wakelock, or let one go.
+    pub(super) fn app_wakelock(&mut self, generation: u64, w: WakelockRequest) {
+        let Some(r) = self
+            .apps
+            .running
+            .iter_mut()
+            .find(|r| r.generation == generation)
+        else {
+            return;
+        };
+        match w.kind {
+            Some(kind) => log::info!("apps: {} holds a wakelock: {kind:?}", r.id),
+            None => log::info!("apps: {} let a wakelock go", r.id),
+        }
+        r.wakelocks.retain(|(lock, _)| *lock != w.lock);
+        r.wakelocks.extend(w.kind.map(|k| (w.lock, k)));
     }
 
     /// Sleep when its time comes (from `tick`). Whether it did.

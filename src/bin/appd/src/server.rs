@@ -728,3 +728,17 @@ fn call(appd: &Arc<Appd>, c: &mut Connection, req: &Request) -> Result<(), Fault
         e => fault(ERROR_INSTALL_FAILED, "reason", &e.to_string()),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    /// `Launch` hands the shell a socket for each API it serves, in one
+    /// message: an app that asks for all of them must still start.
+    #[test]
+    fn the_shells_sockets_fit_in_one_message() {
+        let shells = matte_app_manifest::SERVED_APIS
+            .iter()
+            .filter(|(api, _)| *api != "storage")
+            .count();
+        assert!(shells <= matte_api::wire::MAX_FDS, "{shells} sockets");
+    }
+}

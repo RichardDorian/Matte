@@ -51,6 +51,8 @@ pub struct Running {
     pub stopping: bool,
     /// It subscribed to the system API's events.
     pub system_events: bool,
+    /// The wakelocks it holds (decision 0071), gone with the run.
+    pub wakelocks: Vec<(u64, Wakelock)>,
 }
 
 /// What the app is told when it says hello.
@@ -321,6 +323,7 @@ impl Running {
             gpu_buffer: None,
             stopping: false,
             system_events: false,
+            wakelocks: Vec::new(),
         })
     }
 
@@ -349,6 +352,7 @@ impl Running {
             gpu_buffer: None,
             stopping: false,
             system_events: false,
+            wakelocks: Vec::new(),
         })
     }
 
@@ -367,6 +371,7 @@ impl Running {
             gpu_buffer: None,
             stopping: false,
             system_events: false,
+            wakelocks: Vec::new(),
         }
     }
 
