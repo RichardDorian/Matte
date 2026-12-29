@@ -865,6 +865,18 @@ msgid "CTA-861 rev {}"
 msgstr ""
 
 #: src/apps/settings/src/diagnostics.rs
+msgid "Dolby Vision (standard, low latency)"
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Dolby Vision (low latency)"
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
+msgid "Dolby Vision (standard)"
+msgstr ""
+
+#: src/apps/settings/src/diagnostics.rs
 msgid "WHAT THE TV TAKES"
 msgstr ""
 
@@ -1854,6 +1866,10 @@ msgstr ""
 
 #: src/apps/settings/src/choice/options.rs
 msgid "Never switches the TV to HDR. HDR video is tone-mapped to SDR."
+msgstr ""
+
+#: src/apps/settings/src/choice/options.rs
+msgid "Experimental. How Dolby Vision video goes to the TV."
 msgstr ""
 
 #: src/apps/settings/src/choice/options.rs
@@ -2957,6 +2973,22 @@ msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
 msgid "Exact, highlights clipped."
+msgstr ""
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "As your TV says it takes it."
+msgstr ""
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Dolby Vision video plays as HDR10 or HLG."
+msgstr ""
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Always standard, even if your TV doesn't list it. Menus over the video look wrong."
+msgstr ""
+
+#: src/apps/settings/src/rows/mod.rs
+msgid "Always low latency, even if your TV doesn't list it. Without the film's dynamic metadata."
 msgstr ""
 
 #: src/apps/settings/src/rows/mod.rs
@@ -5281,6 +5313,14 @@ msgid "{} · 10-bit BT.2020 RGB, as the video is"
 msgstr ""
 
 #: src/bin/shell/src/app/player/display.rs
+msgid "Dolby Vision · standard, mapped by the TV"
+msgstr ""
+
+#: src/bin/shell/src/app/player/display.rs
+msgid "Dolby Vision · low latency, the HDR10 layer without its dynamic metadata"
+msgstr ""
+
+#: src/bin/shell/src/app/player/display.rs
 msgid "SDR · 8-bit RGB · HDR video tone-mapped: switching to {} failed{}"
 msgstr ""
 
@@ -5704,6 +5744,14 @@ msgstr ""
 
 #: src/lib/settings/src/batteries.rs
 msgid "{}: battery low"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Standard"
+msgstr ""
+
+#: src/lib/settings/src/choices.rs
+msgid "Low latency"
 msgstr ""
 
 #: src/lib/settings/src/choices.rs

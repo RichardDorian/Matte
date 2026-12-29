@@ -27,7 +27,20 @@ pub struct Info {
     pub title: Option<String>,
     /// HDR mastering metadata, if the container has some.
     pub mastering: Option<Mastering>,
+    /// Its Dolby Vision, if the container says so.
+    pub dolby: Option<Dolby>,
     pub details: Details,
+}
+
+/// A video's Dolby Vision (`tav_info` in tav.h).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dolby {
+    pub profile: u8,
+    /// What its base layer is by itself: 1 and 6 HDR10, 2 SDR, 4 HLG, 0
+    /// nothing.
+    pub compatibility: u8,
+    /// An enhancement layer, which isn't decoded, may change the picture.
+    pub fel: bool,
 }
 
 /// A decoder surface as a DMA-BUF (see [`Media::plane_surfaces`]).

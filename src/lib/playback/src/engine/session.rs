@@ -145,6 +145,7 @@ impl Session {
             gain: AtomicU32::new(gain.to_bits()),
             output: Mutex::new(sink.clone()),
             has_video,
+            hw_video: has_video && media.info().hw,
             live,
             timeshift: timeshift.filter(|_| keep.is_some()),
             anchor: Mutex::new(None),

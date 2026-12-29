@@ -68,7 +68,37 @@ pub struct HdrSupport {
     /// HDR10+ vendor-specific video block.
     pub hdr10_plus: bool,
     /// Dolby Vision vendor-specific video block.
-    pub dolby_vision: bool,
+    pub dolby_vision: Option<DolbyVision>,
+}
+
+/// What the TV's Dolby Vision block (VSVDB) says it takes (decision 0070).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DolbyVision {
+    /// The block's version, 0 to 2.
+    pub version: u8,
+    /// Standard (TV-led): the video with its metadata; the TV maps it.
+    pub standard: bool,
+    /// Low latency (player-led): video already mapped for the TV.
+    pub low_latency: bool,
+}
+
+/// A Dolby Vision VSVDB, `p` being what follows its OUI; None for a version
+/// not known, or cut short. Which interfaces it takes, as edid-decode reads
+/// them: always the standard one before version 2, low latency too with a
+/// bit of version 1; in version 2, two bits: low latency (0, 1) or both.
+fn dolby_vision(p: &[u8]) -> Option<DolbyVision> {
+    let version = p.first()? >> 5;
+    let (standard, low_latency) = match version {
+        0 => (true, false),
+        1 => (true, p.get(3)? & 1 != 0),
+        2 => (p.get(2)? & 2 != 0, true),
+        _ => return None,
+    };
+    Some(DolbyVision {
+        version,
+        standard,
+        low_latency,
+    })
 }
 
 /// What the CTA-861 extension declares.
@@ -456,7 +486,7 @@ fn parse_cta(block: &[u8], hdr: &mut HdrSupport, vrr: &mut Option<VrrRange>) -> 
                 // Vendor-specific video: HDR10+ (OUI 90-84-8B), Dolby Vision (00-D0-46).
                 0x01 if payload.len() >= 4 => match payload[1..4] {
                     [0x8b, 0x84, 0x90] => hdr.hdr10_plus = true,
-                    [0x46, 0xd0, 0x00] => hdr.dolby_vision = true,
+                    [0x46, 0xd0, 0x00] => hdr.dolby_vision = dolby_vision(&payload[4..]),
                     _ => {}
                 },
                 0x05 if payload.len() >= 2 => {
@@ -578,7 +608,7 @@ mod tests {
             (e.version, e.year, e.week, e.size_cm),
             ((1, 3), Some(2026), Some(1), Some((110, 62)))
         );
-        assert!(e.hdr.sdr && e.hdr.hdr10_plus && !e.hdr.dolby_vision);
+        assert!(e.hdr.sdr && e.hdr.hdr10_plus && e.hdr.dolby_vision.is_none());
         assert!((e.hdr.max_frame_avg.unwrap() - 351.25).abs() < 0.1);
         let cta = e.cta.unwrap();
         assert!(cta.underscan && cta.basic_audio && cta.ycbcr444 && cta.ycbcr422 && !cta.ycbcr420);
@@ -649,6 +679,35 @@ mod tests {
                 source: VrrSource::HdmiForum
             })
         );
+    }
+
+    #[test]
+    fn dolby_vision_says_which_kinds_the_tv_takes() {
+        let kinds = |vsvdb: &[u8]| {
+            let mut b = vec![0xe0 | (vsvdb.len() + 4) as u8, 0x01, 0x46, 0xd0, 0x00];
+            b.extend(vsvdb);
+            let dv = parse(&with_cta_block(&b)).unwrap().hdr.dolby_vision;
+            dv.map(|d| (d.version, d.standard, d.low_latency))
+        };
+        // A Xiaomi TV, as read: "Interface: Low-Latency".
+        let mi = [0x48, 0x2b, 0x60, 0x88, 0x63, 0x76, 0x97];
+        assert_eq!(kinds(&mi), Some((2, false, true)));
+        // The same with interfaces 2 and 3: standard too.
+        for i in [2, 3] {
+            let mut b = mi;
+            b[2] |= i;
+            assert_eq!(kinds(&b), Some((2, true, true)));
+        }
+        // Version 1, without and with low latency.
+        assert_eq!(
+            kinds(&[0x20, 0, 0, 0, 0, 0, 0]),
+            Some((1, true, false))
+        );
+        assert_eq!(kinds(&[0x20, 0, 0, 1, 0, 0, 0]), Some((1, true, true)));
+        assert_eq!(kinds(&[0; 21]), Some((0, true, false)));
+        // Cut short, or of a version to come: not Dolby Vision to us.
+        assert_eq!(kinds(&[0x48]), None);
+        assert_eq!(kinds(&[0x68, 0, 0, 0, 0, 0, 0]), None);
     }
 
     #[test]

@@ -210,6 +210,11 @@ impl Media {
                     max_fall: r.max_fall.max(0) as u32,
                 },
             ),
+            dolby: (r.dolby_profile > 0).then_some(Dolby {
+                profile: r.dolby_profile as u8,
+                compatibility: r.dolby_compatibility as u8,
+                fel: r.dolby_fel != 0,
+            }),
             details: Details {
                 container: cstr(&r.container),
                 video_profile: cstr(&r.video_profile),
@@ -285,6 +290,12 @@ impl Media {
     /// [`Self::video_plane`] (decision 0044).
     pub fn set_shell_tone_map(&mut self, on: bool) {
         unsafe { tav_set_shell_tone_map(self.t, on as c_int) }
+    }
+
+    /// [`Self::video_plane`] gives the RGB frames of standard Dolby Vision
+    /// (decision 0070), where [`dolby_available`].
+    pub fn set_dolby(&mut self, on: bool) {
+        unsafe { tav_set_dolby(self.t, on as c_int) }
     }
 
     pub fn set_tone_mapping(&mut self, profile: ToneMapping) {
@@ -387,7 +398,10 @@ impl Media {
             0 => Ok(Err(unsafe { CStr::from_ptr(why.as_ptr()) }
                 .to_string_lossy()
                 .into_owned())),
-            e => Err(av_error(e)),
+            e => {
+                let why = cstr(&why);
+                Err(if why.is_empty() { av_error(e) } else { why })
+            }
         }
     }
 

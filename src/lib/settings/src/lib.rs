@@ -122,6 +122,7 @@ pub struct Settings {
     /// rate.
     pub prefer_refresh_multiples: bool,
     pub hdr: HdrMode,
+    pub dolby_vision: DolbyVisionMode,
     /// How HDR video is shown while the TV isn't in HDR.
     pub tone_mapping: ToneMapping,
     /// Minutes of inactivity before the screen saver; 0 = never.
@@ -296,6 +297,7 @@ impl Default for Settings {
             match_frame_rate: FrameRateMatching::Always,
             prefer_refresh_multiples: true,
             hdr: HdrMode::Auto,
+            dolby_vision: DolbyVisionMode::Auto,
             tone_mapping: ToneMapping::Natural,
             screen_saver_minutes: 10,
             sleep_after_minutes: 20,

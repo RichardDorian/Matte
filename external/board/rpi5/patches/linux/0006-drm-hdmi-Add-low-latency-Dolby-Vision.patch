@@ -1,0 +1,192 @@
+From e40a7cf529c04084f6dc9f932024e97032f40c9a Mon Sep 17 00:00:00 2001
+From: Matte <noreply@invalid>
+Date: Mon, 28 Dec 2026 12:39:58 +0100
+Subject: [PATCH] drm/hdmi: Add low-latency Dolby Vision to the "Dolby Vision"
+ property
+
+Low-latency (source-led) Dolby Vision is the only kind some TVs take
+(a version 2 VSVDB with interface 0). Its video is PQ BT.2020 Y'CbCr
+4:2:2, already mapped to the display, and it is signalled with the Dolby
+vendor-specific infoframe with Low_Latency set.
+
+Add the value "Low latency (Dolby VSIF)". The connector check asks for
+Y'CbCr 4:2:2 at 10 bpc or more and a BT.2020 Colorspace; HDR output
+metadata is rejected, as for standard Dolby Vision, so that the sink gets
+one description of the signal. What is in the frames is up to user-space.
+
+Matte's own patch, not in dangerouslaser/libreelec-rpi-dv.
+---
+ .../gpu/drm/display/drm_hdmi_state_helper.c   | 62 +++++++++++++++----
+ drivers/gpu/drm/drm_connector.c               | 13 +++-
+ include/drm/drm_connector.h                   |  6 ++
+ 3 files changed, 67 insertions(+), 14 deletions(-)
+
+diff --git a/drivers/gpu/drm/display/drm_hdmi_state_helper.c b/drivers/gpu/drm/display/drm_hdmi_state_helper.c
+index c16cd9e..c7f2b3e 100644
+--- a/drivers/gpu/drm/display/drm_hdmi_state_helper.c
++++ b/drivers/gpu/drm/display/drm_hdmi_state_helper.c
+@@ -735,6 +735,38 @@ hdmi_compute_config(const struct drm_connector *connector,
+ 	return ret;
+ }
+ 
++/* Whether the Dolby vendor infoframe is sent instead of the HDMI one. */
++static bool hdmi_dolby_vsif(const struct drm_connector_state *conn_state)
++{
++	return conn_state->hdmi.dolby_vision == DRM_HDMI_DOLBY_VISION_STANDARD_DOLBY_VSIF ||
++	       conn_state->hdmi.dolby_vision == DRM_HDMI_DOLBY_VISION_LOW_LATENCY;
++}
++
++/*
++ * Low-latency Dolby Vision is PQ BT.2020 Y'CbCr 4:2:2, up to 12 bits, which
++ * the source has mapped to the display.
++ */
++static int
++hdmi_dolby_vision_low_latency_check(const struct drm_connector *connector,
++				    const struct drm_connector_state *conn_state)
++{
++	struct drm_device *dev = connector->dev;
++
++	if (conn_state->hdmi.output_format != DRM_OUTPUT_COLOR_FORMAT_YCBCR422 ||
++	    conn_state->hdmi.output_bpc < 10) {
++		drm_dbg_kms(dev, "Low-latency Dolby Vision needs YUV 4:2:2 at 10 bpc or more.\n");
++		return -EINVAL;
++	}
++
++	if (conn_state->colorspace != DRM_MODE_COLORIMETRY_BT2020_YCC &&
++	    conn_state->colorspace != DRM_MODE_COLORIMETRY_BT2020_RGB) {
++		drm_dbg_kms(dev, "Low-latency Dolby Vision needs a BT.2020 colorspace.\n");
++		return -EINVAL;
++	}
++
++	return 0;
++}
++
+ /*
+  * Standard Dolby Vision tunnels its signal in 8-bit RGB: the output must
+  * carry the frames unchanged.
+@@ -755,6 +787,19 @@ hdmi_dolby_vision_check(const struct drm_connector *connector,
+ 		return -EINVAL;
+ 	}
+ 
++	if (conn_state->hdr_output_metadata) {
++		drm_dbg_kms(dev, "Dolby Vision excludes HDR output metadata.\n");
++		return -EINVAL;
++	}
++
++	if (mode->flags & (DRM_MODE_FLAG_INTERLACE | DRM_MODE_FLAG_3D_MASK)) {
++		drm_dbg_kms(dev, "Dolby Vision needs a progressive 2D mode.\n");
++		return -EINVAL;
++	}
++
++	if (conn_state->hdmi.dolby_vision == DRM_HDMI_DOLBY_VISION_LOW_LATENCY)
++		return hdmi_dolby_vision_low_latency_check(connector, conn_state);
++
+ 	if (conn_state->hdmi.output_format != DRM_OUTPUT_COLOR_FORMAT_RGB444) {
+ 		enum drm_output_color_format format = conn_state->hdmi.output_format;
+ 
+@@ -779,16 +824,6 @@ hdmi_dolby_vision_check(const struct drm_connector *connector,
+ 		return -EINVAL;
+ 	}
+ 
+-	if (conn_state->hdr_output_metadata) {
+-		drm_dbg_kms(dev, "Dolby Vision excludes HDR output metadata.\n");
+-		return -EINVAL;
+-	}
+-
+-	if (mode->flags & (DRM_MODE_FLAG_INTERLACE | DRM_MODE_FLAG_3D_MASK)) {
+-		drm_dbg_kms(dev, "Dolby Vision needs a progressive 2D mode.\n");
+-		return -EINVAL;
+-	}
+-
+ 	return 0;
+ }
+ 
+@@ -817,8 +852,7 @@ static int hdmi_generate_avi_infoframe(const struct drm_connector *connector,
+ 	 * infoframe carries the VIC of the modes the HDMI one would have
+ 	 * signalled with an HDMI_VIC.
+ 	 */
+-	if (conn_state->hdmi.dolby_vision == DRM_HDMI_DOLBY_VISION_STANDARD_DOLBY_VSIF &&
+-	    !frame->video_code) {
++	if (hdmi_dolby_vsif(conn_state) && !frame->video_code) {
+ 		struct hdmi_vendor_infoframe hdmi;
+ 
+ 		if (!drm_hdmi_vendor_infoframe_from_display_mode(&hdmi, connector, mode) &&
+@@ -918,7 +952,7 @@ static int hdmi_generate_hdmi_vendor_infoframe(const struct drm_connector *conne
+ 	 * A Dolby Vision sink takes the Dolby Vision vendor infoframes whether
+ 	 * it advertises HDMI 1.4 video formats (has_hdmi_infoframe) or not.
+ 	 */
+-	if (conn_state->hdmi.dolby_vision == DRM_HDMI_DOLBY_VISION_STANDARD_DOLBY_VSIF) {
++	if (hdmi_dolby_vsif(conn_state)) {
+ 		struct hdmi_dolby_vision_infoframe *dolby =
+ 			&infoframe->data.vendor.dolby;
+ 
+@@ -927,6 +961,8 @@ static int hdmi_generate_hdmi_vendor_infoframe(const struct drm_connector *conne
+ 			return ret;
+ 
+ 		dolby->dolby_vision_signal = true;
++		dolby->low_latency = conn_state->hdmi.dolby_vision ==
++			DRM_HDMI_DOLBY_VISION_LOW_LATENCY;
+ 	} else if (info->has_hdmi_infoframe) {
+ 		ret = drm_hdmi_vendor_infoframe_from_display_mode(frame, connector, mode);
+ 		if (ret)
+diff --git a/drivers/gpu/drm/drm_connector.c b/drivers/gpu/drm/drm_connector.c
+index 6c1fd4e..09b245a 100644
+--- a/drivers/gpu/drm/drm_connector.c
++++ b/drivers/gpu/drm/drm_connector.c
+@@ -1517,6 +1517,7 @@ static const struct drm_prop_enum_list dolby_vision_names[] = {
+ 	{ DRM_HDMI_DOLBY_VISION_OFF, "Off" },
+ 	{ DRM_HDMI_DOLBY_VISION_STANDARD_HDMI_VSIF, "Standard (HDMI VSIF)" },
+ 	{ DRM_HDMI_DOLBY_VISION_STANDARD_DOLBY_VSIF, "Standard (Dolby VSIF)" },
++	{ DRM_HDMI_DOLBY_VISION_LOW_LATENCY, "Low latency (Dolby VSIF)" },
+ };
+ 
+ /*
+@@ -2101,17 +2102,27 @@ EXPORT_SYMBOL(drm_connector_attach_dp_subconnector_property);
+  *              AVI infoframe then carries the VIC of the modes the HDMI one
+  *              would signal with an HDMI_VIC (the HDMI 1.4b 4k modes).
+  *
++ *      Low latency (Dolby VSIF):
++ *              The Dolby vendor-specific infoframe is sent with both
++ *              Dolby_Vision_Signal and Low_Latency set: the source has
++ *              mapped the video to the display, and sends it as PQ BT.2020
++ *              Y'CbCr 4:2:2 instead of the tunnelled signal.
++ *
+  *      Sinks with a version 2 Dolby Vision Vendor-Specific Video Data Block
+  *      in their EDID are commonly sent the Dolby infoframe, others the HDMI
+  *      one. The kernel doesn't parse that block: user-space chooses.
+  *
+- *      Any value but Off needs an output that carries the frames unchanged.
++ *      The Standard values need an output that carries the frames unchanged.
+  *      A commit is rejected unless the output is RGB at 8 bpc (``max bpc``
+  *      may have to be 8) and full range (``Broadcast RGB`` set to Full for
+  *      CTA-861 modes), ``Colorspace`` is Default, no ``HDR_OUTPUT_METADATA``
+  *      is set, the mode is progressive and not 3D, and the sink is an HDMI
+  *      (not DVI) sink. Changing the value needs a modeset.
+  *
++ *      Low latency needs Y'CbCr 4:2:2 at 10 bpc or more, a BT.2020
++ *      ``Colorspace``, no ``HDR_OUTPUT_METADATA``, and the same kind of mode
++ *      and sink.
++ *
+  *      Drivers can set up this property by calling
+  *      drm_connector_attach_dolby_vision_property().
+  *
+diff --git a/include/drm/drm_connector.h b/include/drm/drm_connector.h
+index 46db92b..d89d444 100644
+--- a/include/drm/drm_connector.h
++++ b/include/drm/drm_connector.h
+@@ -424,6 +424,12 @@ enum drm_hdmi_dolby_vision {
+ 	 * Dolby Vision, signalled with the Dolby vendor-specific infoframe.
+ 	 */
+ 	DRM_HDMI_DOLBY_VISION_STANDARD_DOLBY_VSIF,
++
++	/**
++	 * @DRM_HDMI_DOLBY_VISION_LOW_LATENCY: Low-latency (source-led)
++	 * Dolby Vision, signalled with the Dolby vendor-specific infoframe.
++	 */
++	DRM_HDMI_DOLBY_VISION_LOW_LATENCY,
+ };
+ 
+ const char *
+-- 
+2.56.1
+

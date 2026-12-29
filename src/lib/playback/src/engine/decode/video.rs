@@ -25,7 +25,7 @@ pub(super) fn make_ring(
     gen: u64,
     frame_us: i64,
 ) -> bool {
-    let (w, h, signal, _, shell_tone_map) = out;
+    let (w, h, signal, _, shell_tone_map, dolby) = out;
     let slots = match kind {
         Kind::Planes => plane_slots(media.info().hw, frame_us),
         // Within the memory budget, but at least 100 ms ahead (a full ring
@@ -57,7 +57,11 @@ pub(super) fn make_ring(
                 DynamicRange::Hlg => Transfer::Hlg,
             });
             media.set_shell_tone_map(shell_tone_map);
-            log::info!("video: {w}x{h}, {slots} frames ahead, {signal:?} signal, {kind:?}");
+            media.set_dolby(dolby);
+            log::info!(
+                "video: {w}x{h}, {slots} frames ahead, {signal:?} signal{}, {kind:?}",
+                if dolby { " as Dolby Vision" } else { "" }
+            );
             (sh.send)(PlayerEvent::Video {
                 path: path.to_string_lossy().into(),
                 width: w,
@@ -366,8 +370,13 @@ impl Decoder {
                 self.export_failed = Some(why);
             }
             Err(e) => {
+                // This picture only (a Dolby Vision one whose metadata is
+                // broken): the one before stays.
                 ring.release(slot);
-                log::warn!("video: {e}");
+                let n = self.sh.frames_skipped.fetch_add(1, Ordering::Relaxed) + 1;
+                if n == 1 || n.is_multiple_of(100) {
+                    log::warn!("video: {n} frames skipped: {e}");
+                }
             }
         }
     }

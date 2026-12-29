@@ -355,6 +355,7 @@ impl Shell {
             frame_rate_den: 1,
             dynamic_range: DynamicRange::Sdr,
             mastering: None,
+            dolby_vision: None,
             audio_tracks: vec![Track {
                 index: 0,
                 codec: "flac".into(),

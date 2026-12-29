@@ -52,7 +52,8 @@ little room; a slower CPU can't keep up. Frames already late are then
 skipped before conversion (counted in the information panel), so the
 decode thread keeps reading sound and passthrough never starves.
 
-**Not done.** Dolby Vision (its HDR10 base layer plays, as HDR10) and
+**Not done.** Dolby Vision, except on the Raspberry Pi 5 (decision 0070;
+elsewhere its HDR10 base layer plays, as HDR10), and
 HDR10+ dynamic metadata. HLG video on a TV that accepts only HDR10 is
 tone-mapped rather than converted to PQ. The whole path is on the CPU;
 the plane path (decision 0003) will put frames on a KMS plane instead.

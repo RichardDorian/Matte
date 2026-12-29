@@ -52,3 +52,8 @@ BR2_PACKAGE_WIRELESS_REGDB=y
 # vc4, through which the display's buffers reach it.
 BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_V3D=y
 BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_VC4=y
+
+# Dolby Vision (decision 0070): the kernel's "Dolby Vision" property is in
+# board/rpi5/patches/linux; the engine draws with Mesa's Vulkan driver.
+BR2_PACKAGE_MESA3D_VULKAN_DRIVER_BROADCOM=y
+BR2_PACKAGE_PI_DV_ENGINE=y
