@@ -11,6 +11,9 @@ impl Shell {
     /// the signal it gets.
     pub(in crate::app) fn apply_display_plan(&mut self, plan: DisplayPlan, info: &MediaInfo) {
         use matte_display::hdr::{Eotf, Mastering};
+        if info.width > 0 {
+            self.display_plan = self.display().map(|d| (plan.clone(), info.clone(), d));
+        }
         self.player.linger_secs = Some(plan.linger_secs);
         self.player.display_note = plan.rate_note;
         self.player.signal_note = plan.signal_note;
@@ -54,6 +57,7 @@ impl Shell {
     /// The video the display was switched for is over: back to what the
     /// menus use, the refresh rate after a moment.
     pub(in crate::app) fn display_left(&mut self) {
+        self.display_plan = None;
         if self.hdr_on {
             // Menus are SDR: the TV goes back at once.
             if let Err(e) = self.host.set_hdr(None) {
@@ -73,6 +77,39 @@ impl Shell {
             let linger = self.player.linger_secs.unwrap_or(8);
             self.revert_mode_at = Some(Instant::now() + Duration::from_secs(linger as u64));
         }
+    }
+
+    /// The TV's cable went to another output, and the picture with it: that
+    /// output is in the menus' mode, in SDR. What plays gets its rate and its
+    /// signal again there if it is the same TV; another one gets it in SDR
+    /// until the next title, which is planned for it.
+    pub fn output_moved(&mut self) {
+        self.display_changed();
+        let now = self.display();
+        // Not the whole list of modes: a TV may offer some more or fewer on
+        // its other port, or once it is probed again.
+        let fits = |plan: &DisplayPlan, d: &DisplayState| {
+            now.as_ref().is_some_and(|n| {
+                (&n.tv_name, n.native, n.hdr_pq, n.hdr_hlg, n.tv_vrr)
+                    == (&d.tv_name, d.native, d.hdr_pq, d.hdr_hlg, d.tv_vrr)
+                    && plan.mode.is_none_or(|m| {
+                        n.offered
+                            .contains(&matte_display::Mode::new(m.width, m.height, m.refresh))
+                    })
+            })
+        };
+        self.hdr_on = false;
+        self.vrr_on = false;
+        self.mode_switched = false;
+        self.revert_mode_at = None;
+        self.player.signal = DynamicRange::Sdr;
+        match self.display_plan.take() {
+            Some((plan, info, d)) if fits(&plan, &d) => self.apply_display_plan(plan, &info),
+            // Not the screen's size: a preview keeps its own.
+            _ if self.live.preview.current => {}
+            _ => self.send_output(),
+        }
+        self.sync();
     }
 
     /// Seamless matching: VRR on, the mode stays.

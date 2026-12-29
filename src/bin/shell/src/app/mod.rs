@@ -159,6 +159,9 @@ pub struct Shell {
     /// finishes opening after that is stopped (`stream_opened_late`).
     stream_left: Option<u64>,
     revert_mode_at: Option<Instant>,
+    /// What the display was asked to do for the video playing, and what it
+    /// was then: done again if the TV moves to another output.
+    display_plan: Option<(DisplayPlan, MediaInfo, Rc<DisplayState>)>,
     mode_switched: bool,
     /// VRR is on for the current video (seamless matching).
     vrr_on: bool,
@@ -298,6 +301,7 @@ impl Shell {
             app_stream: None,
             stream_left: None,
             revert_mode_at: None,
+            display_plan: None,
             mode_switched: false,
             vrr_on: false,
             hdr_on: false,

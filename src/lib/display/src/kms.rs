@@ -229,6 +229,16 @@ impl KmsDisplay {
         preferred_hz: Option<f64>,
     ) -> io::Result<Self> {
         let card = Card(OpenOptions::new().read(true).write(true).open(path)?);
+        Self::take_over(card, path, policy, preferred_size, preferred_hz)
+    }
+
+    fn take_over(
+        card: Card,
+        path: &Path,
+        policy: &DisplayPolicy,
+        preferred_size: Option<(u32, u32)>,
+        preferred_hz: Option<f64>,
+    ) -> io::Result<Self> {
         let gpu = crate::gpu::Gpu::for_card(path);
         let driver = card
             .get_driver()
@@ -360,6 +370,63 @@ impl KmsDisplay {
         })
     }
 
+    /// Follow the TV to another output of the card, as [`Self::open`] picks
+    /// one, when the output in use has nothing connected any more: its cable
+    /// was moved. Whether it moved: everything of the old output is gone
+    /// then (its mode, HDR signal, VRR and buffers on screen) and the caller
+    /// draws everything again. With no other output connected it stays: a TV
+    /// that went away usually comes back to the same one.
+    ///
+    /// The card's file stays the same one, so what the caller made on
+    /// [`Self::card_fd`] remains valid.
+    pub fn follow_output(
+        &mut self,
+        policy: &DisplayPolicy,
+        preferred_size: Option<(u32, u32)>,
+        preferred_hz: Option<f64>,
+    ) -> io::Result<bool> {
+        let res = self.card.resource_handles()?;
+        // What the kernel last saw: it looked before it told us.
+        let outputs: Vec<(bool, bool)> = res
+            .connectors()
+            .iter()
+            .filter_map(|&h| self.card.get_connector(h, false).ok())
+            .map(|c| {
+                let usable = c.state() == connector::State::Connected
+                    && policy.output_rank(c.interface().as_str()).is_some();
+                (c.handle() == self.connector, usable)
+            })
+            .collect();
+        if !tv_moved(&outputs) {
+            return Ok(false);
+        }
+        let path = self.info.card_node.clone().unwrap_or_default();
+        let card = Card(self.card.0.try_clone()?);
+        log::info!("display: nothing on {} any more, another output is connected", self.info.connector);
+        // The old output as it was found, then off: its CRTC may be the one
+        // the new output needs. It has no TV, so what fails doesn't matter.
+        for r in [self.set_hdr(None), self.set_vrr(false), self.blank()] {
+            if let Err(e) = r {
+                log::warn!("display: leaving {}: {e}", self.info.connector);
+            }
+        }
+        self.settle_flip();
+        let mut new = match Self::take_over(card, &path, policy, preferred_size, preferred_hz) {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = self.unblank();
+                return Err(e);
+            }
+        };
+        // The GPU's buffers that were on screen go back to the caller.
+        new.released = std::mem::take(&mut self.released);
+        new.released.extend(self.ahead.take().flatten());
+        new.released.extend(self.gpu_front.take());
+        new.released.extend(self.ui_gpu_front.take());
+        *self = new;
+        Ok(true)
+    }
+
     pub fn present_mode(&self) -> Present {
         self.present
     }
@@ -384,6 +451,13 @@ impl KmsDisplay {
     pub fn sdr_in_hdr(&self) -> Option<&SdrInHdr> {
         self.hdr.as_ref()
     }
+}
+
+/// Whether the TV went to another output: `outputs` says of each whether it
+/// is the one in use, and whether something we may use is connected to it.
+fn tv_moved(outputs: &[(bool, bool)]) -> bool {
+    !outputs.iter().any(|&(ours, connected)| ours && connected)
+        && outputs.iter().any(|&(ours, connected)| !ours && connected)
 }
 
 /// The connected output to take over.
@@ -635,6 +709,17 @@ mod tests {
     use super::present::{flip_instant, monotonic_now};
     use super::*;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn follows_the_tv_only_to_a_connected_output() {
+        // (the one in use, connected)
+        assert!(tv_moved(&[(true, false), (false, true)]));
+        assert!(!tv_moved(&[(true, true), (false, false)]));
+        // Off, or between the two ports: it stays.
+        assert!(!tv_moved(&[(true, false), (false, false)]));
+        // A second screen doesn't take the picture from the first.
+        assert!(!tv_moved(&[(true, true), (false, true)]));
+    }
 
     #[test]
     fn in_formats_lists_a_formats_modifiers() {

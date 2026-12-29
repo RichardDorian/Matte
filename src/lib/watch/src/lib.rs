@@ -211,6 +211,17 @@ impl Uevents {
         Ok(Self(fd))
     }
 
+    /// Wait for uevents: was any about a device of one of `subsystems`
+    /// ([`Self::drain`])?
+    pub fn wait(&self, subsystems: &[&str]) -> bool {
+        let mut pfd = libc::pollfd {
+            fd: self.0.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        unsafe { libc::poll(&mut pfd, 1, -1) > 0 && self.drain(subsystems) }
+    }
+
     /// Read the pending uevents (without waiting): was any about a device
     /// of one of `subsystems`? A lost burst (the queue overflowed) counts
     /// as yes: look again.
