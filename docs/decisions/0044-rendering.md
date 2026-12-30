@@ -227,6 +227,23 @@ Done:
   - Where the CPU makes the frames (no final pass, a title whose frames the
     GPU refuses), the UI is drawn at the screen's size, as before.
 
+- **Experiment: the GPU at its highest clock, all the time**
+  (`Gpu::hold_max_clock`, called once when the shell starts). Menus draw in
+  bursts too short for the driver to raise the clock (above), so its lowest
+  clock is raised to its highest, before *Auto* times the GPU; a time taken
+  at the driver's own clocks is measured again.
+  - Intel (i915): `rps_min_freq_mhz` = `rps_RP0_freq_mhz`, for each GT.
+    AMD: `power_dpm_force_performance_level` = `high`, which holds the
+    memory's clock too.
+  - Raspberry Pi: nothing to do, its kernel runs the 3D clock at the
+    maximum whenever the GPU is powered (`maximize` in
+    `clk-raspberrypi.c`). NVIDIA: not done, it takes NVML, which the image
+    doesn't carry.
+  - To find out before this is kept: menu frame times at 2160p, power at
+    idle and in films, heat and noise, and whether a CPU sharing its power
+    limit with the GPU decodes slower. If it costs too much, raise the
+    clock only while the UI moves.
+
 Not done, and why:
 
 - **The Pi's video decoders**: HEVC now goes through Raspberry Pi's FFmpeg
