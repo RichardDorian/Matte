@@ -183,6 +183,8 @@ struct Kms {
     /// time in microseconds).
     sharpness: Cell<MenuSharpness>,
     layer_us: RefCell<Option<(String, u64)>>,
+    /// The GPU is held at its highest clock (experiment).
+    max_clock: bool,
     /// This title's frames take the CPU: the UI at the screen's size, for
     /// it to be read back.
     full_size: Cell<bool>,
@@ -357,7 +359,10 @@ impl Kms {
         }
         // The menus' refresh rate: a video's own must not change the size.
         let hz = self.display.borrow().ui_mode.refresh;
-        let key = format!("{} {}x{}", g.describe(), size.0, size.1);
+        // A time taken at the driver's own clocks doesn't count at the
+        // highest, nor the other way round.
+        let clock = if self.max_clock { " at max clock" } else { "" };
+        let key = format!("{}{clock} {}x{}", g.describe(), size.0, size.1);
         let known = self.layer_us.borrow().clone().filter(|(k, _)| *k == key);
         let us = match known {
             Some((_, us)) => us,
@@ -521,6 +526,22 @@ fn choose_renderer(policy: &DisplayPolicy, display: &KmsDisplay) -> (Ui, String)
     }
 }
 
+/// EXPERIMENT (decision 0044): the GPU at its highest clock all the time.
+/// Whether it is; the driver's own clocks otherwise.
+fn hold_max_clock(card: &std::path::Path) -> bool {
+    match matte_display::gpu::Gpu::for_card(card).hold_max_clock() {
+        Ok(true) => {
+            log::info!("gpu: held at its highest clock (experiment)");
+            true
+        }
+        Ok(false) => false,
+        Err(e) => {
+            log::warn!("gpu: can't be held at its highest clock: {e}");
+            false
+        }
+    }
+}
+
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let policy = DisplayPolicy::load()?;
     let card = matte_display::kms::find_card(&policy)
@@ -537,6 +558,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (w, h) = display.size();
     let display = Rc::new(RefCell::new(display));
 
+    // Before the GPU is timed (`ui_size`): at the clock menus will get.
+    let max_clock = hold_max_clock(&card);
     let (ui, renderer) = choose_renderer(&policy, &display.borrow());
     let (tx, rx) = mpsc::channel();
     let blanked = Rc::new(Cell::new(false));
@@ -562,6 +585,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         sharpness: Cell::new(settings.menu_sharpness),
         layer_saved: Cell::new(true),
         layer_us: RefCell::new(settings.gpu_layer_us.clone()),
+        max_clock,
         full_size: Cell::new(false),
         blanked: blanked.clone(),
         video: video.clone(),

@@ -6,6 +6,7 @@
 //! is v3d, a device of its own with no outputs); then it is the render node
 //! of a device that drives no output, the GPU beside the display engine.
 
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +60,69 @@ impl Gpu {
             driver: driver_of(sys, &name),
         }
     }
+
+    /// EXPERIMENT (decision 0044): hold the GPU at its highest clock for as
+    /// long as the box runs. Menus draw in bursts too short for the driver
+    /// to raise the clock by itself. Says whether this driver's clock is
+    /// held; false where there is nothing to set from here (the Raspberry
+    /// Pi's kernel does it by itself, NVIDIA's driver has no file for it).
+    pub fn hold_max_clock(&self) -> io::Result<bool> {
+        self.hold_max_clock_in(Path::new(SYS_DRM))
+    }
+
+    fn hold_max_clock_in(&self, sys: &Path) -> io::Result<bool> {
+        let card = sys.join(self.card.file_name().unwrap_or_default());
+        match self.driver.as_str() {
+            "i915" => {
+                // One directory for each GT (Meteor Lake has two, with
+                // clocks of their own); older kernels have the card's only.
+                let gts: Vec<PathBuf> = entries(&card.join("gt"))
+                    .into_iter()
+                    .filter(|n| n.starts_with("gt"))
+                    .map(|n| card.join("gt").join(n).join("rps"))
+                    .collect();
+                if gts.is_empty() {
+                    hold_i915(&card.join("gt"))?;
+                }
+                for gt in &gts {
+                    hold_i915(gt)?;
+                }
+                Ok(true)
+            }
+            "amdgpu" => {
+                write_attr(
+                    &card.join("device/power_dpm_force_performance_level"),
+                    "high",
+                )?;
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
+    }
+}
+
+/// Raise an i915 GT's lowest clock to the highest the hardware has (RP0).
+/// `prefix` is what its files' names start with (`gt/gt0/rps`, `gt`).
+fn hold_i915(prefix: &Path) -> io::Result<()> {
+    let file = |what: &str| PathBuf::from(format!("{}_{what}_freq_mhz", prefix.display()));
+    let top = file("RP0");
+    let mhz = std::fs::read_to_string(&top).map_err(|e| at(&top, e))?;
+    // The maximum first: the driver refuses a minimum above it.
+    write_attr(&file("max"), mhz.trim())?;
+    write_attr(&file("min"), mhz.trim())
+}
+
+/// Write a sysfs file that is there already.
+fn write_attr(path: &Path, value: &str) -> io::Result<()> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .and_then(|mut f| f.write_all(value.as_bytes()))
+        .map_err(|e| at(path, e))
+}
+
+fn at(path: &Path, e: io::Error) -> io::Error {
+    io::Error::new(e.kind(), format!("{}: {e}", path.display()))
 }
 
 /// The kernel driver behind a DRM node (`renderD128`, `card0`, or a path
@@ -117,7 +181,8 @@ mod tests {
 
     impl FakeSys {
         fn new(name: &str) -> Self {
-            let root = std::env::temp_dir().join(format!("matte-gpu-{name}-{}", std::process::id()));
+            let root =
+                std::env::temp_dir().join(format!("matte-gpu-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             std::fs::create_dir_all(root.join("class")).unwrap();
             Self(root)
@@ -247,5 +312,83 @@ mod tests {
         let g = resolve(&sys, "card0");
         assert_eq!(g.render_node, None);
         assert_eq!(g.render_driver, "");
+    }
+
+    /// Files of a card, as sysfs has them.
+    fn attrs(sys: &FakeSys, card: &str, files: &[(&str, &str)]) {
+        for (name, value) in files {
+            let p = sys.class().join(card).join(name);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, value).unwrap();
+        }
+    }
+
+    fn attr(sys: &FakeSys, card: &str, name: &str) -> String {
+        std::fs::read_to_string(sys.class().join(card).join(name)).unwrap()
+    }
+
+    #[test]
+    fn each_intel_gt_is_held_at_its_own_highest_clock() {
+        let sys = FakeSys::new("clock-gts");
+        sys.device("0000:00:02.0", "i915", &["card0", "renderD128"], &[]);
+        attrs(
+            &sys,
+            "card0",
+            &[
+                ("gt/gt0/rps_RP0_freq_mhz", "2250\n"),
+                ("gt/gt0/rps_max_freq_mhz", "2000"),
+                ("gt/gt0/rps_min_freq_mhz", "0800"),
+                ("gt/gt1/rps_RP0_freq_mhz", "1300\n"),
+                ("gt/gt1/rps_max_freq_mhz", "1300"),
+                ("gt/gt1/rps_min_freq_mhz", "0100"),
+            ],
+        );
+        let g = resolve(&sys, "card0");
+        assert!(g.hold_max_clock_in(&sys.class()).unwrap());
+        assert_eq!(attr(&sys, "card0", "gt/gt0/rps_max_freq_mhz"), "2250");
+        assert_eq!(attr(&sys, "card0", "gt/gt0/rps_min_freq_mhz"), "2250");
+        assert_eq!(attr(&sys, "card0", "gt/gt1/rps_min_freq_mhz"), "1300");
+    }
+
+    #[test]
+    fn an_intel_card_without_gt_directories_is_held_too() {
+        let sys = FakeSys::new("clock-old");
+        sys.device("0000:00:02.0", "i915", &["card0", "renderD128"], &[]);
+        attrs(
+            &sys,
+            "card0",
+            &[
+                ("gt_RP0_freq_mhz", "1450\n"),
+                ("gt_max_freq_mhz", "1450"),
+                ("gt_min_freq_mhz", "0350"),
+            ],
+        );
+        let g = resolve(&sys, "card0");
+        assert!(g.hold_max_clock_in(&sys.class()).unwrap());
+        assert_eq!(attr(&sys, "card0", "gt_min_freq_mhz"), "1450");
+    }
+
+    #[test]
+    fn an_amd_card_is_held_at_its_highest_level() {
+        let sys = FakeSys::new("clock-amd");
+        sys.device("0000:03:00.0", "amdgpu", &["card0", "renderD128"], &[]);
+        let level = "device/power_dpm_force_performance_level";
+        attrs(&sys, "card0", &[(level, "auto")]);
+        let g = resolve(&sys, "card0");
+        assert!(g.hold_max_clock_in(&sys.class()).unwrap());
+        assert_eq!(attr(&sys, "card0", level), "high");
+    }
+
+    #[test]
+    fn a_clock_that_cant_be_held_is_an_error_or_nothing_to_do() {
+        let sys = FakeSys::new("clock-none");
+        sys.device("0000:03:00.0", "amdgpu", &["card0", "renderD128"], &[]);
+        sys.device("gpu", "vc4-drm", &["card1"], &["HDMI-A-1"]);
+        assert!(resolve(&sys, "card0")
+            .hold_max_clock_in(&sys.class())
+            .is_err());
+        assert!(!resolve(&sys, "card1")
+            .hold_max_clock_in(&sys.class())
+            .unwrap());
     }
 }
